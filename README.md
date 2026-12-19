@@ -2,6 +2,15 @@
 
 Wi-Fi Roam is a planned centralized Wi-Fi roaming platform for unified Internet vouchers, usage accounting and financial settlement across participating independent MikroTik hotspot networks. Customer Internet traffic remains local to each network.
 
+## Project navigation
+
+- [Current progress and next step](PROJECT_STATUS.md)
+- [Authorized roadmap and dependencies](ROADMAP.md)
+- [GitHub tasks](https://github.com/bingattban/WiFiRoam/issues) · [Pull requests](https://github.com/bingattban/WiFiRoam/pulls) · [Actions](https://github.com/bingattban/WiFiRoam/actions)
+- [Development workflow and repository layout](docs/DEVELOPMENT.md#github-work-organization--step-004)
+
+Start with the status document on a phone; follow the current task and PR links for actual evidence. Actions is for the applicable checks when introduced in Phase 07.
+
 ## Repository identity
 
 - English name: Wi-Fi Roam

@@ -31,3 +31,30 @@ Current access verification is valid for the observed connection and revision on
 The repository is documentation-only. No application workflow, runner execution, test artifact or CI write credential is provisioned at this step. Main protection was observed disabled; bootstrap/protection is Step 00.6. Linux Core and Release workflows and their actual permission configuration are scheduled for Phase 07. When authorized, grant only the specific workflow/job permissions required, keep untrusted PRs isolated from secrets and privileged write access, and verify actual runner/check results on the candidate before merges. No production access, external review service purchase, or security settings change is authorized here.
 
 See [the governing rules](reference/Wi-Fi-Roam-Mandatory-AI-Development-Rules-v2.0.txt), [the roadmap](../ROADMAP.md), [agent guidance](../AGENTS.md), [security](../SECURITY.md) and [project status](../PROJECT_STATUS.md). This initial development record does not define runtime setup, costs, dependency versions or later engineering steps.
+
+## GitHub work organization — Step 00.4
+
+The existing repository already had Issues enabled and standard labels (including `documentation`, `bug`, `enhancement`, `question` and `duplicate`). Keep those existing facilities; no separate project board, bulk-created issues, custom labels or duplicate task database are needed.
+
+### Repository layout
+
+| Location | Responsibility |
+| --- | --- |
+| Repository root | Project identity, governance navigation, status, changelog, contribution/security guidance and repository-wide configuration. |
+| `docs/reference/` | Exact approved specification, roadmap and mandatory rules; retain original IDs and versions. |
+| `docs/` | Specialized development, design and engineering documentation added when its roadmap step is authorized. |
+| `.github/ISSUE_TEMPLATE/roadmap-task.md` | Reusable lightweight issue template for roadmap work. Future workflow files belong under `.github/workflows/` only once Phase 07 authorizes CI. |
+
+Do not create empty app modules, service directories, scaffolding, fake fixtures or duplicate roadmaps. The design and development environment steps establish actual code and directory boundaries.
+
+### One task, linked evidence
+
+1. Open [project status](../PROJECT_STATUS.md) and the [single roadmap](../ROADMAP.md). Confirm the owner-supplied step file, dependencies, acceptance conditions and current main SHA. A GitHub issue by itself is not authorization.
+2. Find an existing issue or PR for the same canonical step ID before creating anything. Where a distinct task record is useful, create or reuse one issue using the [roadmap task template](../.github/ISSUE_TEMPLATE/roadmap-task.md) and an existing appropriate label. Keep only scope, dependency and evidence links in the issue; do not copy the entire roadmap or create issues for unapproved future steps.
+3. Use the authorized dedicated branch, respecting the prevailing branch policy. Title PRs with the canonical step ID; link the task issue and verified predecessor. Follow [CONTRIBUTING.md](../CONTRIBUTING.md) for checks, merge, post-merge verification, and approval boundaries.
+4. Keep the current progress and roadmap navigation in [PROJECT_STATUS.md](../PROJECT_STATUS.md); the PR carries actual changes, candidate/check/merge evidence. The task issue links to those records instead of repeating them. A verified existing feature does not need a dummy branch, PR or redundant issue.
+5. Close the current task as completed only after actual acceptance and post-merge verification, with a link to the PR evidence. Leave blocked/field-pending tasks open or explicitly identified; do not use a closed issue as proof of acceptance by itself. Never start a later step without the owner's next explicit authorization.
+
+Mobile navigation: [status](../PROJECT_STATUS.md) · [issues](https://github.com/bingattban/WiFiRoam/issues) · [PRs](https://github.com/bingattban/WiFiRoam/pulls) · [Actions](https://github.com/bingattban/WiFiRoam/actions). No paid project-management service is required.
+
+Real initial task record: [Issue #4 — Step 00.4](https://github.com/bingattban/WiFiRoam/issues/4), linked from the current status, with predecessor evidence in PR #3. Verify its corresponding PR/change evidence and final state before declaring this step complete.
