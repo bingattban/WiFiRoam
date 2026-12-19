@@ -29,4 +29,6 @@ This history records significant repository changes, not unverified software rel
 
 - Step 01.4: Document [guest and optional-account voucher-user journey](docs/REQUIREMENTS.md#phase-01-step-014--guest-and-optional-account-voucher-user-journey), all three credential modes, own status/time/validity/history, first-use and roaming, secure voluntary association/removal, essential acquisition and conditional self-service renewal, with expected allow/deny cases. Reconcile actual 01.3 evidence and current authorization. [Task #18](https://github.com/bingattban/WiFiRoam/issues/18); no actual account, API/UI, commercial decision or runtime/field claim.
 
+- Step 01.5: Document [voucher lifecycle, package terms and funded promotions](docs/REQUIREMENTS.md#phase-01-step-015--voucher-lifecycle-package-terms-and-funded-promotions), lifecycle dimensions and responsible actors, batch/secure print/export, paid/sponsored issue, first-use activation, exhaustion/expiry/suspension/cancellation, and approved funding/exposure safeguards. Review expected sold-unused, expired/cancelled, funded-free and denial/retry cases. Reconcile actual 01.4 / Part 01 evidence. [Task #20](https://github.com/bingattban/WiFiRoam/issues/20); no actual voucher, payment, new commercial terms or runtime/field claim.
+
 No application version or production release is claimed.
