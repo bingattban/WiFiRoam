@@ -17,4 +17,6 @@ This history records significant repository changes, not unverified software rel
 
 - Step 00.6: Verify the existing initial commit, enable and verify classic protection for main (PR required, no administrator bypass, force pushes/deletions blocked), and document the bootstrap-only exception and Phase 07 check enrollment boundary. See [task #8](https://github.com/bingattban/WiFiRoam/issues/8) and [PR #9](https://github.com/bingattban/WiFiRoam/pull/9) for acceptance evidence.
 
+- Step 00.7: Initialize the canonical progress ledger of all 30 phases and 275 step IDs, direct and phase prerequisites, verified foundation evidence, explicit work/verification/field states, and [decision/delegation record](docs/DECISIONS.md); see [task #10](https://github.com/bingattban/WiFiRoam/issues/10) and [PR #11](https://github.com/bingattban/WiFiRoam/pull/11) for actual acceptance and merge evidence. No future work or release is authorized.
+
 No application version or production release is claimed.
