@@ -13,4 +13,6 @@ This history records significant repository changes, not unverified software rel
 
 - Step 00.4: Organize existing repository/documentation paths, add the roadmap task template and mobile tracking, and create [task issue #4](https://github.com/bingattban/WiFiRoam/issues/4) with linked evidence. No duplicate roadmap or future task scaffolding.
 
+- Step 00.5: Define public/private information handling and planned protected secret injection, strengthen Git exclusions, add secret-free configuration examples, and record bounded historical/content review via [task #6](https://github.com/bingattban/WiFiRoam/issues/6). No credential provision, real data, runtime integration or history rewrite.
+
 No application version or production release is claimed.

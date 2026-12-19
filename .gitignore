@@ -1,18 +1,40 @@
-# Local environments and secrets — keep only safe example templates
+# Private local environments at any depth — safe, empty example templates only
 .env
 .env.*
+.envrc
+*.env
+*.env.*
 !.env.example
 !.env.*.example
+!*.env.example
+!*.env.*.example
+*.local
+
+# Private operational credentials/configurations at any depth
 *.pem
 *.key
 *.p12
 *.pfx
 *.jks
 *.keystore
-/secrets/
-/credentials/
-/private/
-*.local
+*.secret
+*.secrets
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+*.ovpn
+wg*.conf
+wireguard.conf
+clients.conf
+secrets/
+credentials/
+private/
+ops-local/
+production-data/
+customer-data/
+voucher-exports/
+data-exports/
 
 # Dependencies and generated build/runtime artifacts
 /vendor/
@@ -36,16 +58,29 @@
 /storage/framework/views/
 /bootstrap/cache/*.php
 
-# Local databases, operational backups and logs
+# Local databases, operational backups, real data exports and logs
 *.sqlite
 *.sqlite3
+*.sqlite-wal
+*.sqlite-shm
 *.db
+*.db-wal
+*.db-shm
 *.dump
 *.sql.gz
-/backup/
-/backups/
-/dumps/
-/logs/
+*.sql.bz2
+*.sql.zst
+*.backup
+backup/
+backups/
+dumps/
+logs/
+customers.csv
+vouchers.csv
+radacct.csv
+partners.csv
+customer-export.*
+voucher-export.*
 *.log
 /test-results/
 /playwright-report/
@@ -63,4 +98,5 @@ Thumbs.db
 *~
 
 # Composer and npm lockfiles, schema migrations and safe configuration
-# templates must remain tracked.
+# templates must remain tracked. No blanket exclusion of SQL migrations, YAML/JSON,
+# CSV synthetic fixtures or lockfiles. Ignore rules do not prevent tracked-history leaks.
