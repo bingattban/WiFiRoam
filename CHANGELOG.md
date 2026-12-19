@@ -23,4 +23,6 @@ This history records significant repository changes, not unverified software rel
 
 - Step 01.1: Document the [product vision and Internet path](docs/REQUIREMENTS.md) for A04, the logical local subscriber-data and separate cloud control/accounting paths, and the single 10 GB reference voucher journey A → B → C → D (3 + 2 + 5 GB, then denial). Reconcile actual Phase 00 completion evidence and record the current delegation. [Task #12](https://github.com/bingattban/WiFiRoam/issues/12) and [PR #13](https://github.com/bingattban/WiFiRoam/pull/13); no runtime or field claim, no later requirement implemented.
 
+- Step 01.2: Document the [central administrative use cases and preliminary role boundaries](docs/REQUIREMENTS.md#phase-01-step-012--central-administration-use-cases-and-preliminary-roles), including all approved Admin functions, restricted Finance/Support/Monitor, sales/funding, backup/recovery and Updater. Preserve partner-only scoped read access, reconcile actual 01.1 evidence, and record current authorization. [Task #14](https://github.com/bingattban/WiFiRoam/issues/14); no runtime permission grant, new commercial terms, later requirements or field claim.
+
 No application version or production release is claimed.
