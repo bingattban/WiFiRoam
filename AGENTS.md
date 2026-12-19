@@ -8,7 +8,7 @@ Read the current version of these three governing references in full for the app
 2. [Master development roadmap v2.0](docs/reference/Wi-Fi-Roam-Master-Development-Roadmap-v2.0.txt).
 3. [Mandatory AI development rules v2.0](docs/reference/Wi-Fi-Roam-Mandatory-AI-Development-Rules-v2.0.txt).
 
-Also inspect [PROJECT_STATUS.md](PROJECT_STATUS.md), [ROADMAP.md](ROADMAP.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the actual target branch, relevant PRs, code and existing applicable checks. Confirm the exact owner-authorized step, dependencies, scope, acceptance criteria, base SHA and end boundary. The owner has adopted a one-step-at-a-time workflow: stop after each step is verified; the next owner's step file/instruction is required to proceed. A successful merge never authorizes another step.
+Also inspect [the verified access record](docs/DEVELOPMENT.md), [PROJECT_STATUS.md](PROJECT_STATUS.md), [ROADMAP.md](ROADMAP.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the actual target branch, relevant PRs, code and existing applicable checks. Confirm the exact owner-authorized step, dependencies, scope, acceptance criteria, base SHA and end boundary. The owner has adopted a one-step-at-a-time workflow: stop after each step is verified; the next owner's step file/instruction is required to proceed. A successful merge never authorizes another step.
 
 ## Scope and architecture
 
