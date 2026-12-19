@@ -13,7 +13,7 @@ This is the initial status document introduced by Step 00.2. The complete step-b
 | --- | --- | --- |
 | 00.1 | Completed and verified | [PR #1](https://github.com/bingattban/WiFiRoam/pull/1), [merged main commit](https://github.com/bingattban/WiFiRoam/commit/37766c10fbe0fd025273cb3e9fcbc3089bb5c493); identity and public URL verified on main. |
 | 00.2 | Completed and verified | [PR #2](https://github.com/bingattban/WiFiRoam/pull/2), [verified completion evidence](https://github.com/bingattban/WiFiRoam/pull/2#issuecomment-7866995305), [merged main commit](https://github.com/bingattban/WiFiRoam/commit/bc61355fde5833f952a68bd5c3f7104c6cb4aa61). |
-| 00.3 | Access verified; record awaiting applicable PR checks, authorized merge and post-merge verification | [Development access and delegation](docs/DEVELOPMENT.md). See the corresponding step PR conversation for actual completion evidence. |
+| 00.3 | Access verified; record awaiting applicable PR checks, authorized merge and post-merge verification | [Development access and delegation](docs/DEVELOPMENT.md). [PR #3](https://github.com/bingattban/WiFiRoam/pull/3) records actual completion evidence after verification. |
 | 00.4–00.7 | Planned | Await predecessor verification and separate owner authorization. |
 | 01–29 | Planned | Follow [the approved roadmap](ROADMAP.md) and all relevant phase gates. |
 
