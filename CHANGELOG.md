@@ -15,4 +15,6 @@ This history records significant repository changes, not unverified software rel
 
 - Step 00.5: Define public/private information handling and planned protected secret injection, strengthen Git exclusions, add secret-free configuration examples, and record bounded historical/content review via [task #6](https://github.com/bingattban/WiFiRoam/issues/6). No credential provision, real data, runtime integration or history rewrite.
 
+- Step 00.6: Verify the existing initial commit, enable and verify classic protection for main (PR required, no administrator bypass, force pushes/deletions blocked), and document the bootstrap-only exception and Phase 07 check enrollment boundary. See [task #8](https://github.com/bingattban/WiFiRoam/issues/8) and [PR #9](https://github.com/bingattban/WiFiRoam/pull/9) for acceptance evidence.
+
 No application version or production release is claimed.

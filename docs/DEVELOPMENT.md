@@ -58,3 +58,43 @@ Do not create empty app modules, service directories, scaffolding, fake fixtures
 Mobile navigation: [status](../PROJECT_STATUS.md) · [issues](https://github.com/bingattban/WiFiRoam/issues) · [PRs](https://github.com/bingattban/WiFiRoam/pulls) · [Actions](https://github.com/bingattban/WiFiRoam/actions). No paid project-management service is required.
 
 Real initial task record: [Issue #4 — Step 00.4](https://github.com/bingattban/WiFiRoam/issues/4), linked from the current status, with predecessor evidence in PR #3. Verify its corresponding PR/change evidence and final state before declaring this step complete.
+
+## Default branch bootstrap and protection — Step 00.6
+
+### Verified baseline (2026-12-19)
+
+- Repository owner: `bingattban`; authenticated account and ownership metadata agree. Public repository; the approved default branch is already `main`.
+- Initial root commit: [`77e8f30f3f081b3096fec2adebcb017b229fc7ff`](https://github.com/bingattban/WiFiRoam/commit/77e8f30f3f081b3096fec2adebcb017b229fc7ff) (2026-12-19 11:46:13 UTC), containing only README.md. Existing history is retained; no new root, direct push to main, reset, force push or bootstrap exception exercised in this step.
+- Starting main: [`1d1c0e78a919a9219f23267095ede6229f7b3a63`](https://github.com/bingattban/WiFiRoam/commit/1d1c0e78a919a9219f23267095ede6229f7b3a63); [Step 00.5 evidence](https://github.com/bingattban/WiFiRoam/pull/7#issuecomment-7867438586) and closed task #6 verified before work.
+- Rule 05.7 permits an owner-authorized minimal initial commit only for an empty repository or missing initial branch. Normal work continues through dedicated branches and PRs. It does not permit bypassing protection or claiming nonexistent tests succeeded.
+
+| Protection / check | Actual baseline |
+| --- | --- |
+| Main exists, default branch | Verified |
+| Branch protection | Disabled (`protected: false` in branch metadata) |
+| Required status checks | Not enforced; no reported contexts |
+| Repository rulesets | None listed by repository rulesets API |
+| Detailed branch protection read | HTTP 403, resource not accessible by integration |
+| Available protection write | Not exposed through current authorized connector; not performed |
+| Application CI (Linux Core/Release) | Not implemented; NOT RUN |
+
+### Protection enabled and verified (2026-12-19)
+
+The authorized owner session was available in GitHub's settings UI after the initial connector limitation. The owner completed GitHub's identity confirmation; the UI displayed "Branch protection rule created." The saved [classic rule](https://github.com/bingattban/WiFiRoam/settings/branch_protection_rules/88114350) applies to exactly one branch, `main`. Independently re-reading the branch metadata returned `protected: true` and `protection.enabled: true`, with no required status contexts. The existing main SHA remained unchanged during setup.
+
+| Control | Observed saved value |
+| --- | --- |
+| Branch name pattern | `main`; applies to 1 branch |
+| Require a pull request before merging | Enabled |
+| Require independent approving reviews | Disabled for bootstrap; no independent reviewer assumed |
+| Do not allow bypassing the above settings | Enabled, including administrators |
+| Allow force pushes | Disabled |
+| Allow deletions | Disabled |
+| Require status checks to pass | Disabled until actual Phase 07 CI is established |
+| Application CI (Linux Core/Release) | Not implemented; NOT RUN |
+
+No unrelated protections were changed, no credentials or new permissions were created, and there was no destructive/direct-push enforcement test. The connector's baseline detailed administrative API read was denied (403); the specific settings are verified by reading the saved owner UI rather than by claiming administrative API access. The public branch metadata independently confirms enabled protection. A classic rule does not require a separate repository ruleset.
+
+When Phase 07 establishes CI, add and enforce the actual required Linux Core and Release check contexts only after authoritative runs establish their exact names; verify the checks correspond to the candidate SHA. Do not weaken protections, claim nonexistent checks passed, or bypass required gates. See [GitHub branch protection documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
+[Task #8](https://github.com/bingattban/WiFiRoam/issues/8) and [PR #9](https://github.com/bingattban/WiFiRoam/pull/9) contain the document checks, acceptance, merge and post-merge evidence. Close the task only after those checks and the protected main merge are verified. No subsequent step is authorized.
