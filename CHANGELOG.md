@@ -21,6 +21,6 @@ This history records significant repository changes, not unverified software rel
 
 ### Phase 01 — Requirements Engineering
 
-- Step 01.1: Document the [product vision and Internet path](docs/REQUIREMENTS.md) for A04, the logical local subscriber-data and separate cloud control/accounting paths, and the single 10 GB reference voucher journey A → B → C → D (3 + 2 + 5 GB, then denial). Reconcile actual Phase 00 completion evidence and record the current delegation. [Task #12](https://github.com/bingattban/WiFiRoam/issues/12); no runtime or field claim, no later requirement implemented.
+- Step 01.1: Document the [product vision and Internet path](docs/REQUIREMENTS.md) for A04, the logical local subscriber-data and separate cloud control/accounting paths, and the single 10 GB reference voucher journey A → B → C → D (3 + 2 + 5 GB, then denial). Reconcile actual Phase 00 completion evidence and record the current delegation. [Task #12](https://github.com/bingattban/WiFiRoam/issues/12) and [PR #13](https://github.com/bingattban/WiFiRoam/pull/13); no runtime or field claim, no later requirement implemented.
 
 No application version or production release is claimed.
