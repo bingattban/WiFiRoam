@@ -19,4 +19,8 @@ This history records significant repository changes, not unverified software rel
 
 - Step 00.7: Initialize the canonical progress ledger of all 30 phases and 275 step IDs, direct and phase prerequisites, verified foundation evidence, explicit work/verification/field states, and [decision/delegation record](docs/DECISIONS.md); see [task #10](https://github.com/bingattban/WiFiRoam/issues/10) and [PR #11](https://github.com/bingattban/WiFiRoam/pull/11) for actual acceptance and merge evidence. No future work or release is authorized.
 
+### Phase 01 — Requirements Engineering
+
+- Step 01.1: Document the [product vision and Internet path](docs/REQUIREMENTS.md) for A04, the logical local subscriber-data and separate cloud control/accounting paths, and the single 10 GB reference voucher journey A → B → C → D (3 + 2 + 5 GB, then denial). Reconcile actual Phase 00 completion evidence and record the current delegation. [Task #12](https://github.com/bingattban/WiFiRoam/issues/12); no runtime or field claim, no later requirement implemented.
+
 No application version or production release is claimed.
