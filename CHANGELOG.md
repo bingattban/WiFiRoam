@@ -25,4 +25,6 @@ This history records significant repository changes, not unverified software rel
 
 - Step 01.2: Document the [central administrative use cases and preliminary role boundaries](docs/REQUIREMENTS.md#phase-01-step-012--central-administration-use-cases-and-preliminary-roles), including all approved Admin functions, restricted Finance/Support/Monitor, sales/funding, backup/recovery and Updater. Preserve partner-only scoped read access, reconcile actual 01.1 evidence, and record current authorization. [Task #14](https://github.com/bingattban/WiFiRoam/issues/14); no runtime permission grant, new commercial terms, later requirements or field claim.
 
+- Step 01.3: Document [partner functions, visible fields and read-only boundaries](docs/REQUIREMENTS.md#phase-01-step-013--partner-use-cases-visible-fields-and-read-only-boundaries) for own networks/routers, current and historical users/sessions, confirmed/provisional usage, financial entitlements, statements, payments and archives. Add synthetic independent partner and multi-network aggregate example and allowed/denied API/export scenarios. Reconcile actual 01.2 evidence and current authorization. [Task #16](https://github.com/bingattban/WiFiRoam/issues/16); no permission/route implementation, commercial decision or runtime/field claim.
+
 No application version or production release is claimed.
