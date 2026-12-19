@@ -12,7 +12,7 @@ This is the initial status document introduced by Step 00.2. The complete step-b
 | Step | State at preparation of this documentation | Evidence or next gate |
 | --- | --- | --- |
 | 00.1 | Completed and verified | [PR #1](https://github.com/bingattban/WiFiRoam/pull/1), [merged main commit](https://github.com/bingattban/WiFiRoam/commit/37766c10fbe0fd025273cb3e9fcbc3089bb5c493); identity and public URL verified on main. |
-| 00.2 | Documentation prepared; awaiting PR checks, authorized merge and post-merge verification | [Step 00.2 PR evidence](https://github.com/bingattban/WiFiRoam/pulls?q=is%3Apr+%22Phase+00.2%22). The corresponding PR conversation records the actual final candidate and post-merge evidence; this candidate document is not a claim of successful CI or merge. |
+| 00.2 | Documentation prepared; awaiting PR checks, authorized merge and post-merge verification | [Step 00.2 PR evidence](https://github.com/bingattban/WiFiRoam/pull/2). The corresponding PR conversation records the actual final candidate and post-merge evidence; this candidate document is not a claim of successful CI or merge. |
 | 00.3–00.7 | Planned | Await predecessor verification and separate owner authorization. |
 | 01–29 | Planned | Follow [the approved roadmap](ROADMAP.md) and all relevant phase gates. |
 
