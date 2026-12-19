@@ -6,14 +6,15 @@ This is the initial status document introduced by Step 00.2. The complete step-b
 - Repository: https://github.com/bingattban/WiFiRoam (public, owner `bingattban`)
 - Default branch: `main`
 - Current phase: 00 — Repository Foundation, Part 01.
-- Verified starting main: `37766c10fbe0fd025273cb3e9fcbc3089bb5c493`.
-- Owner authorization: Step 00.2 only, received 2026-12-19; ordinary branch/PR/verification/merge within this step authorized. Stop at the end of 00.2.
+- Verified starting main: `bc61355fde5833f952a68bd5c3f7104c6cb4aa61`.
+- Owner authorization: Step 00.3 only, received 2026-12-19; ordinary branch/PR/verification/merge within this step authorized. Stop at the end of 00.3.
 
 | Step | State at preparation of this documentation | Evidence or next gate |
 | --- | --- | --- |
 | 00.1 | Completed and verified | [PR #1](https://github.com/bingattban/WiFiRoam/pull/1), [merged main commit](https://github.com/bingattban/WiFiRoam/commit/37766c10fbe0fd025273cb3e9fcbc3089bb5c493); identity and public URL verified on main. |
-| 00.2 | Documentation prepared; awaiting PR checks, authorized merge and post-merge verification | [Step 00.2 PR evidence](https://github.com/bingattban/WiFiRoam/pull/2). The corresponding PR conversation records the actual final candidate and post-merge evidence; this candidate document is not a claim of successful CI or merge. |
-| 00.3–00.7 | Planned | Await predecessor verification and separate owner authorization. |
+| 00.2 | Completed and verified | [PR #2](https://github.com/bingattban/WiFiRoam/pull/2), [verified completion evidence](https://github.com/bingattban/WiFiRoam/pull/2#issuecomment-7866995305), [merged main commit](https://github.com/bingattban/WiFiRoam/commit/bc61355fde5833f952a68bd5c3f7104c6cb4aa61). |
+| 00.3 | Access verified; record awaiting applicable PR checks, authorized merge and post-merge verification | [Development access and delegation](docs/DEVELOPMENT.md). [PR #3](https://github.com/bingattban/WiFiRoam/pull/3) records actual completion evidence after verification. |
+| 00.4–00.7 | Planned | Await predecessor verification and separate owner authorization. |
 | 01–29 | Planned | Follow [the approved roadmap](ROADMAP.md) and all relevant phase gates. |
 
 ## Approved reference versions
@@ -29,7 +30,7 @@ The project uses the aligned copies in `docs/reference/` with the following SHA-
 ## Limitations and next action
 
 - Main existed with an initial README commit. The official identity and description are in README; GitHub About metadata was still empty at the previous verification.
-- Main protection was observed disabled at the start of this step; bootstrap/protection is Step 00.6. Actual access mechanism and scope are documented/verified in Step 00.3.
+- Main protection was observed disabled at the start of this step; bootstrap/protection is Step 00.6. Access mechanism and observed capabilities are recorded in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Dedicated least-privilege credential isolation has not been proven; no permission expansion or shared connection change performed.
 - No application/runtime CI, tests, field trials, production deployment, or release packages exist. Applicable document checks are not substitutes for future software or real-device tests. Linux Core/Release are established at Phase 07.
 - Distribution license remains pending the Phase 02 review.
-- After Step 00.2 is verified, stop until the owner authorizes Step 00.3.
+- After Step 00.3 is verified, stop until the owner authorizes Step 00.4.
