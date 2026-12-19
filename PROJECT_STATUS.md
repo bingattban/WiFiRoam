@@ -6,8 +6,8 @@ This is the initial status document introduced by Step 00.2. The complete step-b
 - Repository: https://github.com/bingattban/WiFiRoam (public, owner `bingattban`)
 - Default branch: `main`
 - Current phase: 00 — Repository Foundation, Part 02.
-- Verified starting main: `f38c4c73c3f78ac81a8b011a1027ce5b609188fd`.
-- Owner authorization: Step 00.5 only, received 2026-12-19; ordinary task/branch/PR/verification/merge within this step authorized. Stop at the end of 00.5.
+- Verified starting main: `1d1c0e78a919a9219f23267095ede6229f7b3a63`.
+- Owner authorization: Step 00.6 only, received 2026-12-19; dedicated task/branch/PR, available protection and verification authorized. Merge only after verified acceptance. Stop at the end of 00.6.
 
 | Step | State at preparation of this documentation | Evidence or next gate |
 | --- | --- | --- |
@@ -15,13 +15,14 @@ This is the initial status document introduced by Step 00.2. The complete step-b
 | 00.2 | Completed and verified | [PR #2](https://github.com/bingattban/WiFiRoam/pull/2), [verified completion evidence](https://github.com/bingattban/WiFiRoam/pull/2#issuecomment-7866995305), [merged main commit](https://github.com/bingattban/WiFiRoam/commit/bc61355fde5833f952a68bd5c3f7104c6cb4aa61). |
 | 00.3 | Access record completed and verified; technical least-privilege credential limitation remains disclosed | [PR #3](https://github.com/bingattban/WiFiRoam/pull/3), [verified completion evidence](https://github.com/bingattban/WiFiRoam/pull/3#issuecomment-7867098610), [merged main commit](https://github.com/bingattban/WiFiRoam/commit/9c929f386a037f0f49b37b98d3fec67ae740a4f6). |
 | 00.4 | Completed and verified | [Completed task #4](https://github.com/bingattban/WiFiRoam/issues/4), [PR #5](https://github.com/bingattban/WiFiRoam/pull/5), [verification evidence](https://github.com/bingattban/WiFiRoam/pull/5#issuecomment-7867176117), [merged main commit](https://github.com/bingattban/WiFiRoam/commit/f38c4c73c3f78ac81a8b011a1027ce5b609188fd). |
-| 00.5 | Security policy and examples prepared; awaiting applicable checks, authorized merge and post-merge verification | [Task issue #6](https://github.com/bingattban/WiFiRoam/issues/6), [security policy](SECURITY.md); [PR #7](https://github.com/bingattban/WiFiRoam/pull/7) links the actual change and verification evidence. At preparation time, scoped review of 12 reachable commits, five visible branch heads and 27 unique file versions found no matches for the tested patterns or sensitive paths; not a guarantee of absence. Tag listing unavailable through the connection. |
-| 00.6–00.7 | Planned | Await predecessor verification and separate owner authorization. |
+| 00.5 | Completed and verified; bounded security review, not security certification | [Closed task #6](https://github.com/bingattban/WiFiRoam/issues/6), [PR #7](https://github.com/bingattban/WiFiRoam/pull/7), [verification evidence](https://github.com/bingattban/WiFiRoam/pull/7#issuecomment-7867438586), [merged main commit](https://github.com/bingattban/WiFiRoam/commit/1d1c0e78a919a9219f23267095ede6229f7b3a63). |
+| 00.6 | In progress — blocked on actual main protection | [Task #8](https://github.com/bingattban/WiFiRoam/issues/8); initial commit and current unprotected state verified, owner/admin configuration and effective protection verification pending. See [development record](docs/DEVELOPMENT.md#default-branch-bootstrap-and-protection--step-006). |
+| 00.7 | Planned | Await Step 00.6 acceptance and separate owner authorization. |
 | 01–29 | Planned | Follow [the approved roadmap](ROADMAP.md) and all relevant phase gates. |
 
 ## Mobile quick links
 
-[Task issue #6](https://github.com/bingattban/WiFiRoam/issues/6) · [All tasks](https://github.com/bingattban/WiFiRoam/issues) · [Pull requests](https://github.com/bingattban/WiFiRoam/pulls) · [Actions](https://github.com/bingattban/WiFiRoam/actions)
+[Task issue #8](https://github.com/bingattban/WiFiRoam/issues/8) · [All tasks](https://github.com/bingattban/WiFiRoam/issues) · [Pull requests](https://github.com/bingattban/WiFiRoam/pulls) · [Actions](https://github.com/bingattban/WiFiRoam/actions)
 
 ## Approved reference versions
 
@@ -36,8 +37,8 @@ The project uses the aligned copies in `docs/reference/` with the following SHA-
 ## Limitations and next action
 
 - Main existed with an initial README commit. The official identity and description are in README; GitHub About metadata was still empty at the previous verification.
-- Main protection was observed disabled at the start of this step; bootstrap/protection is Step 00.6. Access mechanism and observed capabilities are recorded in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Dedicated least-privilege credential isolation has not been proven; no permission expansion or shared connection change performed.
+- Main protection remains observed disabled at the Step 00.6 baseline; actual enablement and verification are pending. Access mechanism and observed capabilities are recorded in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Dedicated least-privilege credential isolation has not been proven; no permission expansion or shared connection change performed.
 - No application/runtime CI, tests, field trials, production deployment, or release packages exist. Applicable document checks are not substitutes for future software or real-device tests. Linux Core/Release are established at Phase 07.
 - Distribution license remains pending the Phase 02 review.
 - Secret-free templates and handling policy are documentation-stage controls, not live secret injection, CI secret scanning, production key setup or operational security certification. Actual security integration and permission verification require their designated phases.
-- After Step 00.5 is verified, stop until the owner authorizes Step 00.6.
+- Do not merge or close Step 00.6 until verified acceptance; stop before Step 00.7 until explicitly authorized.

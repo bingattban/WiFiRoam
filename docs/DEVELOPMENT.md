@@ -58,3 +58,28 @@ Do not create empty app modules, service directories, scaffolding, fake fixtures
 Mobile navigation: [status](../PROJECT_STATUS.md) · [issues](https://github.com/bingattban/WiFiRoam/issues) · [PRs](https://github.com/bingattban/WiFiRoam/pulls) · [Actions](https://github.com/bingattban/WiFiRoam/actions). No paid project-management service is required.
 
 Real initial task record: [Issue #4 — Step 00.4](https://github.com/bingattban/WiFiRoam/issues/4), linked from the current status, with predecessor evidence in PR #3. Verify its corresponding PR/change evidence and final state before declaring this step complete.
+
+## Default branch bootstrap and protection — Step 00.6
+
+### Verified baseline (2026-12-19)
+
+- Repository owner: `bingattban`; authenticated account and ownership metadata agree. Public repository; the approved default branch is already `main`.
+- Initial root commit: [`77e8f30f3f081b3096fec2adebcb017b229fc7ff`](https://github.com/bingattban/WiFiRoam/commit/77e8f30f3f081b3096fec2adebcb017b229fc7ff) (2026-12-19 11:46:13 UTC), containing only README.md. Existing history is retained; no new root, direct push to main, reset, force push or bootstrap exception exercised in this step.
+- Starting main: [`1d1c0e78a919a9219f23267095ede6229f7b3a63`](https://github.com/bingattban/WiFiRoam/commit/1d1c0e78a919a9219f23267095ede6229f7b3a63); [Step 00.5 evidence](https://github.com/bingattban/WiFiRoam/pull/7#issuecomment-7867438586) and closed task #6 verified before work.
+- Rule 05.7 permits an owner-authorized minimal initial commit only for an empty repository or missing initial branch. Normal work continues through dedicated branches and PRs. It does not permit bypassing protection or claiming nonexistent tests succeeded.
+
+| Protection / check | Actual baseline |
+| --- | --- |
+| Main exists, default branch | Verified |
+| Branch protection | Disabled (`protected: false` in branch metadata) |
+| Required status checks | Not enforced; no reported contexts |
+| Repository rulesets | None listed by repository rulesets API |
+| Detailed branch protection read | HTTP 403, resource not accessible by integration |
+| Available protection write | Not exposed through current authorized connector; not performed |
+| Application CI (Linux Core/Release) | Not implemented; NOT RUN |
+
+### Pending owner/admin configuration and acceptance
+
+Configure protection on exactly `main` via [repository branch settings](https://github.com/bingattban/WiFiRoam/settings/branches) or an equivalent active ruleset. Require pull requests; block force pushes and deletions; enforce restrictions for administrators too (no bypass). For this bootstrap-only stage do not require unavailable independent reviews, application status checks, or unrelated restrictions. When Phase 07 establishes CI, add and enforce the actual required Linux Core and Release check contexts only after authoritative runs establish their exact names; verify the checks correspond to the candidate SHA. See [GitHub branch protection documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
+These are pending desired settings, **not** a claim that they are active. If a setting or permission is unavailable, record the deficiency and request authorized resolution. Do not weaken protections, use unrelated accounts, or create credentials in chat. [Task #8](https://github.com/bingattban/WiFiRoam/issues/8) remains open until actual effective protection, required documentation checks, authorized PR merge and post-merge verification are established. No subsequent step is authorized.
