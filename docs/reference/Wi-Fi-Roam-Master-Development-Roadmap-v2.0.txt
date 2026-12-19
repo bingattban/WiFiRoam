@@ -1,0 +1,2893 @@
+================================================================================
+                               Wi-Fi Roam
+                    MASTER DEVELOPMENT ROADMAP v2.0
+================================================================================
+Document type : Sequential development and implementation plan
+Repository    : wifi-roam
+Language      : English
+Document date : 2026-12-19
+Status        : Owner-approved B01-B35 roadmap; C-series alignment 2026-12-19.
+                Execution is not started or certified by this document.
+Companions    : Wi-Fi-Roam-Technical-Specification-v2.0.txt (A13 corrected)
+                Wi-Fi-Roam-Mandatory-AI-Development-Rules-v2.0.txt
+Scope         : 30 development phases, numbered 00 through 29
+================================================================================
+
+PURPOSE
+
+This roadmap describes the chronological development of Wi-Fi Roam, an
+independent, centralized cloud platform for unified Internet vouchers, Wi-Fi
+roaming between participating MikroTik hotspot networks, usage accounting and
+financial settlement between network operators.
+
+The project is developed from scratch using a modular monolith architecture.
+PHPNuxBill, RADIUSdesk and additional suitable open-source projects are references
+from which implementation approaches or compatible individual functionality may
+be adopted and adapted after provenance, security and licensing review.
+They are not the application foundation or mandatory runtime dependencies.
+FreeRADIUS is the actual network authentication and accounting service.
+
+The development environment is managed from a mobile phone through GitHub and
+an authorized AI coding agent. Commercial cloud hosting, deployment and
+physical MikroTik field testing are scheduled at the end of the roadmap.
+Automated software and protocol verification is incorporated during development.
+
+This is the sole numbered execution roadmap: Phases 00-29 and their stable
+step identifiers. It implements the approved Technical Specification v2.0,
+including its corrected A13 (direct voucher use WITHOUT compulsory account).
+All original phase and step identifiers are preserved. New steps extend rather
+than replace required work. Phase-specific prerequisites and measurable
+acceptance conditions are included; the separate Mandatory AI Development
+Rules remain authoritative for governance, authorization, reviews and merges.
+Approved C-series governance now permits explicit bounded multi-unit delegation
+and dependency-safe internal progression; it does not grant repository access,
+production permission or expenditure. The agent stops at the authorized boundary.
+C42 was declined: mandatory repository evidence is retained, but no separate
+completion report is required. C26 qualifies real-service testing by availability
+without converting missing mandatory evidence into a pass.
+
+TABLE OF CONTENTS
+
+GROUP A — FOUNDATION, ANALYSIS AND DESIGN
+  Phase 00 — Repository Foundation
+  Phase 01 — Requirements Engineering
+  Phase 02 — Open-Source Reference Analysis
+  Phase 03 — Business and Operational Rules Design
+  Phase 04 — Software Architecture Design
+  Phase 05 — Database Architecture
+
+GROUP B — CORE SOFTWARE FOUNDATION
+  Phase 06 — Development Environment
+  Phase 07 — CI and Quality Foundation
+  Phase 08 — Wi-Fi Roam Core
+  Phase 09 — Identity, Access and Security Foundation
+
+GROUP C — CORE FUNCTIONALITY AND ROAMING ENGINES
+  Phase 10 — Network and Partner Management
+  Phase 11 — Users, Packages and Vouchers
+  Phase 12 — Wi-Fi Roam Quota Engine
+  Phase 13 — Wi-Fi Roam Roaming and Session Engine
+  Phase 14 — Wi-Fi Roam Accounting Engine
+  Phase 15 — FreeRADIUS and MikroTik Integration
+
+GROUP D — FINANCIAL AND ACCOUNTING SYSTEM
+  Phase 16 — Financial Ledger Foundation
+  Phase 17 — Wi-Fi Roam Billing Engine
+  Phase 18 — Sales, Agents and Promotional Rewards
+  Phase 19 — Settlement and Archive Management
+
+GROUP E — USER INTERFACES AND SUPPORTING SERVICES
+  Phase 20 — Wi-Fi Roam Design System
+  Phase 21 — Dashboards and Portals
+  Phase 22 — Notifications, Reports and Supporting Services
+
+GROUP F — SYSTEM REVIEW AND RELEASE PREPARATION
+  Phase 23 — Security, Quality and Integration Review
+  Phase 24 — Monitoring, Backup and Recovery
+  Phase 25 — Wi-Fi Roam Installer, Updater and Release Packaging
+
+GROUP G — DEPLOYMENT, FIELD TESTING AND PRODUCTION RELEASE
+  Phase 26 — Cloud Infrastructure Setup
+  Phase 27 — Deployment and Device Integration
+  Phase 28 — Field Testing and Pilot Operation
+  Phase 29 — Production Release
+
+SUPPLEMENTARY IMPLEMENTATION MAPS
+  Documentation structure
+  Requirements traceability map
+  Release progression
+  Dependency and execution policy
+  Approved A01-A46 requirement-to-step-to-evidence matrix
+  B01-B35 owner decision register and implementation mapping
+  Completion and field-evidence protocol
+
+================================================================================
+GROUP A — FOUNDATION, ANALYSIS AND DESIGN
+PHASES 00–05
+================================================================================
+
+PHASE 00 — REPOSITORY FOUNDATION
+--------------------------------
+
+Objective:
+Establish the central GitHub repository and the initial project documentation
+structure for mobile-managed, AI-led software development.
+
+Implementation steps:
+
+00.1 Create the public GitHub repository named wifi-roam, owned by the project
+     owner, using Wi-Fi Roam as the English project identity.
+
+00.2 Establish the repository's initial directory and documentation layout.
+     Prepare the following initial files:
+
+     README.md           Project identity, description and overview.
+     AGENTS.md           Location for future AI coding-agent instructions.
+     ROADMAP.md          Sequential development roadmap.
+     PROJECT_STATUS.md   Current implementation progress and pending work.
+     CHANGELOG.md        History of significant project changes.
+     CONTRIBUTING.md     Location for future development procedures.
+     SECURITY.md         Security documentation and vulnerability reporting.
+     .gitignore          Exclusions for local settings, secrets and artifacts.
+     .editorconfig       Shared source-file formatting settings.
+
+00.3 Identify the mechanism by which the AI coding agent will access the
+     repository, read source files, create feature branches, write code,
+     submit pull requests, run automated checks and integrate changes.
+     Obtain the owner's actual repository authorization and least-privilege
+     agent/CI access through supported mechanisms. Verify access with a permitted
+     read/action and record its scope; do not infer write access from public URLs.
+
+00.4 Configure the initial repository layout, issue tracking, documentation
+     locations and project progress tracking for mobile use.
+
+00.5 Establish a clean separation between public source code and private
+     operational information, including credentials, RADIUS shared secrets,
+     WireGuard/other VPN private keys, real customer data and production backups.
+
+00.6 Establish the initial approved default branch and an initial minimal commit,
+     record repository ownership/access, configure protections and available
+     required checks in their proper bootstrap order. Full software CI starts
+     in Phase 07; nonexistent tests are not represented as passing. Document the
+     bootstrap-only exception and enable required checks when implemented.
+     
+00.7 Initialize PROJECT_STATUS.md with phase/step IDs, planned/in-progress/
+     blocked/verified/field-pending status, authorized scope, dependencies,
+     actual commits/PR/check links where available, blockers and next actions.
+     Record the exact versions of the approved source documents and maintain
+     the same phase IDs in all companion references.
+
+Prerequisite phase gates: None; owner authorization required.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Actual repo identity/ownership and approved access recorded; initial docs,
+  privacy exclusions and bootstrap protection state verified. Record real
+  check availability, no fictitious software CI.
+
+Resulting implementation artifacts:
+A GitHub repository, initial documentation files, project identity and a
+repository structure suitable for subsequent development.
+
+PHASE 01 — REQUIREMENTS ENGINEERING
+-----------------------------------
+
+Objective:
+Translate the Wi-Fi Roam concept into a complete, structured description of
+functional, technical, commercial and non-functional requirements.
+
+Implementation steps:
+
+01.1 Document the product vision: a customer purchases a unified voucher and
+     uses its remaining data allowance, connection time and validity across
+     participating independent networks. Internet traffic exits through each
+     local network; the cloud service handles authorization and accounting.
+
+01.2 Describe the central administration functions, including network and
+     router management, user management, voucher and package administration,
+     session supervision, system settings, financial management and reporting.
+
+01.3 Describe partner functions, including access to their own network usage,
+     current and historical users, sessions, financial entitlements, monthly
+     statements, payment records and archived reports. Partner access to
+     centralized operational and financial records is read-only and scoped
+     to their own networks.
+
+01.4 Describe customer functions, including unified voucher authentication,
+     remaining data and time, validity, usage history and purchase or renewal
+     workflows included in the selected release scope. Direct voucher use and
+     status access without registration are mandatory; customer accounts and
+     secure associations are optional. Support all three credential modes.
+
+01.5 Describe voucher generation, activation, sale, suspension, cancellation,
+     expiration, package terms, free allowances and promotional sponsorship.
+
+01.6 Describe roaming, session lifecycle, concurrent access, data reservation,
+     cumulative accounting, disconnection and reconciliation behavior.
+
+01.7 Describe billing, tariffs, commissions, financial transactions, monthly
+     settlement, payment tracking, corrections and administrative archiving.
+
+01.8 Document security, privacy, tenant isolation, availability, scalability,
+     performance, recovery, localization and mobile accessibility requirements.
+
+01.9 Separate the first-release functionality from later enhancements, such as
+     native applications, Passpoint, advanced payment integrations and
+     distributed high-availability infrastructure. Initial mandatory scope:
+     core voucher lifecycle/printing, guest and optional-account users, three
+     login modes, RouterOS v6/v7 and local voucher coexistence, quota/roaming/
+     accounting, funded sales/rewards/commissions, ledger/partner statements,
+     role-scoped portals, audit/anomaly review and backup/monitoring/panel updates.
+     Retain advanced optional services in the backlog rather than silently
+     deleting requirements or allowing them to block essential launch.
+
+01.10 Assign stable requirement identifiers and maintain their relationship to
+      modules, implementation phases and verification scenarios. Examples:
+
+      REQ-AUTH-001       Centralized authentication.
+      REQ-VOUCHER-001    Unified voucher creation.
+      REQ-QUOTA-001      Data allowance protection.
+      REQ-ROAM-001       Cross-network voucher usage.
+      REQ-BILLING-001    Network usage-based financial entitlement.
+      REQ-SECURITY-001   Partner data isolation.
+      REQ-ARCHIVE-001    Monthly statement archiving.
+
+01.11 Import the A01-A46 matrix in Appendix E as the initial stable requirements
+      baseline, including A13 correction. Review each requirement against the
+      actual approved specification; assign finer REQ identifiers when needed
+      to capture every sub-requirement, not just the 46 owner decisions.
+      Record module, step ID, acceptance case, expected evidence type, actual
+      test location/CI run or review evidence when implemented, and status.
+      Do not invent test filenames, passing results or repository facts.
+
+Prerequisite phase gates: 00.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  A01-A46 baseline and detailed requirement IDs include all original
+  functions, corrected direct guest access, essential v1 scope and future
+  scope. Requirements traceability is established; material conflicts
+  surfaced.
+
+Resulting implementation artifacts:
+Requirements documentation, first-release scope, functional descriptions
+and a requirements traceability matrix.
+
+PHASE 02 — OPEN-SOURCE REFERENCE ANALYSIS
+-----------------------------------------
+
+Objective:
+Study existing open-source implementations and identify reusable approaches
+and individual components compatible with Wi-Fi Roam's independent design.
+
+Reference repositories:
+
+  PHPNuxBill:  https://github.com/hotspotbilling/phpnuxbill
+  RADIUSdesk:  https://github.com/RADIUSdesk/rdcore
+  FreeRADIUS:  https://github.com/FreeRADIUS/freeradius-server
+  Laravel:     https://github.com/laravel/laravel
+  Vue.js:      https://github.com/vuejs/core
+
+Implementation steps:
+
+02.1 Review PHPNuxBill's voucher generation, packages, customer accounts,
+     MikroTik integration, sales, agent workflows and payment-related features.
+
+02.2 Review RADIUSdesk's FreeRADIUS integration, network grouping, voucher
+     administration, session tracking, usage limits, accounting and network
+     management features. Include relevant companion repositories and
+     documentation where the functionality is implemented outside rdcore.
+
+02.3 Examine FreeRADIUS configuration, SQL accounting, Unlang policies,
+     authentication attributes and supported dynamic authorization mechanisms.
+
+02.4 Review Laravel and Vue.js framework capabilities, integration patterns
+     and available supported components for the independent application.
+
+02.5 Map the reference functionality to the Wi-Fi Roam requirements. Identify
+     which features are implemented independently, which use a reference
+     implementation as guidance and which may be adapted from compatible code.
+
+02.6 Analyze dependencies, data model assumptions, interfaces, framework
+     differences, security implications and licensing for potential reuse.
+     Record original repository, revision, license and attribution information
+     for any component selected for adoption. Preserve applicable notices and
+     source-distribution obligations when adapting licensed code.
+
+02.7 Record integration boundaries: PHPNuxBill and RADIUSdesk remain reference
+     projects rather than full imported application foundations. FreeRADIUS
+     remains a separately configured runtime service.
+
+02.8 Search further relevant open-source projects and version-specific official
+     documentation covering ISP billing, captive portals, voucher provisioning,
+     RADIUS accounting, multi-tenant isolation and settlement. Compare
+     requirement fit, reliability, maintenance, licenses, performance, source
+     compatibility and integration costs. Record chosen pinned revision,
+     rejected alternatives and reasons; do not clone a complete system or
+     import unreviewed components. FreeRADIUS remains the approved runtime.
+
+Prerequisite phase gates: 01.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Comparative reference analysis, pinned revision/provenance, suitability and
+  license decisions recorded. No unapproved copied code or mandatory whole-
+  project dependencies.
+
+Resulting implementation artifacts:
+Reference project analysis, functionality mapping, component provenance and
+license compatibility records.
+
+PHASE 03 — BUSINESS AND OPERATIONAL RULES DESIGN
+------------------------------------------------
+
+Objective:
+Define the behavior of vouchers, network access, consumption, sales and
+financial settlement before implementing their software modules. These are
+product behavior definitions, rather than development governance policies.
+
+Implementation steps:
+
+03.1 Define the voucher lifecycle and package terms: generation, sale,
+     validity activation only on the first successful use (not issue or sale),
+     time and data/GB allowances, combined limits and independent validity,
+     configured upload/download speeds, suspension, cancellation, expiration
+     and refund behavior. Direct voucher login in each of the three credential
+     modes needs no customer registration; optional accounts cannot block it.
+
+03.2 Define the data measurement model using integer bytes, with a decimal
+     gigabyte equal to 1,000,000,000 bytes. Store connection time in seconds.
+     Count upload plus download as approved; distinguish cumulative connected
+     seconds from elapsed calendar validity.
+
+03.3 Define the global single-concurrent-session voucher model (one holder/device
+     session/network per voucher, including unresolved grants). Describe
+     session handover between networks, reservation of available allowance,
+     disconnection of an earlier session, and reconciliation of unreported
+     usage. Distinguish verified termination from an unconfirmed session.
+
+03.4 Define the authoritative central quota and accounting behavior. Describe
+     quota allocation, confirmed consumption, released allowance, duplicate
+     reports, delayed reports, missing session-stop records and conflicting
+     observations. Uncertain outstanding usage remains distinguishable from
+     safely available quota.
+
+03.5 Define network outage behavior, including the initial fail-closed model
+     for new unified-voucher authorizations when the central service cannot
+     be reached. Describe the behavior of existing sessions within their
+     locally granted limits and preservation of independent local vouchers.
+
+03.6 Define the financial model: usage-based partner entitlements, per-GB or
+     partner-specific tariffs, platform commissions, agent commissions,
+     payment status, refunds, adjustments and the treatment of unconsumed
+     prepaid balances. Use YER as the approved configurable default currency.
+     Preserve historical contracts and exact amounts; never infer agreed rates.
+
+03.7 Define free and promotional allowance funding, including the sponsoring
+     party and the treatment of partner costs incurred by promotional usage.
+
+03.8 Define package and tariff versioning so that changes to future packages
+     or rates do not retroactively alter previously established entitlements.
+
+03.9 Define monthly accounting periods, using UTC for stored timestamps and
+     Asia/Aden as the approved configurable accounting timezone. Describe
+     cross-month sessions, late usage, reconciliation, administrative archiving,
+     subsequent adjustment entries and independently tracked payment status.
+
+03.10 Define monetary precision, currency-aware rounding, financial event
+      references and aggregation behavior. Distinguish provisional usage
+      estimates from confirmed billable consumption.
+
+03.11 Resolve funding eligibility, sale versus first-use activation, funded free
+      and promotional quotas, budget/exposure caps, time-only and any approved
+      open-plan settlement, unused balances, expiry/refund/discount treatment,
+      commissions and rounding, four-state statements (OPEN, UNDER REVIEW,
+      RECONCILED, ARCHIVED), separate payment status, cross-month allocation,
+      late evidence and fraud review/holds. Define required evidence and state
+      transitions; identify decisions not yet supplied by the owner.
+
+03.12 Write versioned BUSINESS_RULES.md and DECISIONS.md with owner-approved
+      rules, examples and invariants before approving the Phase 05 model.
+      Distinguish fixed approved A-series behavior, configurable policy fields
+      and genuinely unresolved commercial values. Do not guess rates, refund
+      amounts or allow unfunded transactions. A materially unresolved behavior
+      blocks affected schema or financial implementation until resolved;
+      actual contract values may remain configurable and unset pending launch,
+      provided their semantics and safe disabled/default behavior are approved.
+      Synthetic test rates are illustrations only, never authorized tariffs.
+
+Prerequisite phase gates: 01, 02.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Approved behavioral rules and state models cover first use, data/time,
+  credential modes, handover, outages, funding, finance, archival and late
+  evidence. Unknown material decisions flagged and affected implementation
+  blocked; configurable contract amounts remain unset safely.
+
+Resulting implementation artifacts:
+Documented product behavior, voucher and session state models, quota semantics,
+financial calculation definitions and monthly settlement behavior.
+
+PHASE 04 — SOFTWARE ARCHITECTURE DESIGN
+---------------------------------------
+
+Objective:
+Design the complete system architecture and define the boundaries between
+application modules, network services and infrastructure.
+
+Implementation steps:
+
+04.1 Adopt the modular monolith architecture for the Laravel application.
+     Organize the system into logical modules rather than separately deployed
+     microservices for each business function.
+
+04.2 Define the architectural layers:
+
+     Presentation layer:
+       Vue.js, TypeScript, Tailwind CSS, responsive Arabic/English interfaces.
+
+     Application layer:
+       REST API, application use cases, authorization and orchestration.
+
+     Domain layer:
+       Identity, partners, networks, packages, vouchers, quota, roaming,
+       sessions, accounting, billing, settlement, sales and archives.
+
+     Infrastructure layer:
+       MariaDB persistence, FreeRADIUS adapters, queues, cache, storage,
+       WireGuard and validated compatible secure VPN adapters, notifications
+       and system services.
+
+04.3 Define module interfaces and ownership of data. MariaDB is the
+     authoritative store for voucher allowances and financial records.
+     FreeRADIUS supplies network authentication and accounting. Redis may be
+     introduced for queues and caching without becoming the authoritative
+     quota or financial store.
+
+04.4 Define authentication, authorization and tenant isolation across HTTP
+     requests, domain services, jobs, reports, exports and data access.
+
+04.5 Define internal contracts for authorization requests, quota allocation,
+     session events, accounting reports and financial events. Distinguish
+     synchronous authorization and durable asynchronous processing.
+
+04.6 Design transactional boundaries and reliable handoffs, including how
+     duplicate delivery and failures between committed database changes and
+     subsequent event processing are handled.
+
+04.7 Design FreeRADIUS and MikroTik integration, network device identity,
+     RADIUS client mapping, WireGuard topology and secure VPN alternative for
+     RouterOS v6, with shared domain contracts. Design coexistence for Hotspot
+     Users, User Manager and local FreeRADIUS, independently available local
+     authentication/free credits, namespace/routing, fail-closed unified login,
+     bounded existing grants, isolation and local Internet egress.
+
+04.8 Design a mandatory early RADIUS proof of concept and its protocol fixtures,
+     examining supported attributes, credential modes and assumptions requiring
+     actual device verification. Perform exploratory checks when tools exist;
+     the executable proof with initialized services is required in Phase 07.9.
+
+04.9 Document the threat model, operational failure scenarios, scalability
+     approach and architectural decisions.
+
+High-level architecture:
+
+  Admin / Partners / Users / Agents / Hotspot interfaces
+                         |
+                 Nginx + HTTPS
+                         |
+             Vue.js frontend / Laravel API
+                         |
+                Wi-Fi Roam Core modules
+                         |
+        MariaDB + optional Redis + durable jobs
+                         |
+             FreeRADIUS integration adapter
+                         |
+            WireGuard / validated secure VPN
+                         |
+           Independent MikroTik hotspot networks
+                         |
+                Local Internet connections
+
+Prerequisite phase gates: 03.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Architecture, data ownership/contracts, threat model, both RouterOS
+  generations and local coexistence plan reviewed; mandatory executable proof
+  specified. Device-dependent assumptions clearly labeled.
+
+Resulting implementation artifacts:
+Architecture documentation, module boundaries, data flows, network topology,
+API contracts and protocol integration design.
+
+PHASE 05 — DATABASE ARCHITECTURE
+--------------------------------
+
+Objective:
+Design the relational data model, constraints, indexes and ownership boundaries
+needed by the complete platform before creating module-specific migrations.
+
+Implementation steps:
+
+05.1 Design the logical entity relationship model for the following domains:
+
+     Identity:        users, roles, permissions, optional customer accounts
+                      and voucher associations (nullable, no fabricated user).
+     Partners:        operators and authorized partner memberships.
+     Networks:        networks, routers, NAS identities and connection settings.
+     Products:        packages, package versions, vouchers and voucher batches.
+     Sales:           agents, sales, commissions and promotional funding,
+                      eligibility, budgets and exposure limits.
+     Quota:           balances, reservations and quota ledger entries.
+     Sessions:        connection identities, state and session timestamps.
+     Usage:           raw accounting observations and accepted usage records.
+     Finance:         accounts, journals, journal lines, tariffs and entitlements.
+     Settlement:      monthly statements, settlements, payments and allocations.
+     Archive:         statement snapshots, archive metadata and adjustments.
+     System:          settings, audit events, jobs, notifications, fraud review,
+                      payout holds, backup/update audit references.
+
+05.2 Define primary keys, foreign keys, tenant ownership relationships,
+     uniqueness constraints, indexes and query patterns.
+
+05.3 Model integer byte and second quantities, 64-bit usage counters,
+     exact decimal monetary values, currency identifiers, UTC timestamps
+     and historical package and tariff versions.
+
+05.4 Define quota reservation and session identity persistence, including
+     identifiers that distinguish devices, restarted sessions and duplicate
+     accounting messages.
+
+05.5 Design relationships between accepted usage records and their network,
+     voucher, session, tariff version, accounting period and financial posting.
+
+05.6 Design the financial journal, monthly statement lifecycle, archived
+     snapshots and correction records.
+
+05.7 Design tenant-scoped data access, audit history, data retention and the
+     relationship between standard FreeRADIUS SQL tables and application data.
+
+05.8 Plan incremental Laravel migrations and synthetic seed data alongside
+     individual module implementation, preserving the logical relationships
+     established in this phase.
+
+05.9 Validate the logical model against Phase 03 decisions: immutable first-use,
+     global active/uncertain reservation invariant, identity-free guest usage,
+     historical ownership and tariff snapshots, atomic funding reservations,
+     idempotent financial journal, immutable statements, corrections and
+     separate payment status. Record schema dependencies by module; implement
+     only migrations needed for the current phase, not premature empty tables.
+
+Prerequisite phase gates: 03, 04.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  ER model, types, constraints, versioning, nullable account associations,
+  funding, global reservation and journal/statement invariants reviewed
+  against approved rules; migration plan is incremental.
+
+Resulting implementation artifacts:
+Logical database schema, relationship diagrams, data definitions, constraint
+and indexing design, and a migration implementation plan.
+
+================================================================================
+GROUP B — CORE SOFTWARE FOUNDATION
+PHASES 06–09
+================================================================================
+
+PHASE 06 — DEVELOPMENT ENVIRONMENT
+-----------------------------------
+
+Objective:
+Create a reproducible, mobile-accessible software development environment and
+initialize the Wi-Fi Roam application.
+
+Implementation steps:
+
+06.1 Initialize the Laravel backend, PHP runtime, Composer configuration and
+     application source directories.
+
+06.2 Initialize Vue.js, TypeScript, Tailwind CSS, Vite and npm configuration.
+     Establish the frontend build process and integration with the backend.
+
+06.3 Prepare MariaDB with InnoDB, Nginx, PHP-FPM and Docker Compose services
+     for local and cloud-based development. Include a development FreeRADIUS
+     service where needed for integration work. Configure Redis when useful.
+
+06.4 Select mutually compatible, supported software versions and record them
+     in dependency manifests, lockfiles and container definitions. Keep the
+     production operating system based on Ubuntu Server 24.04 LTS or another
+     supported compatible release selected during infrastructure preparation.
+     Pin PHP/Laravel, Composer, Node/Vue, MariaDB and FreeRADIUS compatibility,
+     base image versions/digests and lockfiles; document the verified matrix.
+
+06.5 Create environment configuration templates, private configuration
+     handling, database connections and initial service health endpoints.
+
+06.6 Establish GitHub.dev, GitHub Codespaces, Dev Containers and GitHub Actions
+     as the mobile-accessible development and verification environment.
+
+06.7 Prepare initial build and startup instructions and a clean environment
+     bootstrap path using synthetic data.
+
+06.8 Prepare a disposable local/CI environment for FreeRADIUS, MariaDB and
+     representative synthetic NAS clients. Document optional CHR lab availability
+     and safe isolated network topology; never assume a licensed lab or hardware
+     exists. Establish initial health/backup/update interface contracts only as
+     required for incremental operation and later Phases 24-25.
+
+Prerequisite phase gates: 04, 05.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  A clean isolated development setup builds and boots the pinned compatible
+  stack; validated safe sample configuration, service health and reproducible
+  instructions; no paid server required.
+
+Resulting implementation artifacts:
+Initialized Laravel/Vue application, Docker Compose development environment,
+versioned dependencies, configuration templates and mobile development setup.
+
+PHASE 07 — CI AND QUALITY FOUNDATION
+------------------------------------
+
+Objective:
+Establish the technical infrastructure for automated code analysis, software
+verification and reproducible application builds before feature development.
+
+Implementation steps:
+
+07.1 Configure GitHub Actions Linux Core and Release paths starting in parallel
+     for the same applicable checked candidate, using pinned dependencies and
+     explicit job dependencies. Core verifies the relevant quality/test/security
+     checks; Release runs required tests and integration/security checks before
+     final Linux packages or final Docker images when packaging is implemented.
+     Preliminary builds/images needed for tests are permitted. Final artifact
+     checks then gate Release success. Both applicable paths and compatibility
+     review must pass on the actual candidate SHA before merge. Reuse safe
+     compatible outputs/coverage; do not create Windows artifacts or redundant
+     test jobs. Follow Mandatory AI Development Rules 05, 07, 25-27.
+
+07.2 Establish PHP testing using Pest or PHPUnit and a MariaDB-backed test
+     environment for transactional and database integration behavior.
+
+07.3 Configure PHPStan and Larastan for static analysis and Laravel Pint for
+     PHP code formatting.
+
+07.4 Configure ESLint, Prettier, vue-tsc and Vitest for frontend code quality,
+     TypeScript checking and component testing.
+
+07.5 Prepare Playwright for browser-based workflows and radtest/radclient for
+     RADIUS protocol verification at the relevant implementation phases.
+
+07.6 Integrate dependency and source checks using Composer Audit, npm Audit,
+     Dependabot, Gitleaks and Trivy where applicable to the project artifacts.
+
+07.7 Prepare reusable test fixtures, factories, synthetic voucher and network
+     data, database reset mechanisms and deterministic test configuration.
+
+07.8 Connect feature verification to subsequent implementation work. Extend
+     relevant existing tests as behavior evolves and introduce focused cases
+     for newly implemented or previously uncovered behavior, avoiding redundant
+     coverage and unnecessary test-suite duplication.
+
+07.9 Run the mandatory early executable protocol proof when the actual services
+     are available (C26): FreeRADIUS, isolated MariaDB-backed disposable voucher/
+     reservation/accounting fixture and synthetic NAS/radclient; use CHR v6/v7
+     or isolated test devices if available. If a required actual service cannot
+     be obtained within available permissions/budget, record the blocked proof
+     and missing assertions; partial fixtures may provide development feedback
+     but not a passing gate. Demonstrate valid/invalid guest voucher authentication in the
+     three modes, cumulative usage deltas, one global grant and a sequential
+     multi-network transition (3+2+5 GB then refusal). Verify RouterOS v6/v7
+     capability/transport assumptions and local Hotspot Users/User Manager/
+     local FreeRADIUS coexistence using supported fixtures/configuration review
+     and device tests where available. Record what is real, simulated or
+     unverified; no final production/domain code or field certification is
+     implied by the spike. Retain reusable fixtures and document findings;
+     retire disposable logic instead of creating competing quota engines.
+
+07.10 Resolve or document protocol/architecture findings before starting
+      affected production feature work. Missing physical/CHR environments do
+      not replace the required actual FreeRADIUS/MariaDB proof. If an essential
+      software service cannot be obtained, keep the affected proof/acceptance
+      blocked and seek the necessary environment/decision; continue only safe
+      independent authorized tasks whose prerequisites are met. Mark unverified
+      device-specific behavior for Phases 15, 27-28. Update the compatibility
+      matrix, regression plan and architecture decision notes.
+
+Prerequisite phase gates: 06.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Applicable actual Linux Core and Release checks pass for the tested candidate;
+  shared fixtures usable. Run the real FreeRADIUS + MariaDB proof when available;
+  if required service evidence is unavailable, do not accept the affected gate.
+  Document exact software/simulated/physical scope, v6/v7 capability gaps and
+  routing evidence. No fake field pass.
+
+Resulting implementation artifacts:
+Automated build workflows, code analysis tools, a shared testing foundation
+and dependency/security checking infrastructure.
+
+PHASE 08 — WI-FI ROAM CORE
+-------------------------
+
+Objective:
+Implement the common application services and foundational abstractions used
+by subsequent business modules.
+
+Implementation steps:
+
+08.1 Create the modular Laravel application structure and shared conventions
+     for domain services, application actions and infrastructure adapters.
+
+08.2 Implement configuration and system settings, with typed access to
+     application-wide defaults and operational parameters.
+
+08.3 Implement common exception handling, validation, API response formats,
+     pagination, filtering, request correlation and error reporting.
+
+08.4 Implement shared date/time, integer byte, duration and exact monetary
+     representations consistent with the domain definitions.
+
+08.5 Establish domain events, transaction helpers, durable event processing,
+     background jobs and Laravel Scheduler integration. Introduce Redis-backed
+     queues or caching when required by the implementation.
+
+08.6 Implement structured logging, audit-event infrastructure and shared
+     diagnostic context without recording sensitive credential material.
+
+08.7 Establish Arabic/English localization, locale selection, UTF-8 text,
+     English digits 0-9, RTL/LTR, shared responsive layout, typography, colors,
+     form/table/button/dialog primitives and accessible error/loading states.
+     Use Wi-Fi Roam / تجوال واي فاي names consistently. Phase 20 consolidates
+     these components; do not build throwaway duplicate screens.
+
+08.8 Establish REST API conventions and OpenAPI documentation, including
+     internal service boundaries used later by network and accounting modules.
+
+Prerequisite phase gates: 07.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Reusable domain foundation, durable event/job contracts, safe error/audit
+  behavior, units and monetary types, early bilingual UI primitives; focused
+  checks where real functionality requires them.
+
+Resulting implementation artifacts:
+Wi-Fi Roam Core, shared application services, common types, event and job
+infrastructure, API conventions and foundational interface components.
+
+PHASE 09 — IDENTITY, ACCESS AND SECURITY FOUNDATION
+--------------------------------------------------
+
+Objective:
+Implement account authentication, authorization, tenant isolation and shared
+security mechanisms before introducing partner-owned business data.
+
+Implementation steps:
+
+09.1 Create identity-related database migrations, account models and role
+     and permission relationships.
+
+09.2 Implement authentication for administrative and partner-facing web
+     accounts, password hashing, secure session handling, account recovery,
+     logout and account status management.
+
+09.3 Implement administrative multi-factor authentication and API authentication
+     using Laravel Sanctum where appropriate.
+
+09.4 Implement role-based access control and tenant-aware authorization.
+     Initial account categories include:
+
+     Super Admin    Central administration according to assigned authority.
+     Administrator  Authorized administrative functions.
+     Finance        Accounting and settlement functions.
+     Support        Authorized technical and customer support functions.
+     Partner        Read-only access to records for owned networks.
+     Agent          Authorized sales and own commission records.
+     User           Optional customer account and own authorized vouchers.
+     Guest voucher  Scoped voucher credential/session entitlement, no user row
+                    or access to account/partner/admin information.
+
+09.5 Implement partner and agent ownership boundaries, resource-level policies,
+     scoped queries and authorization for background tasks and exports.
+
+09.6 Implement security-relevant audit events, login rate limiting, session
+     protections, CSRF protection, secure credential handling and appropriate
+     encryption for sensitive stored configuration.
+
+09.7 Implement early account and role management interfaces using shared
+     frontend components and bilingual messages.
+
+09.8 Exercise identity and authorization behavior, including cross-tenant
+     access attempts through API endpoints, identifiers and data exports as
+     the corresponding functionality becomes available.
+
+09.9 Establish guest-voucher authorization and optional account association
+     contracts without requiring a user ID for network login or voucher status.
+     Verify permission boundaries at real module endpoints when implemented;
+     restrict credential exposure, guessed voucher access and account takeover.
+     Identity foundation is a prerequisite for all partner-facing data.
+
+Prerequisite phase gates: 08.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Admin/partner authentication and appropriate privileged MFA, role and scope
+  checks, guest contract without registration, protected secrets and denial
+  cases. Tenant isolation verified on available functionality; extend when
+  real resources exist.
+
+Resulting implementation artifacts:
+Account authentication, role and permission management, tenant isolation,
+security services and initial identity management interfaces.
+
+================================================================================
+GROUP C — CORE FUNCTIONALITY AND ROAMING ENGINES
+PHASES 10–15
+================================================================================
+
+PHASE 10 — NETWORK AND PARTNER MANAGEMENT
+-----------------------------------------
+
+Objective:
+Establish the central inventory of participating partners, networks and
+MikroTik access devices, including their secure connectivity configuration.
+
+Implementation steps:
+
+10.1 Implement Wi-Fi Roam Partner Manager for registration, profile management,
+     ownership and operational status of participating network operators.
+
+10.2 Implement Wi-Fi Roam Network Manager for network registration, names,
+     identifiers, location information, status and ownership relationships.
+
+10.3 Implement router management for MikroTik devices, including device
+     identifiers, RouterOS compatibility information, NAS identification,
+     management status and assignment to a participating network.
+
+10.4 Implement secure storage and lifecycle management of unique per-device
+     RADIUS credentials and WireGuard/approved compatible encrypted VPN peer
+     configuration, with device/version capabilities and revocation.
+
+10.5 Implement Wi-Fi Roam Network Connector to generate device-specific
+     configuration templates for RADIUS, accounting, WireGuard or validated
+     secure v6-compatible VPN and hotspot integration. Preserve independent
+     Hotspot Users, User Manager and local FreeRADIUS; validate namespace,
+     tunnel routing, isolation and rollback without changing local Internet
+     paths or existing production configuration without explicit approval.
+
+10.6 Implement device connectivity and network availability status models,
+     administrative views and diagnostic information.
+
+10.7 Implement partner-scoped read-only views of network information and
+     activity, together with administration-side create and update operations.
+
+10.8 Verify ownership relationships, unique device identity, configuration
+     generation and tenant isolation with synthetic multi-network data.
+
+Prerequisite phase gates: 09.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Partner/network/router ownership and history, read-only scope, unique device
+  credentials, versioned v6/v7 configuration templates, safe connectivity and
+  rollback design. Verify synthetic boundaries; real configuration deferred
+  until authorized.
+
+Resulting implementation artifacts:
+Partner and network administration, router inventory, secure device
+configuration management and initial connector functionality.
+
+PHASE 11 — USERS, PACKAGES AND VOUCHERS
+---------------------------------------
+
+Objective:
+Implement customer identities, configurable Internet packages and the complete
+centralized unified voucher lifecycle.
+
+Implementation steps:
+
+11.1 Implement Wi-Fi Roam User Manager for customer accounts and the
+     relationship between optional customer accounts and direct guest or
+     account-linked vouchers, permitted personal data and account status.
+     Never require registration, a user row, phone or email for voucher use;
+     all three login modes and guest balance access remain available.
+
+11.2 Implement Wi-Fi Roam Package Manager with data allowance, connection time,
+     calendar validity, speed, pricing, package status and package versions.
+
+11.3 Implement Wi-Fi Roam Voucher Manager and voucher batch management.
+     Generate cryptographically random, unique voucher credentials and
+     establish a secure credential verification and storage design compatible
+     with the selected hotspot authentication mechanism. Implement username
+     only (code is secret), username/password equal and distinct credentials;
+     no empty-password bypass and no mandatory user-account login.
+
+11.4 Implement voucher generation, batch numbering, activation, suspension,
+     cancellation and expiration. Model sale/issue state separately from session
+     and balance state; only the first verified successful network admission
+     starts validity, atomically once. Do not activate on sale, issue or failure.
+
+11.5 Associate each voucher with its historical package version and original
+     commercial terms. Prepare interfaces for later sales, funding and
+     financial posting integration.
+
+11.6 Implement voucher administration screens, filters, batch views, secure
+     export/printing interfaces and customer-facing voucher information.
+
+11.7 Prepare synthetic vouchers and package variants, including data-limited,
+     time-limited and validity-limited examples as supported by the product.
+
+11.8 Implement the minimum paid/sponsored issue and funding-eligibility model
+     needed by Phases 12-15: immutable sale/issue reference, funding source,
+     approved package/tariff and commission terms, eligibility state and budget/
+     exposure contract. Reject unfunded or unauthorized grants, with atomic
+     budget checks against quota reservations where applicable. Use synthetic
+     funded fixtures until ledger posting is available. Do not represent
+     provisional issue as a completed commercial financial transaction.
+     Phase 16.9 supplies transactional financial posting; Phase 18 extends
+     these existing services with agents, sales and rewards without duplication.
+
+Prerequisite phase gates: 09, 05.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Generate all three secure voucher modes, direct guest use without fabricated
+  accounts, versioned package and lifecycle, first-use-only activation
+  contract, time/data/speed terms, eligibility and funded issue
+  fixture/contract. Verify only current-scope functions, not final ledger.
+
+Resulting implementation artifacts:
+User administration, package versioning, voucher lifecycle, voucher batches
+and the customer credential interface used by the roaming modules.
+
+PHASE 12 — WI-FI ROAM QUOTA ENGINE
+----------------------------------
+
+Objective:
+Implement the authoritative centralized data, time and validity management
+engine used by all participating networks.
+
+Implementation steps:
+
+12.1 Implement allowance and balance persistence in MariaDB, including data
+     allowance in bytes, connection time in seconds and calendar expiration.
+
+12.2 Implement Quota Reservation for allocating available data and time to
+     authorized sessions. Track reserved, confirmed consumed, safely released
+     and available amounts in a consistent balance model.
+
+12.3 Implement Quota Consumption for recording verified usage against the
+     corresponding reservation and the authoritative voucher balance.
+
+12.4 Implement Quota Release for returning unconsumed reserved allowance after
+     reliable termination or reconciliation evidence. Track unresolved session
+     exposure independently when final usage is not known.
+
+12.5 Implement transaction-level concurrency protection using MariaDB/InnoDB
+     transactions, row-level locking, unique references and idempotent
+     operations. Use the database as the source of truth rather than cache.
+
+12.6 Implement time allowance handling, expiration evaluation and allocation
+     of the effective maximum connection time for individual sessions.
+
+12.7 Implement the initial single-active-session voucher allocation behavior,
+     coordinated with the session management module developed next. Enforce
+     one outstanding active or uncertain reservation per voucher globally,
+     across all networks/devices, including guest vouchers. Verify first-use
+     activation, funding eligibility and safe release under concurrency.
+
+12.8 Implement a quota ledger and traceable references linking allocations,
+     consumption, releases and adjustments to their originating operations.
+
+12.9 Exercise simultaneous authorization attempts, repeated requests, duplicate
+     consumption, exhausted allowance, expiration, unresolved reservations
+     and transactional failure recovery.
+
+Prerequisite phase gates: 10, 11.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Actual MariaDB concurrency verification proves one global active/uncertain
+  grant, atomic funding/allowance reservation, precise debit/release, zero
+  remaining limits, first-use/no reset and safe unresolved handling. No
+  duplicate grants or unfunded access.
+
+Resulting implementation artifacts:
+Authoritative quota engine, quota ledger, reservation model, time management
+and atomic allowance allocation/consumption services.
+
+PHASE 13 — WI-FI ROAM ROAMING AND SESSION ENGINE
+-----------------------------------------------
+
+Objective:
+Manage the complete connection lifecycle and movement of unified vouchers
+between participating independent hotspot networks.
+
+Implementation steps:
+
+13.1 Implement Wi-Fi Roam Session Manager with network, router, voucher,
+     optional customer association and unique session identity relationships.
+     Attribute guest activity by voucher/session, never by fabricated account.
+
+13.2 Implement Wi-Fi Roam Roaming Engine to evaluate voucher validity,
+     participating network status, device identity, existing session state
+     and available allowance using the existing quota engine.
+
+13.3 Implement session authorization and reservation coordination, including
+     repeat authorization attempts and the linkage between provisional
+     authorization and confirmed accounting start.
+
+13.4 Implement the session lifecycle: pending authorization, active session,
+     disconnect requested, ended, stale and unresolved/reconciliation states.
+     Persist the information required to distinguish these states reliably.
+
+13.5 Implement transfer between networks, using confirmed closure and quota
+     reconciliation before granting the new connection; reject a competing grant
+     while a prior active or uncertain reservation cannot safely be reconciled.
+
+13.6 Implement session timeout, expiration, administrative disconnection,
+     stale-session detection and recovery after connectivity or device loss.
+
+13.7 Implement session queries and partner-scoped visibility into active
+     connections, historical sessions and distinct vouchers; separate verified
+     optional-account customer counts from guest vouchers representing unknown
+     people. Do not count local-only vouchers in unified statistics.
+
+13.8 Simulate voucher movement through several networks and concurrent
+     attempts to connect, using the same centralized quota engine rather
+     than a second balance implementation.
+
+Prerequisite phase gates: 12.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  One voucher moves between networks after verified closure, with stable
+  identity, bounded grants and no overlapping active/uncertain session; guest
+  flow works with optional association. Verify transition and recovery cases.
+
+Resulting implementation artifacts:
+Roaming authorization service, session lifecycle, handover coordination,
+network attribution and disconnection/reconciliation interfaces.
+
+PHASE 14 — WI-FI ROAM ACCOUNTING ENGINE
+---------------------------------------
+
+Objective:
+Transform network accounting observations into reliable, non-duplicated usage
+records and update the authoritative quota through the existing quota engine.
+
+Implementation steps:
+
+14.1 Implement accounting event ingestion for session starts, interim updates,
+     session stops and relevant network-device lifecycle events.
+
+14.2 Persist accounting observations with authenticated network/device
+     identity, session identity, cumulative input/output counters, timestamps
+     and event references. Separate raw observations from accepted usage and
+     persist durable receipt before acknowledging or via validated replay path.
+
+14.3 Normalize cumulative RADIUS counters, including Gigawords for usage above
+     the 32-bit range, and calculate integer byte deltas against the verified
+     session counter baseline.
+
+14.4 Implement idempotent processing of repeated, delayed and out-of-order
+     reports. Distinguish genuine counter resets or new sessions from old
+     observations and duplicate packets.
+
+14.5 Link every accepted usage record to its voucher, session, router, network
+     and historical partner ownership, then apply confirmed consumption through
+     the quota engine. An optional customer association is not required.
+     Keep usage persistence and quota updates transactionally consistent.
+
+14.6 Implement connection-time accounting, session finalization, reconciliation
+     of missing stop reports and handling of unresolved usage after device or
+     connectivity interruption.
+
+14.7 Implement durable delivery and recovery of usage events needed later by
+     billing. Monetary calculation remains the responsibility of the financial
+     modules implemented in Group D.
+
+14.8 Implement network usage statistics and accounting diagnostics, including
+     suspicious counter changes, missing reports and discrepancies between
+     accepted usage and quota records.
+
+14.9 Exercise cumulative accounting behavior. Example:
+
+     Report 1: cumulative 100 MB -> new consumption 100 MB.
+     Report 2: cumulative 150 MB -> new consumption  50 MB.
+     Report 3: duplicate  150 MB -> new consumption   0 MB.
+     Report 4: cumulative 200 MB -> new consumption  50 MB.
+
+     Total accepted consumption: 200 MB, not the sum of all four reports.
+
+Prerequisite phase gates: 13.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Durable accounting, verified NAS/session mapping and historical attribution;
+  100+50+0+50 MB example, 64-bit counters, delayed/reordered/reset evidence
+  and transactional quota/outbox. Prove no double debit.
+
+Resulting implementation artifacts:
+Accounting ingestion, normalized counters, usage ledger, reconciliation and
+reliable billing-event interfaces.
+
+PHASE 15 — FREERADIUS AND MIKROTIK INTEGRATION
+---------------------------------------------
+
+Objective:
+Connect the application-level voucher, quota, session and accounting engines
+with actual FreeRADIUS protocol handling and MikroTik hotspot behavior.
+
+Implementation steps:
+
+15.1 Configure the supported FreeRADIUS runtime, Unlang policies, SQL integration,
+     RADIUS client definitions and secure internal integration with Laravel.
+
+15.2 Implement Access-Request processing and central voucher authorization,
+     mapping accepted or rejected application decisions to the correct RADIUS
+     Access-Accept or Access-Reject responses. Guest credentials alone can
+     authorize a valid eligible voucher; all three modes work without signup.
+
+15.3 Map approved session allocations to supported MikroTik attributes,
+     including Mikrotik-Total-Limit, Mikrotik-Total-Limit-Gigawords,
+     Mikrotik-Rate-Limit and Session-Timeout as applicable to the hotspot
+     service and supported RouterOS version.
+
+15.4 Integrate Accounting-Start, Accounting-Interim-Update and Accounting-Stop
+     messages with the accounting engine. Handle Acct-Session-Id,
+     NAS-Identifier, Acct-Input-Octets, Acct-Output-Octets and Gigawords,
+     using a trusted device identity and a stable internal session key.
+
+15.5 Integrate supported RADIUS Disconnect-Request behavior and correlate
+     disconnect responses with session state and quota reconciliation.
+
+15.6 Implement secure network communication over WireGuard where supported
+     and the validated secure transport for RouterOS v6/noncompatible devices,
+     unique client secrets and isolation of internal RADIUS/database services.
+
+15.7 Implement coexistence with partner-local vouchers, including the chosen
+     routing or proxy arrangement for Hotspot Users, User Manager and local
+     FreeRADIUS. Validate local service/free credits during cloud outage,
+     namespace collisions and both transport generations. Integrate hotspot
+     login pages with secure credential transport and the unified voucher
+     identification mechanism, without a required account enrollment.
+
+15.8 Exercise RADIUS requests and accounting packets using radtest/radclient,
+     FreeRADIUS integration tests and synthetic network clients. Use MikroTik
+     CHR when a suitable virtual development environment is available.
+
+15.9 Document RouterOS-specific behavior requiring final physical verification,
+     including data limit enforcement, login routing, disconnection and
+     accounting behavior during interruptions.
+
+15.10 Integrate the complete voucher-to-RADIUS-to-accounting vertical slice
+      using actual FreeRADIUS and MariaDB with approved synthetic funded data.
+      Verify supported v6/v7 configuration profiles, all credential modes for
+      guests, local-only isolation, first-use, quota/session constraints and
+      handover accounting. Record device-specific uncertainties explicitly;
+      do not equate radclient or CHR with physical production validation.
+
+Prerequisite phase gates: 10, 14.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Actual FreeRADIUS protocol integration with central services validates three
+  guest modes, limits, disconnect, secure VPN profiles and local coexistence
+  evidence for v6/v7. Record unverified hardware features; not a physical
+  certification.
+
+Resulting implementation artifacts:
+FreeRADIUS configuration, network protocol adapters, MikroTik configuration
+integration and software-level authentication/accounting verification.
+
+================================================================================
+GROUP D — FINANCIAL AND ACCOUNTING SYSTEM
+PHASES 16–19
+================================================================================
+
+PHASE 16 — FINANCIAL LEDGER FOUNDATION
+--------------------------------------
+
+Objective:
+Create the central double-entry accounting foundation used by billing, sales,
+commissions, promotional funding, partner settlements and payments.
+
+Implementation steps:
+
+16.1 Implement financial database migrations, chart of accounts, account
+     classification and relationships between financial accounts and business
+     entities such as the platform, partners and agents.
+
+16.2 Implement journal entries and journal lines with balanced debit and
+     credit amounts, currency information, effective dates, source references
+     and audit metadata.
+
+16.3 Implement exact monetary calculation using fixed-point or decimal values,
+     configurable currencies and the rounding model defined in Phase 03.
+
+16.4 Model cash received from voucher sales, unconsumed prepaid obligations,
+     partner payables, platform revenue, agent commissions, promotional costs,
+     refunds and other applicable accounting categories.
+
+16.5 Implement transactional posting with unique financial event references to
+     prevent repeated processing from creating duplicate journal entries.
+
+16.6 Implement posting history, reversals and adjustment entries. Preserve
+     posted financial records and associate corrections with original entries.
+
+16.7 Implement account balances, journal queries, financial audit information
+     and authorized administrative accounting views.
+
+16.8 Exercise balanced journal posting, exact calculations, duplicate event
+     handling, correction scenarios and recovery from interrupted processing.
+
+16.9 Implement the minimum funded sale/issue and sponsored-budget posting path
+     on top of Phase 11.8 using balanced ledger entries, unique event references,
+     source agreement/tariff versions, funding caps, exact amounts and atomic
+     state changes. Connect financial eligibility to first-use/grant authorization;
+     do not grant unfunded service or double-post a sale. This is the required
+     foundation for Phase 17 billing; Phase 18 completes agent, inventory,
+     refunds and rewards workflows. Enable commercial terms only after approval.
+
+Prerequisite phase gates: 03, 11, 12.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Balanced exact journal, immutable postings, unique events and corrections;
+  minimal funded sale/issue and budget posting path reconciles with
+  eligibility. No unapproved commercial tariff or duplicate posting.
+
+Resulting implementation artifacts:
+Financial ledger, chart of accounts, journal posting services, monetary
+representations, adjustment services and financial audit records.
+
+PHASE 17 — WI-FI ROAM BILLING ENGINE
+------------------------------------
+
+Objective:
+Convert accepted network usage into traceable financial entitlements for
+participating networks and the platform.
+
+Implementation steps:
+
+17.1 Implement configurable usage-based tariffs, per-GB pricing, partner-specific
+     rates, shared tariffs where configured, platform commissions and tariff
+     versioning. Apply only approved contracts and funded terms; block invalid
+     exposures and unapproved pricing, including time-only or open-plan costs.
+
+17.2 Connect the billing engine to accepted usage events from Phase 14 and
+     resolve the applicable tariff, voucher terms, funding source and accounting
+     period according to the financial model established in Phase 03.
+
+17.3 Calculate the financial entitlement associated with each network's
+     accepted usage. Preserve the usage quantity, currency, tariff version,
+     commission information and financial calculation references.
+
+17.4 Implement exact rounding and aggregation so that small usage increments,
+     repeated interim updates and aggregation boundaries do not create
+     artificial revenue or financial discrepancies.
+
+17.5 Post resulting transactions through the financial ledger rather than
+     maintaining a separate independent accounting balance.
+
+17.6 Implement durable, idempotent processing, reconciliation of unposted usage
+     and recovery when a usage event is committed before billing is completed.
+
+17.7 Implement historical billing queries, network-level usage summaries and
+     authorized administration-side tariff management.
+
+17.8 Exercise the illustrative roaming and financial scenario:
+
+     Voucher allowance: 10 GB.
+     Illustrative sale value: 1,000 YER.
+     Illustrative platform commission: 20 percent of consumed value.
+
+     Network A: 3 GB consumed, 240 YER partner entitlement.
+     Network B: 2 GB consumed, 160 YER partner entitlement.
+     Network C: 5 GB consumed, 400 YER partner entitlement.
+     Platform:                200 YER commission.
+
+     Total usage: 10 GB.
+     Total partner entitlements: 800 YER.
+     Total commission: 200 YER.
+     Total allocation: 1,000 YER.
+
+     These numbers illustrate the calculation model and do not establish
+     actual commercial prices or commission percentages.
+
+17.9 Incorporate explicit funding/budget enforcement and anomaly-review
+     integration: classify suspect usage/discrepancies, hold affected
+     unverified payables from settlement, preserve evidence and audit, and
+     permit only authorized reviewed release/correction. No arbitrary deductions,
+     manufactured usage or automatic accusation. Ensure ledger/usage matching
+     and idempotent reconciliation across asynchronous retries.
+
+Prerequisite phase gates: 14, 16.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Usage-to-ledger mapping with historical versioned partner rates/commissions,
+  funding exposure control and retry-safe exact posting. Reconcile
+  illustrative 10 GB example; suspicious liabilities held for review.
+
+Resulting implementation artifacts:
+Usage-based billing engine, tariff history, entitlement calculations,
+financial posting integration and usage-to-finance reconciliation.
+
+PHASE 18 — SALES, AGENTS AND PROMOTIONAL REWARDS
+------------------------------------------------
+
+Objective:
+Implement voucher sales, agent and distributor operations, commission accounting
+and funded free or promotional allowances.
+
+Implementation steps:
+
+18.1 Implement Wi-Fi Roam Agent Manager for agent registration, status,
+     authorized sales access and agent-specific commercial configuration.
+
+18.2 Implement Wi-Fi Roam Sales Manager for voucher inventory allocation,
+     batch sales, individual sales, sales references and payment recording.
+
+18.3 Connect voucher sale and activation workflows to the voucher lifecycle
+     implemented in Phases 11 and 16.9. Extend their existing funding and ledger
+     services rather than creating parallel posting paths. Sale/issue must not
+     start validity; first successful network use does. Coordinate transactional
+     changes to voucher status, inventory, payment references and financial records.
+
+18.4 Implement configurable agent and distributor commissions and post the
+     corresponding entries through the financial ledger.
+
+18.5 Implement refunds, sale reversals and voucher cancellation interactions
+     with the existing quota and accounting models, using the approved
+     product behavior established during the design phase.
+
+18.6 Implement Wi-Fi Roam Rewards Manager for free vouchers, welcome credits,
+     promotional campaigns and additional sponsored allowances.
+
+18.7 Associate promotional usage with its funding source, such as the platform
+     or a participating partner, and calculate the associated costs and partner
+     entitlements through the billing and ledger services.
+
+18.8 Implement agent-scoped sales, commission and inventory views, together with
+     administrative sales and promotional reporting.
+
+18.9 Exercise sale duplication, voucher activation, commission calculations,
+     sponsored usage, cancellation and financial reconciliation scenarios.
+
+Prerequisite phase gates: 17.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Existing sale/funding services expanded to agent inventory, commissions,
+  refunds and funded rewards; no double posting or activation at sale. Verify
+  authorized sales and sponsor budget under approved rules.
+
+Resulting implementation artifacts:
+Sales and agent management, voucher inventory workflows, commission records,
+funded free allowances and financial integration.
+
+PHASE 19 — SETTLEMENT AND ARCHIVE MANAGEMENT
+--------------------------------------------
+
+Objective:
+Provide independent monthly financial statements for each partner and a
+traceable lifecycle for review, archiving and payment of network entitlements.
+
+Implementation steps:
+
+19.1 Implement monthly accounting periods and automatic creation of a new
+     period at each month boundary using the configured accounting timezone.
+     Earlier periods remain open for administrative review and archiving.
+
+19.2 Implement monthly statements for each partner, with network-level
+     breakdowns of accepted usage, distinct vouchers, optional known registered
+     customer counts (not inferred guest identities), entitlements, corrections,
+     payments and outstanding balances as applicable.
+
+19.3 Implement the statement lifecycle:
+
+     Open           Ongoing accumulation of usage and entitlements.
+     Under Review   Administrative examination of the records.
+     Reconciled     Matching statements with accepted usage and the ledger.
+     Archived       Preserved historical statement snapshot.
+
+     Only authorized administrators reconcile/archive; invalidate a prior
+     reconciliation if material new evidence arrives before archiving. Guard
+     against concurrent postings during snapshot creation. Payment status is
+     independent and a calendar period must not close automatically.
+
+19.4 Implement payment tracking separately from the statement lifecycle:
+
+     Unpaid         No allocated payment.
+     Partial        Some of the entitlement has been paid.
+     Paid           The corresponding entitlement has been settled.
+
+19.5 Implement Wi-Fi Roam Settlement Engine for calculating balances payable,
+     recording settlement references and allocating full or partial payments
+     against partner statements without duplicating financial postings. Respect
+     unresolved anomaly holds and financial review/approval boundaries.
+
+19.6 Implement Wi-Fi Roam Archive Manager for creating preserved statement
+     snapshots, audit references, archived report retrieval and administrative
+     access to historical periods.
+
+19.7 Implement correction entries for late accounting reports or financial
+     discrepancies discovered after archiving. Preserve the original archived
+     statement and link later adjustments to the affected period.
+
+19.8 Handle usage spanning month boundaries using the attribution and
+     reconciliation model defined earlier. Preserve the distinction between
+     measured usage, estimates where relevant and confirmed financial postings.
+
+19.9 Implement read-only partner access to current, historical and archived
+     statements for their own networks, with central administrative review,
+     archiving and payment functions.
+
+19.10 Exercise a complete monthly accounting cycle, including accumulation,
+      reconciliation, archiving, partial payments, final payment and later
+      adjustments.
+
+Prerequisite phase gates: 17, 18.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Partner monthly statements and per-network detail, four-state lifecycle,
+  independent partial/full payments, immutable archive and linked corrections,
+  cross-month rules and holds. Verify isolated partner access and ledger
+  matching.
+
+Resulting implementation artifacts:
+Monthly accounting periods, partner statements, settlement engine, payment
+allocation, preserved archives and historical financial reporting.
+
+================================================================================
+GROUP E — USER INTERFACES AND SUPPORTING SERVICES
+PHASES 20–22
+================================================================================
+
+PHASE 20 — WI-FI ROAM DESIGN SYSTEM
+-----------------------------------
+
+Objective:
+Consolidate the foundational interface components developed in earlier phases
+into a consistent bilingual, responsive design system.
+
+Implementation steps:
+
+20.1 Establish a unified Wi-Fi Roam visual identity, typography, color tokens,
+     spacing, layout patterns and consistent naming across interfaces.
+
+20.2 Consolidate Vue.js, TypeScript and Tailwind CSS components for navigation,
+     buttons, inputs, selectors, forms, dialogs, tables and pagination.
+
+20.3 Implement common loading, empty, error, success and validation states,
+     accessible notifications, confirmation dialogs and status displays.
+
+20.4 Complete Arabic and English localization, RTL/LTR layout switching,
+     locale-aware number and currency formatting, date/time formatting and
+     bilingual text handling with English digits 0-9 in both locales including
+     reports/printing. Reuse the Phase 08.7 foundation.
+
+20.5 Implement responsive layouts for phones, tablets and desktop browsers,
+     including mobile navigation and usable data tables.
+
+20.6 Integrate Pinia for shared frontend state where useful, Vue Router where
+     required, Lucide Icons and Chart.js for consistent iconography and charts.
+
+20.7 Address accessibility through keyboard navigation, accessible labels,
+     focus handling, contrast and appropriate WCAG 2.2 AA considerations.
+
+20.8 Apply the design system to previously implemented module interfaces and
+     organize reusable components, avoiding duplicate implementations.
+
+Prerequisite phase gates: 08, 15, 19.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Shared responsive RTL/LTR design system consolidates actual existing UI,
+  English digits, accessibility and reusable elements; no duplicate
+  implementations or fake screens.
+
+Resulting implementation artifacts:
+Shared visual identity, bilingual component library, responsive layouts,
+chart and form components, and interface design documentation.
+
+PHASE 21 — DASHBOARDS AND PORTALS
+---------------------------------
+
+Objective:
+Complete the operational interfaces for each user category, integrating the
+existing application services, data and authorization boundaries.
+
+Implementation steps:
+
+21.1 Complete Wi-Fi Roam Admin:
+     - Global operational dashboard and system statistics.
+     - Partners, networks, routers and device management.
+     - Optional customer accounts, guest voucher records, packages, vouchers and
+       voucher batches.
+     - Session and usage management, including authorized disconnection.
+     - Tariffs, sales, commissions, settlements and archives.
+     - System settings, security events and administrative audit history.
+
+21.2 Complete Wi-Fi Roam Partners:
+     - Partner-owned network statistics and network availability.
+     - Active sessions and connected unified-voucher users.
+     - Distinct voucher counts and authorized separate known-account counts;
+       do not treat guest voucher counts as identified individuals.
+     - Financial entitlements, monthly statements and payment status.
+     - Read-only current and archived records scoped to the partner's networks.
+
+21.3 Complete Wi-Fi Roam Users:
+     - Account-free voucher status with valid credentials or scoped session.
+     - Optional account information and secure voluntary voucher association.
+     - Remaining data, connection time and validity; no registration prerequisite.
+     - Relevant personal session and usage history.
+     - Package, purchase or renewal functions included in release scope.
+     - Participating network discovery where implemented.
+
+21.4 Complete Wi-Fi Roam Agents:
+     - Authorized voucher inventory and sales operations.
+     - Voucher batches, printing and customer-facing sales references.
+     - Agent commission, transaction history and own sales statistics.
+
+21.5 Complete Wi-Fi Roam Hotspot:
+     - Direct guest unified voucher login in all three modes using the existing
+       FreeRADIUS integration; optional accounts never required.
+     - Clear authentication, exhausted quota and expiration messages.
+     - Remaining allowance and connection information where supported.
+     - Local-voucher coexistence according to the network integration model.
+     - Lightweight mobile-compatible Arabic and English captive portal pages.
+
+21.6 Complete Wi-Fi Roam Finance:
+     - Chart of accounts, journals, tariffs and entitlement reports.
+     - Settlement review, payment recording and financial adjustments.
+     - Monthly statement reconciliation and archiving interfaces.
+
+21.7 Complete Wi-Fi Roam Support:
+     - Authorized customer and session diagnostics.
+     - Investigation of voucher, connectivity and accounting problems.
+     - Access to relevant operational information with appropriate privacy scope.
+
+21.8 Complete Wi-Fi Roam Monitor:
+     - Network and router connectivity status.
+     - Application and FreeRADIUS service health.
+     - Accounting processing status, unresolved sessions and operational alerts.
+     - Queue, database and infrastructure indicators where available.
+
+21.9 Complete Wi-Fi Roam Website within the approved release scope; advanced
+     public-site enhancements can follow:
+     - Public introduction to Wi-Fi Roam and unified vouchers.
+     - Service information, partner participation information and support access.
+     - Public content in Arabic and English.
+
+21.10 Integrate finance, support and monitoring as sections of the central
+      administration application, with separate restricted role permissions.
+
+21.11 Connect the portals to real application services and data, including
+      role-specific navigation, loading and error states, and coherent
+      end-to-end user journeys.
+
+Prerequisite phase gates: 15, 19, 20.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Required Admin/Partners/Users/Hotspot/Finance/Support/Monitor and essential
+  agent workflows connected to real authorized services; guest voucher status
+  works without account, role-specific navigation and failure states.
+
+Resulting implementation artifacts:
+Complete administrative, partner, user, agent, hotspot and supporting portals
+connected to the existing backend and security model.
+
+PHASE 22 — NOTIFICATIONS, REPORTS AND SUPPORTING SERVICES
+--------------------------------------------------------
+
+Objective:
+Complete supporting functionality that improves the day-to-day usability of
+Wi-Fi Roam for administrators, partners, agents and customers.
+
+Implementation steps:
+
+22.1 Implement Wi-Fi Roam Notifications for relevant system, voucher, quota,
+     expiry, financial and operational events.
+
+22.2 Implement configurable usage threshold and expiration notifications,
+     including in-application notifications and other selected channels.
+
+22.3 Implement Wi-Fi Roam Reports for network consumption, user activity,
+     sessions, voucher sales, commissions, entitlements and monthly statements.
+
+22.4 Implement shared search, filtering, sorting, pagination, report aggregation
+     and date-range selection using the existing authorization model.
+
+22.5 Implement PDF and Excel export using compatible libraries, including
+     Arabic text, RTL layout, consistent units and precise financial values.
+
+22.6 Implement voucher printing templates and QR code generation with careful
+     handling of voucher credentials and limited exposure to authorized users.
+
+22.7 Implement partner-scoped export and reporting functions, reusing the same
+     underlying tenant and permission boundaries as the application views.
+
+22.8 Complete release-scope network discovery, basic operational fraud signals,
+     user guidance and support information where specified in the requirements.
+     Expose existing Phase 17.9 anomaly flags, review evidence and holds; do
+     not create a duplicate detection or accounting engine.
+
+22.9 Integrate scheduled and background report generation using the existing
+     queue, event and scheduler infrastructure where appropriate.
+
+Prerequisite phase gates: 21.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Necessary notifications, reports, filtered/paginated exports, QR/card
+  printing and anomaly-review visibility operate with scoped data and exact
+  financial amounts; future optional features labeled.
+
+Resulting implementation artifacts:
+Notifications, operational and financial reports, scoped exports, voucher
+printing, QR generation and supporting application services.
+
+================================================================================
+GROUP F — SYSTEM REVIEW AND RELEASE PREPARATION
+PHASES 23–25
+================================================================================
+
+PHASE 23 — SECURITY, QUALITY AND INTEGRATION REVIEW
+---------------------------------------------------
+
+Objective:
+Examine the completed application as a connected system and address technical
+issues affecting reliability, security, financial correctness and usability.
+
+Implementation steps:
+
+23.1 Review architecture, module boundaries, shared services, dependencies and
+     data ownership. Identify unnecessary duplication and conflicting logic.
+
+23.2 Review application code, static analysis results, frontend types,
+     dependency compatibility, build artifacts and configuration handling.
+
+23.3 Review database migrations, constraints, indexes, transactional behavior,
+     quota concurrency, data integrity and high-volume accounting queries.
+
+23.4 Review authentication, access control, partner isolation, audit history,
+     secret handling, credential exposure, session protection, API security,
+     FreeRADIUS integration and network configuration.
+
+23.5 Review end-to-end roaming and accounting behavior, including repeated
+     authorization, duplicate accounting reports, unresolved sessions, counter
+     resets, outages and cross-network attribution.
+
+23.6 Review the financial ledger, tariff history, exact calculations, usage
+     reconciliation, prepaid balances, promotional funding, statement archives
+     and settlement/payment integration.
+
+23.7 Perform software-level integration and browser workflow verification,
+     including MariaDB-backed tests, FreeRADIUS packet scenarios and user
+     journeys through the implemented portals.
+
+23.8 Review performance using representative synthetic datasets and workloads.
+     Examine application latency, RADIUS request processing, accounting update
+     throughput, database queries, queue behavior and resource consumption.
+     Use tools such as k6 when applicable.
+
+23.9 Review third-party licenses, component provenance, attribution notices,
+     source distribution obligations and documentation consistency.
+
+23.10 Address discovered defects and relevant gaps, updating existing tests
+      and adding focused verification for previously uncovered behavior where
+      necessary. Record remaining limitations and hardware-dependent checks.
+
+Prerequisite phase gates: 22.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Integrated regression, security, database/financial/usage invariants, actual
+  protocol and relevant UI workflows reviewed; representative measured
+  performance, licenses and remaining field limitations recorded. No
+  outstanding software release blocker.
+
+Resulting implementation artifacts:
+Integrated application refinements, security and performance findings,
+corrected defects, updated verification and a record of known limitations.
+
+PHASE 24 — MONITORING, BACKUP AND RECOVERY
+-----------------------------------------
+
+Objective:
+Implement operational observability, backup and restoration capabilities for
+both the application and its persistent network and financial data.
+
+Implementation steps:
+
+24.1 Complete service health checks for Nginx, PHP-FPM, Laravel, MariaDB,
+     FreeRADIUS, queue workers and optional Redis services.
+
+24.2 Configure structured application logging, RADIUS logging, error reporting,
+     log rotation and appropriate retention for operational and audit records.
+
+24.3 Implement monitoring indicators for router connectivity, authorization
+     results, accounting processing, unresolved sessions, database health,
+     queue depth, resource consumption and backup status.
+
+24.4 Integrate Uptime Kuma, Prometheus, Grafana or Laravel Horizon as appropriate
+     for the selected infrastructure and resource budget.
+
+24.5 Implement database backups using compatible MariaDB backup utilities and
+     encrypted backup storage using Restic or another selected compatible tool.
+
+24.6 Include the necessary configuration, encryption-key recovery material and
+     deployment metadata in the protected recovery design, with secret data
+     stored separately from the public repository.
+
+24.7 Implement scheduled backup tasks, backup integrity checks, retention and
+     restoration procedures. Use a separate backup destination appropriate
+     for recovery from loss of the primary server.
+
+24.8 Exercise restoration in an isolated development environment. Examine
+     recovered voucher balances, sessions, financial journals, statements,
+     access controls and service startup behavior. Reconcile events occurring
+     after snapshot before new grants, financial postings or payouts; include
+     authorized operational configuration and independent encrypted backups.
+
+24.9 Document operational troubleshooting, recovery dependencies, timestamp
+     synchronization and service diagnostics for later deployment.
+
+24.10 Verify the staged monitoring and recovery provisions created in Phases
+      06, 08, 10, 14, 17 and 21. Establish approved RPO/RTO and retention
+      targets, protected off-server backup, integrity and alerting; isolate
+      restore tests from production. Document any unmet recovery target and
+      block release where integrity or recovery is not demonstrated.
+
+Prerequisite phase gates: 23.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Monitoring, logs and alarms, encrypted automatic independent backups and
+  verified restore/reconciliation; approved recovery objectives and observed
+  integrity. No lost/duplicated quota or financial records in required
+  recovery checks.
+
+Resulting implementation artifacts:
+Health checks, operational monitoring, logging configuration, encrypted
+backup procedures and tested development-environment recovery workflows.
+
+PHASE 25 — WI-FI ROAM INSTALLER, UPDATER AND RELEASE PACKAGING
+-------------------------------------------------------------
+
+Objective:
+Prepare a reproducible installation and update mechanism for a new cloud server,
+including deployment configuration, data preservation and recovery procedures.
+
+Implementation steps:
+
+25.1 Complete production Dockerfiles, service image definitions, dependency
+     versions, Docker Compose configuration, persistent volumes and internal
+     networking for the supported application stack.
+
+25.2 Prepare production environment templates, database initialization,
+     configuration validation, credential generation, service startup and
+     administrative account initialization mechanisms.
+
+25.3 Implement Wi-Fi Roam Installer for preparing the supported host and
+     deploying the application, including migrations, application assets,
+     FreeRADIUS configuration and service health information.
+
+25.4 Implement Wi-Fi Roam Updater for applying versioned application updates,
+     updating dependencies and configuration, coordinating migrations and
+     preserving persistent application and financial records. Expose a secure
+     privileged administration-panel updater through a narrowly scoped service,
+     not arbitrary shell execution or unrestricted Docker access. Verify release
+     identity/checksum/provenance, supported upgrade path, authorization and
+     preflight, lock concurrent updates, encrypted verified backup, migration
+     and service health, durable pending accounting and redacted audit results.
+
+25.5 Implement rollback and recovery coordination. Distinguish application
+     image rollback from database migration recovery, and account for the
+     compatibility and data implications of restoring an earlier state.
+
+25.6 Organize the deployment files and scripts, including:
+
+     compose.yaml       Service orchestration.
+     Dockerfile         Application/container build definitions.
+     .env.example       Configuration template without live secrets.
+     install.sh         Installation entry point.
+     update.sh          Application update coordination.
+     backup.sh          Backup operations.
+     restore.sh         Restoration operations.
+     rollback.sh        Compatible rollback/recovery coordination.
+     healthcheck.sh     Service health diagnostics.
+     INSTALL.md         Installation documentation.
+     DEPLOYMENT.md      Deployment documentation.
+     UPGRADE.md         Update documentation.
+     RECOVERY.md        Recovery documentation.
+
+25.7 Prepare HTTPS, network firewall and WireGuard/approved alternative VPN templates
+     that can be completed with actual host and network values in Group G.
+
+25.8 Exercise clean installation, application startup, upgrade and recovery in
+     disposable automated environments, without purchasing a production VPS.
+     Include clean installation, panel-triggered supported upgrade, failure
+     injection and rollback/restore with existing synthetic cards, users,
+     reservations, usage, journals, tariffs, statements, archives, keys and
+     configuration; reconcile intervening events before re-enabling access.
+
+25.9 Package the integrated application as the initial pre-release candidate,
+     using versioned source, build artifacts and deployment documentation.
+
+25.10 Record release artifact version, source commit, image digests, migration
+      compatibility and verification evidence; package only a passing candidate.
+      The alpha milestone does not certify production installation or field
+      performance. Complete safe update/restore controls before Phase 26.
+
+Prerequisite phase gates: 24.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Clean install, supported panel upgrade and failed-update recovery tested in
+  isolation with migrated data and verifiable artifact identity. Backup,
+  migrations, rollback and protected controls documented. Alpha may be issued
+  only on passing required checks.
+
+Resulting implementation artifacts:
+Installation and update tooling, reproducible deployment definitions, recovery
+scripts, release packaging and the v1.0.0-alpha application milestone.
+
+================================================================================
+GROUP G — DEPLOYMENT, FIELD TESTING AND PRODUCTION RELEASE
+PHASES 26–29
+================================================================================
+
+PHASE 26 — CLOUD INFRASTRUCTURE SETUP
+-------------------------------------
+
+Objective:
+Select and prepare the actual cloud infrastructure using the developed
+application's resource requirements and measured operational characteristics.
+
+Implementation steps:
+
+26.1 Assess application and database resource needs using expected concurrent
+     users, accounting update frequency, authentication requests, storage
+     growth, reporting workloads and measured development performance.
+
+26.2 Evaluate cloud hosting options for cost, latency, connectivity from
+     participating networks, resource capacity, backup options and availability.
+
+26.3 After owner approval of hosting and expenditure, provision the selected VPS
+     with Ubuntu Server 24.04 LTS or a supported compatible release, public IP
+     addressing and required storage. Begin with one cost-effective server and
+     independent backup storage; choose capacity from 26.1-26.2 evidence.
+
+26.4 Prepare the domain name and DNS records for the selected web interfaces,
+     TLS certificates and Nginx HTTPS configuration.
+
+26.5 Configure host security, SSH access, firewall rules, Docker networking,
+     private database access, service accounts and system time synchronization.
+
+26.6 Configure WireGuard and the approved compatible secure VPN infrastructure
+     and isolated RADIUS control paths for RouterOS v6/v7. No customer Internet
+     traffic or local authentication may be routed through the cloud by default.
+
+26.7 Prepare protected production environment configuration, operational
+     secrets, persistent data locations and a separate backup destination.
+
+26.8 Establish infrastructure health monitoring and connectivity measurements
+     from representative participating network locations.
+
+Prerequisite phase gates: 25; explicit hosting/budget authorization.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Actual capacity/cost/latency assessment, safe cloud deployment host, TLS,
+  secure v6/v7 VPN paths, isolation, independent backup destination and
+  readiness confirmed; no unapproved charges.
+
+Resulting implementation artifacts:
+Prepared cloud server, secure connectivity, domain and HTTPS configuration,
+private service networking, backup destination and operational monitoring.
+
+PHASE 27 — DEPLOYMENT AND DEVICE INTEGRATION
+--------------------------------------------
+
+Objective:
+Deploy the prepared application release and connect actual or suitably isolated
+MikroTik hotspot networks to the centralized Wi-Fi Roam system.
+
+Implementation steps:
+
+27.1 Retrieve the selected versioned application release from GitHub and deploy
+     it using the Wi-Fi Roam Installer and production Docker Compose definitions.
+
+27.2 Initialize application configuration, MariaDB migrations, administrative
+     accounts, FreeRADIUS, workers, scheduler and operational services.
+
+27.3 Register the participating pilot partners, networks and MikroTik routers
+     in the central administration application.
+
+27.4 Generate and, only with explicit production authorization and backup/rollback
+     plan, apply device-specific WireGuard or validated compatible VPN and RADIUS
+     configuration using actual device/service capabilities.
+
+27.5 Configure hotspot login integration, accounting intervals, supported data
+     and time limits, network identity and disconnection connectivity.
+
+27.6 Integrate the existing local voucher system on representative networks
+     using the applicable authentication routing approach.
+
+27.7 Establish the test topology representing networks A, B and C for roaming
+     consumption and a fourth network or isolated access context D for the
+     exhausted-voucher rejection scenario when networks are available. Otherwise
+     record actual topology and remaining physical verification; do not relabel
+     a simulated network as an independently participating production network.
+
+27.8 Exercise initial real device connectivity, authentication, session start,
+     interim accounting, session stop, local-voucher operation and remote
+     disconnection using controlled test vouchers.
+
+27.9 Record actual RouterOS integration behavior, configuration differences
+     and issues requiring application or device configuration refinements.
+
+Prerequisite phase gates: 26; explicit device authorization.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Versioned candidate deployed; authorized representative actual device
+  integration, local service preserved, login/accounting/disconnect evidence
+  and rollback plan recorded. Missing physical coverage marked pending, not
+  passed.
+
+Resulting implementation artifacts:
+Deployed application instance, connected MikroTik test networks, real RADIUS
+traffic and initial device integration findings.
+
+PHASE 28 — FIELD TESTING AND PILOT OPERATION
+--------------------------------------------
+
+Objective:
+Verify the complete platform in real network conditions and observe its
+behavior with a limited pilot group before wider commercial operation.
+
+Implementation steps:
+
+28.1 Exercise the original unified-voucher roaming scenario:
+
+     Initial voucher allowance: 10 GB.
+
+     Network    Usage in network    Remaining balance    Expected behavior
+     A          3 GB                7 GB                 Access granted
+     B          2 GB                5 GB                 Access granted
+     C          5 GB                0 GB                 Quota exhausted
+     D          0 GB                0 GB                 Access rejected
+
+     Total consumption: 10 GB, independently attributed to networks A, B and C.
+     Perform on three real independent networks and a fourth denial context
+     when available. If unavailable, document missing network(s), exercise the
+     scenario in a clearly labeled isolated topology, preserve outstanding field
+     evidence, and obtain owner decision on arranging the full trial or narrowing
+     supported pilot/release scope; simulation is not a physical pass.
+
+28.2 Verify local MikroTik data limit, speed and session-time enforcement,
+     including large counters and the selected upload/download accounting model.
+
+28.3 Exercise concurrent access attempts, network handover, repeated login,
+     expired vouchers, exhausted vouchers and session disconnection behavior.
+     Verify all three credential modes without an account and optional
+     accounts, first-use-only validity and no concurrent multi-network grant.
+
+28.4 Exercise missing, duplicate, delayed and out-of-order accounting reports,
+     router reboots, electrical interruptions, connectivity loss and recovery.
+     Observe unresolved session and quota reconciliation behavior.
+
+28.5 Verify coexistence of unified vouchers with the participating networks'
+     existing local vouchers and local Internet traffic routing.
+
+28.6 Compare accepted usage, voucher balances, partner tariffs, commissions,
+     entitlements and financial journal postings against the expected results.
+
+28.7 Exercise partner isolation, current and archived monthly statements,
+     report exports, partial and complete settlement, and later adjustments.
+
+28.8 Exercise realistic authorization and accounting workloads. Monitor latency,
+     server utilization, database performance, queue processing, network
+     connectivity and the effects of interruptions.
+
+28.9 Exercise operational monitoring, backups, panel updater failure/recovery
+     and restoration using isolated recovery resources and representative data;
+     preserve actual pilot records and reconcile events before resuming access.
+
+28.10 Conduct a limited pilot with representative networks and users. Collect
+      operational findings, customer feedback, partner feedback and observed
+      integration differences.
+
+28.11 Refine application behavior and deployment configuration based on
+      field findings, preserving the established voucher and financial models.
+      Update affected documentation and relevant existing verification.
+
+28.12 Prepare the beta and release-candidate builds and document actual field
+      results, known limitations and the operational characteristics observed.
+
+Prerequisite phase gates: 27.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Controlled field/pilot evidence: 3+2+5 GB and fourth denial where networks
+  exist; real enforcement, speed/time, accounting outages, isolation, partner
+  amounts, recovery and feedback. Unavailable test topology explicitly
+  deferred with documented scope/risk and decision; essential safety proof
+  remains required for supported production scope.
+
+Resulting implementation artifacts:
+Real-world roaming and accounting results, device integration refinements,
+pilot findings, performance observations and release-candidate packaging.
+
+PHASE 29 — PRODUCTION RELEASE
+------------------------------
+
+Objective:
+Transition Wi-Fi Roam from controlled pilot operation to an initial commercial
+production release and establish its ongoing operational lifecycle.
+
+Implementation steps:
+
+29.1 Prepare stable Wi-Fi Roam v1.0.0 only after required release-candidate,
+     field, security, financial, privacy, legal/contractual and operational
+     evidence is accepted. Record versioned source, deployment artifacts,
+     release notes and operational documentation. No missing essential gate
+     can be treated as passed; unavailable networks are not fabricated evidence.
+
+29.2 Coordinate the production deployment using the versioned installer or
+     updater, preserving relevant existing data according to the migration and
+     recovery model.
+
+29.3 Complete the production configuration for participating partners,
+     network devices, commercial packages, tariff versions, funding sources,
+     currencies and financial periods.
+
+29.4 Coordinate production onboarding, partner agreements, customer service
+     information, applicable legal and commercial arrangements and privacy
+     documentation with the project owner and relevant responsible parties.
+
+29.5 Establish production operational monitoring, backup scheduling,
+     settlement review, payment tracking, support and incident response.
+
+29.6 Publish the Wi-Fi Roam product information, partner and customer guidance,
+     administration documentation and the release history.
+
+29.7 Record the production environment, application version, known limitations,
+     infrastructure configuration references and maintenance documentation
+     without publishing live secrets or private operational data.
+
+29.8 Establish the continuing development backlog for improvements, security
+     maintenance, additional partners, scaling, native applications, Passpoint
+     and other future enhancements identified during earlier phases.
+
+Prerequisite phase gates: 28; explicit commercial release approval.
+Phase acceptance (in addition to applicable Mandatory AI Development Rules):
+  Verified accepted release-candidate SHA/artifacts and essential real-world
+  evidence; owner-approved agreements, privacy/regulatory, funding/tariffs,
+  support, security, backup/update/monitoring. No missing essential blocker;
+  preserve versioned records and future compatible improvements.
+
+Resulting implementation artifacts:
+Wi-Fi Roam v1.0.0 production release, production deployment records, operational
+and support documentation, and a continuing development backlog.
+
+================================================================================
+SUPPLEMENTARY IMPLEMENTATION MAPS
+================================================================================
+
+A. DOCUMENTATION STRUCTURE
+--------------------------
+
+The following map identifies the main documentation locations produced and
+maintained during the roadmap. It describes their purpose, not separate
+project governance or approval requirements.
+
+wifi-roam/
+  README.md                  Project overview and identity.
+  AGENTS.md                  Location for separately defined AI instructions.
+  ROADMAP.md                 Development phase sequence.
+  PROJECT_STATUS.md          Current phase/step, evidence, authorization, blockers
+                             and pending/verified/field-pending status.
+  CHANGELOG.md               Significant changes by release.
+  CONTRIBUTING.md            Location for development procedures.
+  SECURITY.md                Security information and reporting.
+  docs/
+    PROJECT_SPEC.md          Product and technical specifications.
+    TECHNICAL_STACK.md       Selected software stack and version information.
+    REQUIREMENTS.md          Functional and non-functional requirements.
+    TRACEABILITY_MATRIX.md   A/B and fine-grained requirements, step, module,
+                             acceptance case, test or evidence file/run, status.
+    ARCHITECTURE.md          Architecture, data flows and service boundaries.
+    BUSINESS_RULES.md        Voucher, roaming and financial domain behavior.
+    DATABASE.md              Logical and implemented data models.
+    MODULES.md               Module responsibilities and dependencies.
+    API.md                   API contracts and service interfaces.
+    RADIUS.md                Authentication and accounting integration.
+    MIKROTIK.md              Device integration and connector configuration.
+    BILLING.md               Billing, ledger and settlement design.
+    SECURITY.md              Application and infrastructure security design.
+    TESTING.md               Technical test infrastructure and verification map.
+    DECISIONS.md             Architectural decisions and implementation notes.
+    LICENSES.md              Third-party license and component provenance.
+    UI_GUIDELINES.md         Interface design and localization reference.
+  INSTALL.md                 Application installation.
+  DEPLOYMENT.md               Cloud deployment and configuration.
+  UPGRADE.md                  Version update and migration procedures.
+  RECOVERY.md                 Operational recovery and restoration.
+
+B. REQUIREMENTS TRACEABILITY MAP
+--------------------------------
+
+This original high-level map is retained as a reading aid. Appendix E contains
+the complete approved A01-A46 decision-to-step/module/evidence baseline and
+Phase 01.11 requires finer implementation traceability to actual tests.
+
+Requirement                  Responsible module             Phase(s)
+---------------------------  -----------------------------  --------
+Account roles / guest access Identity and Access            09, 11, 15, 21
+Partner data isolation       Authorization / Tenant Scope  09–22
+Network and router records   Network Manager                10
+Unified voucher creation     Voucher Manager                11
+Historical package terms     Package Manager                11
+Allowance protection         Quota Engine                   12
+Concurrent access handling   Quota / Session Engine         12–13
+Cross-network roaming        Roaming Engine                 13
+Session tracking             Session Manager                13–15
+Duplicate accounting         Accounting Engine              14
+MikroTik authentication      FreeRADIUS Integration         15
+Financial journal            Financial Ledger               16
+Partner entitlements         Billing Engine                 17
+Voucher sales and agents     Sales / Agent Manager          18
+Promotional funding          Rewards Manager                18
+Monthly archives             Settlement / Archive Manager  19
+Bilingual interfaces         Core / Design System           08, 20
+Partner dashboards           Partners Portal                21
+Reports and voucher print    Supporting Services            22
+System integration review    Integrated Application         23
+Monitoring and recovery      Monitor / Backup Services      24
+Reproducible installation    Installer / Updater            25
+Cloud infrastructure         Deployment Infrastructure      26
+Real device integration      Device Integration             27
+Field roaming verification   Pilot Operation                28
+Production operation         Production Release             29
+
+C. RELEASE PROGRESSION
+----------------------
+
+The following version sequence maps the development phases to planned
+software milestones. It is an implementation map rather than an approval or
+release policy.
+
+Version            Phase(s)     Implementation milestone
+-----------------  -----------  ---------------------------------------------
+v0.0.1             00–05        Foundation, analysis and design.
+v0.1.0             06–09        Application foundation and identity security.
+v0.2.0             10–11        Networks, users, packages and vouchers.
+v0.3.0             12–13        Quota, sessions and roaming engines.
+v0.4.0             14–15        Accounting and RADIUS integration.
+v0.5.0             16–17        Financial ledger and billing engine.
+v0.6.0             18–19        Sales, rewards, settlement and archives.
+v0.7.0             20–22        Design system, portals and supporting services.
+v0.8.0             23           System integration and security review.
+v0.9.0             24           Monitoring, backup and recovery.
+v1.0.0-alpha       25           Integrated application and deployment tooling.
+v1.0.0-beta        26–28        Cloud deployment and pilot operation (after
+                                applicable deployment/pilot readiness checks).
+v1.0.0-rc.1        28           Release-candidate after accepted applicable
+                                field/pilot evidence; otherwise remain beta.
+v1.0.0             29           Initial stable production release.
+
+================================================================================
+D. DEPENDENCY AND EXECUTION POLICY
+================================================================================
+
+D.1 Canonical dependency rules
+
+The phase-specific prerequisite gates are listed in the phase body. The direct
+step prerequisite table below specifies the minimum step ordering IN ADDITION
+to those gates. "Phase prerequisites" means no earlier step in that phase is
+required. A predecessor is ready only when its applicable deliverable and
+required verification are actually available. An ordinary chronological step
+number is not an authorization or evidence that the prerequisite is met.
+
+The non-numeric order in Phase 06 selects/pins compatible versions (06.4)
+before initializing dependent runtimes. Phase 12 establishes transaction and
+concurrency protection (12.5) before reservation/debit/release. These changes
+retain IDs and the approved 30-phase structure while ensuring safe dependencies.
+Reconfirm dependencies at implementation time; document newly discovered
+prerequisites and stop affected work if a material decision is needed.
+For 00.1, actual repository creation requires owner authorization. Phase 00
+bootstrap cannot demand CI that Phase 07 has not yet created; existing applicable
+checks remain mandatory. No commercial purchase is authorized by this roadmap.
+
+D.2 Direct step dependencies (all steps also require the phase prerequisites)
+
+Phase 00:
+  00.1    <- phase prerequisites
+  00.2    <- 00.1
+  00.3    <- 00.2
+  00.4    <- 00.3
+  00.5    <- 00.4
+  00.6    <- 00.5
+  00.7    <- 00.6
+
+Phase 01:
+  01.1    <- phase prerequisites
+  01.2    <- 01.1
+  01.3    <- 01.2
+  01.4    <- 01.3
+  01.5    <- 01.4
+  01.6    <- 01.5
+  01.7    <- 01.6
+  01.8    <- 01.7
+  01.9    <- 01.8
+  01.10   <- 01.9
+  01.11   <- 01.10
+
+Phase 02:
+  02.1    <- phase prerequisites
+  02.2    <- 02.1
+  02.3    <- 02.2
+  02.4    <- 02.3
+  02.5    <- 02.4
+  02.6    <- 02.5
+  02.7    <- 02.6
+  02.8    <- 02.7
+
+Phase 03:
+  03.1    <- phase prerequisites
+  03.2    <- 03.1
+  03.3    <- 03.2
+  03.4    <- 03.3
+  03.5    <- 03.4
+  03.6    <- 03.5
+  03.7    <- 03.6
+  03.8    <- 03.7
+  03.9    <- 03.8
+  03.10   <- 03.9
+  03.11   <- 03.10
+  03.12   <- 03.11
+
+Phase 04:
+  04.1    <- phase prerequisites
+  04.2    <- 04.1
+  04.3    <- 04.2
+  04.4    <- 04.3
+  04.5    <- 04.4
+  04.6    <- 04.5
+  04.7    <- 04.6
+  04.8    <- 04.7
+  04.9    <- 04.8
+
+Phase 05:
+  05.1    <- phase prerequisites
+  05.2    <- 05.1
+  05.3    <- 05.2
+  05.4    <- 05.3
+  05.5    <- 05.4
+  05.6    <- 05.5
+  05.7    <- 05.6
+  05.8    <- 05.7
+  05.9    <- 05.8
+
+Phase 06:
+  06.1    <- 06.4
+  06.2    <- 06.4
+  06.3    <- 06.4
+  06.4    <- phase prerequisites
+  06.5    <- 06.1, 06.2, 06.3, 06.4
+  06.6    <- 06.5
+  06.7    <- 06.6
+  06.8    <- 06.7
+
+Phase 07:
+  07.1    <- phase prerequisites
+  07.2    <- 07.1
+  07.3    <- 07.2
+  07.4    <- 07.3
+  07.5    <- 07.4
+  07.6    <- 07.5
+  07.7    <- 07.6
+  07.8    <- 07.7
+  07.9    <- 07.8
+  07.10   <- 07.9
+
+Phase 08:
+  08.1    <- phase prerequisites
+  08.2    <- 08.1
+  08.3    <- 08.2
+  08.4    <- 08.3
+  08.5    <- 08.4
+  08.6    <- 08.5
+  08.7    <- 08.6
+  08.8    <- 08.7
+
+Phase 09:
+  09.1    <- phase prerequisites
+  09.2    <- 09.1
+  09.3    <- 09.2
+  09.4    <- 09.3
+  09.5    <- 09.4
+  09.6    <- 09.5
+  09.7    <- 09.6
+  09.8    <- 09.7
+  09.9    <- 09.8
+
+Phase 10:
+  10.1    <- phase prerequisites
+  10.2    <- 10.1
+  10.3    <- 10.2
+  10.4    <- 10.3
+  10.5    <- 10.4
+  10.6    <- 10.5
+  10.7    <- 10.6
+  10.8    <- 10.7
+
+Phase 11:
+  11.1    <- phase prerequisites
+  11.2    <- 11.1
+  11.3    <- 11.2
+  11.4    <- 11.3
+  11.5    <- 11.4
+  11.6    <- 11.5
+  11.7    <- 11.6
+  11.8    <- 11.7
+
+Phase 12:
+  12.1    <- phase prerequisites
+  12.2    <- 12.1, 12.5
+  12.3    <- 12.2, 12.5
+  12.4    <- 12.3, 12.5
+  12.5    <- 12.1
+  12.6    <- 12.4, 12.5
+  12.7    <- 12.2, 12.5, 12.6
+  12.8    <- 12.7
+  12.9    <- 12.8
+
+Phase 13:
+  13.1    <- phase prerequisites
+  13.2    <- 13.1
+  13.3    <- 13.2
+  13.4    <- 13.3
+  13.5    <- 13.4
+  13.6    <- 13.5
+  13.7    <- 13.6
+  13.8    <- 13.7
+
+Phase 14:
+  14.1    <- phase prerequisites
+  14.2    <- 14.1
+  14.3    <- 14.2
+  14.4    <- 14.3
+  14.5    <- 14.4
+  14.6    <- 14.5
+  14.7    <- 14.6
+  14.8    <- 14.7
+  14.9    <- 14.8
+
+Phase 15:
+  15.1    <- phase prerequisites
+  15.2    <- 15.1
+  15.3    <- 15.2
+  15.4    <- 15.3
+  15.5    <- 15.4
+  15.6    <- 15.5
+  15.7    <- 15.6
+  15.8    <- 15.7
+  15.9    <- 15.8
+  15.10   <- 15.9
+
+Phase 16:
+  16.1    <- phase prerequisites
+  16.2    <- 16.1
+  16.3    <- 16.2
+  16.4    <- 16.3
+  16.5    <- 16.4
+  16.6    <- 16.5
+  16.7    <- 16.6
+  16.8    <- 16.7
+  16.9    <- 16.8, 11.8, 12.9
+
+Phase 17:
+  17.1    <- 16.9, 14.9, 03.12
+  17.2    <- 17.1, 14.7, 16.9
+  17.3    <- 17.2
+  17.4    <- 17.3
+  17.5    <- 17.4
+  17.6    <- 17.5
+  17.7    <- 17.6
+  17.8    <- 17.7
+  17.9    <- 17.8
+
+Phase 18:
+  18.1    <- phase prerequisites
+  18.2    <- 18.1
+  18.3    <- 18.2
+  18.4    <- 18.3
+  18.5    <- 18.4
+  18.6    <- 18.5
+  18.7    <- 18.6
+  18.8    <- 18.7
+  18.9    <- 18.8
+
+Phase 19:
+  19.1    <- phase prerequisites
+  19.2    <- 19.1
+  19.3    <- 19.2
+  19.4    <- 19.3
+  19.5    <- 19.4
+  19.6    <- 19.5
+  19.7    <- 19.6
+  19.8    <- 19.7
+  19.9    <- 19.8
+  19.10   <- 19.9
+
+Phase 20:
+  20.1    <- phase prerequisites
+  20.2    <- 20.1
+  20.3    <- 20.2
+  20.4    <- 20.3
+  20.5    <- 20.4
+  20.6    <- 20.5
+  20.7    <- 20.6
+  20.8    <- 20.7
+
+Phase 21:
+  21.1    <- phase prerequisites
+  21.2    <- 21.1
+  21.3    <- 21.2
+  21.4    <- 21.3
+  21.5    <- 21.4
+  21.6    <- 21.5
+  21.7    <- 21.6
+  21.8    <- 21.7
+  21.9    <- 21.8
+  21.10   <- 21.9
+  21.11   <- 21.10
+
+Phase 22:
+  22.1    <- phase prerequisites
+  22.2    <- 22.1
+  22.3    <- 22.2
+  22.4    <- 22.3
+  22.5    <- 22.4
+  22.6    <- 22.5
+  22.7    <- 22.6
+  22.8    <- 22.7
+  22.9    <- 22.8
+
+Phase 23:
+  23.1    <- phase prerequisites
+  23.2    <- 23.1
+  23.3    <- 23.2
+  23.4    <- 23.3
+  23.5    <- 23.4
+  23.6    <- 23.5
+  23.7    <- 23.6
+  23.8    <- 23.7
+  23.9    <- 23.8
+  23.10   <- 23.9
+
+Phase 24:
+  24.1    <- phase prerequisites
+  24.2    <- 24.1
+  24.3    <- 24.2
+  24.4    <- 24.3
+  24.5    <- 24.4
+  24.6    <- 24.5
+  24.7    <- 24.6
+  24.8    <- 24.7
+  24.9    <- 24.8
+  24.10   <- 24.9
+
+Phase 25:
+  25.1    <- phase prerequisites
+  25.2    <- 25.1
+  25.3    <- 25.2
+  25.4    <- 25.3
+  25.5    <- 25.4
+  25.6    <- 25.5
+  25.7    <- 25.6
+  25.8    <- 25.7, 24.10
+  25.9    <- 25.8
+  25.10   <- 25.9
+
+Phase 26:
+  26.1    <- phase prerequisites
+  26.2    <- 26.1
+  26.3    <- 26.2
+  26.4    <- 26.3
+  26.5    <- 26.4
+  26.6    <- 26.5
+  26.7    <- 26.6
+  26.8    <- 26.7
+
+Phase 27:
+  27.1    <- phase prerequisites
+  27.2    <- 27.1
+  27.3    <- 27.2
+  27.4    <- 27.3
+  27.5    <- 27.4
+  27.6    <- 27.5
+  27.7    <- 27.6
+  27.8    <- 27.7
+  27.9    <- 27.8
+
+Phase 28:
+  28.1    <- phase prerequisites
+  28.2    <- 28.1
+  28.3    <- 28.2
+  28.4    <- 28.3
+  28.5    <- 28.4
+  28.6    <- 28.5
+  28.7    <- 28.6
+  28.8    <- 28.7
+  28.9    <- 28.8
+  28.10   <- 28.9
+  28.11   <- 28.10
+  28.12   <- 28.11
+
+Phase 29:
+  29.1    <- phase prerequisites
+  29.2    <- 29.1
+  29.3    <- 29.2
+  29.4    <- 29.3
+  29.5    <- 29.4
+  29.6    <- 29.5
+  29.7    <- 29.6
+  29.8    <- 29.7
+
+D.3 Parallel development within authorized boundaries
+
+The owner may explicitly delegate a part, step, phase or bounded set/range
+of phases/steps under the approved Mandatory AI Rules v2.0 (C03-C07). Independent
+authorized tasks may run in parallel and prior approvals need not be repeated
+for ordinary internal progression, implementation, tests, push/PR and already
+permitted merging. Apply dependency gates and integrate in dependency order.
+Stop at the authorized scope boundary or affected material blocker; do not infer
+new authorization, merge permissions, spending or production access merely
+from this roadmap.
+
+Examples of dependency-safe work after required gates: 10 and 11 after 09;
+financial foundation 16 after 11/12 while independent protocol/accounting
+tasks are executed; tariff/billing work 17 after 14 and 16 while independent
+15 work proceeds. UI primitives begin in 08.7, and later 20 consolidates
+real earlier interfaces. Operational contracts and diagnostics are introduced
+in 06/08 and each pertinent module, with final completion in 24/25. These
+examples are not permission to skip gates or begin unauthorized work.
+
+Inspect shared files, schema migrations and public contracts before splitting
+tasks. Assign clear scope/owners and separate branches when authorized; coordinate
+shared interface/schema changes; resolve integration dependencies before merge.
+Revalidate affected candidate against current main under the existing approval
+and CI policy. Do not create parallel quota, ledger, authentication or updater
+implementations. Run independent CI jobs in parallel where useful and dependent
+jobs after their actual prerequisites; never trade integrity for speed.
+
+================================================================================
+E. APPROVED TECHNICAL REQUIREMENT TRACEABILITY MATRIX
+================================================================================
+
+The following is the baseline of ALL A01-A46 requirements, including corrected
+A13. Each row names implementation steps, domain owner and acceptance evidence.
+The verification identifiers VT-Axx are stable planned cases/review identifiers,
+NOT existing test files or evidence of a pass. In Phase 01 and during actual
+implementation extend this map to every finer requirement in the Technical
+Specification, to actual source/fixture/test paths and verified results.
+Use existing tests and parameterized cases that cover several requirements;
+this matrix does not require 46 separate automated tests. Review/documentary,
+integration, hardware and financial evidence differ. No irrelevant duplicate
+test is required; necessary correctness and safety coverage cannot be omitted.
+Actual outcomes initially remain NOT RUN / pending implementation.
+
+A01 | Steps: 01.10,01.11,23.1,23.10,29.1 | Module: Requirements / integration
+  VT-A01: Trace original requirements; no unexplained omissions; verify
+  release scope.
+
+A02 | Steps: 00.1,08.7,20.1,20.4,29.6 | Module: Core / Design System
+  VT-A02: Verify official English and Arabic names in UI, docs, artifacts.
+
+A03 | Steps: 04.1,04.2,06.4,23.1,23.2 | Module: Architecture / Core
+  VT-A03: Review modular monolith, supported dependency/lockfiles, approved
+  deviations.
+
+A04 | Steps: 01.1,04.7,15.6,26.6,28.5 | Module: Network Connector
+  VT-A04: Topology plus real routing evidence: local Internet egress, cloud
+  control only.
+
+A05 | Steps: 04.7,07.9,10.3,15.10,27.9,28.2 | Module: Network Connector / RADIUS
+  VT-A05: v6/v7 capability matrix; isolated tests then actual supported device
+  verification.
+
+A06 | Steps: 04.7,10.4,15.6,26.6,27.4 | Module: Network Connector / Security
+  VT-A06: Validate encrypted compatible VPN transport, identity, isolation and
+  reconnect.
+
+A07 | Steps: 07.9,10.5,15.7,27.6,28.5 | Module: Network Connector
+  VT-A07: Local HotSpot Users, User Manager and FreeRADIUS coexist
+  independently.
+
+A08 | Steps: 03.5,15.7,27.6,28.4,28.5 | Module: Roaming / Network Connector
+  VT-A08: Cloud outage: local logins continue, new unified login denied.
+
+A09 | Steps: 03.5,12.2,13.6,15.3,28.4 | Module: Quota / Session Manager
+  VT-A09: Cloud loss during existing session, router enforces bounded grant.
+
+A10 | Steps: 05.1,10.1,10.2,10.3,10.8 | Module: Partner / Network Manager
+  VT-A10: Multi-partner multi-network multiple NAS identities, historical
+  ownership.
+
+A11 | Steps: 09.5,10.7,19.9,21.2,28.7 | Module: Partners Portal / Settlement
+  VT-A11: Own usage and payable/history view only; reject write/other-partner
+  queries.
+
+A12 | Steps: 09.4,09.5,09.8,22.7,23.4,28.7 | Module: Authorization / Tenant Scope
+  VT-A12: Direct API, jobs, export, identifier isolation and deny admin
+  access.
+
+A13 | Steps: 09.9,11.1,11.3,15.2,21.3,21.5,28.3 | Module: User/Voucher Manager / Hotspot
+  VT-A13: Direct guest login/status in three modes; no account or fabricated
+  user; optional association.
+
+A14 | Steps: 11.6,12.1,14.8,21.3,21.5 | Module: Users Portal / Quota
+  VT-A14: Credential-scoped own remaining data/time/expiry and history; deny
+  other vouchers.
+
+A15 | Steps: 07.9,11.3,15.2,15.10,28.3 | Module: Voucher Manager / RADIUS
+  VT-A15: Three guest credential modes; correct rejection/secret handling and
+  actual device proof.
+
+A16 | Steps: 11.3,11.4,11.6,18.2,18.3,22.6 | Module: Voucher/Sales Manager
+  VT-A16: Batch, generation, sale, activation, suspension, cancellation,
+  expiry, secure print/export.
+
+A17 | Steps: 03.1,11.2,12.6,15.3,28.2 | Module: Package / Quota Engine
+  VT-A17: Data and time plans, combined/validity limits, configured speeds and
+  real router enforcement.
+
+A18 | Steps: 03.1,11.4,13.3,14.6,28.3 | Module: Voucher / Session Manager
+  VT-A18: Sale/failure not activation; first successful use once, no reset on
+  roaming.
+
+A19 | Steps: 03.2,05.3,14.3,14.9,28.2 | Module: Accounting Engine
+  VT-A19: Upload+download, decimal GB, correct cumulative 64-bit deltas.
+
+A20 | Steps: 03.2,11.2,12.6,14.6,28.2 | Module: Quota / Accounting Engine
+  VT-A20: Connected seconds distinct from calendar validity and correct limit
+  enforcement.
+
+A21 | Steps: 03.3,05.4,12.5,12.7,13.5,28.3 | Module: Quota / Session Engine
+  VT-A21: Concurrent different-router/device attempts yield one global grant,
+  including uncertainty.
+
+A22 | Steps: 12.4,13.6,14.6,28.4 | Module: Session / Reconciliation
+  VT-A22: Missing Stop/reboot/outage, safe release based on reliable evidence
+  only.
+
+A23 | Steps: 14.3,14.4,14.7,14.9,28.4 | Module: Accounting Engine
+  VT-A23: Duplicate, late, out-of-order packets and replay without repeated
+  debit/post.
+
+A24 | Steps: 03.7,11.8,16.9,18.6,18.7,28.5 | Module: Rewards / Funding
+  VT-A24: Funded promotions and sponsor attribution; local free credits
+  unaffected.
+
+A25 | Steps: 03.6,17.1,17.2,17.3,28.6 | Module: Billing Engine
+  VT-A25: Shared or partner/network-specific versioned tariffs; correct
+  attribution.
+
+A26 | Steps: 03.6,16.4,17.1,18.4,28.6 | Module: Billing / Agent Manager
+  VT-A26: Configurable commissions and exact ledger postings; no fixed
+  production rate.
+
+A27 | Steps: 16.2,16.5,16.6,16.8,23.6 | Module: Financial Ledger
+  VT-A27: Balanced journals, exact money, idempotency and linked reversals.
+
+A28 | Steps: 03.8,11.5,16.6,17.2,19.6 | Module: Package / Billing / Ledger
+  VT-A28: Historical package/tariff/ownership remains immutable after
+  configuration changes.
+
+A29 | Steps: 03.11,11.8,12.2,16.9,17.9,18.9 | Module: Funding / Quota / Ledger
+  VT-A29: Reject unfunded issue/grant and concurrent budget overrun; correct
+  paid/sponsored posting.
+
+A30 | Steps: 03.6,03.11,03.12,16.4,17.1,18.5 | Module: Business Rules / Billing
+  VT-A30: Review approved configurable plan/expiry/refund/discount treatment;
+  block undefined terms.
+
+A31 | Steps: 03.9,19.1,19.2,19.9,28.7 | Module: Settlement Manager
+  VT-A31: One statement per partner/month and network detail; no automatic
+  closure.
+
+A32 | Steps: 03.11,19.3,19.10 | Module: Settlement / Archive
+  VT-A32: All four states; reconciled invalidated by material new evidence
+  before archive.
+
+A33 | Steps: 19.4,19.5,19.10,28.7 | Module: Settlement / Ledger
+  VT-A33: Unpaid/partial/paid independent of archive; no duplicated payment.
+
+A34 | Steps: 16.6,19.6,19.7,19.10 | Module: Archive / Ledger
+  VT-A34: Immutable archived snapshot, linked reversal/adjustment, audit
+  trail.
+
+A35 | Steps: 03.9,03.11,19.7,19.8,19.10 | Module: Settlement / Accounting
+  VT-A35: Approved cross-month split/estimation and late event adjustment, no
+  invented exact use.
+
+A36 | Steps: 03.6,03.9,08.4,16.3,19.1 | Module: Core / Ledger
+  VT-A36: YER and Asia/Aden configurable defaults; stored UTC; month boundary
+  and exact amounts.
+
+A37 | Steps: 14.8,17.9,19.5,22.8,23.6 | Module: Fraud Detection / Settlement
+  VT-A37: Evidence-based flags, affected payout held and reviewed; no invented
+  usage or automatic accusation.
+
+A38 | Steps: 08.6,09.6,16.2,19.6,24.2,25.4 | Module: Audit / Security
+  VT-A38: Append-only authorized audit for actions and sensitive changes; no
+  exposed secrets.
+
+A39 | Steps: 06.5,08.6,10.6,14.8,21.8,24.3 | Module: Monitor
+  VT-A39: Router/auth/accounting/session/error/backup indicators and actual
+  alert evidence.
+
+A40 | Steps: 24.5,24.6,24.7,24.8,24.10,28.9 | Module: Backup / Recovery
+  VT-A40: Encrypted automatic off-server backup restore, data/replay
+  reconciliation.
+
+A41 | Steps: 25.4,25.5,25.8,25.10,28.9 | Module: Installer / Updater
+  VT-A41: Admin-panel authorized signed/digest-verified candidate, data-
+  preserving upgrade and recovery.
+
+A42 | Steps: 04.1,08.1,21.10,25.4 | Module: Architecture / Admin
+  VT-A42: One app with scoped Finance/Support/Monitor and restricted updater.
+
+A43 | Steps: 08.7,20.4,20.5,22.5,22.6 | Module: Design System / Reports
+  VT-A43: Arabic/English RTL/LTR English digits, responsive phone/desktop,
+  readable exports.
+
+A44 | Steps: 02.1,02.2,02.6,02.8,23.9 | Module: Reference Analysis
+  VT-A44: Broader source comparison, pinned license/notice review, independent
+  architecture.
+
+A45 | Steps: 01.9,21.9,29.8 | Module: Release Planning
+  VT-A45: Essential functions verified; native apps/Passpoint/advanced
+  payments retained for future.
+
+A46 | Steps: 23.8,24.4,26.1,26.2,26.3,29.8 | Module: Deployment / Monitoring
+  VT-A46: Measured single-server capacity/cost and owner approval before
+  scaling/expenditure.
+
+================================================================================
+F. OWNER ROADMAP DECISIONS B01-B35 (2026-12-19)
+================================================================================
+
+The following records the owner's approvals and qualifiers without claiming
+that any development, tests or field deployment has been executed.
+
+B01: Preserve all 30 phases and original requirements; extend steps, no feature deletion.
+  Application: All phases; 01.11; Appendix E
+
+B02: Use 00-29 as canonical numbering in all project references.
+  Application: 00.7; Purpose; Appendix D
+
+B03: Full requirement-to-step/module/verification mapping and actual evidence linkage.
+  Application: 01.10-01.11; Appendices E-F
+
+B04: Owner delegated adaptation to fit project: resolve material behavioral/financial rules before affected data model/engines; do not guess actual commercial values.
+  Application: 03.1-03.12; 05.9; 16.9; 17.1
+
+B05: Expand open-source and official reference research beyond the existing projects.
+  Application: 02.8; 23.9
+
+B06: Separate mandatory first release from optional/future enhancements.
+  Application: 01.9; 21.9; 29.8
+
+B07: Early actual GitHub repository, documentation, access and bootstrap protections.
+  Application: 00.1-00.7
+
+B08: Verify/pin compatible runtimes, dependencies and reproducible setup.
+  Application: 06.4; 25.1; 25.10
+
+B09: Early executable FreeRADIUS and MariaDB proof, CHR/simulation when available.
+  Application: 04.8; 06.8; 07.9-07.10
+
+B10: Qualify RouterOS v6/v7 compatibility and secure transports early; distinguish unverified devices.
+  Application: 04.7; 07.9; 10.3-10.5; 15.10
+
+B11: Early test local HotSpot Users, User Manager and FreeRADIUS coexistence.
+  Application: 04.7; 07.9; 15.7; 27.6
+
+B12: Development environment and CI before feature expansion.
+  Application: 06-07
+
+B13: Logical relational design first, incremental migrations when necessary.
+  Application: 05.1-05.9; module migrations
+
+B14: Authorization and tenant isolation before partner-owned data.
+  Application: 09; 10.8; 19.9
+
+B15: Early common bilingual UI primitives; consolidate rather than rewrite.
+  Application: 08.7; 20.2-20.8
+
+B16: Incremental integration of voucher, quota, session and accounting engines.
+  Application: 11-15
+
+B17: Minimum funded issue and ledger posting before billing; extend sales/agents later.
+  Application: 11.8; 16.9; 17.2; 18.3
+
+B18: Explicit prerequisite phase gates and direct prerequisite for every numbered step.
+  Application: All phase gates; Appendix D.2
+
+B19: Parallel independent work within explicit authorized scope; coordinated shared changes.
+  Application: Appendix D.3; existing Mandatory AI Rules
+
+B20: Phase-specific measurable acceptance in addition to general rules.
+  Application: All phases; Appendix G
+
+B21: Test new/changed actual functions when relevant and prerequisites exist; reuse necessary existing tests, avoid unrelated or redundant coverage.
+  Application: 07.8; phase gates; Appendix G
+
+B22: Test security, tenant, quota and financial invariants when affected/necessary; do not defer critical coverage to Phase 23.
+  Application: 09.8; 12.9; 16.8; 23; Appendix G
+
+B23: Introduce monitoring/logging incrementally; complete in Phase 24.
+  Application: 06.5; 08.6; 10.6; 14.8; 21.8; 24
+
+B24: Stage installer/update/recovery contracts; integrate and validate in 24-25.
+  Application: 06.8; 24.5-24.10; 25
+
+B25: Secure update from admin panel, release verification, backup and recovery.
+  Application: 25.4-25.10
+
+B26: Isolated clean install, upgrade and restore before buying production VPS.
+  Application: 24.8; 25.8; 26.3
+
+B27: Size hosting by measured latency, concurrency, rates and storage, not guesswork.
+  Application: 23.8; 26.1-26.3
+
+B28: Three independent networks consuming 3+2+5 GB and fourth refusal WHEN available; record missing field coverage; never simulate a pass.
+  Application: 27.7; 28.1; Appendix G
+
+B29: Limited representative partner/user pilot before commercial release.
+  Application: 28.10; 29.1
+
+B30: Test interruption, reboot, lost accounting and failed update in appropriate controlled environments.
+  Application: 28.4; 28.9; 25.8
+
+B31: Real-world data/time/speed, financial and tenant verification; CI alone insufficient.
+  Application: 28.2-28.8; 29.1
+
+B32: Incremental development, alpha, beta, RC and stable releases conditional on evidence.
+  Application: Appendix C; 25.9; 28.12; 29.1
+
+B33: No commercial launch until necessary technical/financial/security/privacy/commercial/regulatory conditions met.
+  Application: 29.1-29.5
+
+B34: Central verified status, blockers/check/merge evidence and current phase.
+  Application: 00.7; Appendix A; Appendix G
+
+B35: Preserve compatibility/data and continue authorized post-v1 improvements.
+  Application: 29.8; Appendix G
+
+================================================================================
+G. COMPLETION, TESTING AND FIELD-EVIDENCE PROTOCOL
+================================================================================
+
+For every authorized step and phase:
+- Inspect the actual repository, approved specification, existing implementation,
+  tests, branch/access, dependency evidence and unresolved work. Use current
+  versions and reuse relevant services. Do not create redundant code or tests.
+- Define expected acceptance evidence from the phase gate and relevant matrix
+  cases before implementation. Select focused checks for real new/changed
+  functionality and affected regression/security/quota/financial risk; use
+  existing suites and shared fixtures where sufficient. B21/B22 do not mandate
+  testing unrelated or non-existent functions. Missing required prerequisites
+  or required checks are recorded as blocked, never treated as successful.
+  Document reviews for document-only steps instead of artificial software tests.
+- Perform necessary MariaDB transaction/concurrency and FreeRADIUS protocol
+  verification on real supported services in isolated environments when available
+  for affected logic; C26 requires recording unverified required evidence when
+  unavailable and keeping the affected acceptance blocked. Do not treat mocks/
+  SQLite as MariaDB concurrency evidence or CHR as physical hardware certification.
+  Keep expensive load/field work where relevant.
+- Apply approved Mandatory AI Development Rules v2.0 for authorization, branches,
+  Linux Core/Release required checks, candidate SHA, review, merge and post-merge
+  verification. A green CI icon alone is not complete acceptance; use the exact
+  tested candidate and actual evidence. A verified no-op requires no artificial
+  code change or PR. The C-series amendment does not itself authorize action.
+- Record actual artifacts and explicit evidence under PROJECT_STATUS.md and
+  TRACEABILITY_MATRIX.md: step/requirement IDs, prerequisite status, implementer,
+  affected files/modules, test/review case and result, relevant commit/PR/run,
+  scope of simulator vs real device, known limitations, outstanding decisions,
+  accepted merge and post-merge evidence where applicable. Update real status,
+  never fabricate a link, commit, count or result.
+- Record planned, in progress, awaiting tests, awaiting merge, blocked, owner
+  decision required, field test required and completed; use awaiting verification
+  and separate release/field status as applicable. Inside a delegated scope,
+  continue only with met dependencies; stop at its end. C42: no mandatory
+  separate end-of-scope report; repository evidence and material blocker/decision
+  communication remain required. Check all three documents after approved
+  changes affecting their governing content (C47).
+
+Field availability rule (owner B28 qualifier):
+1. When enough participating networks are available and authorized, perform the
+   A/B/C 3+2+5 GB case and demonstrate fourth-network/context rejection. Use
+   physical RouterOS v6/v7 as needed for the claimed supported matrix.
+2. If networks or CHR are unavailable, use actual FreeRADIUS/MariaDB software
+   fixtures where available and the available isolated topology to prove the
+   logic early; if required services are unavailable, the affected service
+   proof remains pending/blocked under C26;
+   explicitly list absent networks, device versions and scenarios. Never label
+   simulation or an unavailable test as field success.
+3. Keep the unmet real-world coverage pending, arrange additional networks or
+   obtain an explicit reviewed decision about the supported pilot/release
+   scope. The owner may choose when to conduct unavailable network trials;
+   essential safety, data, financial, security and appropriate real-device
+   evidence for the supported commercial scope remain release-blocking.
+   Release notes must state limitations honestly; a scope decision cannot turn
+   unperformed verification into a pass.
+
+Maintain clean install, upgrade and recovery compatibility after v1. Document
+new requirements, targeted checks, supported version matrix and migration/data
+preservation plan for future authorized maintenance phases. The initial source
+development and its artifacts are not actual production deployment.
+
+================================================================================
+END OF WI-FI ROAM MASTER DEVELOPMENT ROADMAP v2.0
+================================================================================

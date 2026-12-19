@@ -1,0 +1,66 @@
+# Local environments and secrets — keep only safe example templates
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+/secrets/
+/credentials/
+/private/
+*.local
+
+# Dependencies and generated build/runtime artifacts
+/vendor/
+/node_modules/
+**/node_modules/
+/public/build/
+/public/hot/
+/public/storage/
+/dist/
+/build/
+/coverage/
+.phpunit.result.cache
+.phpunit.cache/
+.npm/
+*.tsbuildinfo
+
+# Laravel runtime data
+/storage/logs/
+/storage/framework/cache/
+/storage/framework/sessions/
+/storage/framework/views/
+/bootstrap/cache/*.php
+
+# Local databases, operational backups and logs
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+/backup/
+/backups/
+/dumps/
+/logs/
+*.log
+/test-results/
+/playwright-report/
+
+# IDE / OS / temporary files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.tmp
+*.bak
+*.orig
+*~
+
+# Composer and npm lockfiles, schema migrations and safe configuration
+# templates must remain tracked.
