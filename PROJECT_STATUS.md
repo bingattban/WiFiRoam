@@ -4,19 +4,19 @@ Project: **Wi-Fi Roam | تجوال واي فاي** · [repository](https://githu
 
 ## Current handoff and authorization
 
-- Last verified starting main (2026-12-19): [`efec08fe8bc0d72c5b752a96915a59f5dd20205e`](https://github.com/bingattban/WiFiRoam/commit/efec08fe8bc0d72c5b752a96915a59f5dd20205e); actual protection enabled, no required check contexts yet; all six prior step merges are ancestors of this revision.
-- Current phase/part/step: **00 / Part 02 / 00.7**. Owner supplied `Step-04--00.07.txt` on 2026-12-19, authorizing this step only. See [decision and delegation record](docs/DECISIONS.md) and [task #10](https://github.com/bingattban/WiFiRoam/issues/10) / [PR #11](https://github.com/bingattban/WiFiRoam/pull/11).
-- Direct prerequisite 00.6 verified through [PR #9 and post-merge evidence](https://github.com/bingattban/WiFiRoam/pull/9#issuecomment-7871151585); no open prior PR or task at inspection. No parallel, later, production, hosting or live-device scope delegated.
-- This ledger is prepared before its own merge. The current step and phase remain AWAITING VERIFICATION until the linked task/PR records actual candidate checks, authorized merge and post-merge verification. When those records confirm acceptance, 00.7 and Phase 00 are COMPLETED; reconcile the snapshot in the next genuinely authorized update, not in a recursive status-only PR solely to write its own SHA (Rules 30.4–30.5).
-- Next potential step after acceptance: **01.1**, Phase 01 Part 01, file `Step-01--01.01.txt`. Stop here and wait for a new explicit owner instruction; even a passing gate does not grant authorization.
+- Last verified starting main (2026-12-19): [`1f11943aa9b2d493766c388fdfdcd21ed2d7f9d0`](https://github.com/bingattban/WiFiRoam/commit/1f11943aa9b2d493766c388fdfdcd21ed2d7f9d0); actual protection enabled and no required check contexts yet. [Phase 00 / Step 00.7 completion evidence](https://github.com/bingattban/WiFiRoam/pull/11#issuecomment-7871302535) and [closed task #10](https://github.com/bingattban/WiFiRoam/issues/10) re-read; foundation accepted.
+- Current phase/part/step: **01 / Part 01 / 01.1**. Owner supplied `01-Phase-Overview.txt` and `Step-01--01.01.txt` on 2026-12-19; Step 01.1 only, direct A04 (VT-A04). [Task #12](https://github.com/bingattban/WiFiRoam/issues/12) / [PR #13](https://github.com/bingattban/WiFiRoam/pull/13); [requirements deliverable](docs/REQUIREMENTS.md#phase-01-step-011--product-vision-and-internet-path-a04); [delegation](docs/DECISIONS.md).
+- Phase gate 00 satisfied, no other direct step prerequisite. No prior open PR or issue at inspection. No parallel, later, hosting, production or live-device scope delegated.
+- Step 01.1 remains AWAITING VERIFICATION in this pre-merge snapshot until its linked PR/task records actual candidate checks, authorized merge and post-merge verification; completed when that evidence exists. Reconcile previous snapshot using actual evidence in the next legitimate authorized update (Rules 30.4–30.5).
+- Next potential step after acceptance: **01.2**, Phase 01 Part 01, `Step-02--01.02.txt`. Stop at 01.1 and await the owner's next explicit instruction. Phase 01 remains IN PROGRESS; the overview does not authorize the other ten steps.
 
-[Current task #10](https://github.com/bingattban/WiFiRoam/issues/10) · [All tasks](https://github.com/bingattban/WiFiRoam/issues) · [Pull requests](https://github.com/bingattban/WiFiRoam/pulls) · [Actions](https://github.com/bingattban/WiFiRoam/actions) · [Sole approved roadmap](ROADMAP.md) · [Decisions](docs/DECISIONS.md)
+[Current task #12](https://github.com/bingattban/WiFiRoam/issues/12) · [All tasks](https://github.com/bingattban/WiFiRoam/issues) · [Pull requests](https://github.com/bingattban/WiFiRoam/pulls) · [Actions](https://github.com/bingattban/WiFiRoam/actions) · [Sole approved roadmap](ROADMAP.md) · [Requirements](docs/REQUIREMENTS.md) · [Decisions](docs/DECISIONS.md)
 
 ## Status and evidence contract
 
 **Work states:** PLANNED (not authorized/started); IN PROGRESS; AWAITING TESTS; AWAITING MERGE; AWAITING VERIFICATION (including post-merge); BLOCKED; OWNER DECISION REQUIRED; FIELD TEST REQUIRED; COMPLETED. COMPLETED requires all applicable acceptance evidence; it is not a percentage or a release claim. A blocker must identify the affected unit, reason and next authorized action.
 
-**Verification:** VERIFIED = applicable evidence actually reviewed; PASSED/FAILED refer only to a particular executed check; NOT RUN = no execution; PENDING = intentionally incomplete; BLOCKED = required verification unavailable; N/A = genuinely inapplicable with a reason. Merge and field evidence are separate. Skipped/canceled/unavailable checks are never passes. Field column N/A in Phase 00 means documentation-only, NOT hardware certification; NOT ASSESSED means future applicability must be checked; FIELD PENDING (planned) means explicit forthcoming physical/pilot/release evidence, not started. Global field status: NOT RUN; no real device, operational partner, cloud or production test is authorized or evidenced.
+**Verification:** VERIFIED = applicable evidence actually reviewed; PASSED/FAILED refer only to a particular executed check; NOT RUN = no execution; PENDING = intentionally incomplete; BLOCKED = required verification unavailable; N/A = genuinely inapplicable with a reason. Merge and field evidence are separate. Skipped/canceled/unavailable checks are never passes. Field column N/A for a documentation-only step means hardware verification is not part of its present acceptance, NOT hardware certification; NOT ASSESSED means future applicability must be checked; FIELD PENDING (planned) means explicit forthcoming physical/pilot/release evidence, not started. Global field status: NOT RUN; no real device, operational partner, cloud or production test is authorized or evidenced.
 
 For any authorized step, record its canonical ID, direct and phase prerequisites, owner scope/date/boundary, requirement links (granular traceability at 01.11), branch, verified base/candidate SHA, affected files and changes, actual check and run results/links, merge SHA and post-merge evidence, separate field environment/results/limitations, blocker and next action. Use a PR/task link for evidence generated after the status snapshot; never predict SHA, future issue number or completion. The existing [development record](docs/DEVELOPMENT.md) defines the permitted access and [contributing workflow](CONTRIBUTING.md). No mandatory separate end-of-scope report (C42 declined).
 
@@ -32,12 +32,12 @@ All three files are the aligned English v2.0 copies (2026-12-19) in the approved
 
 ## Phase register
 
-Phase gate dependencies apply in addition to every direct step dependency and explicit owner authorization. A planned phase is not an active blocker or an authorization. Phase 00 acceptance requires verified identity/access, initial documentation and exclusions, protection and this progress record; prior evidence below and task #10 carry the acceptance result. The canonical phase acceptance conditions remain in the roadmap/phase overview.
+Phase gate dependencies apply in addition to every direct step dependency and explicit owner authorization. A planned phase is not an active blocker or an authorization. Phase 00 acceptance verified with [task #10](https://github.com/bingattban/WiFiRoam/issues/10) and [post-merge verification](https://github.com/bingattban/WiFiRoam/pull/11#issuecomment-7871302535). The canonical phase acceptance conditions remain in the roadmap/phase overview.
 
 | Phase | Canonical name | Steps | Phase prerequisites | State |
 | --- | --- | ---: | --- | --- |
-| 00 | REPOSITORY FOUNDATION | 7 | None; owner authorization required. | AWAITING VERIFICATION (00.7 only) |
-| 01 | REQUIREMENTS ENGINEERING | 11 | 00. | PLANNED |
+| 00 | REPOSITORY FOUNDATION | 7 | None; owner authorization required. | COMPLETED |
+| 01 | REQUIREMENTS ENGINEERING | 11 | 00. | IN PROGRESS (01.1 only authorized) |
 | 02 | OPEN-SOURCE REFERENCE ANALYSIS | 8 | 01. | PLANNED |
 | 03 | BUSINESS AND OPERATIONAL RULES DESIGN | 12 | 01, 02. | PLANNED |
 | 04 | SOFTWARE ARCHITECTURE DESIGN | 9 | 03. | PLANNED |
@@ -67,9 +67,9 @@ Phase gate dependencies apply in addition to every direct step dependency and ex
 | 28 | FIELD TESTING AND PILOT OPERATION | 12 | 27. | PLANNED |
 | 29 | PRODUCTION RELEASE | 8 | 28; explicit commercial release approval. | PLANNED |
 
-## Verified foundation evidence (00.1–00.6)
+## Verified foundation evidence (00.1–00.7)
 
-Verified against merged PRs and reachable main history; actual task issues #4, #6 and #8 closed. Scope was documentation/governance, not application CI or field tests.
+Verified against merged PRs and reachable main history; actual task issues #4, #6, #8 and #10 closed. Scope was documentation/governance, not application CI or field tests.
 
 | Step | PR / task | Merged SHA | Verification evidence and boundaries |
 | --- | --- | --- | --- |
@@ -79,6 +79,7 @@ Verified against merged PRs and reachable main history; actual task issues #4, #
 | 00.4 | [PR #5](https://github.com/bingattban/WiFiRoam/pull/5), [task #4](https://github.com/bingattban/WiFiRoam/issues/4) | [`f38c4c73c3f78ac81a8b011a1027ce5b609188fd`](https://github.com/bingattban/WiFiRoam/commit/f38c4c73c3f78ac81a8b011a1027ce5b609188fd) | [Verified evidence](https://github.com/bingattban/WiFiRoam/pull/5#issuecomment-7867176117); Task template, repository layout and mobile issue workflow verified. |
 | 00.5 | [PR #7](https://github.com/bingattban/WiFiRoam/pull/7), [task #6](https://github.com/bingattban/WiFiRoam/issues/6) | [`1d1c0e78a919a9219f23267095ede6229f7b3a63`](https://github.com/bingattban/WiFiRoam/commit/1d1c0e78a919a9219f23267095ede6229f7b3a63) | [Verified evidence](https://github.com/bingattban/WiFiRoam/pull/7#issuecomment-7867438586); Privacy policy, synthetic-only examples and bounded historical review; no operational security certification. |
 | 00.6 | [PR #9](https://github.com/bingattban/WiFiRoam/pull/9), [task #8](https://github.com/bingattban/WiFiRoam/issues/8) | [`efec08fe8bc0d72c5b752a96915a59f5dd20205e`](https://github.com/bingattban/WiFiRoam/commit/efec08fe8bc0d72c5b752a96915a59f5dd20205e) | [Verified evidence](https://github.com/bingattban/WiFiRoam/pull/9#issuecomment-7871151585); Classic main rule verified; PR required, no admin bypass, force pushes or deletions; no required status checks yet. |
+| 00.7 | [PR #11](https://github.com/bingattban/WiFiRoam/pull/11), [task #10](https://github.com/bingattban/WiFiRoam/issues/10) | [`1f11943aa9b2d493766c388fdfdcd21ed2d7f9d0`](https://github.com/bingattban/WiFiRoam/commit/1f11943aa9b2d493766c388fdfdcd21ed2d7f9d0) | [Verified evidence](https://github.com/bingattban/WiFiRoam/pull/11#issuecomment-7871302535); all canonical IDs, dependencies, source identity and scope ledger; exact tree and protected main verified. |
 
 ## Canonical step register (all 275 IDs)
 
@@ -94,13 +95,13 @@ Parts are organizational labels, not added roadmap units. Each row lists the exa
 | 00.4 | 02 / `Step-01--00.04.txt` | 00.3 | COMPLETED | VERIFIED | N/A | [PR #5](https://github.com/bingattban/WiFiRoam/pull/5) |
 | 00.5 | 02 / `Step-02--00.05.txt` | 00.4 | COMPLETED | VERIFIED | N/A | [PR #7](https://github.com/bingattban/WiFiRoam/pull/7) |
 | 00.6 | 02 / `Step-03--00.06.txt` | 00.5 | COMPLETED | VERIFIED | N/A | [PR #9](https://github.com/bingattban/WiFiRoam/pull/9) |
-| 00.7 | 02 / `Step-04--00.07.txt` | 00.6 | AWAITING VERIFICATION | PENDING | N/A | [Task #10](https://github.com/bingattban/WiFiRoam/issues/10), [PR #11](https://github.com/bingattban/WiFiRoam/pull/11) |
+| 00.7 | 02 / `Step-04--00.07.txt` | 00.6 | COMPLETED | VERIFIED | N/A | [PR #11 post-merge evidence](https://github.com/bingattban/WiFiRoam/pull/11#issuecomment-7871302535) |
 
 ### Phase 01 — REQUIREMENTS ENGINEERING
 
 | Step | Part / step file | Direct prerequisites | Work state | Verification | Field | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| 01.1 | 01 / `Step-01--01.01.txt` | Phase gates | PLANNED | NOT RUN | NOT ASSESSED | — |
+| 01.1 | 01 / `Step-01--01.01.txt` | Phase gates | AWAITING VERIFICATION | PENDING | N/A (doc only; VT-A04 field pending) | [Task #12](https://github.com/bingattban/WiFiRoam/issues/12), [PR #13](https://github.com/bingattban/WiFiRoam/pull/13) |
 | 01.2 | 01 / `Step-02--01.02.txt` | 01.1 | PLANNED | NOT RUN | NOT ASSESSED | — |
 | 01.3 | 01 / `Step-03--01.03.txt` | 01.2 | PLANNED | NOT RUN | NOT ASSESSED | — |
 | 01.4 | 01 / `Step-04--01.04.txt` | 01.3 | PLANNED | NOT RUN | NOT ASSESSED | — |
@@ -512,7 +513,7 @@ Parts are organizational labels, not added roadmap units. Each row lists the exa
 ## Current limitations, pending decisions and next action
 
 - Existing root commit [`77e8f30f3f081b3096fec2adebcb017b229fc7ff`](https://github.com/bingattban/WiFiRoam/commit/77e8f30f3f081b3096fec2adebcb017b229fc7ff) was retained; identity/description are in README; repository About was previously empty. Dedicated least-privilege credential isolation has not been proven; only repository-specific actions were used. No permission expansion or credential creation. See [access and protection evidence](docs/DEVELOPMENT.md).
-- Main protection verified enabled; no required CI contexts, no workflow files, no Actions runs, no commit statuses or check runs on starting main SHA at this inspection. Phase 07 will create Linux Core/Release and enroll actual required checks. Phase 00 is verified using document/repository checks only; no runtime, release or Windows artifacts, testing of real services, or production operation exists.
+- Main protection verified enabled; no required CI contexts, no workflow files, no Actions runs, no commit statuses or check runs on starting main SHA at this inspection. Phase 07 will create Linux Core/Release and enroll actual required checks. Phases 00 and current 01.1 documentation scope use document/repository checks only; no runtime, release or Windows artifacts, testing of real services, or production operation exists.
 - Distribution license/reuse and supported dependency versions remain pending their designated Phase 02 and 06.4 review; no invented license or versions. Technical/business details, commercial terms, costs, operational targets and field environments still require evidence or decisions as identified in [decision record](docs/DECISIONS.md). No later requirement is implemented by listing it here.
 - The privacy policy and synthetic configuration examples are documentation controls, not a guarantee that history is secret-free, live secret infrastructure, operational certification or field validation. Do not expose real credentials or data.
-- Step 00.7 checks must compare all IDs/dependencies/file paths and three reference identities with the authoritative package; confirm exact scoped Git diff, evidence links and protected-main merge. Task #10 and PR #11 will carry the actual results and the phase acceptance decision. No new scope after acceptance without the owner's next file.
+- Step 01.1 acceptance requires focused content, central-balance arithmetic and separate data/control-path diagram review, exact scoped Git diff and protected-main merge. Task #12 and PR #13 will carry actual evidence. VT-A04 operational routing, protocol/device verification and field use case remain pending in their designated phases; no new scope until the owner sends 01.2.
