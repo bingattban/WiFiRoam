@@ -78,8 +78,23 @@ Real initial task record: [Issue #4 — Step 00.4](https://github.com/bingattban
 | Available protection write | Not exposed through current authorized connector; not performed |
 | Application CI (Linux Core/Release) | Not implemented; NOT RUN |
 
-### Pending owner/admin configuration and acceptance
+### Protection enabled and verified (2026-12-19)
 
-Configure protection on exactly `main` via [repository branch settings](https://github.com/bingattban/WiFiRoam/settings/branches) or an equivalent active ruleset. Require pull requests; block force pushes and deletions; enforce restrictions for administrators too (no bypass). For this bootstrap-only stage do not require unavailable independent reviews, application status checks, or unrelated restrictions. When Phase 07 establishes CI, add and enforce the actual required Linux Core and Release check contexts only after authoritative runs establish their exact names; verify the checks correspond to the candidate SHA. See [GitHub branch protection documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+The authorized owner session was available in GitHub's settings UI after the initial connector limitation. The owner completed GitHub's identity confirmation; the UI displayed "Branch protection rule created." The saved [classic rule](https://github.com/bingattban/WiFiRoam/settings/branch_protection_rules/88114350) applies to exactly one branch, `main`. Independently re-reading the branch metadata returned `protected: true` and `protection.enabled: true`, with no required status contexts. The existing main SHA remained unchanged during setup.
 
-These are pending desired settings, **not** a claim that they are active. If a setting or permission is unavailable, record the deficiency and request authorized resolution. Do not weaken protections, use unrelated accounts, or create credentials in chat. [Task #8](https://github.com/bingattban/WiFiRoam/issues/8) remains open until actual effective protection, required documentation checks, authorized PR merge and post-merge verification are established. No subsequent step is authorized.
+| Control | Observed saved value |
+| --- | --- |
+| Branch name pattern | `main`; applies to 1 branch |
+| Require a pull request before merging | Enabled |
+| Require independent approving reviews | Disabled for bootstrap; no independent reviewer assumed |
+| Do not allow bypassing the above settings | Enabled, including administrators |
+| Allow force pushes | Disabled |
+| Allow deletions | Disabled |
+| Require status checks to pass | Disabled until actual Phase 07 CI is established |
+| Application CI (Linux Core/Release) | Not implemented; NOT RUN |
+
+No unrelated protections were changed, no credentials or new permissions were created, and there was no destructive/direct-push enforcement test. The connector's baseline detailed administrative API read was denied (403); the specific settings are verified by reading the saved owner UI rather than by claiming administrative API access. The public branch metadata independently confirms enabled protection. A classic rule does not require a separate repository ruleset.
+
+When Phase 07 establishes CI, add and enforce the actual required Linux Core and Release check contexts only after authoritative runs establish their exact names; verify the checks correspond to the candidate SHA. Do not weaken protections, claim nonexistent checks passed, or bypass required gates. See [GitHub branch protection documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
+[Task #8](https://github.com/bingattban/WiFiRoam/issues/8) and [PR #9](https://github.com/bingattban/WiFiRoam/pull/9) contain the document checks, acceptance, merge and post-merge evidence. Close the task only after those checks and the protected main merge are verified. No subsequent step is authorized.
