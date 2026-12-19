@@ -469,3 +469,151 @@ For the separate large-counter boundary example, assume the protocol/version is 
 ### Timing and acceptance boundary
 
 The specification lists an initial candidate 60–120 second Interim-Update interval, applicable local total/time/speed limits and disconnect where supported. No fixed interval, grant size, timeout, disconnect-ACK interpretation, RouterOS attribute mapping, exact first-use proof, cross-month allocation rule, reset/reconciliation algorithm or enforcement tolerance is adopted by this step. Validate in approved architecture/design/protocol and real RouterOS v6/v7 tests; measure actual enforcement and outage behavior, never assume zero-byte overshoot. Review §§06.1–06.5 and mandatory Rule 19 against all contracts, lifecycle states, fixtures and expected cases, especially missing Stop, router restart and repeated requests. This is a documentation acceptance only; no actual MariaDB concurrent test, RADIUS packet, quota engine, simulated hardware pass, cloud or field execution. Later phases must prove actual invariants and field behavior under relevant VT-A08/A09/A18–A23; no 01.7 financial inventory executed. See [Task #22](https://github.com/bingattban/WiFiRoam/issues/22), [project status](../PROJECT_STATUS.md) and [decision/delegation record](DECISIONS.md).
+
+## Phase 01, Step 01.7 — Financial lifecycle, source traceability and partner settlement
+
+**Scope and authority:** owner-supplied `Step-03--01.07.txt`; [Technical Specification v2.0](reference/Wi-Fi-Roam-Technical-Specification-v2.0.txt) §§0.2–0.3, 02, 05, 06.1–06.5, 07.1–07.3, 09, 10.1–10.4/10.6–10.7, 14 (especially A10–A12, A19, A24–A38); [Master Roadmap v2.0](reference/Wi-Fi-Roam-Master-Development-Roadmap-v2.0.txt) Step 01.7, Phase 03 business model and Phases 16–19, Appendix E VT-A24–A38; [Mandatory AI Development Rules v2.0](reference/Wi-Fi-Roam-Mandatory-AI-Development-Rules-v2.0.txt) Rules 19–20. Step 01.6 accepted. This inventories accounting, settlement and sales requirements and conceptual source relationships, not a finalized chart of accounts, recognition/rounding method, tariffs/commission rates, accounting advice, actual transactions, final financial design or implementation, or next-step security inventory (01.8).
+
+### Financial journey — evidence precedes posting and payment
+
+The diagram describes logical responsibilities and sources, not actual posted entries or a physical database schema. Arrows describe evidence and allowed workflow dependencies; they are not permission grants. "Approved" always means authorized under the approved terms and role checks.
+
+```mermaid
+flowchart TD
+    TERMS["Approved historical package, tariff and commission terms"]
+    SALE["Authorized paid sale or sponsored issue"]
+    FUND["Funding reference, approved coverage and exposure"]
+    USAGE["Trusted accepted unified usage event"]
+    BILL["Billing: verified serving network, owner, period and terms"]
+    LEDGER["Balanced append-only financial ledger"]
+    HOLD["Anomaly hold and reviewed evidence"]
+    OPEN["OPEN: eligible postings and network detail"]
+    REVIEW["UNDER REVIEW: usage, ledger and discrepancies"]
+    REC["RECONCILED: verified matching"]
+    ARCH["ARCHIVED: immutable versioned statement"]
+    APPROVE["Authorized payout approval and verified payment evidence"]
+    PAYMENT["Unique allocated payment posting"]
+    PAYSTATUS["Independent unpaid / partially paid / paid status"]
+    CORRECT["Approved linked adjustment or reversal in appropriate open period"]
+    TERMS --> SALE
+    SALE --> FUND
+    SALE -->|Approved sale or issue financial event| LEDGER
+    FUND -->|Eligible bounded grants only| USAGE
+    TERMS --> BILL
+    USAGE --> BILL
+    BILL -->|Unique accepted accrual| LEDGER
+    BILL -->|Affected suspect amounts| HOLD
+    LEDGER --> OPEN
+    OPEN --> REVIEW
+    HOLD --> REVIEW
+    REVIEW --> REC
+    REC -->|Explicit administrative archive| ARCH
+    REC -->|Material new evidence before archive| REVIEW
+    LEDGER -->|Verified balances and no affected unresolved hold| APPROVE
+    APPROVE --> PAYMENT
+    PAYMENT --> LEDGER
+    PAYMENT --> PAYSTATUS
+    ARCH -->|Read-only historical reference| PAYSTATUS
+    ARCH -->|Later discrepancy or approved late event| CORRECT
+    CORRECT --> LEDGER
+```
+
+Text equivalent: authorized sale/issue and historically versioned package/contract/funding → funded bounded voucher use → validated accepted usage with actual serving network, historical partner and accounting period → Billing selects approved terms → uniquely referenced balanced Financial Ledger posting → one partner/month statement with network breakdown → authorized review/reconcile → explicitly authorized immutable archive. Payment is a separately approved and evidenced unique ledger event allocated to the appropriate statement and updates independent payment status, not archive contents. Material pre-archive evidence sends reconciliation back to review; post-archive approved corrections link back to the original entry/period from an appropriate open period rather than edit the archive. Payout approval may follow applicable verified financial review; archiving is not itself payment or proof of payment, and an archive need not already be paid. Holds exclude affected unsettled amounts until authorized resolution. No stage invents consumption or a financial event from nothing.
+
+### Accounting, sales and settlement use cases
+
+Functional responsibility is from approved sources, not role assignments. Only explicitly authorized Sales/Agent, Rewards/Funding, Billing, Financial Ledger and Settlement/Archive domain functions may create their permitted events; central finance review and payout authorization are separated from routine network administration and technical support. Partner role remains own-scope read-only, incl. direct API and export. Customer guest/optional-account access remains independent of any real-world customer identity or compulsory registration. Source identity, actor (or trusted service), scope, currency, time/effective accounting period, reason, outcome and correlation are retained where applicable.
+
+| Function | Responsible domain / required inputs | Required outcome and invariant |
+| --- | --- | --- |
+| 1. Configure commercial terms and exact money | Authorized finance/administration maintains approved package, currency, shared or versioned partner/network tariff, platform fee/commission, agent/distributor commission, settlement agreement, effective times and documented policies. | Support fixed compensation per GB or proportional share of eligible sale proceeds, shared standard or partner/network-specific tariff; select one compatible approved rule for each accepted usage event. Store exact DECIMAL/fixed-point amounts, no floats/implicit currency conversion, balance within each currency, apply approved rounding/residual rules. Preserve immutable historical package/tariff/commission and ownership, not current rate recalculation. |
+| 2. Paid sale and inventory | Authorized Sales/Agent service with unique approved sale reference, assigned stock, versioned voucher/package terms, actual sale proceeds and payment evidence, funding contract. | Issue only approved funded entitlement, record sale separately from unconsumed prepaid obligations, customer price, commission and later confirmed usage; preserve idempotency and inventory. No activation on sale, no payable from invented consumption, no duplicate sale/posting. |
+| 3. Free/promotional sponsorship and exposure | Rewards/Funding and finance authorization; approved funding party, campaign/eligible scope, approved budget/coverage and liability, agreed terms and unique issue reference. | Record sponsor liability/cost, distinguish customer price (can be zero) and actual funding; check worst-case exposure consistent with package/eligible tariffs at issue, first-use and new grants. Atomically protect concurrent budget reservations, deny unfunded or oversubscribed grants and unapproved negative margins. Local free credits are independent, not automatically liabilities. |
+| 4. Accepted usage and attribution | Trusted Accounting event id, accepted integer upload + download bytes and connected seconds, voucher/package version, serving router/network, historical partner, accepted counter and relevant timestamp/period evidence. | Billing derives entitlement only from eligible accepted unified usage, source exactly once; distinguish confirmed from provisional, reservations and suspected anomalies; no local-only traffic or guessed within-interval usage. Durable replay after posting failure and duplicate handling; source usage preserved even if billing pending. |
+| 5. Calculate partner entitlements / platform and agent commission | Billing/Agent services resolve historical effective agreement/tariff, eligible sale proceeds or accepted units, package/commission terms, currency, funded liability and approved period/rounding policy. | Compute network-level entitlement and authorized platform/agent effects distinctly, aggregate partner scope, retain exact calculation inputs/outputs/rounding trace. Never hard-code illustrative rates, double count commission, derive partner tariff from face value or retroactively alter past postings. |
+| 6. Post balanced journal entries | Financial Ledger accepts uniquely referenced authorized business events with immutable historical terms, approved accounts/classification and effective date, currency and audit evidence. | Every posted journal balances debits and credits within each currency. Atomic exact posting and unique source/idempotency key; no second entry on retry. Separate cash receipts, prepaid obligation, recognized platform revenue/fees, partner payable, agent commission, sponsored costs, approved refunds/discounts, adjustments and actual payouts. No arbitrary balance or direct journal edits by other modules. |
+| 7. Reconcile and review anomalies | Usage/quota, usage-to-ledger, statement-to-ledger and ledger-to-payment matching; review identity/counter spikes, repeated/conflicting sessions, impossible elapsed-time/speed relationship, resets, missing/replayed reports, discrepancies and source evidence. | Expose explainable configurable flags, distinguish technical errors from suspected fraud, preserve raw evidence and affected partner/network/session, hold affected disputed/unverified amounts from payout pending authorized review; no automatic accusation, fabricated usage, unrelated deductions or arbitrary hold clearance. Critical identity, eligibility and quota checks remain synchronous; durable anomaly review may be asynchronous. |
+| 8. Open monthly periods and attribute usage | Settlement domain with configured business/accounting timezone (Asia/Aden default), UTC stored instants, owner-approved month boundary, historical ownership and event-time/cross-month/late rules. | Automatically open new monthly period for every partner; prior OPEN period does not automatically close on calendar change. Use boundary accounting checkpoint where supported; explicitly distinguish estimates vs confirmed usage, do not infer exact within-interval quantities. Changes to timezone/terms are prospective with preserved history. Final period allocation policies require owner approval before financial implementation. |
+| 9. Generate partner statements and reports | Settlement domain aggregates accepted usage and ledger evidence within agreed period/partner/historical network; approved breakdown, tariff snapshot, distinct counts and linked payment/adjustment history. | One monthly statement per partner with per-network and partner totals, accepted data/time, distinct active/historical voucher counts and permitted known registered-customer counts separately (guest voucher does not identify a person), entitlements, adjustments, confirmed vs provisional/held and outstanding/payments. Controlled PDF/spreadsheet own-scope downloads, English digits 0–9 and Arabic RTL/English LTR. |
+| 10. Review and reconcile statement | Authorized finance reviewer matches source accepted usage, ledger, statement, holds, unknown sessions, missing events, pending billing and discrepancies. | OPEN → UNDER REVIEW → RECONCILED only on verified reconciliation; material late evidence before archive invalidates prior reconciliation and returns to review with audit. Role restrictions and approval checks; no unsupported final figures. |
+| 11. Archive statement | Authorized central archive/finance function, reconciled statement, explicit approval and protected concurrent posting snapshot. | RECONCILED → ARCHIVED; immutable versioned snapshot with period/partner/networks, usage, historical terms, credits, adjustments, total payable, closure actor/time, version and integrity metadata. Reconcile and archive atomically or equivalent concurrency protection; new relevant postings cannot be silently omitted. Archive allowed while unpaid; preserve historical read-only access, no reopen/edit/delete. |
+| 12. Approve and track partial/full payments | Authorized payout approval distinct from technical support/review; verified amount, currency, date, method, unique reference, evidence, eligible unpaid liability, per-statement allocation, dispute/hold review. | Post actual confirmed payment once through Ledger; compute independent UNPAID / PARTIALLY PAID / PAID from eligible allocated confirmed payments, show outstanding balance separately. Never treat approval, archival or calendar change as payment. Trace payer/payment allocation, prevent duplicate posting/allocation, respect affected holds and approved correction/refund rules. |
+| 13. Correct errors, reverse sale, refund, resolve late events | Authorized finance review and approved refund/chargeback/discount/expiry/adjustment/reversal policy; original financial event, archived statement/period or affected usage reference, reason and supporting evidence. | Linked auditable adjustment/reversal in appropriate open period, preserve original transaction and immutable archive; no silent edits/deletion, no automatic refund or recognized unused entitlement without approved policy. Reconcile quota/funding exposure and amount, preserve historical terms, post correction once. If approved hold released/rejected/corrected, record reviewer/outcome and evidence. |
+
+### Financial movement source contract
+
+Every posting, credit, debit, payable, commission, cost, refund, payment and correction must carry a unique traceable business event reference with applicable evidence. Exact chart of accounts, timing of recognition, journal templates and settlement procedures are decided in approved Phase 03 and implemented in Phases 16–19, with qualified review before commercial launch. This table specifies what must authorize a movement, not a proposed actual posting or recognition policy. All actual movements pass the same balanced ledger, currency, effective terms, authorization and idempotency checks; no manual unexplained financial adjustment.
+
+| Movement or financial effect | Required originating business evidence | Guard / link |
+| --- | --- | --- |
+| Sale proceeds / cash receipt | Approved paid sale/payment reference and actual receipt evidence | Match voucher, stock, package and sale; separate face value from received money; repeated receipt may not post twice. |
+| Unconsumed voucher entitlement / obligation | Approved funded issue or valid paid sale, historical package and applicable recognition terms | Distinct from usage, cash and realized fees; first-use eligibility only with approved funding. No assumption of recognition at sale. |
+| Sponsored funding and cost | Approved sponsor/issue reference, approved coverage/budget/terms and accepted usage when applicable | Cost is attributed to funding party and accepted consumption under approved terms; no unbudgeted spend or automated zero partner credit. |
+| Network/partner payable | Durable accepted unified usage event with actual serving network, historical owner and effective agreement | One compatible versioned tariff calculation per source; no duplicate payable; separate held/unverified/provisional from confirmed. |
+| Platform revenue/fee or commission | Linked eligible sale/accepted usage and applicable approved platform terms/recognition policy | Separate from partner payable and agent commission; no fixed illustrative percentage or retroactive recomputation. |
+| Agent/distributor commission | Authorized agent/POS sale/eligible activity reference, approved historical commission terms and applicable recognition policy | Scoped agent, accurate once-only posting, reversals linked to original if approved. Never arbitrary unfunded generation. |
+| Discount, refund, chargeback, cancellation or unused expiry effects | Approved transaction/discount/expiry policy, original sale/issue reference, supporting proof and approved funding/adjustment | Record separate exact effect; no assumed entitlement expiry recognition/refund or automatic release of uncertain usage/funding. |
+| Actual full or partial payout | Unique verified payment reference, approval, amount/currency/date/method/evidence and allocation to eligible partner statement(s) | Each allocation and ledger effect verified and once-only, no duplicate payout or held amount payment; payment status separate. |
+| Late-event correction / reversal | Original usage/financial posting and affected statement/period snapshot, late evidence, authorized reason and approved documented correction policy | Linked balanced entry in appropriate open period as applicable, original immutable, no invented measurement or unrelated partner effect. |
+| Rounding residual / approved reconciliation difference | Original calculation/accepted source, exact amount and approved rounding/residual or reviewed correction rule | Traceable defined account/settlement treatment and currency-balanced posting; no hidden rounding loss or unsupported plug. |
+
+A record lacking an authorized source, required approval, currency-consistent exact balance or approved historical terms must not be posted; preserve pending/error/anomaly evidence for review and retry only through the owning domain. Match accepted usage to quota and ledger; ledger to statement; statement balance/payment allocations to actual confirmed ledger/payment evidence; never infer that an archived statement is paid. Use durable idempotent delivery for accepted usage and recover unposted events without re-debiting quota or repeating accrual. A reconciliation report must distinguish pending/unposted/held/confirmed state and make unmatched origin traceable.
+
+### Separate statement and payment lifecycles
+
+| Statement state / transition | Required condition |
+| --- | --- |
+| OPEN | Accumulate eligible correctly attributed postings, own network-level breakdown and record confirmed vs provisional; automatically create new period at month boundary, never auto-finalize old one. |
+| OPEN → UNDER REVIEW | Authorized administrative review initiates usage/ledger/statement matching, outstanding uncertainty/missing evidence/discrepancy and hold review. |
+| UNDER REVIEW → RECONCILED | Authorized reviewer records successfully matching accepted usage and ledger/statement for the relevant period; unresolved discrepancies dealt with under approved policy, no incorrect finalized amount. |
+| RECONCILED → UNDER REVIEW | Material new evidence before archive invalidates previous matching; auditable return to review, protect concurrent posting. |
+| RECONCILED → ARCHIVED | Explicit authorized administrative closure and immutable versioned snapshot with integrity metadata; guard concurrency to include eligible records; no automated month-end close. Payable can remain unpaid, partly paid or paid independently. |
+| ARCHIVED + approved correction | Archive content stays unchanged; link later adjustment/reversal in appropriate open period, preserve source and access to historical version. Never silently reopen, rewrite, delete or retroactively reprice original snapshot. |
+
+| Payment status | Independent meaning |
+| --- | --- |
+| UNPAID | No confirmed payment allocated to the relevant payable; statement may be open, under review, reconciled or archived subject to approved policy. |
+| PARTIALLY PAID | Confirmed approved allocated payment covers part of payable; keep exact outstanding balance/currency and evidence. |
+| PAID | Confirmed valid allocated payments settle corresponding obligation per approved policy; no inferred payment from expiry, closure, archive, approval or a new month. |
+
+Statement snapshot total payable/usage/terms remain fixed; subsequent confirmed payment allocations and computed payment status are read with their own evidence and history, not written into the frozen statement. Where approved linked adjustments change payable, calculate effective outstanding amounts under the approved correction/allocation policy and preserve original archive. Only administrative authorized review/archive/payout/correction functions can transition or post; partners inspect/download their own permitted records, never approve, close, modify or pay via central administration rights. Keep sensitive evidence restricted, masked as appropriate; same authorization in UI, API, background job/export.
+
+### Existing specification illustration — not commercial rates
+
+The following is the **existing illustrative example only** from Technical Specification §07.1 and Roadmap 17.8, consistent with Step 01.1's quota example. No new commercial amounts/rates selected. Assume one 10 GB voucher with illustrative sale proceeds of 1,000 YER, a hypothetical proportional platform share of 20% of consumed value, no agent fees, taxes, discounts or other costs; all accepted usage occurs within one illustrative period, distinct network partners for statement illustration, fully funded coverage, valid terms and safely reconciled sequential sessions. This is not an accounting policy or actual settlement. Actual recognition, basis, rates, commissions, funding and period allocation must be approved.
+
+| Serving network | Accepted decimal GB | Illustrative eligible consumed value (YER) | Illustrative partner entitlement (YER) | Illustrative platform share (YER) |
+| --- | ---: | ---: | ---: | ---: |
+| A | 3 | 300 | 240 | 60 |
+| B | 2 | 200 | 160 | 40 |
+| C | 5 | 500 | 400 | 100 |
+| D (denied after exhaustion) | 0 | 0 | 0 | 0 |
+| Total | 10 | 1000 | 800 | 200 |
+
+Arithmetic: accepted 3 + 2 + 5 = 10 GB; in this complete-use illustration the 800 YER total partner allocation plus 200 YER illustrative platform allocation equals 1,000 YER. Not an instruction to derive partner tariff from voucher price: actual terms may be different shared/per-network per-GB or eligible-proceeds rules, with independently approved funding and agent/platform commissions. No other commercial amount is implied by the example. In a symbolic per-currency journal, if authorized source movement amount M is posted as total debit M, total credit must equal M for that currency; actual account classification and recognition are not defined by this arithmetic.
+
+For an illustrative own statement with payable P (for example A's 240 YER above, not a new price), no allocated confirmed payment is UNPAID; an approved confirmed partial payment p satisfying 0 < p < P gives outstanding P − p and PARTIALLY PAID; an approved confirmed payment of the remainder P − p gives outstanding zero and PAID, assuming no adjustment/hold and same currency. Replaying either payment cannot increase allocated total. The archived payable P remains unchanged in every case. These are requirements-level relationships, not actual journal/payment records.
+
+### Expected acceptance scenarios
+
+| Case | Expected outcome |
+| --- | --- |
+| F1 — Sold unused / sponsored issue | Unique approved sale or sponsor reference and approved coverage, preserve unconsumed obligation; no invented accepted usage/payable from sale alone, no activation at sale. |
+| F2 — Accepted service and historical rate | Accepted unified usage on A/B/C as in approved illustration apportions source network amounts once, actual historical partner/terms preserved; D denied and local-only usage produce no unified entitlement. |
+| F3 — Configure future tariff/commission or transfer network | Preserve prior posted package/tariff/commission version and historical ownership; no retrospective recomputation or new owner's access to former owner's attributed statement. |
+| F4 — Exact balanced ledger and duplicate replay | Journal debits equal credits in same currency with approved exact precision, rounding/residual policy and unique source; replay accepted usage/sale/payment or retry posting without duplicate entry. |
+| F5 — Unfunded promotion or excess exposure | Deny unfunded eligibility/new grant or concurrent oversubscription; funded free customer charge zero does not eliminate partner compensation. No arbitrary override. |
+| F6 — Unverified usage, discrepancy and holds | Preserve raw evidence, hold only affected unverified/disputed amounts from payout, authorized documented release/rejection/correction; no automatic misconduct conclusion or unrelated deduction. |
+| F7 — Calendar month boundary | Create new OPEN period, leave prior period open pending authorized review; boundary checkpoint or approved estimation distinguished from confirmed; no fabricated cross-boundary exact usage. |
+| F8 — Material new evidence pre-archive | Previously RECONCILED statement invalidated and returned UNDER REVIEW; reconcile and snapshot concurrency-safe; eligible posting must not be silently omitted. |
+| F9 — Archive while unpaid | Authorized archive of reconciled statement eligible while UNPAID; immutable historical version remains; partner can read own archived statement only. |
+| F10 — Partial then final payment | Unique authorized payment p and then P − p against P, independent PARTIALLY PAID then PAID; frozen archive unchanged and replay cannot allocate twice. |
+| F11 — Post-archive late report or refund/reversal | Authorized reviewed correction linked to original source and archived statement, balanced in appropriate open period; no original posting/snapshot mutation, no automatic unauthorized refund or historical repricing. |
+| F12 — Partner permission/export | Own permitted monthly statements, network summaries and payment/archives visible read-only; direct UI/API/export or mutation of another partner's statement or underlying finance is denied. |
+| F13 — Missing source or undefined commercial rule | Deny unsupported movement/terms; report pending/error/hold as appropriate for authorized review, preserve evidence and do not invent amounts, rates, recognition policy or data. |
+
+### Decisions retained for later approval and acceptance boundary
+
+Preserve existing approved choices only: configurable shared or partner/network-specific historical terms, exact money precision, configurable default currency YER, configurable business timezone Asia/Aden, UTC stored instants, funded quotas, four statement states, independent three payment states, immutable entries/archives and linked corrections. Before applicable financial implementation/commercial launch, obtain approved specific tariff/commission and pricing basis, funding/coverage/worst-case exposure, sale/usage recognition, unused entitlement expiry/refund/chargeback/discount policy, agent commissions, chart/classification and rounding/residual rules, time-only/combined/open-plan compensation, month boundary and late-event estimation/allocation, settlement/payout approval and exception/hold policy, plus accountant/legal requirements review where applicable. No unresolved price, commercial rate, legal/accounting result or financially unsupported plan is inferred or authorized by this documentation.
+
+Acceptance review must verify each movement has an evidence/source contract, the journey includes sale/funding → accepted usage → network entitlement → immutable ledger → statement review → archive → independent payment and linked correction, historical terms, exact arithmetic of the existing illustration, and full role/funding/hold/late-event boundaries. No application ledger/payment, MariaDB, RADIUS or field tests run; no real money or commercial launch. Actual implementation and verification remain in designated phases (03, 16–19 and applicable later security/field gates). See [Task #24](https://github.com/bingattban/WiFiRoam/issues/24), [project status](../PROJECT_STATUS.md) and [decision/delegation record](DECISIONS.md).
