@@ -11,4 +11,6 @@ This history records significant repository changes, not unverified software rel
 
 - Step 00.3: Document the actual authenticated repository access, observed capabilities, owner delegation, least-privilege limitations and future CI/protection boundaries. See [development access](docs/DEVELOPMENT.md) and the step PR for verified evidence.
 
+- Step 00.4: Organize existing repository/documentation paths, add the roadmap task template and mobile tracking, and create [task issue #4](https://github.com/bingattban/WiFiRoam/issues/4) with linked evidence. No duplicate roadmap or future task scaffolding.
+
 No application version or production release is claimed.
