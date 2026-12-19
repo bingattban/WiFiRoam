@@ -27,4 +27,6 @@ This history records significant repository changes, not unverified software rel
 
 - Step 01.3: Document [partner functions, visible fields and read-only boundaries](docs/REQUIREMENTS.md#phase-01-step-013--partner-use-cases-visible-fields-and-read-only-boundaries) for own networks/routers, current and historical users/sessions, confirmed/provisional usage, financial entitlements, statements, payments and archives. Add synthetic independent partner and multi-network aggregate example and allowed/denied API/export scenarios. Reconcile actual 01.2 evidence and current authorization. [Task #16](https://github.com/bingattban/WiFiRoam/issues/16); no permission/route implementation, commercial decision or runtime/field claim.
 
+- Step 01.4: Document [guest and optional-account voucher-user journey](docs/REQUIREMENTS.md#phase-01-step-014--guest-and-optional-account-voucher-user-journey), all three credential modes, own status/time/validity/history, first-use and roaming, secure voluntary association/removal, essential acquisition and conditional self-service renewal, with expected allow/deny cases. Reconcile actual 01.3 evidence and current authorization. [Task #18](https://github.com/bingattban/WiFiRoam/issues/18); no actual account, API/UI, commercial decision or runtime/field claim.
+
 No application version or production release is claimed.
