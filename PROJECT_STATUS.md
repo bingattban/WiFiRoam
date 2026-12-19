@@ -5,7 +5,7 @@ Project: **Wi-Fi Roam | تجوال واي فاي** · [repository](https://githu
 ## Current handoff and authorization
 
 - Last verified starting main (2026-12-19): [`efec08fe8bc0d72c5b752a96915a59f5dd20205e`](https://github.com/bingattban/WiFiRoam/commit/efec08fe8bc0d72c5b752a96915a59f5dd20205e); actual protection enabled, no required check contexts yet; all six prior step merges are ancestors of this revision.
-- Current phase/part/step: **00 / Part 02 / 00.7**. Owner supplied `Step-04--00.07.txt` on 2026-12-19, authorizing this step only. See [decision and delegation record](docs/DECISIONS.md) and [task #10](https://github.com/bingattban/WiFiRoam/issues/10).
+- Current phase/part/step: **00 / Part 02 / 00.7**. Owner supplied `Step-04--00.07.txt` on 2026-12-19, authorizing this step only. See [decision and delegation record](docs/DECISIONS.md) and [task #10](https://github.com/bingattban/WiFiRoam/issues/10) / [PR #11](https://github.com/bingattban/WiFiRoam/pull/11).
 - Direct prerequisite 00.6 verified through [PR #9 and post-merge evidence](https://github.com/bingattban/WiFiRoam/pull/9#issuecomment-7871151585); no open prior PR or task at inspection. No parallel, later, production, hosting or live-device scope delegated.
 - This ledger is prepared before its own merge. The current step and phase remain AWAITING VERIFICATION until the linked task/PR records actual candidate checks, authorized merge and post-merge verification. When those records confirm acceptance, 00.7 and Phase 00 are COMPLETED; reconcile the snapshot in the next genuinely authorized update, not in a recursive status-only PR solely to write its own SHA (Rules 30.4–30.5).
 - Next potential step after acceptance: **01.1**, Phase 01 Part 01, file `Step-01--01.01.txt`. Stop here and wait for a new explicit owner instruction; even a passing gate does not grant authorization.
@@ -94,7 +94,7 @@ Parts are organizational labels, not added roadmap units. Each row lists the exa
 | 00.4 | 02 / `Step-01--00.04.txt` | 00.3 | COMPLETED | VERIFIED | N/A | [PR #5](https://github.com/bingattban/WiFiRoam/pull/5) |
 | 00.5 | 02 / `Step-02--00.05.txt` | 00.4 | COMPLETED | VERIFIED | N/A | [PR #7](https://github.com/bingattban/WiFiRoam/pull/7) |
 | 00.6 | 02 / `Step-03--00.06.txt` | 00.5 | COMPLETED | VERIFIED | N/A | [PR #9](https://github.com/bingattban/WiFiRoam/pull/9) |
-| 00.7 | 02 / `Step-04--00.07.txt` | 00.6 | AWAITING VERIFICATION | PENDING | N/A | [Task #10](https://github.com/bingattban/WiFiRoam/issues/10) |
+| 00.7 | 02 / `Step-04--00.07.txt` | 00.6 | AWAITING VERIFICATION | PENDING | N/A | [Task #10](https://github.com/bingattban/WiFiRoam/issues/10), [PR #11](https://github.com/bingattban/WiFiRoam/pull/11) |
 
 ### Phase 01 — REQUIREMENTS ENGINEERING
 
@@ -515,4 +515,4 @@ Parts are organizational labels, not added roadmap units. Each row lists the exa
 - Main protection verified enabled; no required CI contexts, no workflow files, no Actions runs, no commit statuses or check runs on starting main SHA at this inspection. Phase 07 will create Linux Core/Release and enroll actual required checks. Phase 00 is verified using document/repository checks only; no runtime, release or Windows artifacts, testing of real services, or production operation exists.
 - Distribution license/reuse and supported dependency versions remain pending their designated Phase 02 and 06.4 review; no invented license or versions. Technical/business details, commercial terms, costs, operational targets and field environments still require evidence or decisions as identified in [decision record](docs/DECISIONS.md). No later requirement is implemented by listing it here.
 - The privacy policy and synthetic configuration examples are documentation controls, not a guarantee that history is secret-free, live secret infrastructure, operational certification or field validation. Do not expose real credentials or data.
-- Step 00.7 checks must compare all IDs/dependencies/file paths and three reference identities with the authoritative package; confirm exact scoped Git diff, evidence links and protected-main merge. Task #10 and its PR will carry the actual results and the phase acceptance decision. No new scope after acceptance without the owner's next file.
+- Step 00.7 checks must compare all IDs/dependencies/file paths and three reference identities with the authoritative package; confirm exact scoped Git diff, evidence links and protected-main merge. Task #10 and PR #11 will carry the actual results and the phase acceptance decision. No new scope after acceptance without the owner's next file.
