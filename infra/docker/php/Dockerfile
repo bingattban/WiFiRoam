@@ -1,0 +1,45 @@
+# Wi-Fi Roam | تجوال واي فاي — Production PHP-FPM Image (Phase 25.1)
+# Pinned base image, non-root runtime user, zero embedded secrets.
+
+FROM php:8.2.27-fpm-bookworm AS base
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git unzip curl libzip-dev libicu-dev libonig-dev default-mysql-client \
+    && docker-php-ext-install -j"$(nproc)" pdo_mysql bcmath intl mbstring zip opcache \
+    && rm -rf /var/lib/apt/lists/*
+
+# Production OPcache & PHP hardening
+RUN { \
+    echo "opcache.enable=1"; \
+    echo "opcache.memory_consumption=128"; \
+    echo "opcache.interned_strings_buffer=16"; \
+    echo "opcache.max_accelerated_files=10000"; \
+    echo "opcache.validate_timestamps=0"; \
+    echo "expose_php=Off"; \
+    echo "display_errors=Off"; \
+    echo "log_errors=On"; \
+    } > /usr/local/etc/php/conf.d/wifi-roam-prod.ini
+
+WORKDIR /var/www/html
+
+FROM base AS vendor
+COPY --from=composer:2.8.5 /usr/bin/composer /usr/bin/composer
+COPY backend/composer.json backend/composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
+
+FROM base AS production
+COPY --from=vendor /var/www/html/vendor ./vendor
+COPY --chown=www-data:www-data backend/ ./
+COPY --from=composer:2.8.5 /usr/bin/composer /usr/bin/composer
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative \
+    && rm -f /usr/bin/composer \
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
+    && chmod -R 0775 storage bootstrap/cache
+
+USER www-data
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD php -r "exit(is_writable('/var/www/html/storage/logs') ? 0 : 1);"
+
+CMD ["php-fpm"]

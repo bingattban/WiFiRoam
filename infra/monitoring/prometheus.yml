@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  scrape_timeout: 10s
+
+scrape_configs:
+  - job_name: "wifi_roam_backend"
+    metrics_path: "/api/v1/admin/monitoring/metrics/prometheus"
+    scheme: http
+    static_configs:
+      - targets: ["nginx:80"]
+    # Provide WIFI_ROAM_METRICS_SCRAPE_TOKEN via protected file /etc/prometheus/metrics_token (chmod 600)
+    # Never commit real tokens to Git.
+    authorization:
+      type: "Bearer"
+      credentials_file: "/etc/prometheus/metrics_token"
+    # Note: alternatively configure reverse-proxy header injection for X-Metrics-Scrape-Token on loopback.

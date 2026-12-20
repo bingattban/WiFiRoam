@@ -1,0 +1,624 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Modules\Billing\Services\TariffManagerService;
+use App\Modules\Billing\Services\UsageBillingService;
+use App\Modules\Finance\Services\AccountingPeriodService;
+use App\Modules\Finance\Services\FundedIssuanceService;
+use App\Modules\Finance\Services\LedgerQueryService;
+use App\Modules\Settlement\Services\CrossMonthAttributionService;
+use App\Modules\Settlement\Services\MonthlySettlementService;
+use App\Modules\Settlement\Services\SettlementEngineService;
+use App\Modules\Settlement\Services\StatementArchiveManagerService;
+use App\Modules\Vouchers\Services\VoucherGeneratorService;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $financeAdmin;
+
+    private User $partnerAUser;
+
+    private User $partnerBUser;
+
+    private int $partnerAId;
+
+    private int $partnerBId;
+
+    private int $networkA1Id;
+
+    private int $networkA2Id;
+
+    private int $networkB1Id;
+
+    private int $routerA1Id;
+
+    private int $routerA2Id;
+
+    private int $routerB1Id;
+
+    private int $packageVersionId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleAndPermissionSeeder::class);
+        $now = now('UTC');
+
+        $this->financeAdmin = User::create([
+            'name' => 'Finance Admin 19P3',
+            'email' => 'finance19p3@wifi-roam.test',
+            'password' => Hash::make('AdminPass!2026'),
+            'status' => 'ACTIVE',
+        ]);
+        $financeRoleId = (int) DB::table('roles')->where('slug', 'finance_admin')->value('id');
+        DB::table('role_user')->insert([
+            'user_id' => $this->financeAdmin->id,
+            'role_id' => $financeRoleId,
+        ]);
+
+        $this->partnerAId = DB::table('partners')->insertGetId([
+            'uuid' => Str::uuid()->toString(),
+            'legal_name' => 'Ghayl Roam Telecom',
+            'display_name_ar' => 'غيل باوزير تجوال',
+            'display_name_en' => 'Ghayl Roam',
+            'status' => 'ACTIVE',
+            'default_currency' => 'YER',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $this->partnerBId = DB::table('partners')->insertGetId([
+            'uuid' => Str::uuid()->toString(),
+            'legal_name' => 'Shihr Net Co',
+            'display_name_ar' => 'الشحر نت',
+            'display_name_en' => 'Shihr Net',
+            'status' => 'ACTIVE',
+            'default_currency' => 'YER',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $partnerRoleId = (int) DB::table('roles')->where('slug', 'partner_owner')->value('id');
+
+        $this->partnerAUser = User::create([
+            'name' => 'Partner A 19P3',
+            'email' => 'partner-a-19p3@wifi-roam.test',
+            'password' => Hash::make('PartnerPass!2026'),
+            'status' => 'ACTIVE',
+        ]);
+        DB::table('tenant_memberships')->insert([
+            'user_id' => $this->partnerAUser->id,
+            'partner_id' => $this->partnerAId,
+            'role_id' => $partnerRoleId,
+            'status' => 'ACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $this->partnerBUser = User::create([
+            'name' => 'Partner B 19P3',
+            'email' => 'partner-b-19p3@wifi-roam.test',
+            'password' => Hash::make('PartnerPass!2026'),
+            'status' => 'ACTIVE',
+        ]);
+        DB::table('tenant_memberships')->insert([
+            'user_id' => $this->partnerBUser->id,
+            'partner_id' => $this->partnerBId,
+            'role_id' => $partnerRoleId,
+            'status' => 'ACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $this->networkA1Id = DB::table('networks')->insertGetId([
+            'partner_id' => $this->partnerAId,
+            'code' => 'NET-GH-1',
+            'name' => 'Ghayl Center',
+            'coexistence_mode' => 'LOCAL_HOTSPOT_USERS',
+            'status' => 'ACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $this->networkA2Id = DB::table('networks')->insertGetId([
+            'partner_id' => $this->partnerAId,
+            'code' => 'NET-GH-2',
+            'name' => 'Ghayl East',
+            'coexistence_mode' => 'LOCAL_HOTSPOT_USERS',
+            'status' => 'ACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $this->networkB1Id = DB::table('networks')->insertGetId([
+            'partner_id' => $this->partnerBId,
+            'code' => 'NET-SH-1',
+            'name' => 'Shihr Coast',
+            'coexistence_mode' => 'LOCAL_USER_MANAGER',
+            'status' => 'ACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $this->routerA1Id = DB::table('routers')->insertGetId([
+            'partner_id' => $this->partnerAId,
+            'network_id' => $this->networkA1Id,
+            'nas_identifier' => 'R19P3-A1',
+            'nas_vpn_ip' => '10.19.30.1',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+            'radius_secret_encrypted' => 'enc-a1',
+            'status' => 'ACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $this->routerA2Id = DB::table('routers')->insertGetId([
+            'partner_id' => $this->partnerAId,
+            'network_id' => $this->networkA2Id,
+            'nas_identifier' => 'R19P3-A2',
+            'nas_vpn_ip' => '10.19.30.2',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+            'radius_secret_encrypted' => 'enc-a2',
+            'status' => 'ACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $this->routerB1Id = DB::table('routers')->insertGetId([
+            'partner_id' => $this->partnerBId,
+            'network_id' => $this->networkB1Id,
+            'nas_identifier' => 'R19P3-B1',
+            'nas_vpn_ip' => '10.19.31.1',
+            'routeros_generation' => 'V6',
+            'vpn_transport_type' => 'IPSEC_IKEV2',
+            'radius_secret_encrypted' => 'enc-b1',
+            'status' => 'ACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $packageId = DB::table('packages')->insertGetId([
+            'code' => 'PKG-19P3-10GB',
+            'name_ar' => 'باقة تجوال 10 جيجا',
+            'name_en' => '10GB Roam Pack',
+            'status' => 'ACTIVE',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $this->packageVersionId = DB::table('package_versions')->insertGetId([
+            'package_id' => $packageId,
+            'version_number' => 1,
+            'data_limit_bytes' => 10_000_000_000,
+            'time_limit_seconds' => 30 * 86400,
+            'validity_duration_seconds' => 30 * 86400,
+            'rate_limit_up_kbps' => 4096,
+            'rate_limit_down_kbps' => 10240,
+            'credential_mode' => 'EQUAL_CREDENTIALS',
+            'list_price' => '1000.0000',
+            'currency_code' => 'YER',
+            'effective_from_utc' => $now->copy()->subDays(5),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        app(TariffManagerService::class)->publishTariffVersion(
+            partnerId: null,
+            packageId: null,
+            ratePerGb: '100.0000',
+            currencyCode: 'YER',
+            effectiveFromUtc: $now->copy()->subYear(),
+            approvedByUserId: (int) $this->financeAdmin->id,
+        );
+    }
+
+    public function test_post_archival_late_corrections_are_idempotent_preserve_archive_and_link_to_origin_period(): void
+    {
+        $periods = app(AccountingPeriodService::class);
+        $settlement = app(MonthlySettlementService::class);
+
+        $octPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2026-10-15 12:00:00', 'UTC'));
+        $novPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
+
+        $vOct = $this->createFundedVoucher('B197-OCT');
+        $this->postUsageAndBill($vOct, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 3_000_000_000, Carbon::parse('2026-10-15 12:00:00', 'UTC'));
+
+        $octStmtId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $octPeriod->id, 'YER');
+        $settlement->transitionLifecycle($octStmtId, 'UNDER_REVIEW', (int) $this->financeAdmin->id);
+        $settlement->transitionLifecycle($octStmtId, 'RECONCILED', (int) $this->financeAdmin->id);
+        $settlement->transitionLifecycle($octStmtId, 'ARCHIVED', (int) $this->financeAdmin->id);
+
+        $archiveBefore = DB::table('statement_archives')->where('monthly_statement_id', $octStmtId)->first();
+        $this->assertNotNull($archiveBefore);
+
+        Sanctum::actingAs($this->financeAdmin);
+        $payload = [
+            'target_open_period_id' => (int) $novPeriod->id,
+            'delta_amount' => 75.5,
+            'reason_code' => 'LATE_ACCOUNTING_USAGE',
+            'idempotency_key' => 'late-report-2026-10-evt-991',
+            'source_event_type' => 'LATE_ACCEPTED_USAGE',
+            'source_event_id' => '991',
+            'explanation_text' => 'Delayed router Stop packet received after October archive.',
+        ];
+
+        $first = $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", $payload)
+            ->assertStatus(201)
+            ->assertJsonPath('data.adjustment.origin_statement_id', $octStmtId)
+            ->assertJsonPath('data.adjustment.origin_accounting_period_id', (int) $octPeriod->id)
+            ->assertJsonPath('data.adjustment.target_open_period_id', (int) $novPeriod->id)
+            ->assertJsonPath('data.adjustment.delta_amount', '75.5000');
+
+        $adjId = (int) $first->json('data.adjustment.id');
+
+        // Repeated late report with same idempotency_key must NOT create a second correction or journal entry
+        $second = $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", $payload)
+            ->assertStatus(201)
+            ->assertJsonPath('data.adjustment.id', $adjId);
+
+        $this->assertSame($adjId, (int) $second->json('data.adjustment.id'));
+        $this->assertSame(1, DB::table('statement_adjustments')->where('origin_statement_id', $octStmtId)->count());
+
+        // Original archived statement and snapshot remain completely untouched
+        $archiveAfter = DB::table('statement_archives')->where('monthly_statement_id', $octStmtId)->first();
+        $this->assertSame($archiveBefore->snapshot_sha256, $archiveAfter->snapshot_sha256);
+        $this->assertSame($archiveBefore->snapshot_json, $archiveAfter->snapshot_json);
+
+        // November open statement reflects the linked +75.5000 adjustment
+        $novStmtId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $novPeriod->id, 'YER');
+        $novStmt = DB::table('monthly_statements')->where('id', $novStmtId)->first();
+        $this->assertSame('75.5000', (string) $novStmt->adjustments_amount);
+        $this->assertSame('75.5000', (string) $novStmt->net_payable_amount);
+
+        // Traceable via GET /admin/statements/{id}/adjustments on both origin and target
+        $this->getJson("/api/v1/admin/statements/{$octStmtId}/adjustments")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.originating');
+        $this->getJson("/api/v1/admin/statements/{$novStmtId}/adjustments")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.applied_in_period');
+
+        $this->assertTrue(app(LedgerQueryService::class)->trialBalance(null, 'YER')['is_balanced']);
+    }
+
+    public function test_cross_month_sessions_preserve_measured_split_vs_unsplit_and_route_late_archived_usage_via_adjustment(): void
+    {
+        $periods = app(AccountingPeriodService::class);
+        $settlement = app(MonthlySettlementService::class);
+        $crossMonth = app(CrossMonthAttributionService::class);
+        $billing = app(UsageBillingService::class);
+
+        $octPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2026-10-31 20:00:00', 'UTC')); // 23:00 Asia/Aden
+        $novPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2026-10-31 21:30:00', 'UTC')); // 00:30 Nov 1 Asia/Aden
+
+        // Case A: Session spanning month-end WITH measured interim before midnight (Oct) + Stop after midnight (Nov)
+        $vSplit = $this->createFundedVoucher('B198-SPLIT');
+        $sessionSplitId = $this->createSessionRow(
+            voucherId: $vSplit,
+            partnerId: $this->partnerAId,
+            networkId: $this->networkA1Id,
+            routerId: $this->routerA1Id,
+            startedAtUtc: Carbon::parse('2026-10-31 20:30:00', 'UTC'), // 23:30 Oct 31 Asia/Aden
+            stoppedAtUtc: Carbon::parse('2026-10-31 21:30:00', 'UTC'), // 00:30 Nov 01 Asia/Aden
+            totalBytes: 3_000_000_000,
+        );
+        $u1 = $this->insertAcceptedUsage($sessionSplitId, $vSplit, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 1_000_000_000, Carbon::parse('2026-10-31 20:50:00', 'UTC'), 'Interim-Update');
+        $u2 = $this->insertAcceptedUsage($sessionSplitId, $vSplit, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 2_000_000_000, Carbon::parse('2026-10-31 21:30:00', 'UTC'), 'Stop');
+        $billing->processAcceptedUsage($u1);
+        $billing->processAcceptedUsage($u2);
+
+        $splitAnalysis = $crossMonth->analyzeSessionCrossMonthAttribution($sessionSplitId);
+        $this->assertTrue($splitAnalysis['spans_month_boundary']);
+        $this->assertSame(CrossMonthAttributionService::CLASSIFICATION_CROSS_MONTH_MEASURED_SPLIT, $splitAnalysis['classification']);
+        $this->assertTrue($splitAnalysis['reconciled_without_loss_or_duplication']);
+        $this->assertSame(3_000_000_000, $splitAnalysis['total_accepted_bytes']);
+        $this->assertSame(3_000_000_000, $splitAnalysis['total_confirmed_posted_bytes']);
+        $this->assertSame('2026-10', $splitAnalysis['period_allocations'][0]['period_code']);
+        $this->assertSame(1_000_000_000, $splitAnalysis['period_allocations'][0]['confirmed_posted_bytes']);
+        $this->assertSame('2026-11', $splitAnalysis['period_allocations'][1]['period_code']);
+        $this->assertSame(2_000_000_000, $splitAnalysis['period_allocations'][1]['confirmed_posted_bytes']);
+
+        // Case B: Session spanning month-end WITHOUT pre-boundary interim (Stop only in Nov) -> NO synthetic split
+        $vUnsplit = $this->createFundedVoucher('B198-UNSPLIT');
+        $sessionUnsplitId = $this->createSessionRow(
+            voucherId: $vUnsplit,
+            partnerId: $this->partnerAId,
+            networkId: $this->networkA1Id,
+            routerId: $this->routerA1Id,
+            startedAtUtc: Carbon::parse('2026-10-31 20:45:00', 'UTC'),
+            stoppedAtUtc: Carbon::parse('2026-10-31 21:15:00', 'UTC'),
+            totalBytes: 1_500_000_000,
+        );
+        $u3 = $this->insertAcceptedUsage($sessionUnsplitId, $vUnsplit, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 1_500_000_000, Carbon::parse('2026-10-31 21:15:00', 'UTC'), 'Stop');
+        $billing->processAcceptedUsage($u3);
+
+        Sanctum::actingAs($this->financeAdmin);
+        $this->getJson("/api/v1/admin/sessions/{$sessionUnsplitId}/cross-month-attribution")
+            ->assertOk()
+            ->assertJsonPath('data.attribution.classification', CrossMonthAttributionService::CLASSIFICATION_CROSS_MONTH_STOP_OBSERVED_UNSPLIT)
+            ->assertJsonPath('data.attribution.measurement_basis', 'OBSERVATION_TIMESTAMP_NO_SYNTHETIC_SPLIT')
+            ->assertJsonPath('data.attribution.estimated_unconfirmed_pre_boundary_bytes', null)
+            ->assertJsonPath('data.attribution.reconciled_without_loss_or_duplication', true);
+
+        // Case C: Archive October, then receive late accepted usage observed in October -> routed via idempotent linked adjustment into November without mutating October archive
+        $octStmtId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $octPeriod->id, 'YER');
+        $settlement->transitionLifecycle($octStmtId, 'UNDER_REVIEW', (int) $this->financeAdmin->id);
+        $settlement->transitionLifecycle($octStmtId, 'RECONCILED', (int) $this->financeAdmin->id);
+        $settlement->transitionLifecycle($octStmtId, 'ARCHIVED', (int) $this->financeAdmin->id);
+        $octArchiveSha = (string) DB::table('statement_archives')->where('monthly_statement_id', $octStmtId)->value('snapshot_sha256');
+
+        $lateUsageId = $this->insertAcceptedUsage($sessionSplitId, $vSplit, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 500_000_000, Carbon::parse('2026-10-31 20:59:00', 'UTC'), 'Stop');
+        $firstReconcile = $crossMonth->reconcileLateAcceptedUsageAfterArchival($lateUsageId, (int) $novPeriod->id, (int) $this->financeAdmin->id);
+        $this->assertFalse($firstReconcile['duplicate_prevented']);
+        $this->assertSame('50.0000', $firstReconcile['delta_amount']);
+
+        // Replay of the exact same late accepted usage does NOT create a second adjustment
+        $replayReconcile = $crossMonth->reconcileLateAcceptedUsageAfterArchival($lateUsageId, (int) $novPeriod->id, (int) $this->financeAdmin->id);
+        $this->assertTrue($replayReconcile['duplicate_prevented']);
+        $this->assertSame($firstReconcile['adjustment_id'], $replayReconcile['adjustment_id']);
+
+        // October archive untouched
+        $this->assertSame($octArchiveSha, (string) DB::table('statement_archives')->where('monthly_statement_id', $octStmtId)->value('snapshot_sha256'));
+    }
+
+    public function test_partner_read_only_statements_payments_archives_and_exports_enforce_strict_tenant_scope(): void
+    {
+        $periods = app(AccountingPeriodService::class);
+        $settlement = app(MonthlySettlementService::class);
+        $engine = app(SettlementEngineService::class);
+
+        $period = $periods->resolveOrCreateForUtc(Carbon::parse('2026-11-10 10:00:00', 'UTC'));
+        $vA = $this->createFundedVoucher('B199-A');
+        $vB = $this->createFundedVoucher('B199-B');
+        $this->postUsageAndBill($vA, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 2_000_000_000, Carbon::parse('2026-11-10 10:00:00', 'UTC'));
+        $this->postUsageAndBill($vB, $this->partnerBId, $this->networkB1Id, $this->routerB1Id, 3_000_000_000, Carbon::parse('2026-11-10 10:05:00', 'UTC'));
+
+        $stmtAId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $period->id, 'YER');
+        $stmtBId = $settlement->generateOrRefreshStatement($this->partnerBId, (int) $period->id, 'YER');
+
+        $settlement->transitionLifecycle($stmtAId, 'UNDER_REVIEW', (int) $this->financeAdmin->id);
+        $settlement->transitionLifecycle($stmtAId, 'RECONCILED', (int) $this->financeAdmin->id);
+        $settlement->transitionLifecycle($stmtAId, 'ARCHIVED', (int) $this->financeAdmin->id);
+        $engine->allocateApprovedPayment($stmtAId, '100.0000', 'PAY-199-A1', 'k-199-a1', (int) $this->financeAdmin->id);
+
+        // Partner A can read its own statements, detail, payments, archives, and CSV export
+        Sanctum::actingAs($this->partnerAUser);
+        $this->getJson('/api/v1/partner/statements?period_code=2026-11')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.statements')
+            ->assertJsonPath('data.statements.0.id', $stmtAId);
+        $this->getJson("/api/v1/partner/statements/{$stmtAId}")->assertOk();
+        $this->getJson("/api/v1/partner/statements/{$stmtAId}/payments")
+            ->assertOk()
+            ->assertJsonPath('data.payment_status', 'PARTIAL')
+            ->assertJsonCount(1, 'data.payments');
+        $this->postJson('/api/v1/exports/statements', ['partner_id' => $this->partnerAId])
+            ->assertOk();
+
+        // Partner A CANNOT query, view, inspect payments, export, or mutate Partner B or admin actions
+        $this->getJson("/api/v1/partner/statements?partner_id={$this->partnerBId}")
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'FORBIDDEN_TENANT_SCOPE');
+        $this->getJson("/api/v1/partner/statements/{$stmtBId}")->assertStatus(403);
+        $this->getJson("/api/v1/partner/statements/{$stmtBId}/payments")->assertStatus(403);
+        $this->postJson('/api/v1/exports/statements', ['partner_id' => $this->partnerBId])
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'FORBIDDEN_CROSS_TENANT');
+        $this->postJson("/api/v1/admin/statements/{$stmtAId}/transition", ['target_status' => 'ARCHIVED'])->assertStatus(403);
+        $this->postJson("/api/v1/admin/statements/{$stmtAId}/payments", [
+            'amount' => 50,
+            'payment_reference' => 'HACK-1',
+            'idempotency_key' => 'hack-1',
+        ])->assertStatus(403);
+        $this->postJson("/api/v1/admin/statements/{$stmtAId}/adjustments", [
+            'target_open_period_id' => (int) $period->id,
+            'delta_amount' => 10,
+            'reason_code' => 'HACK',
+            'idempotency_key' => 'hack-adj-1',
+        ])->assertStatus(403);
+    }
+
+    public function test_complete_monthly_accounting_cycle_qualification_reconciles_usage_quota_ledger_statements_payments_archive_and_adjustments(): void
+    {
+        $periods = app(AccountingPeriodService::class);
+        $settlement = app(MonthlySettlementService::class);
+        $engine = app(SettlementEngineService::class);
+        $archiveManager = app(StatementArchiveManagerService::class);
+        $ledgerQuery = app(LedgerQueryService::class);
+
+        // 1. Open October & November periods (Asia/Aden)
+        $octPeriod = $periods->resolveOrCreateByCode('2026-10', 'Asia/Aden');
+        $novPeriod = $periods->resolveOrCreateByCode('2026-11', 'Asia/Aden');
+
+        // 2. Accumulation: multi-network synthetic usage for Partner A (A1: 3 GB, A2: 2 GB = 5 GB -> 500 YER)
+        $v1 = $this->createFundedVoucher('QUAL-1910-V1');
+        $v2 = $this->createFundedVoucher('QUAL-1910-V2');
+        $this->postUsageAndBill($v1, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 3_000_000_000, Carbon::parse('2026-10-12 08:00:00', 'UTC'));
+        $this->postUsageAndBill($v2, $this->partnerAId, $this->networkA2Id, $this->routerA2Id, 2_000_000_000, Carbon::parse('2026-10-18 14:00:00', 'UTC'));
+
+        // 3. Statement generation -> review -> reconciliation -> immutable archival
+        $octStmtId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $octPeriod->id, 'YER');
+        $settlement->transitionLifecycle($octStmtId, 'UNDER_REVIEW', (int) $this->financeAdmin->id);
+        $settlement->transitionLifecycle($octStmtId, 'RECONCILED', (int) $this->financeAdmin->id);
+        $archivedOct = $settlement->transitionLifecycle($octStmtId, 'ARCHIVED', (int) $this->financeAdmin->id);
+
+        $this->assertSame('ARCHIVED', $archivedOct->lifecycle_status);
+        $this->assertSame('UNPAID', $archivedOct->payment_status);
+        $this->assertSame(5_000_000_000, (int) $archivedOct->total_confirmed_bytes);
+        $this->assertSame('500.0000', (string) $archivedOct->net_payable_amount);
+
+        $archiveRow = DB::table('statement_archives')->where('monthly_statement_id', $octStmtId)->first();
+        $this->assertNotNull($archiveRow);
+        $archiveId = (int) $archiveRow->id;
+        $origSha = (string) $archiveRow->snapshot_sha256;
+
+        // 4. Partial payment (200 YER) -> PARTIAL, remaining 300 YER
+        $engine->allocateApprovedPayment($octStmtId, '200.0000', 'QUAL-BANK-001', 'qual-pay-1', (int) $this->financeAdmin->id, 'BANK_TRANSFER');
+        $midSummary = $engine->calculatePayableSummary($octStmtId);
+        $this->assertSame('PARTIAL', $midSummary['derived_payment_status']);
+        $this->assertSame('300.0000', $midSummary['remaining_payable_balance']);
+
+        // 5. Final payment (300 YER) -> PAID, remaining 0.0000
+        $engine->allocateApprovedPayment($octStmtId, '300.0000', 'QUAL-BANK-002', 'qual-pay-2', (int) $this->financeAdmin->id, 'BANK_TRANSFER');
+        $finalSummary = $engine->calculatePayableSummary($octStmtId);
+        $this->assertSame('PAID', $finalSummary['derived_payment_status']);
+        $this->assertSame('0.0000', $finalSummary['remaining_payable_balance']);
+
+        // 6. Post-archival linked correction (+50 YER) posted into OPEN November period
+        $settlement->postLateAdjustment(
+            originStatementId: $octStmtId,
+            targetOpenPeriodId: (int) $novPeriod->id,
+            deltaAmount: '50.0000',
+            reasonCode: 'LATE_ACCOUNTING_USAGE',
+            actorUserId: (int) $this->financeAdmin->id,
+            idempotencyKey: 'qual-late-adj-1',
+            sourceEventType: 'LATE_ACCEPTED_USAGE',
+            sourceEventId: 'qual-evt-1',
+        );
+
+        // 7. Full reconciliation assertions:
+        //    - Accepted usage bytes == statement confirmed bytes == 5 GB
+        $sumUsageBytes = (int) DB::table('accepted_usage_records')->where('partner_id', $this->partnerAId)->sum('delta_bytes');
+        $this->assertSame(5_000_000_000, $sumUsageBytes);
+        //    - Quota reservations sum == 5 GB
+        $sumReservedBytes = (int) DB::table('quota_reservations')->where('partner_id', $this->partnerAId)->sum('reserved_bytes');
+        $this->assertSame(5_000_000_000, $sumReservedBytes);
+        //    - October archive preserved & cryptographically verified
+        $verification = $archiveManager->verifyArchiveIntegrity($archiveId);
+        $this->assertTrue($verification['verified']);
+        $this->assertSame($origSha, $verification['computed_sha256']);
+        //    - November open statement carries the +50 YER linked adjustment
+        $novStmtId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $novPeriod->id, 'YER');
+        $this->assertSame('50.0000', (string) DB::table('monthly_statements')->where('id', $novStmtId)->value('net_payable_amount'));
+        //    - Ledger trial balance is strictly balanced (debits == credits)
+        $trialBalance = $ledgerQuery->trialBalance(null, 'YER');
+        $this->assertTrue($trialBalance['is_balanced']);
+        $this->assertSame($trialBalance['total_debits'], $trialBalance['total_credits']);
+    }
+
+    private function createFundedVoucher(string $ref): int
+    {
+        $batch = app(VoucherGeneratorService::class)->generateBatch(
+            packageVersionId: $this->packageVersionId,
+            quantity: 1,
+            fundingType: 'COMMERCIAL_PREPAID',
+            actorUserId: (int) $this->financeAdmin->id,
+            fundingReference: $ref,
+        );
+        $voucherId = (int) $batch['vouchers'][0]['id'];
+
+        app(FundedIssuanceService::class)->issueFundedCommercialSale(
+            voucherId: $voucherId,
+            idempotencyKey: 'sale-19p3-'.$ref,
+            actorUserId: (int) $this->financeAdmin->id,
+        );
+
+        return $voucherId;
+    }
+
+    private function createSessionRow(
+        int $voucherId,
+        int $partnerId,
+        int $networkId,
+        int $routerId,
+        Carbon $startedAtUtc,
+        Carbon $stoppedAtUtc,
+        int $totalBytes,
+    ): int {
+        $reservationId = DB::table('quota_reservations')->insertGetId([
+            'reservation_uuid' => Str::uuid()->toString(),
+            'voucher_id' => $voucherId,
+            'partner_id' => $partnerId,
+            'router_id' => $routerId,
+            'reserved_bytes' => $totalBytes,
+            'reserved_seconds' => 0,
+            'state' => 'RELEASED_VERIFIED',
+            'created_at_utc' => $startedAtUtc,
+            'closed_at_utc' => $stoppedAtUtc,
+        ]);
+
+        return DB::table('roaming_sessions')->insertGetId([
+            'session_uuid' => Str::uuid()->toString(),
+            'voucher_id' => $voucherId,
+            'reservation_id' => $reservationId,
+            'partner_id' => $partnerId,
+            'network_id' => $networkId,
+            'router_id' => $routerId,
+            'nas_identifier' => 'NAS-'.$routerId,
+            'acct_session_id' => 'ACCT-'.Str::random(10),
+            'class_token' => 'CLS-'.Str::uuid()->toString(),
+            'state' => 'CLOSED_VERIFIED',
+            'last_accepted_octets' => $totalBytes,
+            'last_accepted_seconds' => 1800,
+            'started_at_utc' => $startedAtUtc->format('Y-m-d H:i:s.u'),
+            'stopped_at_utc' => $stoppedAtUtc->format('Y-m-d H:i:s.u'),
+        ]);
+    }
+
+    private function insertAcceptedUsage(
+        int $sessionId,
+        int $voucherId,
+        int $partnerId,
+        int $networkId,
+        int $routerId,
+        int $deltaBytes,
+        Carbon $observedAtUtc,
+        string $statusType = 'Stop',
+    ): int {
+        $rawId = DB::table('raw_accounting_observations')->insertGetId([
+            'dedup_hash' => hash('sha256', Str::uuid()->toString()),
+            'router_id' => $routerId,
+            'roaming_session_id' => $sessionId,
+            'status_type' => $statusType,
+            'input_octets_64' => $deltaBytes,
+            'output_octets_64' => 0,
+            'session_time_seconds' => 600,
+            'received_at_utc' => $observedAtUtc,
+        ]);
+
+        return DB::table('accepted_usage_records')->insertGetId([
+            'idempotency_key' => 'usage-19p3-'.Str::uuid()->toString(),
+            'raw_observation_id' => $rawId,
+            'roaming_session_id' => $sessionId,
+            'voucher_id' => $voucherId,
+            'partner_id' => $partnerId,
+            'network_id' => $networkId,
+            'router_id' => $routerId,
+            'delta_bytes' => $deltaBytes,
+            'delta_seconds' => 600,
+            'observed_at_utc' => $observedAtUtc->format('Y-m-d H:i:s.u'),
+        ]);
+    }
+
+    private function postUsageAndBill(
+        int $voucherId,
+        int $partnerId,
+        int $networkId,
+        int $routerId,
+        int $deltaBytes,
+        Carbon $observedAtUtc,
+    ): int {
+        $sessionId = $this->createSessionRow(
+            voucherId: $voucherId,
+            partnerId: $partnerId,
+            networkId: $networkId,
+            routerId: $routerId,
+            startedAtUtc: $observedAtUtc->copy()->subMinutes(5),
+            stoppedAtUtc: $observedAtUtc,
+            totalBytes: $deltaBytes,
+        );
+        $usageId = $this->insertAcceptedUsage($sessionId, $voucherId, $partnerId, $networkId, $routerId, $deltaBytes, $observedAtUtc);
+
+        return (int) app(UsageBillingService::class)->processAcceptedUsage($usageId);
+    }
+}

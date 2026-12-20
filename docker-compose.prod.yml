@@ -1,0 +1,133 @@
+# Wi-Fi Roam | تجوال واي فاي — Production Docker Compose Definition (Phase 25.1)
+# - Zero :latest tags; all services pinned
+# - Persistent volumes preserved across upgrades (never run `docker compose down -v` in production)
+# - Database and cache isolated on internal-only network (`wifi_roam_internal`)
+# - Secrets supplied exclusively via host-protected env_file (chmod 0600) outside Git
+
+services:
+  mariadb:
+    image: mariadb:10.11.19
+    restart: unless-stopped
+    env_file:
+      - ${WIFI_ROAM_DB_ENV_FILE:-/etc/wifi-roam/mariadb.env}
+    volumes:
+      - mariadb_prod_data:/var/lib/mysql
+    networks:
+      - wifi_roam_internal
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    restart: unless-stopped
+    profiles: ["optional-cache"]
+    volumes:
+      - valkey_prod_data:/data
+    networks:
+      - wifi_roam_internal
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    restart: unless-stopped
+    env_file:
+      - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
+    volumes:
+      - app_storage_data:/var/www/html/storage
+    networks:
+      - wifi_roam_internal
+      - wifi_roam_edge
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "database", "--queue=reports,default", "--sleep=3", "--tries=3", "--max-time=3600"]
+    env_file:
+      - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
+    volumes:
+      - app_storage_data:/var/www/html/storage
+    networks:
+      - wifi_roam_internal
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    env_file:
+      - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
+    volumes:
+      - app_storage_data:/var/www/html/storage
+    networks:
+      - wifi_roam_internal
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/docker/nginx/Dockerfile
+      target: production
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    networks:
+      - wifi_roam_edge
+    depends_on:
+      app:
+        condition: service_healthy
+
+  freeradius:
+    image: freeradius/freeradius-server:3.2.6-alpine
+    restart: unless-stopped
+    ports:
+      - "${WG_BIND_IP:-127.0.0.1}:1812:1812/udp"
+      - "${WG_BIND_IP:-127.0.0.1}:1813:1813/udp"
+    volumes:
+      - ./infra/freeradius:/etc/raddb/wifi-roam:ro
+      - freeradius_logs:/var/log/freeradius
+    networks:
+      - wifi_roam_edge
+    depends_on:
+      nginx:
+        condition: service_healthy
+
+networks:
+  wifi_roam_internal:
+    driver: bridge
+    internal: true
+  wifi_roam_edge:
+    driver: bridge
+
+volumes:
+  mariadb_prod_data:
+  valkey_prod_data:
+  app_storage_data:
+  freeradius_logs:

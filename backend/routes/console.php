@@ -1,0 +1,105 @@
+<?php
+
+use App\Modules\Billing\Services\UsageBillingService;
+use App\Modules\Core\Services\ProductionBootstrapService;
+use App\Modules\Exports\Services\BackgroundReportSchedulerService;
+use App\Modules\Finance\Services\AccountingPeriodService;
+use App\Modules\Operations\Services\RecoveryReconciliationService;
+use App\Modules\Roaming\Services\SessionLifecycleRecoveryService;
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Artisan::command('inspire', function (): void {
+    $this->comment(Inspiring::quote());
+})->purpose('Display an inspiring quote');
+
+Artisan::command('wifi-roam:outbox-relay', function (UsageBillingService $billing): int {
+    $processed = $billing->processPendingOutbox();
+    $this->info("Outbox relay processed {$processed} pending usage event(s).");
+
+    return 0;
+})->purpose('Process durable pending outbox events idempotently (Step 08.5)');
+
+Artisan::command('wifi-roam:sweep-stale-sessions', function (SessionLifecycleRecoveryService $recovery): int {
+    $result = $recovery->sweepExpiredAndStaleSessions();
+    $this->info("Session sweep marked {$result['marked_stale']} stale and locked {$result['locked_uncertain']} uncertain.");
+
+    return 0;
+})->purpose('Detect expired/stale roaming sessions and lock unconfirmed reservations conservatively (Step 13.6)');
+
+Artisan::command('wifi-roam:open-monthly-period', function (AccountingPeriodService $periods): int {
+    $result = $periods->openCurrentPeriod();
+    $period = $result['current_period'];
+    $this->info("Accounting period {$period->period_code} ({$period->timezone}) is OPEN. Total open periods: {$result['open_periods_count']}.");
+
+    return 0;
+})->purpose('Idempotently open the current monthly accounting period at month boundaries without closing earlier periods (Step 19.1)');
+
+Schedule::command('wifi-roam:outbox-relay')
+    ->everyMinute()
+    ->withoutOverlapping();
+
+Schedule::command('wifi-roam:sweep-stale-sessions')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+Schedule::command('wifi-roam:open-monthly-period')
+    ->hourly()
+    ->withoutOverlapping();
+
+Artisan::command('wifi-roam:purge-expired-exports', function (BackgroundReportSchedulerService $scheduler): int {
+    $purged = $scheduler->purgeExpiredArtifacts();
+    $this->info("Purged {$purged} expired export artifact(s).");
+
+    return 0;
+})->purpose('Purge expired background report artifacts per retention policy (Step 22.9)');
+
+Schedule::command('wifi-roam:purge-expired-exports')
+    ->daily()
+    ->withoutOverlapping();
+
+Artisan::command('wifi-roam:verify-recovery-state {--lock-open-sessions : Lock ACTIVE sessions from restored snapshot into UNCERTAIN state before traffic resumes}', function (RecoveryReconciliationService $reconciler): int {
+    $lock = (bool) $this->option('lock-open-sessions');
+    $result = $reconciler->verifyAndReconcile($lock);
+
+    $this->line((string) json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+    if (! $result['passed']) {
+        $this->error('RECOVERY_INTEGRITY_FAILED: Quota, ledger, or archive invariant violation detected.');
+
+        return 1;
+    }
+
+    $this->info('RECOVERY_INTEGRITY_PASS');
+
+    return 0;
+})->purpose('Verify quota, double-entry ledger, and immutable archive integrity after database restore (Step 24.8)');
+
+Artisan::command('wifi-roam:bootstrap-admin {--email= : Super admin email} {--name=Wi-Fi Roam Super Admin : Display name} {--password-file= : Path to write generated 0600 password file (never printed to stdout)}', function (ProductionBootstrapService $bootstrap): int {
+    $errors = $bootstrap->validateEnvironmentConfig();
+    if ($errors !== []) {
+        foreach ($errors as $err) {
+            $this->error("CONFIG_INVALID: {$err}");
+        }
+
+        return 1;
+    }
+
+    $email = (string) ($this->option('email') ?? '');
+    $name = (string) ($this->option('name') ?? 'Wi-Fi Roam Super Admin');
+    $passwordFile = $this->option('password-file');
+    $passwordFileStr = is_string($passwordFile) && $passwordFile !== '' ? $passwordFile : null;
+
+    try {
+        $res = $bootstrap->initializeFirstSuperAdmin($name, $email, null, $passwordFileStr);
+    } catch (DomainException $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    $this->info("BOOTSTRAP_ADMIN_OK email={$res['email']} password_file={$res['password_written_to']}");
+
+    return 0;
+})->purpose('Validate production config and initialize first super_admin without static passwords or overwriting existing state (Step 25.2)');

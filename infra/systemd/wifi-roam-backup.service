@@ -1,0 +1,16 @@
+[Unit]
+Description=Wi-Fi Roam Encrypted MariaDB Backup Service (Phase 24.7)
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+EnvironmentFile=/etc/wifi-roam/backup.env
+ExecStart=/var/www/wifi-roam/infra/scripts/backup-mariadb.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+ProtectHome=true
+NoNewPrivileges=true

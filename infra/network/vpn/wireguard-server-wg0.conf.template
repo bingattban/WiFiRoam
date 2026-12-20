@@ -1,0 +1,17 @@
+# Wi-Fi Roam | تجوال واي فاي — WireGuard Server Template (Step 25.7)
+# Target path on VPS (Group G Phase 26): /etc/wireguard/wg0.conf (chmod 0600)
+# Never commit live private keys or preshared keys to version control.
+
+[Interface]
+Address = 10.250.0.1/24
+ListenPort = <WG_PORT>
+PrivateKey = <SERVER_PRIVATE_KEY>
+SaveConfig = false
+
+# Repeat one [Peer] block per approved partner MikroTik RouterOS v7 NAS
+[Peer]
+# Partner Router: <ROUTER_NAME> (<NAS_IDENTIFIER>)
+PublicKey = <ROUTER_PUBLIC_KEY>
+PresharedKey = <ROUTER_PRESHARED_KEY>
+AllowedIPs = <ROUTER_TUNNEL_IP>/32
+PersistentKeepalive = 25

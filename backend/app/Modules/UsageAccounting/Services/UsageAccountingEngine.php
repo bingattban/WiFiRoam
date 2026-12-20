@@ -1,0 +1,496 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\UsageAccounting\Services;
+
+use App\Modules\Roaming\Services\QuotaRoamingEngine;
+use App\Modules\Roaming\Services\SessionStateMachine;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+
+final class UsageAccountingEngine
+{
+    private const SESSION_STATUS_TYPES = ['Start', 'Interim-Update', 'Stop'];
+
+    private const NAS_LIFECYCLE_STATUS_TYPES = ['Accounting-On', 'Accounting-Off'];
+
+    public function __construct(
+        private readonly SessionStateMachine $stateMachine,
+        private readonly CounterNormalizer $normalizer,
+        private readonly QuotaRoamingEngine $roaming,
+    ) {}
+
+    /**
+     * Ingest RADIUS Start / Interim-Update / Stop and NAS lifecycle events idempotently with 64-bit delta math (A19, A23, Phase 14.1-14.3).
+     *
+     * @return array{
+     *   accepted: bool,
+     *   deduplicated: bool,
+     *   delta_bytes: int,
+     *   anomaly_flag: ?string,
+     *   receipt_uuid?: ?string,
+     *   processing_status?: string
+     * }
+     */
+    public function ingest(
+        string $nasIdentifier,
+        string $acctSessionId,
+        string $statusType,
+        int $inputOctets,
+        int $inputGigawords,
+        int $outputOctets,
+        int $outputGigawords,
+        int $sessionTimeSeconds = 0,
+        ?string $classToken = null,
+        ?string $terminateCause = null,
+        ?string $eventTimestampUtc = null,
+        ?string $nasSourceIp = null,
+    ): array {
+        $isSessionEvent = in_array($statusType, self::SESSION_STATUS_TYPES, true);
+        $isNasLifecycle = in_array($statusType, self::NAS_LIFECYCLE_STATUS_TYPES, true);
+
+        if ((! $isSessionEvent && ! $isNasLifecycle) || $sessionTimeSeconds < 0) {
+            return [
+                'accepted' => false,
+                'deduplicated' => false,
+                'delta_bytes' => 0,
+                'anomaly_flag' => 'MALFORMED_PACKET',
+                'receipt_uuid' => null,
+                'processing_status' => 'REJECTED_MALFORMED',
+            ];
+        }
+
+        try {
+            $normalized = $this->normalizer->normalize(
+                $inputOctets,
+                $inputGigawords,
+                $outputOctets,
+                $outputGigawords,
+            );
+        } catch (InvalidArgumentException) {
+            return [
+                'accepted' => false,
+                'deduplicated' => false,
+                'delta_bytes' => 0,
+                'anomaly_flag' => 'MALFORMED_PACKET',
+                'receipt_uuid' => null,
+                'processing_status' => 'REJECTED_MALFORMED',
+            ];
+        }
+
+        $router = DB::table('routers')->where('nas_identifier', $nasIdentifier)->first();
+        if (! $router) {
+            return [
+                'accepted' => false,
+                'deduplicated' => false,
+                'delta_bytes' => 0,
+                'anomaly_flag' => 'UNKNOWN_NAS',
+                'receipt_uuid' => null,
+                'processing_status' => 'REJECTED_UNKNOWN_NAS',
+            ];
+        }
+
+        if ($nasSourceIp !== null && $nasSourceIp !== '' && (string) $router->nas_vpn_ip !== $nasSourceIp) {
+            return [
+                'accepted' => false,
+                'deduplicated' => false,
+                'delta_bytes' => 0,
+                'anomaly_flag' => 'NAS_IDENTITY_MISMATCH',
+                'receipt_uuid' => null,
+                'processing_status' => 'REJECTED_NAS_IDENTITY_MISMATCH',
+            ];
+        }
+
+        $in64 = $normalized['input_octets_64'];
+        $out64 = $normalized['output_octets_64'];
+        $reportedTotal = $normalized['total_octets_64'];
+        $parsedEventTime = $eventTimestampUtc !== null
+            ? Carbon::parse($eventTimestampUtc, 'UTC')->format('Y-m-d H:i:s.u')
+            : null;
+
+        $dedupHash = hash('sha256', implode('|', [
+            $router->id,
+            $classToken ?? '',
+            $acctSessionId,
+            $statusType,
+            $in64,
+            $out64,
+            $sessionTimeSeconds,
+        ]));
+
+        // Handle NAS lifecycle events (Accounting-On / Accounting-Off) without deducting quota (Phase 14.1, 14.2)
+        if ($isNasLifecycle) {
+            $existing = DB::table('raw_accounting_observations')->where('dedup_hash', $dedupHash)->first();
+            if ($existing) {
+                return [
+                    'accepted' => true,
+                    'deduplicated' => true,
+                    'delta_bytes' => 0,
+                    'anomaly_flag' => null,
+                    'receipt_uuid' => $existing->receipt_uuid ? (string) $existing->receipt_uuid : null,
+                    'processing_status' => 'DEDUPLICATED',
+                ];
+            }
+
+            $receiptUuid = Str::uuid()->toString();
+            DB::table('raw_accounting_observations')->insert([
+                'receipt_uuid' => $receiptUuid,
+                'dedup_hash' => $dedupHash,
+                'router_id' => $router->id,
+                'roaming_session_id' => null,
+                'acct_session_id' => $acctSessionId !== '' ? $acctSessionId : null,
+                'status_type' => $statusType,
+                'input_octets_64' => 0,
+                'output_octets_64' => 0,
+                'session_time_seconds' => 0,
+                'anomaly_flag' => null,
+                'event_timestamp_utc' => $parsedEventTime,
+                'processing_status' => 'NAS_LIFECYCLE',
+                'received_at_utc' => now('UTC'),
+            ]);
+
+            // Conservatively lock any open sessions on this router as UNCERTAIN (A22: never assume zero usage on reboot)
+            $openSessionIds = DB::table('roaming_sessions')
+                ->where('router_id', $router->id)
+                ->whereIn('state', [
+                    SessionStateMachine::STATE_ACTIVE,
+                    SessionStateMachine::STATE_DISCONNECT_REQUESTED,
+                    SessionStateMachine::STATE_STALE,
+                ])
+                ->pluck('id');
+
+            foreach ($openSessionIds as $openId) {
+                $this->roaming->markSessionUncertain((int) $openId, 'NAS_LIFECYCLE_'.strtoupper(str_replace('-', '_', $statusType)));
+            }
+
+            return [
+                'accepted' => true,
+                'deduplicated' => false,
+                'delta_bytes' => 0,
+                'anomaly_flag' => null,
+                'receipt_uuid' => $receiptUuid,
+                'processing_status' => 'NAS_LIFECYCLE',
+            ];
+        }
+
+        return DB::transaction(function () use (
+            $router,
+            $acctSessionId,
+            $statusType,
+            $in64,
+            $out64,
+            $reportedTotal,
+            $sessionTimeSeconds,
+            $classToken,
+            $terminateCause,
+            $parsedEventTime,
+            $dedupHash,
+        ): array {
+            $existingRaw = DB::table('raw_accounting_observations')->where('dedup_hash', $dedupHash)->first();
+            if ($existingRaw) {
+                return [
+                    'accepted' => true,
+                    'deduplicated' => true,
+                    'delta_bytes' => 0,
+                    'anomaly_flag' => null,
+                    'receipt_uuid' => $existingRaw->receipt_uuid ? (string) $existingRaw->receipt_uuid : null,
+                    'processing_status' => 'DEDUPLICATED',
+                ];
+            }
+
+            $receiptUuid = Str::uuid()->toString();
+            $sessionQuery = DB::table('roaming_sessions');
+            if ($classToken) {
+                $sessionQuery->where('class_token', $classToken)->where('router_id', $router->id);
+            } else {
+                $sessionQuery
+                    ->where('router_id', $router->id)
+                    ->where('acct_session_id', $acctSessionId)
+                    ->orderByRaw("CASE WHEN state IN ('ACTIVE', 'DISCONNECT_REQUESTED', 'STALE', 'UNCERTAIN') THEN 0 ELSE 1 END")
+                    ->orderByDesc('id');
+            }
+            $session = $sessionQuery->lockForUpdate()->first();
+
+            if (! $session) {
+                DB::table('raw_accounting_observations')->insert([
+                    'receipt_uuid' => $receiptUuid,
+                    'dedup_hash' => $dedupHash,
+                    'router_id' => $router->id,
+                    'roaming_session_id' => null,
+                    'acct_session_id' => $acctSessionId,
+                    'status_type' => $statusType,
+                    'input_octets_64' => $in64,
+                    'output_octets_64' => $out64,
+                    'session_time_seconds' => $sessionTimeSeconds,
+                    'anomaly_flag' => 'ORPHAN_SESSION',
+                    'event_timestamp_utc' => $parsedEventTime,
+                    'processing_status' => 'ORPHAN',
+                    'received_at_utc' => now('UTC'),
+                ]);
+
+                return [
+                    'accepted' => false,
+                    'deduplicated' => false,
+                    'delta_bytes' => 0,
+                    'anomaly_flag' => 'ORPHAN_SESSION',
+                    'receipt_uuid' => $receiptUuid,
+                    'processing_status' => 'ORPHAN',
+                ];
+            }
+
+            $nowUtc = Carbon::now('UTC');
+            $deltaCalc = $this->normalizer->computeDelta($reportedTotal, (int) $session->last_accepted_octets);
+            $deltaBytes = $deltaCalc['delta_bytes'];
+            $anomaly = $deltaCalc['anomaly_flag'];
+            $deltaSeconds = max(0, $sessionTimeSeconds - (int) $session->last_accepted_seconds);
+
+            $quota = DB::table('voucher_quotas')->where('voucher_id', $session->voucher_id)->lockForUpdate()->first();
+            $reservation = DB::table('quota_reservations')->where('id', $session->reservation_id)->lockForUpdate()->first();
+
+            // Guard against reopening or double-releasing an already-closed session/reservation (Phase 12.4, 13.4)
+            $alreadyClosed = $this->stateMachine->isTerminal((string) $session->state)
+                || in_array((string) $reservation->state, ['RELEASED_VERIFIED', 'RECONCILED_CONSERVATIVE'], true);
+
+            $isQuarantinedConflict = ! $alreadyClosed && $anomaly === 'ANOMALY_COUNTER_REGRESSION';
+            $processingStatus = $alreadyClosed
+                ? 'LATE_AFTER_CLOSE'
+                : ($isQuarantinedConflict ? 'QUARANTINED_CONFLICT' : 'ACCEPTED');
+
+            $rawId = DB::table('raw_accounting_observations')->insertGetId([
+                'receipt_uuid' => $receiptUuid,
+                'dedup_hash' => $dedupHash,
+                'router_id' => $router->id,
+                'roaming_session_id' => $session->id,
+                'acct_session_id' => $acctSessionId,
+                'status_type' => $statusType,
+                'input_octets_64' => $in64,
+                'output_octets_64' => $out64,
+                'session_time_seconds' => $sessionTimeSeconds,
+                'anomaly_flag' => $alreadyClosed ? 'LATE_AFTER_CLOSE' : $anomaly,
+                'event_timestamp_utc' => $parsedEventTime,
+                'processing_status' => $processingStatus,
+                'received_at_utc' => $nowUtc,
+            ]);
+
+            if ($alreadyClosed) {
+                return [
+                    'accepted' => true,
+                    'deduplicated' => true,
+                    'delta_bytes' => 0,
+                    'anomaly_flag' => 'LATE_AFTER_CLOSE',
+                    'receipt_uuid' => $receiptUuid,
+                    'processing_status' => 'LATE_AFTER_CLOSE',
+                ];
+            }
+
+            // Quarantine delayed/out-of-order/regressing observations without altering confirmed usage (Step 14.4)
+            if ($isQuarantinedConflict) {
+                if ($statusType === 'Stop' && $reservation->state !== 'UNCERTAIN') {
+                    DB::table('quota_reservations')->where('id', $reservation->id)->update([
+                        'state' => 'UNCERTAIN',
+                    ]);
+                    $this->stateMachine->transition(
+                        sessionId: (int) $session->id,
+                        toState: SessionStateMachine::STATE_UNCERTAIN,
+                        reasonCode: 'ACCOUNTING_STOP_COUNTER_REGRESSION',
+                        evidence: [
+                            'raw_observation_id' => $rawId,
+                            'reported_octets' => $reportedTotal,
+                            'last_accepted_octets' => (int) $session->last_accepted_octets,
+                        ],
+                        overrideReservationState: 'UNCERTAIN',
+                    );
+                    DB::table('voucher_quotas')->where('voucher_id', $session->voucher_id)->update([
+                        'active_bytes_reserved' => max(0, (int) $quota->active_bytes_reserved - (int) $reservation->reserved_bytes),
+                        'uncertain_bytes_locked' => (int) $quota->uncertain_bytes_locked + (int) $reservation->reserved_bytes,
+                        'active_seconds_reserved' => max(0, (int) $quota->active_seconds_reserved - (int) $reservation->reserved_seconds),
+                        'uncertain_seconds_locked' => (int) $quota->uncertain_seconds_locked + (int) $reservation->reserved_seconds,
+                        'updated_at' => $nowUtc,
+                    ]);
+                }
+
+                return [
+                    'accepted' => true,
+                    'deduplicated' => false,
+                    'delta_bytes' => 0,
+                    'anomaly_flag' => 'ANOMALY_COUNTER_REGRESSION',
+                    'receipt_uuid' => $receiptUuid,
+                    'processing_status' => 'QUARANTINED_CONFLICT',
+                ];
+            }
+
+            // Clamp delta to remaining granted bytes/seconds so quota check constraint is never violated
+            $maxAllowedDelta = max(0, (int) $quota->total_bytes_granted - (int) $quota->confirmed_bytes_consumed);
+            $effectiveDelta = min($deltaBytes, $maxAllowedDelta);
+            $maxAllowedSeconds = max(0, (int) $quota->total_seconds_granted - (int) $quota->confirmed_seconds_consumed);
+            $effectiveDeltaSeconds = min($deltaSeconds, $maxAllowedSeconds);
+
+            if ($effectiveDelta > 0 || $effectiveDeltaSeconds > 0) {
+                $usageId = DB::table('accepted_usage_records')->insertGetId([
+                    'idempotency_key' => 'obs:'.$rawId,
+                    'raw_observation_id' => $rawId,
+                    'roaming_session_id' => $session->id,
+                    'voucher_id' => $session->voucher_id,
+                    'partner_id' => $session->partner_id,
+                    'network_id' => $session->network_id,
+                    'router_id' => $session->router_id,
+                    'delta_bytes' => $effectiveDelta,
+                    'delta_seconds' => $effectiveDeltaSeconds,
+                    'observed_at_utc' => $nowUtc->format('Y-m-d H:i:s.u'),
+                ]);
+
+                // Record authoritative quota consumption movement in quota_ledger_entries (Phase 12.3, 12.8)
+                DB::table('quota_ledger_entries')->insert([
+                    'voucher_id' => $session->voucher_id,
+                    'reservation_id' => $reservation->id,
+                    'entry_type' => 'CONSUME_DELTA',
+                    'bytes_delta' => -$effectiveDelta,
+                    'seconds_delta' => -$effectiveDeltaSeconds,
+                    'reason' => 'OBS_'.$rawId.'_'.$statusType,
+                    'created_at_utc' => $nowUtc,
+                ]);
+
+                // Transactional Outbox event for Phase 16+ Billing (ADR-006)
+                DB::table('outbox_events')->insert([
+                    'event_uuid' => Str::uuid()->toString(),
+                    'event_type' => 'usage.accepted.v1',
+                    'idempotency_key' => 'usage:'.$usageId,
+                    'payload_json' => json_encode([
+                        'accepted_usage_id' => $usageId,
+                        'voucher_id' => $session->voucher_id,
+                        'partner_id' => $session->partner_id,
+                        'delta_bytes' => $effectiveDelta,
+                        'delta_seconds' => $effectiveDeltaSeconds,
+                        'observed_at_utc' => $nowUtc->toIso8601String(),
+                    ]),
+                    'status' => 'PENDING',
+                    'created_at_utc' => $nowUtc,
+                ]);
+            }
+
+            $newConfirmedBytes = (int) $quota->confirmed_bytes_consumed + $effectiveDelta;
+            $newConfirmedSeconds = (int) $quota->confirmed_seconds_consumed + $effectiveDeltaSeconds;
+            $wasUncertain = $reservation->state === 'UNCERTAIN';
+
+            if ($statusType === 'Stop') {
+                $unusedBytesReleased = max(0, (int) $reservation->reserved_bytes - $effectiveDelta);
+                $unusedSecondsReleased = max(0, (int) $reservation->reserved_seconds - $effectiveDeltaSeconds);
+
+                DB::table('quota_reservations')->where('id', $reservation->id)->update([
+                    'reserved_bytes' => 0,
+                    'reserved_seconds' => 0,
+                    'state' => 'RELEASED_VERIFIED',
+                    'closed_at_utc' => $nowUtc,
+                ]);
+
+                $this->stateMachine->transition(
+                    sessionId: (int) $session->id,
+                    toState: SessionStateMachine::STATE_CLOSED_VERIFIED,
+                    reasonCode: 'ACCOUNTING_STOP_VERIFIED',
+                    evidence: [
+                        'raw_observation_id' => $rawId,
+                        'reported_octets' => $reportedTotal,
+                        'terminate_cause' => $terminateCause,
+                    ],
+                    extraSessionColumns: [
+                        'last_accepted_octets' => max((int) $session->last_accepted_octets, $reportedTotal),
+                        'last_accepted_seconds' => max((int) $session->last_accepted_seconds, $sessionTimeSeconds),
+                        'stopped_at_utc' => $nowUtc->format('Y-m-d H:i:s.u'),
+                        'terminate_cause' => $terminateCause,
+                    ],
+                    overrideReservationState: 'RELEASED_VERIFIED',
+                );
+
+                DB::table('voucher_quotas')->where('voucher_id', $session->voucher_id)->update([
+                    'confirmed_bytes_consumed' => $newConfirmedBytes,
+                    'active_bytes_reserved' => $wasUncertain ? (int) $quota->active_bytes_reserved : max(0, (int) $quota->active_bytes_reserved - (int) $reservation->reserved_bytes),
+                    'uncertain_bytes_locked' => $wasUncertain ? max(0, (int) $quota->uncertain_bytes_locked - (int) $reservation->reserved_bytes) : (int) $quota->uncertain_bytes_locked,
+                    'confirmed_seconds_consumed' => $newConfirmedSeconds,
+                    'active_seconds_reserved' => $wasUncertain ? (int) $quota->active_seconds_reserved : max(0, (int) $quota->active_seconds_reserved - (int) $reservation->reserved_seconds),
+                    'uncertain_seconds_locked' => $wasUncertain ? max(0, (int) $quota->uncertain_seconds_locked - (int) $reservation->reserved_seconds) : (int) $quota->uncertain_seconds_locked,
+                    'updated_at' => $nowUtc,
+                ]);
+
+                // Record verified release of unused reservation in quota_ledger_entries (Phase 12.4, 12.8)
+                DB::table('quota_ledger_entries')->insert([
+                    'voucher_id' => $session->voucher_id,
+                    'reservation_id' => $reservation->id,
+                    'entry_type' => 'RELEASE',
+                    'bytes_delta' => $unusedBytesReleased,
+                    'seconds_delta' => $unusedSecondsReleased,
+                    'reason' => 'STOP_VERIFIED_OBS_'.$rawId,
+                    'created_at_utc' => $nowUtc,
+                ]);
+
+                if ($newConfirmedBytes >= (int) $quota->total_bytes_granted || $newConfirmedSeconds >= (int) $quota->total_seconds_granted) {
+                    DB::table('vouchers')->where('id', $session->voucher_id)->update([
+                        'status' => 'EXHAUSTED',
+                        'updated_at' => $nowUtc,
+                    ]);
+                }
+            } else {
+                // Start / Interim-Update: shrink active or uncertain lock symmetrically without reversing UNCERTAIN state
+                $newResBytes = max(0, (int) $reservation->reserved_bytes - $effectiveDelta);
+                $newResSeconds = max(0, (int) $reservation->reserved_seconds - $effectiveDeltaSeconds);
+
+                DB::table('quota_reservations')->where('id', $reservation->id)->update([
+                    'reserved_bytes' => $newResBytes,
+                    'reserved_seconds' => $newResSeconds,
+                ]);
+
+                $sessionColumns = [
+                    'last_accepted_octets' => max((int) $session->last_accepted_octets, $reportedTotal),
+                    'last_accepted_seconds' => max((int) $session->last_accepted_seconds, $sessionTimeSeconds),
+                    'last_interim_at_utc' => $nowUtc->format('Y-m-d H:i:s.u'),
+                ];
+
+                // If a STALE session receives fresh monotonic accounting while reservation is ACTIVE, recover to ACTIVE
+                if (
+                    (string) $session->state === SessionStateMachine::STATE_STALE
+                    && ! $wasUncertain
+                    && $anomaly === null
+                ) {
+                    $this->stateMachine->transition(
+                        sessionId: (int) $session->id,
+                        toState: SessionStateMachine::STATE_ACTIVE,
+                        reasonCode: 'FRESH_ACCOUNTING_RECOVERED_ACTIVE',
+                        evidence: ['raw_observation_id' => $rawId, 'status_type' => $statusType],
+                        extraSessionColumns: $sessionColumns,
+                    );
+                } else {
+                    DB::table('roaming_sessions')->where('id', $session->id)->update($sessionColumns);
+                }
+
+                DB::table('voucher_quotas')->where('voucher_id', $session->voucher_id)->update([
+                    'confirmed_bytes_consumed' => $newConfirmedBytes,
+                    'active_bytes_reserved' => $wasUncertain
+                        ? (int) $quota->active_bytes_reserved
+                        : max(0, (int) $quota->active_bytes_reserved - $effectiveDelta),
+                    'uncertain_bytes_locked' => $wasUncertain
+                        ? max(0, (int) $quota->uncertain_bytes_locked - $effectiveDelta)
+                        : (int) $quota->uncertain_bytes_locked,
+                    'confirmed_seconds_consumed' => $newConfirmedSeconds,
+                    'active_seconds_reserved' => $wasUncertain
+                        ? (int) $quota->active_seconds_reserved
+                        : max(0, (int) $quota->active_seconds_reserved - $effectiveDeltaSeconds),
+                    'uncertain_seconds_locked' => $wasUncertain
+                        ? max(0, (int) $quota->uncertain_seconds_locked - $effectiveDeltaSeconds)
+                        : (int) $quota->uncertain_seconds_locked,
+                    'updated_at' => $nowUtc,
+                ]);
+            }
+
+            return [
+                'accepted' => true,
+                'deduplicated' => false,
+                'delta_bytes' => $effectiveDelta,
+                'anomaly_flag' => $anomaly,
+                'receipt_uuid' => $receiptUuid,
+                'processing_status' => 'ACCEPTED',
+            ];
+        }, 3);
+    }
+}

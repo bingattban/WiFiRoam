@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Exports\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Exports\Services\ScopedReportExportService;
+use App\Modules\Exports\Services\VoucherPrintService;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use InvalidArgumentException;
+use RuntimeException;
+
+final class ExportsPrintController extends Controller
+{
+    public function __construct(
+        private readonly ScopedReportExportService $reportExports,
+        private readonly VoucherPrintService $voucherPrint,
+    ) {}
+
+    public function exportReport(Request $request, string $reportType): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'format' => ['required', 'in:pdf,xlsx,PDF,XLSX'],
+            'ttl_minutes' => ['sometimes', 'integer', 'min:1', 'max:60'],
+        ]);
+
+        $filters = array_diff_key($request->all(), array_flip(['format', 'ttl_minutes']));
+
+        try {
+            $result = $this->reportExports->createReportExport(
+                user: $user,
+                reportType: $reportType,
+                format: (string) $validated['format'],
+                filters: $filters,
+                ttlMinutes: (int) ($validated['ttl_minutes'] ?? ScopedReportExportService::DEFAULT_LINK_TTL_MINUTES),
+            );
+        } catch (AuthorizationException $e) {
+            return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', $e->getMessage(), 403, [], $request);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error('INVALID_EXPORT_REQUEST', $e->getMessage(), 422, [], $request);
+        }
+
+        return ApiResponse::ok($result, 201, $request);
+    }
+
+    public function downloadExport(Request $request, string $jobUuid): Response|JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $token = (string) $request->query('token', '');
+
+        if ($token === '') {
+            return ApiResponse::error('MISSING_DOWNLOAD_TOKEN', 'Signed download token is required.', 403, [], $request);
+        }
+
+        try {
+            $file = $this->reportExports->retrieveForDownload($user, $jobUuid, $token);
+        } catch (AuthorizationException $e) {
+            return ApiResponse::error('FORBIDDEN_CROSS_TENANT', $e->getMessage(), 403, [], $request);
+        } catch (RuntimeException $e) {
+            if ($e->getMessage() === 'EXPORT_LINK_EXPIRED') {
+                return ApiResponse::error('EXPORT_LINK_EXPIRED', 'Export download link has expired.', 410, [], $request);
+            }
+
+            return ApiResponse::error('EXPORT_ERROR', $e->getMessage(), 500, [], $request);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error('NOT_FOUND', $e->getMessage(), 404, [], $request);
+        }
+
+        return response($file['binary'], 200, [
+            'Content-Type' => $file['mime_type'],
+            'Content-Disposition' => 'attachment; filename="'.$file['file_name'].'"',
+            'X-Content-SHA256' => $file['content_sha256'],
+        ]);
+    }
+
+    public function printVouchers(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'batch_id' => ['required', 'integer', 'min:1'],
+            'template' => ['sometimes', 'in:STANDARD_GRID_A4,THERMAL_80MM,COMPACT_CARD'],
+            'include_pdf' => ['sometimes', 'boolean'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        try {
+            $result = $this->voucherPrint->renderBatchPrint(
+                actor: $user,
+                batchId: (int) $validated['batch_id'],
+                template: (string) ($validated['template'] ?? 'STANDARD_GRID_A4'),
+                includePdf: (bool) ($validated['include_pdf'] ?? true),
+                limit: (int) ($validated['limit'] ?? 50),
+            );
+        } catch (AuthorizationException $e) {
+            return ApiResponse::error('FORBIDDEN_VOUCHER_PRINT', $e->getMessage(), 403, [], $request);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error('INVALID_PRINT_REQUEST', $e->getMessage(), 422, [], $request);
+        }
+
+        return ApiResponse::ok($result, 200, $request);
+    }
+}

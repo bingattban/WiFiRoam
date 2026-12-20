@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="pragma" content="no-cache" />
+    <meta http-equiv="expires" content="-1" />
+    <title>تجوال واي فاي | Wi-Fi Roam Hotspot</title>
+    <style>
+      :root {
+        --wr-primary: #0f766e;
+        --wr-primary-dark: #115e59;
+        --wr-ink: #0f172a;
+        --wr-muted: #475569;
+        --wr-bg: #f8fafc;
+        --wr-card: #ffffff;
+        --wr-border: #e2e8f0;
+        --wr-danger-bg: #fff1f2;
+        --wr-danger-text: #be123c;
+        --wr-info-bg: #f0f9ff;
+        --wr-info-text: #0369a1;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
+        background: var(--wr-bg);
+        color: var(--wr-ink);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        background: var(--wr-card);
+        border: 1px solid var(--wr-border);
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.15rem;
+        color: var(--wr-ink);
+      }
+      .subtitle {
+        margin: 4px 0 14px;
+        font-size: 0.82rem;
+        color: var(--wr-muted);
+      }
+      .lang-btn {
+        border: 1px solid var(--wr-border);
+        background: #fff;
+        color: var(--wr-ink);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .notice {
+        background: var(--wr-info-bg);
+        color: var(--wr-info-text);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.78rem;
+        margin-bottom: 14px;
+      }
+      .error {
+        background: var(--wr-danger-bg);
+        color: var(--wr-danger-text);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 14px;
+      }
+      .field {
+        margin-bottom: 12px;
+      }
+      label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      input {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.95rem;
+        direction: ltr;
+        font-variant-numeric: tabular-nums;
+      }
+      input:focus {
+        outline: 2px solid var(--wr-primary);
+        outline-offset: 1px;
+      }
+      .submit-btn {
+        width: 100%;
+        border: 0;
+        border-radius: 10px;
+        padding: 11px 14px;
+        background: var(--wr-primary);
+        color: #fff;
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .submit-btn:hover {
+        background: var(--wr-primary-dark);
+      }
+      .footer {
+        margin-top: 14px;
+        font-size: 0.75rem;
+        color: var(--wr-muted);
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="header">
+        <h1 id="brand">تجوال واي فاي</h1>
+        <button id="lang-toggle" type="button" class="lang-btn">English</button>
+      </div>
+      <p id="subtitle" class="subtitle">
+        تسجيل الدخول المباشر بالكرت الموحد أو كرت الشبكة المحلية — بدون إنشاء حساب.
+      </p>
+
+      <div id="coexist-note" class="notice">
+        يدعم الكروت الموحدة بأنماطها الثلاثة (رمز فقط، رمز مطابق لكلمة المرور، أو اسم مستخدم وكلمة
+        مرور مستقلان) مع الحفاظ الكامل على كروت الشبكة المحلية.
+      </div>
+
+      $(if error)
+      <div id="server-error" class="error" role="alert" data-raw-error="$(error)">$(error)</div>
+      $(endif)
+
+      <!-- POST-only submission ensures voucher secrets are never placed in URLs or browser history -->
+      <form id="login-form" name="login" action="$(link-login-only)" method="post" autocomplete="off">
+        <input type="hidden" name="dst" value="$(link-orig)" />
+        <input type="hidden" name="popup" value="true" />
+
+        <div class="field">
+          <label id="code-label" for="username">رمز الكرت / اسم المستخدم</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            value="$(username)"
+            placeholder="WR849201"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label id="pass-label" for="password">كلمة المرور (اختياري لنمط الرمز فقط)</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            placeholder="••••••••"
+          />
+        </div>
+
+        <button id="submit-btn" type="submit" class="submit-btn">اتصال بالإنترنت</button>
+      </form>
+
+      <p id="footer-note" class="footer">
+        لا يُطلب إنشاء حساب أو بريد إلكتروني. عند تعذر الاتصال بالسحابة المركزية يتأثر تسجيل دخول
+        الكروت الموحدة الجديدة فقط بينما تبقى الشبكة المحلية تعمل كالمعتاد.
+      </p>
+    </main>
+
+    <script>
+      (function () {
+        var locale = 'ar';
+        var copy = {
+          ar: {
+            dir: 'rtl',
+            brand: 'تجوال واي فاي',
+            langBtn: 'English',
+            subtitle: 'تسجيل الدخول المباشر بالكرت الموحد أو كرت الشبكة المحلية — بدون إنشاء حساب.',
+            coexist:
+              'يدعم الكروت الموحدة بأنماطها الثلاثة (رمز فقط، رمز مطابق لكلمة المرور، أو اسم مستخدم وكلمة مرور مستقلان) مع الحفاظ الكامل على كروت الشبكة المحلية.',
+            codeLabel: 'رمز الكرت / اسم المستخدم',
+            passLabel: 'كلمة المرور (اختياري لنمط الرمز فقط)',
+            submit: 'اتصال بالإنترنت',
+            footer:
+              'لا يُطلب إنشاء حساب أو بريد إلكتروني. عند تعذر الاتصال بالسحابة المركزية يتأثر تسجيل دخول الكروت الموحدة الجديدة فقط بينما تبقى الشبكة المحلية تعمل كالمعتاد.',
+            errQuota: 'انتهى رصيد البيانات المسموح لهذا الكرت.',
+            errExpired: 'انتهت مدة صلاحية هذا الكرت.',
+            errTimeout:
+              'تعذر التحقق من الكرت الموحد عبر الخادم المركزي حالياً. الكروت المحلية غير متأثرة.',
+            errInvalid: 'بيانات الكرت غير صحيحة. يرجى التحقق من الرمز أو كلمة المرور.',
+          },
+          en: {
+            dir: 'ltr',
+            brand: 'Wi-Fi Roam',
+            langBtn: 'العربية',
+            subtitle:
+              'Direct login with your unified roaming voucher or local hotspot card — no account required.',
+            coexist:
+              'Supports all 3 unified credential modes (code-only, equal username/password, or distinct password) while preserving local hotspot vouchers.',
+            codeLabel: 'Voucher Code / Username',
+            passLabel: 'Password (optional for code-only vouchers)',
+            submit: 'Connect to Internet',
+            footer:
+              'No registration or email required. If cloud verification is temporarily unreachable, only new unified logins are paused while local hotspot users remain unaffected.',
+            errQuota: 'This voucher has exhausted its data allowance.',
+            errExpired: 'This voucher has expired.',
+            errTimeout:
+              'Unified voucher verification is temporarily unreachable. Local hotspot cards remain unaffected.',
+            errInvalid: 'Invalid voucher credentials. Please verify your code or password.',
+          },
+        };
+
+        function mapError(raw, dict) {
+          var lower = (raw || '').toLowerCase();
+          if (lower.indexOf('limit') !== -1 || lower.indexOf('quota') !== -1 || lower.indexOf('bytes') !== -1) {
+            return dict.errQuota;
+          }
+          if (lower.indexOf('expire') !== -1 || lower.indexOf('uptime') !== -1) {
+            return dict.errExpired;
+          }
+          if (lower.indexOf('radius') !== -1 || lower.indexOf('timeout') !== -1 || lower.indexOf('not responding') !== -1) {
+            return dict.errTimeout;
+          }
+          return raw ? dict.errInvalid : '';
+        }
+
+        function applyLocale() {
+          var d = copy[locale];
+          document.documentElement.lang = locale;
+          document.documentElement.dir = d.dir;
+          document.getElementById('brand').textContent = d.brand;
+          document.getElementById('lang-toggle').textContent = d.langBtn;
+          document.getElementById('subtitle').textContent = d.subtitle;
+          document.getElementById('coexist-note').textContent = d.coexist;
+          document.getElementById('code-label').textContent = d.codeLabel;
+          document.getElementById('pass-label').textContent = d.passLabel;
+          document.getElementById('submit-btn').textContent = d.submit;
+          document.getElementById('footer-note').textContent = d.footer;
+
+          var errEl = document.getElementById('server-error');
+          if (errEl) {
+            var raw = errEl.getAttribute('data-raw-error') || '';
+            errEl.textContent = mapError(raw, d);
+          }
+        }
+
+        document.getElementById('lang-toggle').addEventListener('click', function () {
+          locale = locale === 'ar' ? 'en' : 'ar';
+          applyLocale();
+        });
+
+        document.getElementById('login-form').addEventListener('submit', function () {
+          var userEl = document.getElementById('username');
+          var passEl = document.getElementById('password');
+          if (userEl) {
+            userEl.value = userEl.value.trim();
+          }
+          if (passEl && passEl.value === '' && userEl && userEl.value !== '') {
+            // Support CODE_ONLY / EQUAL_CREDENTIALS seamlessly without exposing secrets in URLs
+            passEl.value = userEl.value;
+          }
+        });
+
+        applyLocale();
+      })();
+    </script>
+  </body>
+</html>

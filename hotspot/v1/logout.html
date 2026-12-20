@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تم تسجيل الخروج | Wi-Fi Roam Logout</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+      }
+      a.btn {
+        display: inline-block;
+        margin-top: 14px;
+        border-radius: 10px;
+        padding: 10px 18px;
+        background: #0f766e;
+        color: #fff;
+        text-decoration: none;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <h1 style="margin: 0 0 8px; font-size: 1.1rem">تم قطع الاتصال بنجاح</h1>
+      <p style="font-size: 0.85rem; color: #475569">
+        You have been disconnected safely. Remaining voucher allowance is preserved on the central
+        server.
+      </p>
+      <a class="btn" href="$(link-login)">إعادة تسجيل الدخول / Sign In Again</a>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+# Wi-Fi Roam | تجوال واي فاي — Protected Lightweight Monitoring Overlay (Phase 24.4 / A46)
+# All monitoring UIs and scrape endpoints are strictly bound to 127.0.0.1 (access via SSH tunnel or WireGuard admin VPN only).
+
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:1.23.16-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - uptime_kuma_data:/app/data
+    mem_limit: 192m
+    networks:
+      - wifi_roam_dev
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9090:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--storage.tsdb.retention.size=1GB"
+      - "--web.listen-address=0.0.0.0:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    mem_limit: 256m
+    networks:
+      - wifi_roam_dev
+
+volumes:
+  uptime_kuma_data:
+  prometheus_data:

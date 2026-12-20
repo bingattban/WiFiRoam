@@ -1,0 +1,440 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class PartnerNetworkConnectorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleAndPermissionSeeder::class);
+    }
+
+    public function test_admin_provisions_partners_networks_v6_v7_routers_and_tenant_isolation_holds(): void
+    {
+        $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        $partnerRoleId = (int) DB::table('roles')->where('slug', 'partner_owner')->value('id');
+
+        $admin = User::query()->create([
+            'name' => 'Net Admin',
+            'email' => 'netadmin@wifi-roam.test',
+            'password' => Hash::make('AdminPass!'),
+        ]);
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
+
+        $p1 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/partners', [
+            'legal_name' => 'Synthetic Partner A',
+            'display_name_ar' => 'شبكة الشريك أ',
+            'display_name_en' => 'Partner A Net',
+        ])->assertStatus(201)->json('data.id');
+
+        $p2 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/partners', [
+            'legal_name' => 'Synthetic Partner B',
+            'display_name_ar' => 'شبكة الشريك ب',
+            'display_name_en' => 'Partner B Net',
+        ])->assertStatus(201)->json('data.id');
+
+        $n1 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $p1,
+            'code' => 'NET-A-01',
+            'name' => 'Aden Central Hotspot',
+            'coexistence_mode' => 'LOCAL_HOTSPOT_USERS',
+        ])->assertStatus(201)->json('data.id');
+
+        $n2 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $p2,
+            'code' => 'NET-B-01',
+            'name' => 'Mukalla Coastal Hotspot',
+            'coexistence_mode' => 'LOCAL_USER_MANAGER',
+            'radius_realm_prefix' => 'wfr',
+        ])->assertStatus(201)->json('data.id');
+
+        // Provision RouterOS v7 WireGuard router
+        $rV7 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $n1,
+            'nas_identifier' => 'NAS-ADEN-V7',
+            'nas_vpn_ip' => '10.250.1.10',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(201)->json('data.id');
+
+        // Provision RouterOS v6 encrypted VPN router
+        $rV6 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $n2,
+            'nas_identifier' => 'NAS-MUKALLA-V6',
+            'nas_vpn_ip' => '10.250.1.11',
+            'routeros_generation' => 'V6',
+            'vpn_transport_type' => 'IPSEC_IKEV2',
+        ])->assertStatus(201)->json('data.id');
+
+        // Verify v7 WireGuard onboarding + rollback preserves local egress
+        $v7Script = $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$rV7}/connector-script")
+            ->assertOk()
+            ->assertJsonPath('data.local_egress_preserved', true)
+            ->assertJsonPath('data.hardware_verification_required', true)
+            ->json('data');
+        $this->assertStringContainsString('/interface wireguard', $v7Script['onboarding_script']);
+        $this->assertStringContainsString('allowed-address=10.250.0.1/32', $v7Script['onboarding_script']);
+        $this->assertStringContainsString('comment="wifi-roam-managed"', $v7Script['rollback_script']);
+
+        // Verify v6 IPsec onboarding + rollback preserves local egress
+        $v6Script = $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$rV6}/connector-script")
+            ->assertOk()
+            ->json('data');
+        $this->assertStringContainsString('/ip ipsec policy', $v6Script['onboarding_script']);
+        $this->assertStringContainsString('domain="wfr"', $v6Script['onboarding_script']);
+        $this->assertStringNotContainsString('require-message-authenticator=yes', $v6Script['onboarding_script']);
+        $this->assertStringNotContainsString('/system identity set', $v6Script['onboarding_script']);
+        $this->assertStringNotContainsString('/system identity set', $v7Script['onboarding_script']);
+        $this->assertStringContainsString('require-message-authenticator=yes', $v7Script['onboarding_script']);
+
+        // Verify Partner A user sees ONLY Partner A networks (A41)
+        $partnerUser = User::query()->create([
+            'name' => 'Partner A Owner',
+            'email' => 'owner-a@wifi-roam.test',
+            'password' => Hash::make('OwnerPass!'),
+        ]);
+        DB::table('role_user')->insert(['user_id' => $partnerUser->id, 'role_id' => $partnerRoleId]);
+        DB::table('tenant_memberships')->insert([
+            'user_id' => $partnerUser->id,
+            'partner_id' => $p1,
+            'role_id' => $partnerRoleId,
+            'status' => 'ACTIVE',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        $partnerResp = $this->actingAs($partnerUser, 'sanctum')
+            ->getJson('/api/v1/partner/networks')
+            ->assertOk();
+        $partnerResp->assertJsonCount(1, 'data.networks');
+        $partnerResp->assertJsonPath('data.networks.0.code', 'NET-A-01');
+    }
+
+    public function test_partner_profile_status_multiple_networks_and_router_conflict_guards(): void
+    {
+        $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        $admin = User::query()->create([
+            'name' => 'Inventory Admin',
+            'email' => 'inv-admin@wifi-roam.test',
+            'password' => Hash::make('AdminPass!'),
+        ]);
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
+
+        // 10.1: Create & update partner profile/status (ACTIVE -> SUSPENDED)
+        $p1 = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/partners', [
+            'legal_name' => 'Partner One Co',
+            'display_name_ar' => 'الشريك الأول',
+            'display_name_en' => 'Partner One',
+        ])->assertStatus(201)->json('data.id');
+
+        $p2 = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/partners', [
+            'legal_name' => 'Partner Two Co',
+            'display_name_ar' => 'الشريك الثاني',
+            'display_name_en' => 'Partner Two',
+        ])->assertStatus(201)->json('data.id');
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/admin/partners/{$p1}", [
+                'display_name_en' => 'Partner One Updated',
+                'status' => 'SUSPENDED',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.partner.status', 'SUSPENDED')
+            ->assertJsonPath('data.partner.display_name_en', 'Partner One Updated');
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/partners')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.partners');
+
+        // 10.2: One partner can own multiple networks; duplicate code or invalid partner rejected
+        $n1a = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $p1,
+            'code' => 'P1-NET-01',
+            'name' => 'Partner 1 North',
+            'location_label' => 'Aden North',
+        ])->assertStatus(201)->json('data.id');
+
+        $n1b = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $p1,
+            'code' => 'P1-NET-02',
+            'name' => 'Partner 1 South',
+            'location_label' => 'Aden South',
+        ])->assertStatus(201)->json('data.id');
+
+        $n2 = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $p2,
+            'code' => 'P2-NET-01',
+            'name' => 'Partner 2 Main',
+        ])->assertStatus(201)->json('data.id');
+
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $p1,
+            'code' => 'P1-NET-01',
+            'name' => 'Duplicate Code',
+        ])->assertStatus(422);
+
+        $this->actingAs($admin, 'sanctum')->patchJson("/api/v1/admin/networks/{$n1b}", [
+            'location_label' => 'Aden Crater',
+            'status' => 'SUSPENDED',
+        ])->assertOk()->assertJsonPath('data.network.status', 'SUSPENDED');
+
+        // 10.3: Unique NAS identity & VPN IP; same-partner reassignment allowed; cross-partner reassignment denied
+        $routerId = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $n1a,
+            'nas_identifier' => 'NAS-P1-01',
+            'nas_vpn_ip' => '10.250.2.10',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(201)->json('data.id');
+
+        // Duplicate NAS identifier rejected
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $n2,
+            'nas_identifier' => 'NAS-P1-01',
+            'nas_vpn_ip' => '10.250.2.11',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(422);
+
+        // Cross-partner reassignment strictly denied (422 CONFLICTING_NETWORK_OWNERSHIP)
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/admin/routers/{$routerId}", ['network_id' => $n2])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'CONFLICTING_NETWORK_OWNERSHIP');
+
+        // Same-partner reassignment & maintenance status allowed
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/admin/routers/{$routerId}", [
+                'network_id' => $n1b,
+                'status' => 'MAINTENANCE',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.router.network_id', $n1b)
+            ->assertJsonPath('data.router.status', 'MAINTENANCE');
+
+        // Inventory list never leaks radius_secret_encrypted
+        $inventory = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/routers')
+            ->assertOk()
+            ->json('data.routers.0');
+        $this->assertArrayNotHasKey('radius_secret_encrypted', $inventory);
+    }
+
+    public function test_device_credential_rotation_revocation_and_availability_diagnostics(): void
+    {
+        $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        $admin = User::query()->create([
+            'name' => 'Ops Admin',
+            'email' => 'ops-cred@wifi-roam.test',
+            'password' => Hash::make('AdminPass!'),
+        ]);
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
+
+        $p1 = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/partners', [
+            'legal_name' => 'Ops Partner LLC',
+            'display_name_ar' => 'شريك العمليات',
+            'display_name_en' => 'Ops Partner',
+        ])->assertStatus(201)->json('data.id');
+
+        $n1 = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $p1,
+            'code' => 'OPS-NET-01',
+            'name' => 'Ops Main Hotspot',
+        ])->assertStatus(201)->json('data.id');
+
+        $routerId = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $n1,
+            'nas_identifier' => 'NAS-OPS-V7',
+            'nas_vpn_ip' => '10.250.3.10',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(201)->json('data.id');
+
+        // 10.6: Initial state with no contact must be UNKNOWN and never imply subscriber connectivity
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$routerId}/diagnostics")
+            ->assertOk()
+            ->assertJsonPath('data.availability_state', 'UNKNOWN')
+            ->assertJsonPath('data.subscriber_connectivity_implied', false);
+
+        // Fresh VPN handshake -> ONLINE
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", [
+                'source' => 'VPN_HANDSHAKE',
+                'observed_at_utc' => now('UTC')->toIso8601String(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.availability_state', 'ONLINE')
+            ->assertJsonPath('data.subscriber_connectivity_implied', false);
+
+        // Stale contact (>300s old) -> OFFLINE
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", [
+                'source' => 'VPN_HANDSHAKE',
+                'observed_at_utc' => now('UTC')->subMinutes(10)->toIso8601String(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.availability_state', 'OFFLINE');
+
+        // Auth failure signal -> AUTH_FAILURE
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", [
+                'source' => 'AUTH_FAILURE',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.availability_state', 'AUTH_FAILURE');
+
+        // Recovered contact -> ONLINE
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", [
+                'source' => 'RADIUS_ACCT',
+                'observed_at_utc' => now('UTC')->toIso8601String(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.availability_state', 'ONLINE');
+
+        // 10.4: Credential rotation changes encrypted secret, never leaks in response or audit log
+        $oldCipher = (string) DB::table('routers')->where('id', $routerId)->value('radius_secret_encrypted');
+        $rotateResp = $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$routerId}/credentials/rotate", [
+                'vpn_public_key' => 'WG_PUB_KEY_SYNTHETIC_2026=',
+                'reason_code' => 'QUARTERLY_ROTATION',
+            ])
+            ->assertOk();
+        $this->assertArrayNotHasKey('radius_secret', $rotateResp->json('data'));
+
+        $newCipher = (string) DB::table('routers')->where('id', $routerId)->value('radius_secret_encrypted');
+        $this->assertNotSame($oldCipher, $newCipher);
+
+        $rotateAudit = (string) DB::table('audit_logs')
+            ->where('action', 'router.credentials_rotated')
+            ->where('target_id', (string) $routerId)
+            ->value('metadata_redacted_json');
+        $this->assertStringContainsString('[REDACTED]', $rotateAudit);
+
+        // 10.4: Credential revocation scrubs secret, marks REVOKED, blocks connector-script (409), and reports ADMINISTRATIVELY_DISABLED
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$routerId}/credentials/revoke", [
+                'reason_code' => 'DEVICE_COMPROMISED',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'REVOKED')
+            ->assertJsonPath('data.vpn_status', 'REVOKED');
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$routerId}/connector-script")
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'ROUTER_REVOKED');
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$routerId}/diagnostics")
+            ->assertOk()
+            ->assertJsonPath('data.availability_state', 'ADMINISTRATIVELY_DISABLED');
+    }
+
+    public function test_partner_scoped_read_only_network_and_router_views_deny_cross_tenant_and_writes(): void
+    {
+        $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        $partnerRoleId = (int) DB::table('roles')->where('slug', 'partner_owner')->value('id');
+
+        $admin = User::query()->create([
+            'name' => 'Scope Admin',
+            'email' => 'scope-admin@wifi-roam.test',
+            'password' => Hash::make('AdminPass!'),
+        ]);
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
+
+        $pA = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/partners', [
+            'legal_name' => 'Partner Alpha',
+            'display_name_ar' => 'الشريك ألفا',
+            'display_name_en' => 'Alpha',
+        ])->assertStatus(201)->json('data.id');
+
+        $pB = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/partners', [
+            'legal_name' => 'Partner Beta',
+            'display_name_ar' => 'الشريك بيتا',
+            'display_name_en' => 'Beta',
+        ])->assertStatus(201)->json('data.id');
+
+        $nA = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $pA, 'code' => 'ALPHA-01', 'name' => 'Alpha Net',
+        ])->assertStatus(201)->json('data.id');
+
+        $nB = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $pB, 'code' => 'BETA-01', 'name' => 'Beta Net',
+        ])->assertStatus(201)->json('data.id');
+
+        $rA = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $nA, 'nas_identifier' => 'NAS-ALPHA-01', 'nas_vpn_ip' => '10.250.4.10',
+            'routeros_generation' => 'V7', 'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(201)->json('data.id');
+
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $nB, 'nas_identifier' => 'NAS-BETA-01', 'nas_vpn_ip' => '10.250.4.11',
+            'routeros_generation' => 'V6', 'vpn_transport_type' => 'IPSEC_IKEV2',
+        ])->assertStatus(201);
+
+        $partnerA = User::query()->create([
+            'name' => 'Alpha Owner',
+            'email' => 'alpha@wifi-roam.test',
+            'password' => Hash::make('AlphaPass!'),
+        ]);
+        DB::table('role_user')->insert(['user_id' => $partnerA->id, 'role_id' => $partnerRoleId]);
+        DB::table('tenant_memberships')->insert([
+            'user_id' => $partnerA->id, 'partner_id' => $pA, 'role_id' => $partnerRoleId,
+            'status' => 'ACTIVE', 'created_at' => now('UTC'), 'updated_at' => now('UTC'),
+        ]);
+
+        // Own network & router reads succeed without secret exposure
+        $this->actingAs($partnerA, 'sanctum')
+            ->getJson("/api/v1/partner/networks/{$nA}")
+            ->assertOk()
+            ->assertJsonPath('data.network.code', 'ALPHA-01');
+
+        $routersResp = $this->actingAs($partnerA, 'sanctum')
+            ->getJson('/api/v1/partner/routers')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.routers')
+            ->assertJsonPath('data.routers.0.nas_identifier', 'NAS-ALPHA-01');
+        $this->assertArrayNotHasKey('radius_secret_encrypted', $routersResp->json('data.routers.0'));
+
+        // Cross-partner network ID strictly denied (403) + audited
+        $this->actingAs($partnerA, 'sanctum')
+            ->getJson("/api/v1/partner/networks/{$nB}")
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'FORBIDDEN_TENANT_SCOPE');
+
+        $this->assertDatabaseHas('audit_logs', [
+            'actor_user_id' => $partnerA->id,
+            'action' => 'access.cross_tenant_denied',
+            'target_type' => 'network',
+            'target_id' => (string) $nB,
+        ]);
+
+        // Partner write operations strictly denied (403)
+        $this->actingAs($partnerA, 'sanctum')
+            ->patchJson("/api/v1/admin/networks/{$nA}", ['name' => 'Hijacked'])
+            ->assertStatus(403);
+        $this->actingAs($partnerA, 'sanctum')
+            ->patchJson("/api/v1/admin/routers/{$rA}", ['status' => 'SUSPENDED'])
+            ->assertStatus(403);
+        $this->actingAs($partnerA, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$rA}/connector-script")
+            ->assertStatus(403);
+    }
+}

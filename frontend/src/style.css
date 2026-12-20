@@ -1,0 +1,58 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --wr-brand-primary: #0f766e;
+  --wr-brand-primary-hover: #115e59;
+  --wr-brand-primary-soft: #f0fdfa;
+  --wr-brand-ink: #0f172a;
+  --wr-canvas: #f8fafc;
+  --wr-surface: #ffffff;
+  --wr-border: #e2e8f0;
+}
+
+@layer base {
+  html {
+    font-family:
+      'IBM Plex Sans Arabic',
+      'Inter',
+      system-ui,
+      -apple-system,
+      sans-serif;
+    background-color: var(--wr-canvas);
+    color: var(--wr-brand-ink);
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+@layer utilities {
+  .wr-num {
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: isolate;
+  }
+}
+
+@media print {
+  .wr-no-print {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}

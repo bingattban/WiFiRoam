@@ -1,0 +1,86 @@
+services:
+  mariadb:
+    image: mariadb:10.11.19
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE:-wifi_roam}
+      MARIADB_USER: ${DB_USERNAME:-wifi_roam}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-change_me_local_only}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change_me_root_local_only}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - wifi_roam_dev
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: valkey/valkey:8.0-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - wifi_roam_dev
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ./infra/docker/php
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./backend:/var/www/html
+    networks:
+      - wifi_roam_dev
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27.3-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./backend:/var/www/html:ro
+      - ./infra/docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - wifi_roam_dev
+    depends_on:
+      - app
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  freeradius:
+    image: freeradius/freeradius-server:3.2.6-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1812:1812/udp"
+      - "127.0.0.1:1813:1813/udp"
+    volumes:
+      - ./infra/freeradius:/etc/raddb/wifi-roam:ro
+    networks:
+      - wifi_roam_dev
+    depends_on:
+      - nginx
+
+networks:
+  wifi_roam_dev:
+    driver: bridge
+
+volumes:
+  mariadb_data:

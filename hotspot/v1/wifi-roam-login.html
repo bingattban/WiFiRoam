@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-wr-release="wifi-roam-standalone-v1.1">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="pragma" content="no-cache" />
+    <meta http-equiv="expires" content="-1" />
+    <title>تجوال واي فاي | Wi-Fi Roam</title>
+    <style>
+      :root {
+        --wr-primary: #0f766e;
+        --wr-hover: #115e59;
+        --wr-surface: #ffffff;
+        --wr-bg: #f8fafc;
+        --wr-ink: #0f172a;
+        --wr-muted: #475569;
+        --wr-border: #cbd5e1;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        background: var(--wr-bg);
+        color: var(--wr-ink);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        background: var(--wr-surface);
+        border: 1px solid var(--wr-border);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+      h1 { margin: 0; font-size: 1.15rem; }
+      .lang-btn { border: 1px solid var(--wr-border); background: #fff; border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; cursor: pointer; }
+      .sub { margin: 0 0 14px; font-size: 0.84rem; color: var(--wr-muted); }
+      .err { background: #fff1f2; color: #be123c; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.82rem; font-weight: 600; }
+      .field { margin-bottom: 12px; }
+      label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
+      input { width: 100%; padding: 10px 12px; border: 1px solid var(--wr-border); border-radius: 10px; font-size: 0.95rem; direction: ltr; font-variant-numeric: tabular-nums; }
+      .submit-btn { width: 100%; padding: 11px 14px; border: 0; border-radius: 10px; background: var(--wr-primary); color: #fff; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+      .submit-btn:hover { background: var(--wr-hover); }
+      .back-link { display: block; margin-top: 14px; text-align: center; font-size: 0.84rem; color: var(--wr-primary); font-weight: 600; text-decoration: underline; }
+      .note { margin-top: 12px; font-size: 0.75rem; color: var(--wr-muted); line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <div class="top">
+        <h1 id="brand">تجوال واي فاي</h1>
+        <button id="lang-toggle" type="button" class="lang-btn">English</button>
+      </div>
+      <p id="subtitle" class="sub">تسجيل الدخول بكرت تجوال واي فاي الموحد — بدون إنشاء حساب أو تطبيق.</p>
+
+      $(if error)
+      <div id="server-error" class="err" role="alert">$(error)</div>
+      $(endif)
+
+      <form id="wr-login-form" name="login" action="$(link-login-only)" method="post" autocomplete="off">
+        <input type="hidden" name="dst" value="$(link-orig)" />
+        <input type="hidden" name="popup" value="true" />
+        <div class="field">
+          <label id="code-label" for="username">رمز كرت تجوال واي فاي</label>
+          <input id="username" name="username" type="text" value="$(username)" placeholder="WR849201" required />
+        </div>
+        <div class="field">
+          <label id="pass-label" for="password">كلمة المرور (اختياري لنمط الرمز فقط)</label>
+          <input id="password" name="password" type="password" placeholder="••••••••" />
+        </div>
+        <button id="submit-btn" type="submit" class="submit-btn">اتصال بكرت تجوال واي فاي</button>
+      </form>
+
+      <a id="return-link" class="back-link" href="login.html">العودة إلى صفحة الشبكة المحلية الأصلية</a>
+      <p id="footer-note" class="note">هذه الصفحة مخزنة محلياً على الراوتر ولا تعتمد على إنترنت خارجي قبل المصادقة. تبقى كروت الشبكة المحلية مستقلة تماماً.</p>
+    </main>
+    <script>
+      (function () {
+        var locale = 'ar';
+        var copy = {
+          ar: {
+            dir: 'rtl', brand: 'تجوال واي فاي', btn: 'English',
+            sub: 'تسجيل الدخول بكرت تجوال واي فاي الموحد — بدون إنشاء حساب أو تطبيق.',
+            code: 'رمز كرت تجوال واي فاي', pass: 'كلمة المرور (اختياري لنمط الرمز فقط)',
+            submit: 'اتصال بكرت تجوال واي فاي', back: 'العودة إلى صفحة الشبكة المحلية الأصلية',
+            note: 'هذه الصفحة مخزنة محلياً على الراوتر ولا تعتمد على إنترنت خارجي قبل المصادقة. تبقى كروت الشبكة المحلية مستقلة تماماً.'
+          },
+          en: {
+            dir: 'ltr', brand: 'Wi-Fi Roam', btn: 'العربية',
+            sub: 'Sign in with your unified Wi-Fi Roam card — no account or app required.',
+            code: 'Wi-Fi Roam Voucher Code', pass: 'Password (optional for code-only vouchers)',
+            submit: 'Connect with Wi-Fi Roam Card', back: 'Return to original local network page',
+            note: 'Served locally from router storage with zero external CDN dependencies. Local network cards remain fully independent.'
+          }
+        };
+        function render() {
+          var d = copy[locale];
+          document.documentElement.lang = locale;
+          document.documentElement.dir = d.dir;
+          document.getElementById('brand').textContent = d.brand;
+          document.getElementById('lang-toggle').textContent = d.btn;
+          document.getElementById('subtitle').textContent = d.sub;
+          document.getElementById('code-label').textContent = d.code;
+          document.getElementById('pass-label').textContent = d.pass;
+          document.getElementById('submit-btn').textContent = d.submit;
+          document.getElementById('return-link').textContent = d.back;
+          document.getElementById('footer-note').textContent = d.note;
+        }
+        document.getElementById('lang-toggle').addEventListener('click', function () {
+          locale = locale === 'ar' ? 'en' : 'ar';
+          render();
+        });
+        document.getElementById('wr-login-form').addEventListener('submit', function () {
+          var u = document.getElementById('username');
+          var p = document.getElementById('password');
+          if (u) u.value = u.value.trim();
+          if (p && p.value === '' && u && u.value !== '') p.value = u.value;
+        });
+        render();
+      })();
+    </script>
+  </body>
+</html>

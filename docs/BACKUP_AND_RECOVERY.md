@@ -1,0 +1,83 @@
+# Wi-Fi Roam | تجوال واي فاي — Encrypted Backup, Recovery Material & Retention Policy (Phase 24)
+
+**Roadmap Coverage**: Steps `24.5`, `24.6`, `24.7` (`A40`)  
+**Updated**: `2026-12-20`
+
+---
+
+
+> OD-20261220: Owner-approved requirements, not implementation evidence. This replacement is based on the supplied phase25 snapshot dc4fd10; compare with the exact current repository revision before applying.
+
+## 1. Recovery Material Inventory & Secret Separation (`24.6`)
+
+All secret recovery material is stored **outside** the Git repository and **separately** from database backup archives (`chmod 0600`, root-only on host + offline encrypted copy held by the owner):
+
+| Asset | Purpose | Storage Location (Host) | Rotation & Access Rule |
+| :--- | :--- | :--- | :--- |
+| **`APP_KEY`** (`backend/.env`) | Decrypts `routers.radius_secret_encrypted` and `users.mfa_secret_encrypted` | `/var/www/wifi-roam/backend/.env` + encrypted recovery vault | Never commit to Git; offline copy required to recover DB encrypted fields |
+| **`BACKUP_ENCRYPTION_KEY_FILE`** | AES-256-CBC PBKDF2 keyfile for `backup-mariadb.sh` / `restore-mariadb.sh` | `/etc/wifi-roam/backup.key` (`0600`) + owner offline vault | Stored independently from `BACKUP_DIR` and off-server target |
+| **`RECOVERY_ENCRYPTION_KEY_FILE`** | Separate keyfile for `backup-recovery-bundle.sh` | `/etc/wifi-roam/recovery-vault.key` (`0600`) | Never stored inside the DB backup directory |
+| **WireGuard & FreeRADIUS Secrets** | VPN tunnel private keys, `clients.conf`, `RADIUS_REST_INTERNAL_TOKEN` | `/etc/wireguard/wg0.conf`, `/etc/freeradius/3.0/clients.conf` | Rotated per device/incident; backed up via `backup-recovery-bundle.sh` |
+| **Monitoring Scrape Token** | `WIFI_ROAM_METRICS_SCRAPE_TOKEN` | `/etc/prometheus/metrics_token` (`0600`) | Loopback-only Prometheus scraping |
+| **Deployment Metadata** | Git SHA, PHP/MariaDB versions, migration state | Captured in `deployment_metadata.txt` inside recovery bundle | Ensures exact schema/runtime parity during DR |
+
+---
+
+## 2. Legacy encrypted database backup procedure — baseline to migrate (not Drive implementation)
+
+`infra/scripts/backup-mariadb.sh` enforces:
+1. **Overlap Lock**: `flock -n` prevents overlapping runs.
+2. **Transactional Consistency**: `mariadb-dump --single-transaction --quick --routines --triggers --events --hex-blob`.
+3. **Mandatory Encryption**: Streams directly into `openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt` (`.sql.gz.enc`). Fails closed if key material is missing.
+4. **Post-Write Integrity Verification**: Verifies `.sha256` digest AND runs `openssl enc -d ... | gzip -t` before reporting success.
+5. **Independent Off-Server Sync**: Pushes encrypted archive + checksum to `RESTIC_REPOSITORY` (S3/B2/SFTP) or `OFF_SERVER_BACKUP_DIR`. Any transfer or verification failure writes `"status": "failed"` to `storage/app/backup_status.json` and exits non-zero — triggering a `critical` alert in `OperationsMetricsService`.
+
+```bash
+DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=wifi_roam DB_USER=wifi_roam \
+BACKUP_DIR=/var/backups/wifi-roam/db \
+OFF_SERVER_BACKUP_DIR=/mnt/offsite-backups/wifi-roam \
+BACKUP_ENCRYPTION_KEY_FILE=/etc/wifi-roam/backup.key \
+BACKUP_STATUS_FILE=/var/www/wifi-roam/backend/storage/app/backup_status.json \
+./infra/scripts/backup-mariadb.sh
+```
+
+---
+
+## 3. Approved Google Drive schedule, retention and recovery policy (`24.7`)
+
+- **Default schedule**: full snapshot every 6 hours, configurable by authorized admin; avoid overlaps, preserve intended schedule and record actual success.
+- **Retention**: no more than 20 verified full snapshots (same snapshot IDs local and mirrored external); settings configurable up to 20. Never remove oldest valid copy before replacement is verified at the applicable destination; staging failures do not count as successful snapshots. Retry and alert if capacity is insufficient. Names include weekday/date/time Asia/Aden plus unique UTC metadata.
+- **Off-server**: Google Drive connected later with OAuth 2.0, least privileges, protected tokens and safe account replacement/revocation; no paid subscription or upgrades without owner permission. Keep encrypted archives with integrity verification. Separate keys independently available to owner after server loss. No interactive password each run.
+- **Incremental recovery**: continuous or <=15-minute independent MariaDB binlog shipment; verify chain and checkpoint and preserve required logs for retained full backups. Logs are not full snapshots counted toward 20.
+- **Operational evidence**: target RPO <=15 min and RTO <=60 min; prove by representative isolated full recovery, keys/router configuration and financial reconciliation. No false green on local-only success, missing connection, full quota or failed upload.
+- **Admin UI**: link, disconnect/change Google account; automatic and manual backup; schedule; retention count up to 20; actual used and free storage; date/time of last successful verified backup (both local and off-server); pending/failure status, permissions, MFA and audit. Protect credentials, callback and state; never expose shell or Docker API.
+- Existing daily timer, legacy retention variables, provider adapter and 26h threshold described in the historical baseline must be changed in code; this document by itself does not change them.
+
+---
+
+## 4. Legacy restore command — not an end-to-end Drive recovery proof
+
+```bash
+DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=wifi_roam_restore DB_USER=root \
+BACKUP_ENCRYPTION_KEY_FILE=/etc/wifi-roam/backup.key \
+./infra/scripts/restore-mariadb.sh /mnt/offsite-backups/wifi-roam/wifi_roam_YYYYMMDDTHHMMSSZ.sql.gz.enc
+```
+
+
+## OD-20261220-HOTSPOT — Login Page Management (ADR-014 organizational label)
+
+[H] Owner decision OD-20261220-HOTSPOT — Login Page Management. Preserve participating networks' original HotSpot pages, styling, advertisements, existing functions, credentials, local card/HotSpot/User Manager/local RADIUS systems and local Internet egress. Add one standardized Wi-Fi Roam unified-card login button to a verified safe position in the original page; open a separate branded, locally stored unified HotSpot login page on the same router. No replacement of the original local page, required user account, phone app, public Internet before authentication or mandatory central-page dependency. The authorized central Network Connector connects over approved VPN, inventories each device/profile and original files/settings, stores and verifies an encrypted independent pre-change backup, prepares isolated versioned assets and minimal reversible patch, previews exact diff, obtains scoped authorization, stages/uploads and activates only via compatible secure adapters, verifies both actual local and unified login paths and original functionality, then records per-router/profile evidence or safely restores. Support RouterOS v6/v7 only when individually qualified; unsupported custom template, transport, storage or local-auth path blocks publishing. No arbitrary overwrite or production changes without recorded authorization. Add the Login Page Management administrative section with preview, design editing, target selection, publish to one or all qualified authorized networks, deployment verification, installed version, previous release restoration, button removal and original-file/settings restoration. Router detail contains scoped preview, add/update/move/hide/show/remove button, restore original, status and history; both UI entry points use the same service, permissions, events and records. See Wi-Fi-Roam-Hotspot-Page-Management-Specification-EN-v1.1.txt for binding UI, security, state and acceptance details.
+See docs/LOGIN_PAGE_MANAGEMENT_SPEC.txt; do not infer runtime implementation. Existing ADR-008–013 remain.
+
+Original router page baseline and relevant config snapshot must remain encrypted, independently restorable, and not pruned by the DB 20-full-snapshot cap while needed. Restore only scoped files/settings; verify local login and guard external drift.
+
+## V1.4 approved consistency and execution placement
+
+APPROVED V1.4 CONSISTENCY AND EXECUTION-ENVIRONMENT CLARIFICATION (2026-12-20)
+1. The current release has no direct customer purchase, on-server sale/payment capture, checkout, recharge, renewal-for-payment or customer refund (unused or partly used cards); no ordinary refund window or approval role. Authentic authorized externally evidenced sale/inventory/funding records are separate; no fictitious financial event. Authorized cancellation is not a repayment. Linked accounting corrections/reversals remain mandatory. Unused or expired allowance creates no usage billing, network payable, usage revenue or customer cash balance. Only actual confirmed consumption is settled per serving network. Platform and agent commission agreement/basis/version controls remain unchanged.
+2. Approved YER two-decimal display, exact internal monetary precision, one effective tariff across common/per-network/per-package options, versioned prices/policies/commissions and no retroactive financial recalculation remain binding. Models for data/time/combined/data-unlimited are supported; time-only and open/data-unlimited commercial activation deferred; future open network settlement on confirmed bytes only. Interim accounting: 300 seconds; local bounded enforcement and prompt Start/Stop/reconciliation remain mandatory.
+3. Phase 04 designs existing-module Page Management and Backup & Recovery service/API ownership; Phase 05 designs scoped target/profile, page draft/release/manifest, immutable original baseline, prior/pre-change snapshot, desired vs verified observed deployment/version, job/consent/audit; backup policy/provider/job/catalog/log checkpoint/key reference/status/evidence. Phase 08 shared settings/jobs and Phase 09 RBAC; Phase 10 Connector plus protected router-file baseline and lab fixtures. Final branded router-local assets in 20/21.5. No dependency on the future Phase 24 full database backup to protect an original page in Phase 10. All page actions share one Connector, existing authorization and exact per-profile scope. No page action changes accounting, local login or WAN routing.
+4. Backup & Recovery in Phase 21 is a real role-restricted navigation, validated persisted settings and available real status/account action contract; missing runner/provider actions must be disabled with explicit Phase 24 reason, never active fake controls or invented status. Phase 21.11 and 23.7 verify existing available actions and record the only staged backup-specific capability, assigned to 24.5–24.10 (not permission to defer unrelated required functions). Phase 24 completes all backup UI actions, actual local/Google Drive transfer, automatic encryption, manual and automatic jobs, schedule/count, actual quota/unknown state, independent key and verified off-host binary-log chain and recovery; 24.10 is full acceptance. Use a separate disposable Linux recovery environment and authorized free Google Drive test account, no production VPS required. If provider/account/space is unavailable, local independent recovery can prove generic recovery only; actual Drive proof and required acceptance remain blocked/pending, with needed owner access explicitly reported; no substitute fake pass. Production account/destination requalified in 26–28.
+5. Defaults: full backup every 6h; maximum 20 verified full snapshots (oldest pruned only after new verified replacement; transient staging not counted); names include Asia/Aden weekday/date/time and unambiguous UTC/unique identifier. Admin may adjust schedule/count within cap and recovery targets. Original router baseline/pre-change records and needed incremental log chain are protected separately, not rotated as the 20 full database snapshots. Automatic encrypted transfer, protected independent recovery key, real quota/status, no implicit deletion on account change, no paid service without separate approval. Off-host binlogs continuously/within 15 minutes; target RPO <=15 min, RTO <=60 min including recovery reconciliation, actual measured proof required. Never claim local-only results as external success.
+6. Environment classification: local drafting/implementation/tests may use isolated Linux/Docker/VM and real MariaDB/FreeRADIUS. Preserve owner-directed step-by-step authorization, PR and exact-candidate CI workflow; no unsupported forward progression. Linux Core and Linux Release run concurrently; required Release tests before final package/image, applicable artifact checks then both paths pass on actual candidate SHA before merge; no Windows packages for this Linux project. Phase 24 and 25 software implementation/qualification can be conducted in isolated lab without production VPS; exact CI/Alpha gate still required. Phase 26.1–26.2 sizing/research local; 26.3–26.8 actual authorized VPS/DNS/TLS/security/VPN/provider/monitoring. Phase 27 exact candidate staging and authorized actual router/profile evidence; Phase 28 local preparation/software checks plus actual multi-network device/field/pilot evidence; Phase 29 local planning only until real accepted RC, approved terms and explicit production deployment authorization. No simulation certifies field operation, no unauthorized purchase/deployment/router mutation, and no unperformed test claimed passed. Preserve phase gates and existing special step order 06.4 before 06.1–06.3, 12.5 before 12.2–12.4.
+7. The corrections reconcile approved requirements and placement, not new commercial decisions or new roadmap IDs. All active source references are the versions bundled in this release: Technical Specification v2.3, Master Development Roadmap v2.3, Mandatory AI Development Rules v2.3, Owner Decisions EN v1.2, Login Page Management Specification EN v1.1, Detailed Implementation Guide EN v1.4 and execution package EN v1.4. Earlier releases are historical only. All unresolved actual tariff/contract/funding values, provider access/capacity, qualification, legal/application readiness and implementation evidence remain genuinely pending.

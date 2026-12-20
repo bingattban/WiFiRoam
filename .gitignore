@@ -1,0 +1,68 @@
+# Environment & Secrets (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.ovpn
+wg*.conf
+*secret*
+!*secret*.example*
+radius/live/
+mikrotik/live/
+
+# Backups & Database Dumps
+*.sql
+*.sql.gz
+*.sql.zst
+*.dump
+*.bak
+backups/
+restic-repo/
+
+# Laravel / PHP
+/backend/vendor/
+/backend/node_modules/
+/backend/public/build/
+/backend/public/hot
+/backend/public/storage
+/backend/storage/*.key
+/backend/storage/app/private/
+/backend/storage/framework/cache/*
+/backend/storage/framework/sessions/*
+/backend/storage/framework/views/*
+/backend/storage/logs/*.log
+/backend/bootstrap/cache/*.php
+/backend/.phpunit.result.cache
+/backend/Homestead.json
+/backend/Homestead.yaml
+
+# Frontend / Node / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+coverage/
+.vitest/
+playwright-report/
+test-results/
+
+# Docker local overrides
+compose.override.yaml
+docker-compose.override.yml
+.docker/secrets/
+
+# IDE, OS & Temporary Files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.log
+tmp/
+.tmp/

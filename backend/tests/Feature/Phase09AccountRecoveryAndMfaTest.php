@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
+
+class Phase09AccountRecoveryAndMfaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleAndPermissionSeeder::class);
+    }
+
+    public function test_account_recovery_is_anti_enumerating_redacts_tokens_and_revokes_active_sessions(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Ops User',
+            'email' => 'ops@wifi-roam.test',
+            'password' => Hash::make('InitialSecret#2026'),
+            'status' => 'ACTIVE',
+        ]);
+
+        // Issue an active session token first
+        $activeToken = $user->createToken('existing-session', ['network_ops'])->plainTextToken;
+        $this->assertSame(1, $user->tokens()->count());
+
+        // Anti-enumeration: unknown email returns identical 202 response
+        $unknown = $this->postJson('/api/v1/auth/recovery/request', [
+            'email' => 'does-not-exist@wifi-roam.test',
+        ]);
+        $unknown->assertStatus(202)->assertJsonPath('data.accepted', true);
+
+        // Known email returns identical 202 and stores only SHA-256 hash
+        $known = $this->postJson('/api/v1/auth/recovery/request', [
+            'email' => 'ops@wifi-roam.test',
+        ]);
+        $known->assertStatus(202)->assertJsonPath('data.accepted', true);
+
+        $auditMeta = (string) DB::table('audit_logs')
+            ->where('action', 'auth.recovery_requested')
+            ->value('metadata_redacted_json');
+        $this->assertStringContainsString('[REDACTED]', $auditMeta);
+
+        // Inject a known test token hash to exercise reset end-to-end
+        $plainToken = str_repeat('a', 64);
+        DB::table('password_reset_tokens')->where('email', 'ops@wifi-roam.test')->update([
+            'token' => hash('sha256', $plainToken),
+            'created_at' => now('UTC'),
+        ]);
+
+        // Wrong token must be rejected 422
+        $badReset = $this->postJson('/api/v1/auth/recovery/reset', [
+            'email' => 'ops@wifi-roam.test',
+            'token' => str_repeat('b', 64),
+            'new_password' => 'RotatedSecret#2027',
+        ]);
+        $badReset->assertStatus(422)->assertJsonPath('error.code', 'INVALID_RECOVERY_TOKEN');
+
+        // Valid token resets password and revokes all existing tokens
+        $okReset = $this->postJson('/api/v1/auth/recovery/reset', [
+            'email' => 'ops@wifi-roam.test',
+            'token' => $plainToken,
+            'new_password' => 'RotatedSecret#2027',
+        ]);
+        $okReset->assertOk()
+            ->assertJsonPath('data.password_reset', true)
+            ->assertJsonPath('data.sessions_revoked', true);
+
+        $this->assertSame(0, $user->fresh()->tokens()->count());
+        $this->assertTrue(Hash::check('RotatedSecret#2027', (string) $user->fresh()->password));
+        $this->assertNotEmpty($activeToken);
+    }
+
+    public function test_authenticated_password_change_rotates_secret_and_revokes_other_tokens(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Finance Admin',
+            'email' => 'finance@wifi-roam.test',
+            'password' => Hash::make('OldFinancePass#2026'),
+            'status' => 'ACTIVE',
+        ]);
+
+        $otherToken = $user->createToken('other-device', ['finance_admin'])->plainTextToken;
+        $currentToken = $user->createToken('current-device', ['finance_admin'])->plainTextToken;
+        $this->assertSame(2, $user->tokens()->count());
+
+        $resp = $this->withHeader('Authorization', 'Bearer '.$currentToken)
+            ->postJson('/api/v1/auth/password', [
+                'current_password' => 'OldFinancePass#2026',
+                'new_password' => 'NewFinancePass#2027',
+            ]);
+
+        $resp->assertOk()
+            ->assertJsonPath('data.password_changed', true)
+            ->assertJsonPath('data.other_sessions_revoked', true);
+
+        $this->assertSame(1, $user->fresh()->tokens()->count());
+        $this->assertNotEmpty($otherToken);
+    }
+
+    public function test_privileged_role_reports_mfa_requirement_and_restricts_token_when_enforced(): void
+    {
+        config()->set('wifi_roam.enforce_privileged_mfa', true);
+
+        $admin = User::query()->create([
+            'name' => 'Super Admin',
+            'email' => 'super@wifi-roam.test',
+            'password' => Hash::make('SuperAdminPass#2026'),
+            'status' => 'ACTIVE',
+            'mfa_enabled' => false,
+        ]);
+
+        $roleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        DB::table('role_user')->insert([
+            'role_id' => $roleId,
+            'user_id' => $admin->id,
+        ]);
+
+        $login = $this->postJson('/api/v1/auth/login', [
+            'email' => 'super@wifi-roam.test',
+            'password' => 'SuperAdminPass#2026',
+        ]);
+
+        $login->assertOk()
+            ->assertJsonPath('data.mfa_enrollment_required', true)
+            ->assertJsonPath('data.user.requires_mfa', true);
+
+        $storedAbilities = (string) DB::table('personal_access_tokens')
+            ->where('tokenable_id', $admin->id)
+            ->value('abilities');
+        $this->assertSame('["mfa:enroll"]', $storedAbilities);
+
+        $restrictedToken = (string) $login->json('data.token');
+        $this->withHeader('Authorization', 'Bearer '.$restrictedToken)
+            ->getJson('/api/v1/admin/users')
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'MFA_ENROLLMENT_REQUIRED');
+
+        $this->withHeader('Authorization', 'Bearer '.$restrictedToken)
+            ->getJson('/api/v1/auth/me')
+            ->assertOk();
+    }
+}

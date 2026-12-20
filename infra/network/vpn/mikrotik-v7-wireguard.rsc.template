@@ -1,0 +1,34 @@
+# Wi-Fi Roam | تجوال واي فاي — MikroTik RouterOS v7 WireGuard + RADIUS Template (Step 25.7)
+# Apply ONLY in Group G after backing up router config (/system backup save + /export).
+# Non-destructive coexistence: does NOT remove or modify existing local Hotspot users/profiles.
+
+# 1. Create dedicated WireGuard interface for Wi-Fi Roam RADIUS tunnel
+/interface/wireguard/add name=wg-wifiroam listen-port=51821 mtu=1420 comment="Wi-Fi Roam RADIUS Tunnel"
+/ip/address/add address=<ROUTER_TUNNEL_IP>/24 interface=wg-wifiroam comment="Wi-Fi Roam Tunnel IP"
+
+# 2. Add Wi-Fi Roam central server peer
+/interface/wireguard/peers/add \
+  interface=wg-wifiroam \
+  public-key="<SERVER_PUBLIC_KEY>" \
+  preshared-key="<ROUTER_PRESHARED_KEY>" \
+  endpoint-address=<VPS_PUBLIC_IP> \
+  endpoint-port=<WG_PORT> \
+  allowed-address=10.250.0.1/32 \
+  persistent-keepalive=25s \
+  comment="Wi-Fi Roam Central RADIUS"
+
+# 3. Configure RADIUS client strictly over WireGuard tunnel IP (10.250.0.1)
+/radius/add \
+  service=hotspot \
+  address=10.250.0.1 \
+  secret="<ROUTER_RADIUS_SECRET>" \
+  authentication-port=1812 \
+  accounting-port=1813 \
+  timeout=3s \
+  src-address=<ROUTER_TUNNEL_IP> \
+  comment="Wi-Fi Roam Unified Roaming"
+
+# 4. Enable RADIUS CoA/Disconnect strictly from WireGuard server IP
+/radius/incoming/set accept=yes port=3799
+/ip/firewall/filter/add chain=input action=accept protocol=udp dst-port=3799 src-address=10.250.0.1 in-interface=wg-wifiroam comment="Allow Wi-Fi Roam CoA over WG"
+/ip/firewall/filter/add chain=input action=drop protocol=udp dst-port=3799 comment="Drop non-VPN CoA packets"

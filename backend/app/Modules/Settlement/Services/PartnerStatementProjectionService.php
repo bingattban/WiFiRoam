@@ -1,0 +1,348 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Settlement\Services;
+
+use DomainException;
+use Illuminate\Support\Facades\DB;
+
+final class PartnerStatementProjectionService
+{
+    /**
+     * Compute live partner-level and per-network monthly statement projections strictly from accepted usage,
+     * entitlements, optional customer links, adjustments, holds, and payments (Step 19.2, A31).
+     *
+     * Guest vouchers without an explicit voucher_customer_links row are NEVER counted as identified customers.
+     *
+     * @return array{
+     *   partner_id: int,
+     *   accounting_period_id: int,
+     *   currency_code: string,
+     *   total_confirmed_bytes: int,
+     *   distinct_vouchers_count: int,
+     *   known_registered_customers_count: int,
+     *   guest_vouchers_count: int,
+     *   gross_entitlement_amount: string,
+     *   provisional_amount: string,
+     *   adjustments_amount: string,
+     *   holds_amount: string,
+     *   net_payable_amount: string,
+     *   paid_amount: string,
+     *   outstanding_balance: string,
+     *   networks: array<int, array{
+     *     network_id: int,
+     *     network_code: string,
+     *     network_name: string,
+     *     accepted_bytes: int,
+     *     distinct_vouchers_count: int,
+     *     known_registered_customers_count: int,
+     *     guest_vouchers_count: int,
+     *     confirmed_entitlement_amount: string,
+     *     provisional_amount: string,
+     *     currency_code: string
+     *   }>,
+     *   evidence_fingerprint: string
+     * }
+     */
+    public function computeForPartnerPeriod(
+        int $partnerId,
+        int $accountingPeriodId,
+        string $currencyCode = 'YER',
+        ?int $statementId = null,
+    ): array {
+        $rows = DB::table('partner_entitlements AS pe')
+            ->join('accepted_usage_records AS aur', 'aur.id', '=', 'pe.accepted_usage_id')
+            ->join('networks AS n', 'n.id', '=', 'aur.network_id')
+            ->leftJoin('voucher_customer_links AS vcl', 'vcl.voucher_id', '=', 'aur.voucher_id')
+            ->where('pe.partner_id', $partnerId)
+            ->where('pe.accounting_period_id', $accountingPeriodId)
+            ->where('pe.currency_code', $currencyCode)
+            ->where('n.partner_id', $partnerId)
+            ->select([
+                'pe.id AS entitlement_id',
+                'pe.status AS entitlement_status',
+                'pe.billable_bytes',
+                'pe.net_partner_amount',
+                'pe.journal_entry_id',
+                'aur.voucher_id',
+                'aur.network_id',
+                'n.code AS network_code',
+                'n.name AS network_name',
+                'vcl.customer_user_id',
+            ])
+            ->orderBy('pe.id')
+            ->get();
+
+        $totalConfirmedBytes = 0;
+        $grossEntitlement = '0.0000';
+        $provisionalTotal = '0.0000';
+
+        /** @var array<int, true> $partnerVouchers */
+        $partnerVouchers = [];
+        /** @var array<int, true> $partnerCustomers */
+        $partnerCustomers = [];
+        /** @var array<int, true> $partnerGuestVouchers */
+        $partnerGuestVouchers = [];
+
+        /** @var array<int, array{network_id: int, network_code: string, network_name: string, accepted_bytes: int, vouchers: array<int, true>, customers: array<int, true>, guest_vouchers: array<int, true>, confirmed_entitlement_amount: string, provisional_amount: string}> $byNetwork */
+        $byNetwork = [];
+        $evidenceEntitlements = [];
+
+        foreach ($rows as $row) {
+            $status = (string) $row->entitlement_status;
+            $netId = (int) $row->network_id;
+            $voucherId = (int) $row->voucher_id;
+            $customerUserId = $row->customer_user_id !== null ? (int) $row->customer_user_id : null;
+            $bytes = (int) $row->billable_bytes;
+            $amount = bcadd((string) $row->net_partner_amount, '0', 4);
+
+            $evidenceEntitlements[] = [
+                'id' => (int) $row->entitlement_id,
+                'status' => $status,
+                'bytes' => $bytes,
+                'net' => $amount,
+                'je' => (int) $row->journal_entry_id,
+                'net_id' => $netId,
+                'voucher_id' => $voucherId,
+                'customer_id' => $customerUserId,
+            ];
+
+            if (! in_array($status, ['CONFIRMED', 'HELD_FOR_REVIEW', 'HELD_ANOMALY', 'PROVISIONAL'], true)) {
+                continue;
+            }
+
+            if (! isset($byNetwork[$netId])) {
+                $byNetwork[$netId] = [
+                    'network_id' => $netId,
+                    'network_code' => (string) $row->network_code,
+                    'network_name' => (string) $row->network_name,
+                    'accepted_bytes' => 0,
+                    'vouchers' => [],
+                    'customers' => [],
+                    'guest_vouchers' => [],
+                    'confirmed_entitlement_amount' => '0.0000',
+                    'provisional_amount' => '0.0000',
+                ];
+            }
+
+            if ($status === 'CONFIRMED') {
+                $totalConfirmedBytes += $bytes;
+                $grossEntitlement = bcadd($grossEntitlement, $amount, 4);
+                $byNetwork[$netId]['accepted_bytes'] += $bytes;
+                $byNetwork[$netId]['confirmed_entitlement_amount'] = bcadd(
+                    $byNetwork[$netId]['confirmed_entitlement_amount'],
+                    $amount,
+                    4
+                );
+                $byNetwork[$netId]['vouchers'][$voucherId] = true;
+                $partnerVouchers[$voucherId] = true;
+
+                if ($customerUserId !== null) {
+                    $byNetwork[$netId]['customers'][$customerUserId] = true;
+                    $partnerCustomers[$customerUserId] = true;
+                } else {
+                    $byNetwork[$netId]['guest_vouchers'][$voucherId] = true;
+                    $partnerGuestVouchers[$voucherId] = true;
+                }
+            } elseif (in_array($status, ['HELD_FOR_REVIEW', 'HELD_ANOMALY', 'PROVISIONAL'], true)) {
+                $provisionalTotal = bcadd($provisionalTotal, $amount, 4);
+                $byNetwork[$netId]['provisional_amount'] = bcadd(
+                    $byNetwork[$netId]['provisional_amount'],
+                    $amount,
+                    4
+                );
+            }
+        }
+
+        ksort($byNetwork);
+        $networks = [];
+        foreach ($byNetwork as $net) {
+            $networks[] = [
+                'network_id' => $net['network_id'],
+                'network_code' => $net['network_code'],
+                'network_name' => $net['network_name'],
+                'accepted_bytes' => $net['accepted_bytes'],
+                'distinct_vouchers_count' => count($net['vouchers']),
+                'known_registered_customers_count' => count($net['customers']),
+                'guest_vouchers_count' => count($net['guest_vouchers']),
+                'confirmed_entitlement_amount' => $net['confirmed_entitlement_amount'],
+                'provisional_amount' => $net['provisional_amount'],
+                'currency_code' => $currencyCode,
+            ];
+        }
+
+        $adjustmentRows = DB::table('statement_adjustments AS sa')
+            ->join('monthly_statements AS origin', 'origin.id', '=', 'sa.origin_statement_id')
+            ->where('origin.partner_id', $partnerId)
+            ->where('sa.target_open_period_id', $accountingPeriodId)
+            ->where('sa.currency_code', $currencyCode)
+            ->select(['sa.id', 'sa.delta_amount', 'sa.journal_entry_id'])
+            ->orderBy('sa.id')
+            ->get();
+
+        $adjustmentsAmount = '0.0000';
+        $evidenceAdjustments = [];
+        foreach ($adjustmentRows as $adj) {
+            $delta = bcadd((string) $adj->delta_amount, '0', 4);
+            $adjustmentsAmount = bcadd($adjustmentsAmount, $delta, 4);
+            $evidenceAdjustments[] = [
+                'id' => (int) $adj->id,
+                'delta' => $delta,
+                'je' => (int) $adj->journal_entry_id,
+            ];
+        }
+
+        $holdsAmount = '0.0000';
+        $paidAmount = '0.0000';
+        $evidenceHolds = [];
+
+        if ($statementId !== null) {
+            $holdRows = DB::table('payout_holds')
+                ->where('monthly_statement_id', $statementId)
+                ->select(['id', 'status', 'held_amount'])
+                ->orderBy('id')
+                ->get();
+
+            foreach ($holdRows as $hold) {
+                $held = bcadd((string) $hold->held_amount, '0', 4);
+                $evidenceHolds[] = [
+                    'id' => (int) $hold->id,
+                    'status' => (string) $hold->status,
+                    'amount' => $held,
+                ];
+                if ($hold->status === 'ACTIVE') {
+                    $holdsAmount = bcadd($holdsAmount, $held, 4);
+                }
+            }
+
+            $paidRow = DB::table('settlement_payments')
+                ->where('monthly_statement_id', $statementId)
+                ->selectRaw('COALESCE(SUM(amount), 0) AS total_paid')
+                ->first();
+            $paidAmount = bcadd((string) ($paidRow->total_paid ?? '0'), '0', 4);
+        }
+
+        $netPayable = bcsub(bcadd($grossEntitlement, $adjustmentsAmount, 4), $holdsAmount, 4);
+        if (bccomp($netPayable, '0.0000', 4) < 0) {
+            $netPayable = '0.0000';
+        }
+
+        $outstandingBalance = bcsub($netPayable, $paidAmount, 4);
+        if (bccomp($outstandingBalance, '0.0000', 4) < 0) {
+            $outstandingBalance = '0.0000';
+        }
+
+        $fingerprintPayload = json_encode([
+            'partner_id' => $partnerId,
+            'accounting_period_id' => $accountingPeriodId,
+            'currency_code' => $currencyCode,
+            'entitlements' => $evidenceEntitlements,
+            'adjustments' => $evidenceAdjustments,
+            'holds' => $evidenceHolds,
+        ], JSON_THROW_ON_ERROR);
+
+        return [
+            'partner_id' => $partnerId,
+            'accounting_period_id' => $accountingPeriodId,
+            'currency_code' => $currencyCode,
+            'total_confirmed_bytes' => $totalConfirmedBytes,
+            'distinct_vouchers_count' => count($partnerVouchers),
+            'known_registered_customers_count' => count($partnerCustomers),
+            'guest_vouchers_count' => count($partnerGuestVouchers),
+            'gross_entitlement_amount' => $grossEntitlement,
+            'provisional_amount' => $provisionalTotal,
+            'adjustments_amount' => $adjustmentsAmount,
+            'holds_amount' => $holdsAmount,
+            'net_payable_amount' => $netPayable,
+            'paid_amount' => $paidAmount,
+            'outstanding_balance' => $outstandingBalance,
+            'networks' => $networks,
+            'evidence_fingerprint' => hash('sha256', $fingerprintPayload),
+        ];
+    }
+
+    /**
+     * Build a complete read-only statement detail payload with per-network breakdown, holds, adjustments, payments, and archive.
+     *
+     * @return array<string, mixed>
+     */
+    public function getStatementDetail(int $statementId): array
+    {
+        $statement = DB::table('monthly_statements AS ms')
+            ->join('accounting_periods AS ap', 'ap.id', '=', 'ms.accounting_period_id')
+            ->where('ms.id', $statementId)
+            ->select([
+                'ms.*',
+                'ap.period_code',
+                'ap.timezone AS period_timezone',
+                'ap.period_start_utc',
+                'ap.period_end_utc',
+                'ap.status AS period_status',
+            ])
+            ->first();
+
+        if (! $statement) {
+            throw new DomainException('Monthly statement not found.');
+        }
+
+        $networkLines = DB::table('monthly_statement_network_lines AS nl')
+            ->join('networks AS n', 'n.id', '=', 'nl.network_id')
+            ->where('nl.monthly_statement_id', $statementId)
+            ->select([
+                'nl.network_id',
+                'n.code AS network_code',
+                'n.name AS network_name',
+                'nl.accepted_bytes',
+                'nl.distinct_vouchers_count',
+                'nl.known_registered_customers_count',
+                'nl.guest_vouchers_count',
+                'nl.confirmed_entitlement_amount',
+                'nl.provisional_amount',
+                'nl.currency_code',
+            ])
+            ->orderBy('nl.network_id')
+            ->get()
+            ->all();
+
+        $holds = DB::table('payout_holds')
+            ->where('monthly_statement_id', $statementId)
+            ->orderBy('id')
+            ->get()
+            ->all();
+
+        $adjustments = DB::table('statement_adjustments AS sa')
+            ->join('monthly_statements AS origin', 'origin.id', '=', 'sa.origin_statement_id')
+            ->where('origin.partner_id', $statement->partner_id)
+            ->where('sa.target_open_period_id', $statement->accounting_period_id)
+            ->select(['sa.*'])
+            ->orderBy('sa.id')
+            ->get()
+            ->all();
+
+        $payments = DB::table('settlement_payments')
+            ->where('monthly_statement_id', $statementId)
+            ->orderBy('id')
+            ->get()
+            ->all();
+
+        $archive = DB::table('statement_archives')
+            ->where('monthly_statement_id', $statementId)
+            ->first();
+
+        $outstanding = bcsub((string) $statement->net_payable_amount, (string) $statement->paid_amount, 4);
+        if (bccomp($outstanding, '0.0000', 4) < 0) {
+            $outstanding = '0.0000';
+        }
+
+        return [
+            'statement' => $statement,
+            'outstanding_balance' => $outstanding,
+            'networks' => $networkLines,
+            'holds' => $holds,
+            'adjustments' => $adjustments,
+            'payments' => $payments,
+            'archive' => $archive,
+        ];
+    }
+}

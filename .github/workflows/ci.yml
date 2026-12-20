@@ -1,0 +1,116 @@
+name: Linux Core CI
+
+on:
+  push:
+    branches: [main, 'feat/**', 'docs/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-core:
+    name: Backend Core (PHP 8.2 + MariaDB 10.11.19)
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:10.11.19
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wifi_roam_test
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
+          coverage: none
+      - name: Install Composer dependencies (pinned lockfile)
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Bootstrap test .env and key
+        working-directory: backend
+        run: |
+          cp ../.env.example .env
+          php artisan key:generate --force
+      - name: Code style (Laravel Pint)
+        working-directory: backend
+        run: ./vendor/bin/pint --test
+      - name: Static analysis (Larastan Level 5)
+        working-directory: backend
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+      - name: Run PHPUnit against MariaDB
+        working-directory: backend
+        env:
+          DB_CONNECTION: mariadb
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3307
+          DB_DATABASE: wifi_roam_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: php artisan test
+      - name: Composer security audit
+        working-directory: backend
+        run: composer audit --no-interaction
+
+  frontend-core:
+    name: Frontend Core (Vue 3 + TS + ESLint + Prettier + Vitest)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18.20.4'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install npm dependencies (pinned lockfile)
+        working-directory: frontend
+        run: npm ci
+      - name: Prettier format check
+        working-directory: frontend
+        run: npm run format:check
+      - name: ESLint check
+        working-directory: frontend
+        run: npm run lint
+      - name: TypeScript typecheck (vue-tsc)
+        working-directory: frontend
+        run: npm run typecheck
+      - name: Run Vitest unit tests
+        working-directory: frontend
+        run: npm test
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+      - name: npm production security audit
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+
+  infra-scripts-check:
+    name: Linux Scripts, Network Templates & Secret Hygiene Check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell script syntax check (root + infra)
+        run: |
+          for f in *.sh infra/scripts/*.sh infra/freeradius/*.sh infra/network/*.sh infra/poc-radius-07-9/*.sh; do
+            if [ -f "$f" ]; then
+              bash -n "$f"
+            fi
+          done
+      - name: Verify Step 25.7 secure network templates
+        run: bash infra/network/verify-templates.sh
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Basic secret hygiene scan
+        run: |
+          if git grep -nE 'BEGIN (RSA|OPENSSH|EC|PGP) PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' -- ':!docs/SECURITY_REVIEW_REPORT.md'; then
+            echo "Potential secret detected in repository!"
+            exit 1
+          fi

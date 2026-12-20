@@ -1,0 +1,190 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Identity\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Core\Http\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+final class IdentityAdminController extends Controller
+{
+    public function __construct(private readonly AuditLogger $audit) {}
+
+    public function indexRoles(Request $request): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        if (! $actor->hasRole('super_admin')) {
+            return ApiResponse::error('FORBIDDEN', 'Super administrator role required.', 403, [], $request);
+        }
+
+        $roles = DB::table('roles')
+            ->select('id', 'slug', 'name_en', 'name_ar', 'requires_mfa')
+            ->orderBy('id')
+            ->get()
+            ->all();
+
+        return ApiResponse::ok(['roles' => $roles], 200, $request);
+    }
+
+    public function indexUsers(Request $request): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        if (! $actor->hasRole('super_admin')) {
+            return ApiResponse::error('FORBIDDEN', 'Super administrator role required.', 403, [], $request);
+        }
+
+        $users = DB::table('users')
+            ->select('id', 'name', 'email', 'status', 'mfa_enabled', 'created_at')
+            ->orderBy('id')
+            ->limit(100)
+            ->get()
+            ->map(function (object $row): array {
+                $roles = DB::table('roles')
+                    ->join('role_user', 'roles.id', '=', 'role_user.role_id')
+                    ->where('role_user.user_id', $row->id)
+                    ->pluck('roles.slug')
+                    ->map(static fn (mixed $slug): string => (string) $slug)
+                    ->values()
+                    ->all();
+
+                return [
+                    'id' => (int) $row->id,
+                    'name' => (string) $row->name,
+                    'email' => (string) $row->email,
+                    'status' => (string) $row->status,
+                    'mfa_enabled' => (bool) $row->mfa_enabled,
+                    'roles' => $roles,
+                ];
+            })
+            ->all();
+
+        return ApiResponse::ok(['users' => $users], 200, $request);
+    }
+
+    public function storeUser(Request $request): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        if (! $actor->hasRole('super_admin')) {
+            return ApiResponse::error('FORBIDDEN', 'Super administrator role required.', 403, [], $request);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'email' => ['required', 'email', 'max:190', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:10', 'max:128'],
+            'role_slug' => ['required', 'string', 'exists:roles,slug'],
+            'status' => ['sometimes', 'in:ACTIVE,SUSPENDED'],
+        ]);
+
+        $role = DB::table('roles')->where('slug', $validated['role_slug'])->first();
+
+        $created = DB::transaction(function () use ($validated, $role): User {
+            $user = User::query()->create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'status' => $validated['status'] ?? 'ACTIVE',
+            ]);
+
+            DB::table('role_user')->insert([
+                'user_id' => $user->id,
+                'role_id' => $role->id,
+            ]);
+
+            return $user;
+        });
+
+        $this->audit->record(
+            action: 'identity.user_created',
+            actorUserId: $actor->id,
+            actorRole: 'super_admin',
+            partnerId: null,
+            targetType: 'user',
+            targetId: (string) $created->id,
+            reasonCode: null,
+            metadata: [
+                'email' => $created->email,
+                'role_slug' => $validated['role_slug'],
+                'password' => $validated['password'], // Automatically redacted by SecretRedactor
+            ],
+            request: $request,
+        );
+
+        return ApiResponse::ok([
+            'id' => $created->id,
+            'name' => $created->name,
+            'email' => $created->email,
+            'status' => $created->status,
+            'roles' => [$validated['role_slug']],
+        ], 201, $request);
+    }
+
+    public function updateUser(Request $request, int $userId): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+        if (! $actor->hasRole('super_admin')) {
+            return ApiResponse::error('FORBIDDEN', 'Super administrator role required.', 403, [], $request);
+        }
+
+        $target = User::query()->find($userId);
+        if (! $target) {
+            return ApiResponse::error('NOT_FOUND', 'User not found.', 404, [], $request);
+        }
+
+        $validated = $request->validate([
+            'role_slug' => ['sometimes', 'string', 'exists:roles,slug'],
+            'status' => ['sometimes', 'in:ACTIVE,SUSPENDED'],
+        ]);
+
+        if (! isset($validated['role_slug']) && ! isset($validated['status'])) {
+            return ApiResponse::error('VALIDATION_ERROR', 'Provide role_slug or status to update.', 422, [], $request);
+        }
+
+        DB::transaction(function () use ($target, $validated): void {
+            if (isset($validated['status'])) {
+                $target->status = $validated['status'];
+                $target->save();
+            }
+
+            if (isset($validated['role_slug'])) {
+                $roleId = (int) DB::table('roles')->where('slug', $validated['role_slug'])->value('id');
+                DB::table('role_user')->where('user_id', $target->id)->delete();
+                DB::table('role_user')->insert([
+                    'user_id' => $target->id,
+                    'role_id' => $roleId,
+                ]);
+            }
+        });
+
+        $this->audit->record(
+            action: 'identity.user_updated',
+            actorUserId: $actor->id,
+            actorRole: 'super_admin',
+            partnerId: null,
+            targetType: 'user',
+            targetId: (string) $target->id,
+            reasonCode: null,
+            metadata: $validated,
+            request: $request,
+        );
+
+        return ApiResponse::ok([
+            'id' => $target->id,
+            'name' => $target->name,
+            'email' => $target->email,
+            'status' => $target->status,
+            'roles' => $target->roleSlugs(),
+        ], 200, $request);
+    }
+}

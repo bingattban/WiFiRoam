@@ -1,0 +1,61 @@
+# Wi-Fi Roam (تجوال واي فاي) — Pinned Technical Stack & Compatibility Matrix
+
+**Phase:** 06 — Development Environment (Step 06.4)  
+**Version:** 1.0.0  
+**Date:** 2026-12-20  
+**Governing Invariant:** `A03`
+
+---
+
+## 1. Approved Production OS Baseline
+
+- **Production VPS OS Target:** **Ubuntu Server 24.04 LTS** (or another supported compatible LTS release selected during Phase 26 infrastructure preparation; see `infra/scripts/install-ubuntu.sh`).
+
+---
+
+## 2. Verified Pinned Backend Stack (`backend/composer.lock`)
+
+| Component | Package / Runtime | Pinned Version (Verified) | License | Role |
+| :--- | :--- | :--- | :--- | :--- |
+| **PHP Runtime** | `php` (`php:8.2.27-fpm-bookworm`) | `8.2.37` (CLI/FPM NTS) | PHP-3.01 | Backend execution runtime |
+| **Composer** | `composer` | `2.5.5`+ | MIT | PHP dependency manager |
+| **Web Framework** | `laravel/framework` | `v12.77.0` | MIT | Modular monolith framework |
+| **API Auth** | `laravel/sanctum` | `v4.5.0` | MIT | Token/SPA authentication |
+| **Code Style** | `laravel/pint` | `v1.30.7` | MIT | Automated PSR-12 / Laravel style enforcement |
+| **Static Analysis** | `larastan/larastan` + `phpstan/phpstan` | `v3.16.0` + `2.4.0` | MIT | Level 5 static type analysis |
+| **Test Runner** | `phpunit/phpunit` | `11.5.58` | BSD-3-Clause | Unit & live-MariaDB feature tests |
+
+---
+
+## 3. Verified Pinned Frontend Stack (`frontend/package-lock.json`)
+
+| Component | Package / Runtime | Pinned Version (Verified) | License | Role |
+| :--- | :--- | :--- | :--- | :--- |
+| **Node.js / npm** | `node` / `npm` | `v18.20.4` / `9.2.0` (LTS) | MIT | Build & test toolchain |
+| **UI Framework** | `vue` | `3.5.48` | MIT | Reactive Arabic RTL / English LTR SPA |
+| **Language** | `typescript` + `vue-tsc` | `5.9.3` + `2.2.12` | Apache-2.0 / MIT | Strict type checking |
+| **CSS Framework** | `tailwindcss` | `3.4.19` | MIT | Utility styling & RTL logical tokens |
+| **Bundler** | `vite` | `5.4.21` | MIT | Production asset build |
+| **Unit Tests** | `vitest` | `2.1.9` | MIT | Formatter & UI unit testing |
+
+---
+
+## 4. Verified Pinned Infrastructure & Container Images (`docker-compose.yml`, `infra/docker/`)
+
+Zero `:latest` tags are permitted in container definitions.
+
+| Service | Pinned Image Tag | Local Verified Binary | Role & Authoritative Boundary |
+| :--- | :--- | :--- | :--- |
+| **MariaDB** | `mariadb:10.11.19` | `10.11.19-MariaDB` | **Authoritative** InnoDB store for quotas, sessions, usage, ledger, statements, archives |
+| **FreeRADIUS** | `freeradius/freeradius-server:3.2.6-alpine` | `3.2.1` (Phase 07.9 PoC) | Standalone GPL-2.0 AAA daemon integrated over loopback `rlm_rest` (non-authoritative) |
+| **PHP-FPM** | `php:8.2.27-fpm-bookworm` (`infra/docker/php/Dockerfile`) | `PHP 8.2.37` | Application runtime with `pdo_mysql`, `bcmath`, `intl`, `mbstring` |
+| **Nginx** | `nginx:1.27.3-alpine` | N/A (container/VPS) | Reverse proxy, TLS termination, security headers, rate limits |
+| **Valkey (Redis-compatible)** | `valkey/valkey:8.0-alpine` | N/A (optional) | Optional non-authoritative BSD-3-Clause queue/cache broker (replaces RSALv2/SSPLv1 Redis 7.4) |
+
+---
+
+## 5. Clean-Environment Reproducibility Rules
+
+1. **Backend:** Always install from lockfile using `composer install --no-interaction --prefer-dist` (never `composer update` in CI or production).
+2. **Frontend:** Always install from lockfile using `npm ci` (never unpinned `npm install` in CI or production).
+3. **Compatibility Precedence:** Newest upstream versions are not automatically compatible; any major/minor upgrade requires updating lockfiles, verifying Pint + Larastan + PHPUnit + `vue-tsc` + Vitest + `vite build`, and recording the update in `CHANGELOG.md`.

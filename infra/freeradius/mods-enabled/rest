@@ -1,0 +1,38 @@
+# Wi-Fi Roam — rlm_rest Adapter to Laravel Authoritative Gateway (Phase 15.1-15.4)
+# Note: Custom HTTP header X-Radius-Internal-Token is injected via &control:REST-HTTP-Header
+# in sites-enabled/wifi-roam (standard FreeRADIUS 3.2.x rlm_rest mechanism).
+rest {
+    tls {
+        check_cert = no
+    }
+
+    connect_uri = "http://127.0.0.1:8000/api/internal/radius"
+    connect_timeout = 3.0
+
+    authorize {
+        uri = "${..connect_uri}/authorize"
+        method = 'post'
+        body = 'json'
+        data = '{"username":"%{User-Name}","password":"%{User-Password}","nas_id":"%{NAS-Identifier}","nas_src_ip":"%{Packet-Src-IP-Address}","acct_session_id":"%{Acct-Session-Id}","calling_station_id":"%{Calling-Station-Id}"}'
+        force_to = 'json'
+    }
+
+    accounting {
+        uri = "${..connect_uri}/accounting"
+        method = 'post'
+        body = 'json'
+        data = '{"username":"%{User-Name}","nas_id":"%{NAS-Identifier}","nas_src_ip":"%{Packet-Src-IP-Address}","acct_session_id":"%{Acct-Session-Id}","status_type":"%{Acct-Status-Type}","in_octets":"%{%{Acct-Input-Octets}:-0}","in_gigawords":"%{%{Acct-Input-Gigawords}:-0}","out_octets":"%{%{Acct-Output-Octets}:-0}","out_gigawords":"%{%{Acct-Output-Gigawords}:-0}","session_time":"%{%{Acct-Session-Time}:-0}","class_token":"%{Class}","terminate_cause":"%{Acct-Terminate-Cause}"}'
+        force_to = 'json'
+    }
+
+    pool {
+        start = 2
+        min = 2
+        max = 16
+        spare = 2
+        uses = 0
+        retry_delay = 5
+        lifetime = 0
+        idle_timeout = 60
+    }
+}

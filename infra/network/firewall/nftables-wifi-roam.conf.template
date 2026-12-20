@@ -1,0 +1,60 @@
+#!/usr/sbin/nft -f
+# Wi-Fi Roam | تجوال واي فاي — Docker-Aware nftables Firewall Template (Step 25.7)
+# Populate placeholders ONLY during Group G (Phase 26) under explicit owner approval:
+#   <WAN_IFACE>        e.g. eth0
+#   <VPN_IFACE>        e.g. wg0
+#   <SSH_PORT>         e.g. 22
+#   <WG_PORT>          e.g. 51820
+#   <ADMIN_ALLOW_CIDR> e.g. 203.0.113.10/32
+#
+# Invariants enforced:
+#   - Zero public exposure of MariaDB (3306), Valkey (6379), FreeRADIUS (1812/1813/3799),
+#     Prometheus (9090), or Uptime Kuma (3001).
+#   - RADIUS auth/acct/CoA traffic accepted ONLY over <VPN_IFACE> (WireGuard or IPsec).
+#   - Docker bridge traffic is constrained via forward policy so published internal ports
+#     cannot bypass host firewall rules.
+
+table inet wifi_roam_filter {
+    chain input {
+        type filter hook input priority 0; policy drop;
+
+        iifname "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+
+        # ICMP rate-limited for diagnostics
+        ip protocol icmp icmp type { echo-request, destination-unreachable, time-exceeded } limit rate 10/second accept
+        ip6 nexthdr icmpv6 icmpv6 type { echo-request, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } limit rate 10/second accept
+
+        # Management SSH restricted strictly to approved admin CIDR
+        iifname "<WAN_IFACE>" ip saddr <ADMIN_ALLOW_CIDR> tcp dport <SSH_PORT> ct state new accept
+
+        # Public HTTPS + ACME HTTP-01 challenge
+        iifname "<WAN_IFACE>" tcp dport { 80, 443 } ct state new accept
+
+        # Encrypted VPN tunnel ingress (WireGuard / IKEv2)
+        iifname "<WAN_IFACE>" udp dport <WG_PORT> ct state new accept
+
+        # FreeRADIUS Authentication & Accounting ONLY over encrypted VPN tunnel
+        iifname "<VPN_IFACE>" udp dport { 1812, 1813 } ct state new accept
+
+        # Explicitly drop public attempts to reach DB, Cache, RADIUS, or Monitoring
+        iifname "<WAN_IFACE>" tcp dport { 3306, 6379, 8080, 9090, 3001 } drop
+        iifname "<WAN_IFACE>" udp dport { 1812, 1813, 3799 } drop
+    }
+
+    chain forward {
+        type filter hook forward priority -10; policy drop;
+
+        ct state established,related accept
+        # Allow Docker container egress to WAN, block unsolicited WAN -> container bypass
+        iifname "docker0" oifname "<WAN_IFACE>" accept
+        iifname "br-*" oifname "<WAN_IFACE>" accept
+        iifname "<WAN_IFACE>" oifname "docker0" drop
+        iifname "<WAN_IFACE>" oifname "br-*" drop
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}

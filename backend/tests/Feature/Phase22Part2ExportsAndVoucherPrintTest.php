@@ -1,0 +1,368 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Modules\Vouchers\Services\VoucherGeneratorService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+use ZipArchive;
+
+final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createUserWithRole(string $email, string $roleSlug): User
+    {
+        $roleId = DB::table('roles')->where('slug', $roleSlug)->value('id');
+        if ($roleId === null) {
+            $roleId = DB::table('roles')->insertGetId([
+                'slug' => $roleSlug,
+                'name_en' => ucfirst(str_replace('_', ' ', $roleSlug)),
+                'name_ar' => $roleSlug,
+                'created_at' => now('UTC'),
+                'updated_at' => now('UTC'),
+            ]);
+        }
+
+        $user = User::factory()->create([
+            'email' => $email,
+            'status' => 'ACTIVE',
+        ]);
+
+        DB::table('role_user')->insert([
+            'user_id' => $user->id,
+            'role_id' => $roleId,
+        ]);
+
+        return $user;
+    }
+
+    /**
+     * @return array{partnerA: int, partnerB: int, userA: User, userB: User}
+     */
+    private function seedTwoPartnersWithStatements(): array
+    {
+        $userA = $this->createUserWithRole('exp_pa@wifiroam.test', 'partner_admin');
+        $userB = $this->createUserWithRole('exp_pb@wifiroam.test', 'partner_admin');
+        $partnerRoleId = DB::table('roles')->where('slug', 'partner_admin')->value('id');
+
+        $partnerA = DB::table('partners')->insertGetId([
+            'uuid' => (string) Str::uuid(),
+            'legal_name' => 'Alpha Telecom LLC',
+            'display_name_ar' => 'شركة ألفا للاتصالات',
+            'display_name_en' => 'Alpha Telecom',
+            'status' => 'ACTIVE',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+        $partnerB = DB::table('partners')->insertGetId([
+            'uuid' => (string) Str::uuid(),
+            'legal_name' => 'Beta Networks LLC',
+            'display_name_ar' => 'شركة بيتا للشبكات',
+            'display_name_en' => 'Beta Networks',
+            'status' => 'ACTIVE',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        DB::table('tenant_memberships')->insert([
+            ['user_id' => $userA->id, 'partner_id' => $partnerA, 'role_id' => $partnerRoleId, 'status' => 'ACTIVE', 'created_at' => now('UTC'), 'updated_at' => now('UTC')],
+            ['user_id' => $userB->id, 'partner_id' => $partnerB, 'role_id' => $partnerRoleId, 'status' => 'ACTIVE', 'created_at' => now('UTC'), 'updated_at' => now('UTC')],
+        ]);
+
+        $periodId = DB::table('accounting_periods')->insertGetId([
+            'period_code' => '2026-12',
+            'period_start_utc' => '2026-12-01 00:00:00.000000',
+            'period_end_utc' => '2026-12-31 23:59:59.000000',
+            'status' => 'OPEN',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        DB::table('monthly_statements')->insert([
+            [
+                'statement_uuid' => (string) Str::uuid(),
+                'partner_id' => $partnerA,
+                'accounting_period_id' => $periodId,
+                'lifecycle_status' => 'RECONCILED',
+                'payment_status' => 'PARTIAL',
+                'total_confirmed_bytes' => 5000000,
+                'gross_entitlement_amount' => '1250.5000',
+                'adjustments_amount' => '0.0000',
+                'holds_amount' => '100.0000',
+                'net_payable_amount' => '1150.5000',
+                'paid_amount' => '500.0000',
+                'currency_code' => 'YER',
+                'created_at' => now('UTC'),
+                'updated_at' => now('UTC'),
+            ],
+            [
+                'statement_uuid' => (string) Str::uuid(),
+                'partner_id' => $partnerB,
+                'accounting_period_id' => $periodId,
+                'lifecycle_status' => 'RECONCILED',
+                'payment_status' => 'UNPAID',
+                'total_confirmed_bytes' => 9000000,
+                'gross_entitlement_amount' => '9999.7500',
+                'adjustments_amount' => '0.0000',
+                'holds_amount' => '0.0000',
+                'net_payable_amount' => '9999.7500',
+                'paid_amount' => '0.0000',
+                'currency_code' => 'YER',
+                'created_at' => now('UTC'),
+                'updated_at' => now('UTC'),
+            ],
+        ]);
+
+        return [
+            'partnerA' => $partnerA,
+            'partnerB' => $partnerB,
+            'userA' => $userA,
+            'userB' => $userB,
+        ];
+    }
+
+    public function test_pdf_and_xlsx_exports_render_arabic_rtl_and_exact_financial_totals(): void
+    {
+        $seed = $this->seedTwoPartnersWithStatements();
+        Sanctum::actingAs($seed['userA']);
+
+        // 1. Export Partner A statements to XLSX
+        $xlsxRes = $this->postJson('/api/v1/exports/reports/statements', [
+            'format' => 'xlsx',
+        ]);
+        $xlsxRes->assertStatus(201)
+            ->assertJsonPath('data.format', 'XLSX')
+            ->assertJsonPath('data.row_count', 1)
+            ->assertJsonPath('data.totals.confirmed_net_payable_amount', '1150.5000');
+
+        $downloadPath = (string) $xlsxRes->json('data.download_path');
+        $dlXlsx = $this->get($downloadPath);
+        $dlXlsx->assertStatus(200)
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $xlsxBinary = $dlXlsx->getContent();
+        $this->assertIsString($xlsxBinary);
+        $this->assertSame((string) $xlsxRes->json('data.content_sha256'), hash('sha256', $xlsxBinary));
+
+        // Inspect real OOXML structure, RTL flag, Arabic headers, exact amount & zero Partner B leakage
+        $tmp = tempnam(sys_get_temp_dir(), 'test_xlsx_');
+        $this->assertIsString($tmp);
+        file_put_contents($tmp, $xlsxBinary);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($tmp) === true);
+        $sheetXml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        @unlink($tmp);
+
+        $this->assertStringContainsString('rightToLeft="1"', $sheetXml);
+        $this->assertStringContainsString('الصافي المستحق / Net Payable', $sheetXml);
+        $this->assertStringContainsString('1150.5000', $sheetXml);
+        $this->assertStringContainsString('Alpha Telecom', $sheetXml);
+        $this->assertStringNotContainsString('Beta Networks', $sheetXml);
+        $this->assertStringNotContainsString('9999.7500', $sheetXml);
+
+        // 2. Export Partner A statements to PDF
+        $pdfRes = $this->postJson('/api/v1/exports/reports/statements', [
+            'format' => 'pdf',
+        ]);
+        $pdfRes->assertStatus(201)
+            ->assertJsonPath('data.format', 'PDF')
+            ->assertJsonPath('data.row_count', 1);
+
+        $dlPdf = $this->get((string) $pdfRes->json('data.download_path'));
+        $dlPdf->assertStatus(200)
+            ->assertHeader('Content-Type', 'application/pdf');
+        $pdfBinary = (string) $dlPdf->getContent();
+        $this->assertStringStartsWith('%PDF-', $pdfBinary);
+    }
+
+    public function test_voucher_printing_all_three_credential_modes_qr_codes_audit_redaction_and_scope(): void
+    {
+        // Use fast PDF mode in tests while still validating PDF header
+        config()->set('wifi_roam.exports.use_chromium_pdf', false);
+
+        $opsAdmin = $this->createUserWithRole('ops_print@wifiroam.test', 'network_ops');
+        $partnerUser = $this->createUserWithRole('partner_print@wifiroam.test', 'partner_admin');
+        $agentUser1 = $this->createUserWithRole('ag1_print@wifiroam.test', 'sales_agent');
+        $agentUser2 = $this->createUserWithRole('ag2_print@wifiroam.test', 'sales_agent');
+
+        $agent1Id = DB::table('agents')->insertGetId([
+            'agent_code' => 'AG-PRT-1',
+            'user_id' => $agentUser1->id,
+            'display_name' => 'Printer Agent 1',
+            'status' => 'ACTIVE',
+            'currency_code' => 'YER',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+        DB::table('agents')->insertGetId([
+            'agent_code' => 'AG-PRT-2',
+            'user_id' => $agentUser2->id,
+            'display_name' => 'Printer Agent 2',
+            'status' => 'ACTIVE',
+            'currency_code' => 'YER',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        /** @var VoucherGeneratorService $generator */
+        $generator = app(VoucherGeneratorService::class);
+        $pkgId = DB::table('packages')->insertGetId([
+            'code' => 'PKG-PRINT-22',
+            'name_ar' => 'باقة 5 جيجا',
+            'name_en' => '5GB Roaming Pack',
+            'status' => 'ACTIVE',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        $batchByMode = [];
+        $vouchersByMode = [];
+        foreach (['CODE_ONLY' => 1, 'EQUAL_CREDENTIALS' => 2, 'DISTINCT_CREDENTIALS' => 3] as $mode => $ver) {
+            $pvId = DB::table('package_versions')->insertGetId([
+                'package_id' => $pkgId,
+                'version_number' => $ver,
+                'data_limit_bytes' => 5000000000,
+                'time_limit_seconds' => 86400,
+                'validity_duration_seconds' => 604800,
+                'credential_mode' => $mode,
+                'list_price' => '1500.0000',
+                'currency_code' => 'YER',
+                'created_at' => now('UTC'),
+                'updated_at' => now('UTC'),
+            ]);
+            $generated = $generator->generateBatch($pvId, 2, 'COMMERCIAL_PREPAID', null, $opsAdmin->id);
+            $batchByMode[$mode] = $generated['batch_id'];
+            $vouchersByMode[$mode] = $generated['vouchers'];
+        }
+
+        // 1. Ops Admin prints all 3 credential modes with QR SVGs and PDF output
+        Sanctum::actingAs($opsAdmin);
+
+        // CODE_ONLY
+        $codeOnly = $this->postJson('/api/v1/vouchers/print', [
+            'batch_id' => $batchByMode['CODE_ONLY'],
+            'template' => 'STANDARD_GRID_A4',
+        ]);
+        $codeOnly->assertStatus(200)
+            ->assertJsonPath('data.credential_mode', 'CODE_ONLY')
+            ->assertJsonPath('data.voucher_count', 2)
+            ->assertJsonPath('data.cards.0.password_display', null);
+        $this->assertStringContainsString('<svg', (string) $codeOnly->json('data.cards.0.qr_svg'));
+        $this->assertStringNotContainsString('&password=', (string) $codeOnly->json('data.cards.0.qr_payload'));
+        $this->assertStringStartsWith('%PDF-', (string) base64_decode((string) $codeOnly->json('data.pdf_base64'), true));
+
+        // EQUAL_CREDENTIALS
+        $equal = $this->postJson('/api/v1/vouchers/print', [
+            'batch_id' => $batchByMode['EQUAL_CREDENTIALS'],
+            'template' => 'THERMAL_80MM',
+        ]);
+        $equal->assertStatus(200)
+            ->assertJsonPath('data.credential_mode', 'EQUAL_CREDENTIALS');
+        $this->assertSame(
+            $equal->json('data.cards.0.username_display'),
+            $equal->json('data.cards.0.password_display'),
+        );
+        $this->assertStringContainsString('&password=', (string) $equal->json('data.cards.0.qr_payload'));
+
+        // DISTINCT_CREDENTIALS
+        $distinct = $this->postJson('/api/v1/vouchers/print', [
+            'batch_id' => $batchByMode['DISTINCT_CREDENTIALS'],
+            'template' => 'COMPACT_CARD',
+        ]);
+        $distinct->assertStatus(200)
+            ->assertJsonPath('data.credential_mode', 'DISTINCT_CREDENTIALS');
+        $distinctUser = (string) $distinct->json('data.cards.0.username_display');
+        $distinctPass = (string) $distinct->json('data.cards.0.password_display');
+        $this->assertNotEmpty($distinctPass);
+        $this->assertNotSame($distinctUser, $distinctPass);
+        $this->assertStringContainsString('password='.rawurlencode($distinctPass), (string) $distinct->json('data.cards.0.qr_payload'));
+
+        // Verify ZERO credential material in audit_logs!
+        $auditRows = DB::table('audit_logs')->where('action', 'vouchers.print_batch')->get();
+        $this->assertCount(3, $auditRows);
+        foreach ($auditRows as $log) {
+            $meta = (string) ($log->metadata_redacted_json ?? '');
+            $this->assertStringNotContainsString($distinctUser, $meta);
+            $this->assertStringNotContainsString($distinctPass, $meta);
+        }
+
+        // 2. Partner Admin cannot print vouchers (403)
+        Sanctum::actingAs($partnerUser);
+        $this->postJson('/api/v1/vouchers/print', [
+            'batch_id' => $batchByMode['DISTINCT_CREDENTIALS'],
+        ])->assertStatus(403);
+
+        // 3. Allocate 1 voucher to Agent 1 -> Agent 1 can print ONLY that 1 allocated voucher; Agent 2 denied!
+        DB::table('agent_voucher_inventory')->insert([
+            'voucher_id' => $vouchersByMode['DISTINCT_CREDENTIALS'][0]['id'],
+            'agent_id' => $agent1Id,
+            'batch_id' => $batchByMode['DISTINCT_CREDENTIALS'],
+            'allocation_reference' => 'ALLOC-PRT-01',
+            'status' => 'ALLOCATED',
+            'allocated_at_utc' => now('UTC')->format('Y-m-d H:i:s.u'),
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        Sanctum::actingAs($agentUser1);
+        $this->postJson('/api/v1/vouchers/print', [
+            'batch_id' => $batchByMode['DISTINCT_CREDENTIALS'],
+        ])->assertStatus(200)
+            ->assertJsonPath('data.voucher_count', 1);
+
+        Sanctum::actingAs($agentUser2);
+        $this->postJson('/api/v1/vouchers/print', [
+            'batch_id' => $batchByMode['DISTINCT_CREDENTIALS'],
+        ])->assertStatus(403);
+    }
+
+    public function test_scoped_partner_export_denies_manipulated_filters_cross_partner_download_and_expired_links(): void
+    {
+        $seed = $this->seedTwoPartnersWithStatements();
+
+        // 1. Partner A tries to export Partner B's statements via manipulated partner_id -> 403
+        Sanctum::actingAs($seed['userA']);
+        $this->postJson('/api/v1/exports/reports/statements', [
+            'format' => 'xlsx',
+            'partner_id' => $seed['partnerB'],
+        ])->assertStatus(403)
+            ->assertJsonPath('error.code', 'FORBIDDEN_TENANT_SCOPE');
+
+        // 2. Partner A creates own export
+        $created = $this->postJson('/api/v1/exports/reports/statements', [
+            'format' => 'xlsx',
+        ])->assertStatus(201);
+
+        $jobUuid = (string) $created->json('data.job_uuid');
+        $downloadPath = (string) $created->json('data.download_path');
+
+        // 3. Partner B attempts to download Partner A's export EVEN WITH Partner A's valid token -> 403!
+        Sanctum::actingAs($seed['userB']);
+        $this->get($downloadPath)
+            ->assertStatus(403)
+            ->assertJsonPath('error.code', 'FORBIDDEN_CROSS_TENANT');
+
+        // 4. Partner A with wrong token -> 403
+        Sanctum::actingAs($seed['userA']);
+        $this->get("/api/v1/exports/jobs/{$jobUuid}/download?token=invalid-token")
+            ->assertStatus(403);
+
+        // 5. Expired download link -> 410 GONE
+        DB::table('export_jobs')
+            ->where('job_uuid', $jobUuid)
+            ->update(['expires_at_utc' => Carbon::now('UTC')->subMinutes(5)->format('Y-m-d H:i:s.u')]);
+
+        $this->get($downloadPath)
+            ->assertStatus(410)
+            ->assertJsonPath('error.code', 'EXPORT_LINK_EXPIRED');
+    }
+}

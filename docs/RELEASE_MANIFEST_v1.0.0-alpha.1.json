@@ -1,0 +1,75 @@
+{
+  "release_version": "1.0.0-alpha.1",
+  "release_tag": "v1.0.0-alpha.1",
+  "release_channel": "alpha-prerelease",
+  "commercial_readiness": false,
+  "production_vps_validated": false,
+  "physical_mikrotik_validated": false,
+  "generated_at_utc": "2026-12-19T21:35:00Z",
+  "provenance": {
+    "repository": "https://github.com/bingattban/WiFiRoam",
+    "branch": "feat/group-f-phases-23-25",
+    "verified_source_commit": "b61a17ce284a1483c157d4dfe4255e5e4d3fc4a3",
+    "push_status": "AWAITING_OWNER_PUSH_AND_PR_MERGE"
+  },
+  "runtime_stack": {
+    "php": "8.2.37",
+    "mariadb": "10.11.19",
+    "node": "18.20.4",
+    "cache": "valkey/valkey:8.0-alpine (BSD-3-Clause)",
+    "nginx": "nginx:1.27.3-alpine"
+  },
+  "schema_and_migrations": {
+    "migration_files_count": 28,
+    "latest_migration": "2026_12_19_360000_create_system_update_runs_table.php",
+    "tables_count": 62,
+    "foreign_keys_count": 126,
+    "unique_constraints_count": 61,
+    "compatible_upgrade_from": ["1.0.0-alpha.0", "0.9.x"]
+  },
+  "frontend_build_artifacts": {
+    "vite_modules_transformed": 1648,
+    "index_html_sha256": "d7b9d556933e449c3c085a451740abdf6cfd74398e5d48029875ee7b83fd54e7",
+    "index_css_sha256": "041549bb23aab0305b63f2c2623e8e5483859334be497381b03a1eace719d505",
+    "index_js_sha256": "b57aedd5f6846a5a6ea316537a8bee3ec7b1fe3ec965e91d88ec5aa483396fda"
+  },
+  "container_images_pinned": {
+    "php_fpm_base": "php:8.2.27-fpm-bookworm",
+    "node_build_base": "node:18.20.4-alpine",
+    "nginx_base": "nginx:1.27.3-alpine",
+    "mariadb": "mariadb:10.11.19",
+    "valkey": "valkey/valkey:8.0-alpine"
+  },
+  "verification_evidence": {
+    "backend_pint": "PASS (186 files)",
+    "backend_phpstan_level_5": "PASS (97/97, 0 errors)",
+    "backend_phpunit_mariadb": "113 passed (1580 assertions) in 3.95s",
+    "frontend_eslint_prettier": "PASS (0 errors)",
+    "frontend_vue_tsc": "PASS (0 errors)",
+    "frontend_vitest": "10 test files / 27 tests passed",
+    "frontend_vite_build": "PASS (1648 modules)",
+    "shell_scripts_syntax": "ALL_SHELL_SYNTAX_OK",
+    "network_templates_check": "NETWORK_TEMPLATES_VERIFICATION_PASS",
+    "disposable_clean_install_ms": 750,
+    "disposable_encrypted_backup_ms": 689,
+    "disposable_isolated_restore_ms": 761,
+    "post_restore_reconciliation": "RECOVERY_INTEGRITY_PASS"
+  },
+  "safety_and_recovery_controls": {
+    "admin_updater_rbac": "super_admin_only",
+    "arbitrary_shell_or_docker_socket_exposed": false,
+    "provenance_and_sha256_enforced": true,
+    "concurrency_lock_enforced": true,
+    "encrypted_backup_gate_enforced": true,
+    "image_vs_schema_rollback_distinguished": true,
+    "intervening_activity_blind_rollback_denied": true,
+    "recovery_grant_hold_enforced_in_radius_authorize": true,
+    "secret_redaction_in_logs_and_audit": true
+  },
+  "pending_before_commercial_release": [
+    "Group G (Phases 26-29): real VPS deployment, TLS cutover, nftables activation, and physical MikroTik RB/Hotspot field qualification",
+    "Owner commercial decisions ADR-008 through ADR-012",
+    "Off-server backup provider selection and final RPO/RTO tier approval",
+    "Root repository LICENSE selection"
+  ]
+}

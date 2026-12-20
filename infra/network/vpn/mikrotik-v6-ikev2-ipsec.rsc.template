@@ -1,0 +1,23 @@
+# Wi-Fi Roam | تجوال واي فاي — MikroTik RouterOS v6 Approved Alternative VPN (IKEv2/IPsec) Template (Step 25.7)
+# Use for RouterOS v6 devices (which do not support native WireGuard).
+# Apply ONLY in Group G after backing up router config (/system backup save + /export).
+# Non-destructive coexistence: preserves all existing local Hotspot users, profiles, and queues.
+
+# 1. IKEv2 IPsec profile & proposal (AES-256 + SHA256 + MODP2048)
+/ip ipsec profile add name=prof-wifiroam hash-algorithm=sha256 enc-algorithm=aes-256 dh-group=modp2048 dpd-interval=30s
+/ip ipsec proposal add name=prop-wifiroam auth-algorithms=sha256 enc-algorithms=aes-256-cbc pfs-group=modp2048
+
+# 2. Peer & identity to central Wi-Fi Roam VPN gateway
+/ip ipsec peer add name=peer-wifiroam address=<VPS_PUBLIC_IP>/32 exchange-mode=ike2 profile=prof-wifiroam comment="Wi-Fi Roam IPsec Gateway"
+/ip ipsec identity add peer=peer-wifiroam auth-method=pre-shared-key secret="<ROUTER_IPSEC_PSK>" my-id=fqdn:<ROUTER_FQDN_ID>
+
+# 3. Policy encrypting strictly RADIUS traffic to central server tunnel IP (10.250.0.1)
+/ip ipsec policy add peer=peer-wifiroam src-address=<ROUTER_TUNNEL_IP>/32 dst-address=10.250.0.1/32 tunnel=yes proposal=prop-wifiroam comment="Wi-Fi Roam RADIUS Policy"
+
+# 4. RADIUS client over IPsec tunnel IP
+/radius add service=hotspot address=10.250.0.1 secret="<ROUTER_RADIUS_SECRET>" authentication-port=1812 accounting-port=1813 timeout=3000ms src-address=<ROUTER_TUNNEL_IP> comment="Wi-Fi Roam Unified Roaming (v6)"
+
+# 5. CoA/Disconnect restricted to IPsec policy traffic from 10.250.0.1
+/radius incoming set accept=yes port=3799
+/ip firewall filter add chain=input action=accept protocol=udp dst-port=3799 src-address=10.250.0.1 ipsec-policy=in,ipsec comment="Allow Wi-Fi Roam CoA over IPsec"
+/ip firewall filter add chain=input action=drop protocol=udp dst-port=3799 comment="Drop unencrypted CoA packets"

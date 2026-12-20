@@ -1,0 +1,40 @@
+# Wi-Fi Roam | تجوال واي فاي — Rollback & Recovery Guide (`RECOVERY.md`)
+
+This runbook defines safe rollback and database recovery coordination for **Wi-Fi Roam | تجوال واي فاي** (Step 25.5; A41). Detailed backup encryption and RPO/RTO procedures also live in `docs/BACKUP_AND_RECOVERY.md` and `docs/OPERATIONS_RUNBOOK.md`.
+
+## 1. Mandatory Distinction: Image Rollback vs. Schema Recovery
+
+| Operation | Database State | Permitted When | Prohibited When |
+| --- | --- | --- | --- |
+| **Image Rollback** (`IMAGE_ROLLBACK` / `--mode image`) | Preserved as-is (no restore) | Target application image is backward-compatible with current database schema (`--schema-compatible`) | An irreversible or incompatible schema migration has already run (`SCHEMA_INCOMPATIBLE_FOR_IMAGE_ROLLBACK`) |
+| **Schema / DB Recovery** (`SCHEMA_RECOVERY` / `--mode schema-recovery`) | Restored from verified AES-256 encrypted backup | Executed under the **Approved Recovery Procedure** (`--approved-recovery`) with Recovery Grant Hold + post-restore reconciliation | Blind rollback when post-backup spent quota (`accepted_usage_records`, `roaming_sessions`) or posted payments (`journal_entries`, `settlement_payments`, `sales_orders`) exist (`ROLLBACK_DENIED_INTERVENING_ACTIVITY`) |
+
+## 2. Application Image Rollback (Schema-Compatible)
+
+```bash
+./rollback.sh --mode image --target-tag v1.0.0-alpha.1 --schema-compatible --dry-run
+./rollback.sh --mode image --target-tag v1.0.0-alpha.1 --schema-compatible
+```
+
+All ledger entries, quota consumption, and payments remain intact.
+
+## 3. Approved Schema / Database Recovery Procedure
+
+1. **Engage Recovery Grant Hold**: Trigger `POST /api/v1/admin/system/updates/rollback` with `mode: "SCHEMA_RECOVERY"` and `approved_recovery_procedure: true`. New roaming authorizations immediately return `REJECT` (`RECOVERY_RECONCILIATION_REQUIRED`) so spent quota cannot be revived.
+2. **Restore Verified Encrypted Backup**:
+   ```bash
+   ./rollback.sh --mode schema-recovery \
+     --target-tag v1.0.0-alpha.1 \
+     --backup-file /var/backups/wifi-roam/<backup>.sql.gz.enc \
+     --approved-recovery
+   ```
+3. **Lock Pre-Restore Active Sessions & Verify Invariants**:
+   ```bash
+   php artisan wifi-roam:verify-recovery-state --lock-open-sessions
+   ```
+   Confirm `RECOVERY_INTEGRITY_PASS` (zero imbalanced journals, zero quota invariant violations, zero archive SHA-256 mismatches).
+4. **Release Recovery Grant Hold**: Only after reconciliation passes, call `POST /api/v1/admin/system/updates/reconcile-release-hold` (or click **Verify & Release Hold** in the Admin Operations Portal).
+5. **Confirm Service Health**:
+   ```bash
+   ./healthcheck.sh
+   ```
