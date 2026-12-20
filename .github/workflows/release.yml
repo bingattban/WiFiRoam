@@ -110,7 +110,7 @@ jobs:
           sha256sum wifi-roam-linux-${GITHUB_SHA::7}.tar.gz > wifi-roam-linux-${GITHUB_SHA::7}.tar.gz.sha256
           sha256sum -c wifi-roam-linux-${GITHUB_SHA::7}.tar.gz.sha256
       - name: Upload Linux release artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wifi-roam-linux-release-${{ github.sha }}
           path: |
