@@ -60,6 +60,7 @@ return [
         'max_retained_copies' => min(20, max(1, (int) env('BACKUP_MAX_RETAIN_COUNT', 20))),
         'naming_timezone' => env('BACKUP_TZ', 'Asia/Aden'),
         'binlog_shipping_interval_minutes' => min(15, max(1, (int) env('WIFI_ROAM_BINLOG_INTERVAL_MINUTES', 15))),
+        'require_binlog_coordinates' => (bool) env('BACKUP_REQUIRE_BINLOG_COORDINATES', false),
         'rpo_target_minutes' => 15,
         'rto_target_minutes' => 60,
         'local_backup_dir' => env('WIFI_ROAM_LOCAL_BACKUP_DIR', storage_path('app/backups/db')),

@@ -421,12 +421,14 @@ final class BackupAndRecoveryService
             'updated_at' => now(),
         ]);
 
-        $encKey = $this->resolveEncryptionKey($encryptionKeyOverride);
+        $requireCoordinates = (bool) config('wifi_roam.backup_policy.require_binlog_coordinates', false);
         $tmpSql = $localPath.'.tmp.sql';
         $tmpGz = $localPath.'.tmp.sql.gz';
 
+        $previousUmask = umask(0077);
         try {
-            $this->dumpDatabaseToFile($tmpSql);
+            $encKey = $this->resolveEncryptionKey($encryptionKeyOverride);
+            $this->dumpDatabaseToFile($tmpSql, $requireCoordinates);
             @chmod($tmpSql, 0600);
 
             // Stream gzip compression in 64KB chunks to avoid loading large dumps into memory
@@ -444,10 +446,8 @@ final class BackupAndRecoveryService
             try {
                 while (! feof($srcFp)) {
                     $chunk = fread($srcFp, 65536);
-                    if ($chunk !== false && $chunk !== '') {
-                        if (gzwrite($gzFp, $chunk) === false) {
-                            throw new RuntimeException('BACKUP_GZIP_COMPRESSION_FAILED');
-                        }
+                    if ($chunk === false || ($chunk !== '' && gzwrite($gzFp, $chunk) !== strlen($chunk))) {
+                        throw new RuntimeException('BACKUP_GZIP_COMPRESSION_FAILED');
                     }
                 }
             } finally {
@@ -488,7 +488,10 @@ final class BackupAndRecoveryService
             @chmod($localPath.'.sha256', 0600);
 
             // Independent local decrypt + gzip integrity verification
-            $this->assertDecryptableGzip($localPath, $encKey);
+            $snapshotCheckpoint = $this->inspectAuthenticatedSnapshot($localPath, $encKey);
+            if ($requireCoordinates && $snapshotCheckpoint === null) {
+                throw new RuntimeException('BACKUP_SNAPSHOT_COORDINATE_MISSING');
+            }
 
             $localVerifiedAt = CarbonImmutable::now('UTC');
             $externalStatus = 'NOT_CONFIGURED';
@@ -581,6 +584,7 @@ final class BackupAndRecoveryService
                 'size_bytes' => $sizeBytes,
                 'pruned_old_count' => $prunedCount,
                 'external_recovery_file_ids' => $externalRecoveryFiles,
+                'snapshot_binlog_checkpoint' => $snapshotCheckpoint,
             ]);
         } catch (\Throwable $e) {
             DB::table('backup_snapshots')->where('id', $snapshotId)->update([
@@ -594,11 +598,12 @@ final class BackupAndRecoveryService
         } finally {
             @unlink($tmpSql);
             @unlink($tmpGz);
+            umask($previousUmask);
         }
 
         $row = DB::table('backup_snapshots')->where('id', $snapshotId)->first();
 
-        return (array) $row;
+        return [...(array) $row, 'snapshot_binlog_checkpoint' => $snapshotCheckpoint];
     }
 
     /**
@@ -689,7 +694,9 @@ final class BackupAndRecoveryService
             }
 
             $encKey = $this->resolveEncryptionKey($encryptionKeyOverride);
-            $this->assertDecryptableGzip($localPath, $encKey);
+            // Existing snapshot-only backups retain integrity-verification support.
+            // The authenticated coordinate, if present, is distinct from external chain proof.
+            $snapshotCheckpoint = $this->inspectAuthenticatedSnapshot($localPath, $encKey);
         } catch (RuntimeException $e) {
             DB::table('backup_snapshots')->where('id', $snapshotId)->update([
                 'local_status' => 'FAILED',
@@ -711,6 +718,7 @@ final class BackupAndRecoveryService
 
         $this->recordAudit('BACKUP_SNAPSHOT_VERIFIED', $actor, 'backup_snapshot', $snapshotId, [
             'local_sha256' => $actualSha256,
+            'snapshot_binlog_checkpoint' => $snapshotCheckpoint,
         ]);
 
         return [
@@ -718,6 +726,7 @@ final class BackupAndRecoveryService
             'filename' => (string) $snapshot->filename,
             'sha256_verified' => true,
             'decrypt_and_gzip_verified' => true,
+            'snapshot_binlog_checkpoint' => $snapshotCheckpoint,
             'local_sha256' => $actualSha256,
             'external_status' => (string) $snapshot->external_status,
         ];
@@ -737,6 +746,7 @@ final class BackupAndRecoveryService
         $evidence = [
             'snapshot_integrity_verified' => true,
             'local_sha256' => $integrity['local_sha256'],
+            'snapshot_binlog_checkpoint' => $integrity['snapshot_binlog_checkpoint'],
             'database_restored' => false,
             'binlogs_replayed' => false,
             'reason' => 'ISOLATED_RECOVERY_RUNNER_REQUIRED',
@@ -841,7 +851,7 @@ final class BackupAndRecoveryService
         throw new RuntimeException('BACKUP_ENCRYPTION_KEY_NOT_CONFIGURED');
     }
 
-    private function dumpDatabaseToFile(string $targetSqlPath): void
+    private function dumpDatabaseToFile(string $targetSqlPath, bool $requireCoordinates): void
     {
         $connName = (string) config('database.default', 'mysql');
         $cfg = (array) config("database.connections.{$connName}", []);
@@ -856,7 +866,7 @@ final class BackupAndRecoveryService
         }
 
         $dumpBin = is_executable('/usr/bin/mariadb-dump') ? '/usr/bin/mariadb-dump' : 'mysqldump';
-        $process = new Process([
+        $args = [
             $dumpBin,
             '--host='.$host,
             '--port='.$port,
@@ -864,22 +874,20 @@ final class BackupAndRecoveryService
             '--single-transaction',
             '--quick',
             '--skip-lock-tables',
+            '--hex-blob',
             '--result-file='.$targetSqlPath,
-            $database,
-        ]);
+        ];
+        if ($requireCoordinates) {
+            // Record the coordinate inside the consistent dump, not via a later query.
+            array_push($args, '--routines', '--triggers', '--events', '--master-data=2');
+        }
+        $args[] = $database;
+        $process = new Process($args);
         $process->setTimeout(180);
         $process->run(null, ['MYSQL_PWD' => $password]);
 
         if (! $process->isSuccessful() || ! is_file($targetSqlPath) || filesize($targetSqlPath) === 0) {
             throw new RuntimeException('MARIADB_DUMP_FAILED: '.trim($process->getErrorOutput()));
-        }
-    }
-
-    private function assertDecryptableGzip(string $encryptedPath, string $encKey): void
-    {
-        $sql = $this->decryptAndDecompressSql($encryptedPath, $encKey);
-        if (trim($sql) === '') {
-            throw new RuntimeException('BACKUP_DECRYPTED_SQL_EMPTY');
         }
     }
 
@@ -905,7 +913,13 @@ final class BackupAndRecoveryService
         return hash_final($ctx);
     }
 
-    private function decryptAndDecompressSql(string $encryptedPath, string $encKey): string
+    /**
+     * Verify the authenticated ciphertext and inspect the dump-embedded coordinate.
+     * The coordinate describes the base snapshot, never a verified off-host chain.
+     *
+     * @return array{file: string, position: int}|null
+     */
+    private function inspectAuthenticatedSnapshot(string $encryptedPath, string $encKey): ?array
     {
         $hmacPath = $encryptedPath.'.hmac';
         $iterations = '600000';
@@ -921,8 +935,14 @@ final class BackupAndRecoveryService
             throw new RuntimeException('BACKUP_HMAC_SIDECAR_MISSING');
         }
 
-        $tmpGz = $encryptedPath.'.verify.gz';
+        $tmpGz = @tempnam(dirname($encryptedPath), '.verify-');
+        if ($tmpGz === false) {
+            throw new RuntimeException('BACKUP_VERIFY_TEMPFILE_FAILED');
+        }
         try {
+            if (! @chmod($tmpGz, 0600)) {
+                throw new RuntimeException('BACKUP_VERIFY_TEMPFILE_PERMISSIONS_FAILED');
+            }
             $decrypt = new Process([
                 'openssl', 'enc', '-d', '-aes-256-cbc', '-pbkdf2', '-iter', $iterations,
                 '-in', $encryptedPath,
@@ -940,20 +960,41 @@ final class BackupAndRecoveryService
             if ($gzFp === false) {
                 throw new RuntimeException('BACKUP_GZIP_INTEGRITY_FAILED');
             }
-            $sql = '';
+            $checkpoint = null;
+            $hasSql = false;
+            $atLineStart = true;
             try {
+                // Bound memory even when a dump contains enormous extended INSERT lines.
                 while (! gzeof($gzFp)) {
-                    $chunk = gzread($gzFp, 65536);
-                    if ($chunk === false) {
+                    $line = gzgets($gzFp, 65536);
+                    if ($line === false) {
+                        if (gzeof($gzFp)) {
+                            break;
+                        }
                         throw new RuntimeException('BACKUP_GZIP_INTEGRITY_FAILED');
                     }
-                    $sql .= $chunk;
+                    $hasSql = $hasSql || trim($line) !== '';
+                    if ($atLineStart && preg_match('/^-- CHANGE (?:MASTER TO MASTER_LOG_FILE|REPLICATION SOURCE TO SOURCE_LOG_FILE)\s*=/', $line) === 1) {
+                        $pattern = "/^-- CHANGE (?:MASTER TO MASTER_LOG_FILE|REPLICATION SOURCE TO SOURCE_LOG_FILE)\s*=\s*'([A-Za-z0-9_.-]+\.[0-9]+)',\s*(?:MASTER_LOG_POS|SOURCE_LOG_POS)\s*=\s*([0-9]+);\s*$/D";
+                        if ($checkpoint !== null || preg_match($pattern, $line, $matches) !== 1) {
+                            throw new RuntimeException('BACKUP_SNAPSHOT_COORDINATE_INVALID');
+                        }
+                        $position = filter_var($matches[2], FILTER_VALIDATE_INT, ['options' => ['min_range' => 4]]);
+                        if ($position === false) {
+                            throw new RuntimeException('BACKUP_SNAPSHOT_COORDINATE_INVALID');
+                        }
+                        $checkpoint = ['file' => $matches[1], 'position' => $position];
+                    }
+                    $atLineStart = str_ends_with($line, "\n");
                 }
             } finally {
                 gzclose($gzFp);
             }
+            if (! $hasSql) {
+                throw new RuntimeException('BACKUP_DECRYPTED_SQL_EMPTY');
+            }
 
-            return $sql;
+            return $checkpoint;
         } finally {
             @unlink($tmpGz);
         }

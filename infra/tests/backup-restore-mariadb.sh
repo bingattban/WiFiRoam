@@ -65,8 +65,13 @@ export RESTIC_REPOSITORY='' GDRIVE_RCLONE_REMOTE='' MAX_RETAIN_COUNT=1
 export ALLOW_LEGACY_UNAUTHENTICATED_BACKUP=false BACKUP_REQUIRE_BINLOG_COORDINATES=true
 openssl rand -hex 32 > "$BACKUP_ENCRYPTION_KEY_FILE"
 chmod 600 "$BACKUP_ENCRYPTION_KEY_FILE"
-bash "$ROOT/infra/scripts/backup-mariadb.sh"
-backup="$(find "$OFF_SERVER_BACKUP_DIR" -maxdepth 1 -name '*.sql.gz.enc' -print -quit)"
+# Use the same Laravel service used by manual and scheduled administration backups.
+fixture backup
+local_backup="$(find "$BACKUP_DIR" -maxdepth 1 -name '*.sql.gz.enc' -print -quit)"
+[[ -n "$local_backup" && -f "$local_backup.sha256" && -f "$local_backup.hmac" ]]
+mkdir -p "$OFF_SERVER_BACKUP_DIR"
+cp "$local_backup" "$local_backup.sha256" "$local_backup.hmac" "$OFF_SERVER_BACKUP_DIR/"
+backup="$OFF_SERVER_BACKUP_DIR/$(basename "$local_backup")"
 [[ -n "$backup" && -f "$backup.sha256" && -f "$backup.hmac" ]]
 VERIFY_STATUS_PATH="$TMP/verify.json" bash "$ROOT/infra/scripts/verify-backup.sh" "$backup"
 
@@ -82,6 +87,12 @@ if len(matches) != 1: sys.exit("Missing or ambiguous authenticated snapshot coor
 print(*matches[0])')"
 read -r first position <<< "$checkpoint"
 [[ "$first" =~ ^wr-ci-bin\.[0-9]{6}$ && "$position" =~ ^[0-9]+$ && "$position" -ge 4 ]]
+python3 - "$WR_RESTORE_FIXTURE_PATH" "$first" "$position" <<'PYTHON'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    checkpoint = json.load(f)["snapshot_checkpoint"]
+assert checkpoint == {"file": sys.argv[2], "position": int(sys.argv[3])}, "PHP and shell checkpoint mismatch"
+PYTHON
 
 # Rotate once before the late accounting event so replay crosses a segment boundary.
 sql -e 'FLUSH BINARY LOGS;'

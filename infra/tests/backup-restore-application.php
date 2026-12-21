@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Billing\Services\TariffManagerService;
 use App\Modules\Billing\Services\UsageBillingService;
+use App\Modules\Operations\Services\BackupAndRecoveryService;
 use App\Modules\Operations\Services\RecoveryReconciliationService;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
@@ -26,13 +27,13 @@ function check(bool $condition, string $message): void
 $mode = $argv[1] ?? '';
 $database = getenv('DB_DATABASE') ?: '';
 $fixturePath = getenv('WR_RESTORE_FIXTURE_PATH') ?: '';
-$source = in_array($mode, ['prepare', 'advance', 'source-check'], true);
+$source = in_array($mode, ['prepare', 'backup', 'advance', 'source-check'], true);
 $expectedServer = $source ? 90241 : 90242;
 check(getenv('GITHUB_ACTIONS') === 'true' && getenv('WR_RUN_DISPOSABLE_RESTORE_TEST') === 'true'
     && getenv('APP_ENV') === 'testing' && getenv('DB_HOST') === '127.0.0.1'
     && preg_match('/^[1-9][0-9]{3,4}$/D', (string) getenv('DB_PORT')) === 1
     && preg_match('/^wr_restore_[a-f0-9]{12}$/D', $database) === 1
-    && in_array($mode, ['prepare', 'advance', 'source-check', 'snapshot', 'verify', 'held'], true)
+    && in_array($mode, ['prepare', 'backup', 'advance', 'source-check', 'snapshot', 'verify', 'held'], true)
     && $fixturePath !== '', 'Refusing non-disposable application restore test.');
 
 $backend = dirname(__DIR__, 2).'/backend';
@@ -110,6 +111,32 @@ if ($mode === 'prepare') {
 }
 
 $fixture = json_decode(file_get_contents($fixturePath), true, flags: JSON_THROW_ON_ERROR);
+if ($mode === 'backup') {
+    $backupDir = getenv('BACKUP_DIR') ?: '';
+    $statusPath = getenv('BACKUP_STATUS_FILE') ?: '';
+    check($backupDir !== '' && $statusPath !== '' && getenv('BACKUP_REQUIRE_BINLOG_COORDINATES') === 'true',
+        'Missing dedicated backup lab configuration.');
+    config([
+        'wifi_roam.backup_policy.local_backup_dir' => $backupDir,
+        'wifi_roam.backup_status_path' => $statusPath,
+    ]);
+    check(config('wifi_roam.backup_policy.require_binlog_coordinates') === true, 'Replay coordinate policy not loaded.');
+    $service = app(BackupAndRecoveryService::class);
+    $actor = User::query()->firstOrFail();
+    $snapshot = $service->createBackupSnapshot($actor);
+    check($snapshot['local_status'] === 'VERIFIED' && $snapshot['external_status'] === 'NOT_CONFIGURED',
+        'Application backup was not locally verified.');
+    $coordinate = $snapshot['snapshot_binlog_checkpoint'];
+    check(is_array($coordinate) && preg_match('/^wr-ci-bin\.[0-9]{6}$/D', $coordinate['file']) === 1
+        && $coordinate['position'] >= 4, 'Application snapshot has no valid dump-embedded coordinate.');
+    $verified = $service->verifySnapshotIntegrity((int) $snapshot['id'], $actor);
+    check($verified['snapshot_binlog_checkpoint'] === $coordinate, 'Verified coordinate differs from snapshot.');
+    $fixture['snapshot_checkpoint'] = $coordinate;
+    check(file_put_contents($fixturePath, json_encode($fixture, JSON_THROW_ON_ERROR)) !== false, 'Unable to record snapshot coordinate.');
+    echo "APPLICATION_SNAPSHOT_CHECKPOINT_PASS\n";
+    exit(0);
+}
+
 if ($mode === 'advance') {
     account($fixture, 1_500_000_000, 2_500_000_000, 900, 1_000_000_000);
 }

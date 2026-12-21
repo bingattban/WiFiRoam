@@ -30,6 +30,7 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
         $this->tmpBinlogDir = storage_path('app/test_binlogs_'.uniqid('', true));
         config()->set('wifi_roam.backup_policy.local_backup_dir', $this->tmpBackupDir);
         config()->set('wifi_roam.backup_policy.binlog_archive_dir', $this->tmpBinlogDir);
+        config()->set('wifi_roam.backup_policy.require_binlog_coordinates', false);
     }
 
     protected function tearDown(): void
@@ -70,7 +71,8 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
         $snap1 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/snapshots');
         $snap1->assertStatus(201)
             ->assertJsonPath('data.local_status', 'VERIFIED')
-            ->assertJsonPath('data.external_status', 'NOT_CONFIGURED');
+            ->assertJsonPath('data.external_status', 'NOT_CONFIGURED')
+            ->assertJsonPath('data.snapshot_binlog_checkpoint', null);
 
         $snap1Filename = (string) $snap1->json('data.filename');
         $this->assertStringContainsString('Asia-Aden__UTC-', $snap1Filename);
@@ -82,7 +84,8 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
             ->postJson("/api/v1/admin/backups/snapshots/{$snap1Id}/verify")
             ->assertStatus(200)
             ->assertJsonPath('data.sha256_verified', true)
-            ->assertJsonPath('data.decrypt_and_gzip_verified', true);
+            ->assertJsonPath('data.decrypt_and_gzip_verified', true)
+            ->assertJsonPath('data.snapshot_binlog_checkpoint', null);
 
         $drill = $this->actingAs($admin, 'sanctum')
             ->postJson("/api/v1/admin/backups/snapshots/{$snap1Id}/recovery-drill");
@@ -92,7 +95,8 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
             ->assertJsonPath('data.measured_rpo_seconds', null)
             ->assertJsonPath('data.measured_rto_seconds', null)
             ->assertJsonPath('data.evidence.database_restored', false)
-            ->assertJsonPath('data.evidence.binlogs_replayed', false);
+            ->assertJsonPath('data.evidence.binlogs_replayed', false)
+            ->assertJsonPath('data.evidence.snapshot_binlog_checkpoint', null);
 
         $localPath = $this->tmpBackupDir.'/'.$snap1Filename;
         $this->assertFileExists($localPath.'.sha256');
