@@ -138,6 +138,12 @@ final class VoucherSalesService
                     ->orderByDesc('id')
                     ->first();
 
+                // Resolve the effective agreement before checking its entitlement trigger.
+                // A more specific usage-based rule must not fall back to a sale-based rule.
+                if ($commissionRule && $commissionRule->commission_basis !== 'EXTERNAL_SALE') {
+                    $commissionRule = null;
+                }
+
                 if ($commissionRule) {
                     $pctPart = bcdiv(bcmul($grossAmount, (string) $commissionRule->rate_percent, 8), '100', 4);
                     $commissionAmount = bcadd($pctPart, (string) $commissionRule->fixed_amount, 4);

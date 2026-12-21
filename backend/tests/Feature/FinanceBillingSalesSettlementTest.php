@@ -231,6 +231,7 @@ final class FinanceBillingSalesSettlementTest extends TestCase
         ]);
         DB::table('commission_rule_versions')->insert([
             'scope_type' => 'AGENT_COMMISSION',
+            'commission_basis' => 'EXTERNAL_SALE',
             'agent_id' => $agentId,
             'rate_percent' => '10.0000',
             'fixed_amount' => '0.0000',
