@@ -75,6 +75,8 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
         run: php artisan test
+      - name: Verify isolated MariaDB backup and restore
+        run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
       - name: Composer security audit
         working-directory: backend
         run: composer audit --no-interaction

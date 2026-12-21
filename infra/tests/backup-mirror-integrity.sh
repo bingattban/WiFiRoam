@@ -59,4 +59,12 @@ second="$(find "$TMP/mirror" -maxdepth 1 -name '*.sql.gz.enc' -print -quit)"
 [[ "$(find "$TMP/local" -maxdepth 1 -name '*.hmac' | wc -l)" -eq 1 ]]
 VERIFY_STATUS_PATH="$TMP/verify.json" bash "$ROOT/infra/scripts/verify-backup.sh" "$second"
 
+# A missing independent digest sidecar must not be reported as verified.
+mv "$second.sha256" "$second.sha256.saved"
+if VERIFY_STATUS_PATH="$TMP/verify.json" bash "$ROOT/infra/scripts/verify-backup.sh" "$second"; then
+  echo 'FAIL: verifier accepted missing SHA-256 sidecar' >&2
+  exit 1
+fi
+grep -q 'sha256_missing' "$TMP/verify.json"
+mv "$second.sha256.saved" "$second.sha256"
 echo 'BACKUP_MIRROR_INTEGRITY_PASS (synthetic dump)'

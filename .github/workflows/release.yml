@@ -73,6 +73,8 @@ jobs:
           ./vendor/bin/pint --test
           ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
           php artisan test
+      - name: Verify isolated MariaDB backup and restore
+        run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
       - name: Verify Frontend (Prettier + ESLint + Typecheck + Vitest + Build)
         working-directory: frontend
         run: |

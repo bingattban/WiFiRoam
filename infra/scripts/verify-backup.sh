@@ -63,13 +63,16 @@ fi
 
 SHA_VAL="$(sha256sum "${TARGET_FILE}" | awk '{print $1}')"
 SHA_FILE="${TARGET_FILE}.sha256"
-if [[ -f "${SHA_FILE}" ]]; then
-  EXPECTED_SHA="$(awk '{print $1}' "${SHA_FILE}")"
-  if [[ "${EXPECTED_SHA,,}" != "${SHA_VAL,,}" ]]; then
-    echo "ERROR: SHA-256 checksum mismatch for ${TARGET_FILE}." >&2
-    write_verify_status "failed" "${TARGET_FILE}" "${SHA_VAL}" "false" "false" "sha256_mismatch"
-    exit 1
-  fi
+if [[ ! -f "${SHA_FILE}" || ! -r "${SHA_FILE}" ]]; then
+  echo "ERROR: Missing or unreadable SHA-256 checksum for ${TARGET_FILE}." >&2
+  write_verify_status "failed" "${TARGET_FILE}" "${SHA_VAL}" "false" "false" "sha256_missing"
+  exit 1
+fi
+EXPECTED_SHA="$(awk 'NR == 1 {print $1}' "${SHA_FILE}")"
+if [[ "${EXPECTED_SHA,,}" != "${SHA_VAL,,}" ]]; then
+  echo "ERROR: SHA-256 checksum mismatch for ${TARGET_FILE}." >&2
+  write_verify_status "failed" "${TARGET_FILE}" "${SHA_VAL}" "false" "false" "sha256_mismatch"
+  exit 1
 fi
 
 HMAC_FILE="${TARGET_FILE}.hmac"
