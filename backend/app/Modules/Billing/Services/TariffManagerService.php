@@ -121,10 +121,23 @@ final class TariffManagerService
         string $fixedAmount,
         string $currencyCode,
         Carbon $effectiveFromUtc,
+        ?int $partnerId = null,
+        ?int $packageId = null,
+        string $commissionBasis = 'CONFIRMED_USAGE',
+        string $liableParty = 'PLATFORM',
     ): int {
         $currency = strtoupper(trim($currencyCode));
+        $basis = strtoupper(trim($commissionBasis));
+        $liable = strtoupper(trim($liableParty));
+
         if (! in_array($currency, ChartOfAccountsService::APPROVED_CURRENCIES, true)) {
             throw new DomainException("Unsupported commission currency: {$currency}.");
+        }
+        if (! in_array($basis, ['CONFIRMED_USAGE', 'EXTERNAL_SALE'], true)) {
+            throw new DomainException("Unsupported platform commission basis: {$basis}.");
+        }
+        if (! in_array($liable, ['PLATFORM', 'PARTNER', 'AGENT'], true)) {
+            throw new DomainException("Unsupported commission liable_party: {$liable}.");
         }
         if (! is_numeric($ratePercent) || bccomp($ratePercent, '0', 4) < 0 || bccomp($ratePercent, '100', 4) > 0) {
             throw new DomainException('Platform commission rate_percent must be between 0 and 100.');
@@ -133,14 +146,16 @@ final class TariffManagerService
             throw new DomainException('Platform commission fixed_amount cannot be negative.');
         }
 
-        return DB::transaction(function () use ($ratePercent, $fixedAmount, $currency, $effectiveFromUtc): int {
-            $latest = DB::table('commission_rule_versions')
+        return DB::transaction(function () use ($ratePercent, $fixedAmount, $currency, $effectiveFromUtc, $partnerId, $packageId, $basis, $liable): int {
+            $scope = DB::table('commission_rule_versions')
                 ->where('scope_type', 'PLATFORM_FEE')
                 ->where('currency_code', $currency)
-                ->whereNull('effective_to_utc')
-                ->orderByDesc('id')
-                ->lockForUpdate()
-                ->first();
+                ->where('commission_basis', $basis)
+                ->whereNull('effective_to_utc');
+            $partnerId === null ? $scope->whereNull('partner_id') : $scope->where('partner_id', $partnerId);
+            $packageId === null ? $scope->whereNull('package_id') : $scope->where('package_id', $packageId);
+
+            $latest = $scope->orderByDesc('id')->lockForUpdate()->first();
 
             if ($latest) {
                 DB::table('commission_rule_versions')
@@ -155,7 +170,11 @@ final class TariffManagerService
 
             return DB::table('commission_rule_versions')->insertGetId([
                 'scope_type' => 'PLATFORM_FEE',
+                'commission_basis' => $basis,
+                'liable_party' => $liable,
                 'agent_id' => null,
+                'partner_id' => $partnerId,
+                'package_id' => $packageId,
                 'rate_percent' => bcadd($ratePercent, '0', 4),
                 'fixed_amount' => bcadd($fixedAmount, '0', 4),
                 'currency_code' => $currency,
@@ -201,18 +220,53 @@ final class TariffManagerService
         return null;
     }
 
-    public function resolvePlatformCommissionAt(Carbon $observedAtUtc, string $currencyCode): ?object
-    {
+    /**
+     * Resolve the single unambiguous CONFIRMED_USAGE platform commission rule active at observedAtUtc (ADR-010).
+     * Specificity priority: (partner, package) -> (partner, null) -> (null, package) -> (null, null).
+     */
+    public function resolvePlatformCommissionAt(
+        Carbon $observedAtUtc,
+        string $currencyCode,
+        ?int $partnerId = null,
+        ?int $packageId = null,
+    ): ?object {
         $ts = $observedAtUtc->format('Y-m-d H:i:s.u');
+        $currency = strtoupper($currencyCode);
+        $candidates = [
+            [$partnerId, $packageId],
+            [$partnerId, null],
+            [null, $packageId],
+            [null, null],
+        ];
+        $seen = [];
 
-        return DB::table('commission_rule_versions')
-            ->where('scope_type', 'PLATFORM_FEE')
-            ->where('currency_code', strtoupper($currencyCode))
-            ->where('effective_from_utc', '<=', $ts)
-            ->where(function ($q) use ($ts): void {
-                $q->whereNull('effective_to_utc')->orWhere('effective_to_utc', '>', $ts);
-            })
-            ->orderByDesc('id')
-            ->first();
+        foreach ($candidates as [$pId, $pkgId]) {
+            $sig = ($pId ?? 'null').':'.($pkgId ?? 'null');
+            if (isset($seen[$sig])) {
+                continue;
+            }
+            $seen[$sig] = true;
+
+            $query = DB::table('commission_rule_versions')
+                ->where('scope_type', 'PLATFORM_FEE')
+                ->where('currency_code', $currency)
+                ->where(function ($q): void {
+                    $q->whereNull('commission_basis')->orWhere('commission_basis', 'CONFIRMED_USAGE');
+                })
+                ->where('effective_from_utc', '<=', $ts)
+                ->where(function ($q) use ($ts): void {
+                    $q->whereNull('effective_to_utc')->orWhere('effective_to_utc', '>', $ts);
+                });
+
+            $pId === null ? $query->whereNull('partner_id') : $query->where('partner_id', $pId);
+            $pkgId === null ? $query->whereNull('package_id') : $query->where('package_id', $pkgId);
+
+            $found = $query->orderByDesc('id')->first();
+            if ($found) {
+                return $found;
+            }
+        }
+
+        return null;
     }
 }

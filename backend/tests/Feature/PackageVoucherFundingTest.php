@@ -371,4 +371,62 @@ class PackageVoucherFundingTest extends TestCase
         $this->assertSame('PROMOTIONAL_BUDGET_INACTIVE', $res['reason_code']);
         $this->assertSame(0, DB::table('quota_reservations')->count());
     }
+
+    public function test_deferred_models_fail_closed_at_voucher_issuance_and_unlimited_speed_api_is_supported(): void
+    {
+        $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        $admin = User::factory()->create(['status' => 'ACTIVE']);
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
+
+        // ADR-012: Unlimited speed DATA_ONLY package can be created via API without forcing rate_limit_* >= 1
+        $unlimitedSpeedPkg = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/packages', [
+            'code' => 'PKG-UNLIM-SPEED',
+            'name_ar' => 'باقة سرعة مفتوحة',
+            'name_en' => 'Unlimited Speed Metered Package',
+            'package_model' => 'DATA_ONLY',
+            'data_limit_bytes' => 2_000_000_000,
+            'validity_duration_seconds' => 86_400,
+            'unlimited_speed' => true,
+            'credential_mode' => 'CODE_ONLY',
+            'list_price' => 400,
+        ])->assertStatus(201);
+
+        $unlimitedSpeedVerId = (int) $unlimitedSpeedPkg->json('data.version_id');
+        $this->assertTrue((bool) DB::table('package_versions')->where('id', $unlimitedSpeedVerId)->value('unlimited_speed'));
+        $this->assertSame(0, (int) DB::table('package_versions')->where('id', $unlimitedSpeedVerId)->value('rate_limit_down_kbps'));
+
+        // ADR-012: Deferred TIME_ONLY / DATA_UNLIMITED package versions MUST fail closed at voucher issuance
+        $pkgId = DB::table('packages')->insertGetId([
+            'code' => 'PKG-DEFERRED-TEST',
+            'name_ar' => 'باقة مؤجلة',
+            'name_en' => 'Deferred Model Package',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        foreach (['TIME_ONLY', 'DATA_UNLIMITED'] as $idx => $model) {
+            $verId = DB::table('package_versions')->insertGetId([
+                'package_id' => $pkgId,
+                'version_number' => $idx + 1,
+                'package_model' => $model,
+                'data_limit_bytes' => null,
+                'time_limit_seconds' => $model === 'TIME_ONLY' ? 3600 : null,
+                'validity_duration_seconds' => 86_400,
+                'credential_mode' => 'CODE_ONLY',
+                'list_price' => '500.0000',
+                'currency_code' => 'YER',
+                'is_open_plan' => $model === 'DATA_UNLIMITED',
+                'commercial_activation_approved' => false,
+                'created_at' => now('UTC'),
+                'updated_at' => now('UTC'),
+            ]);
+
+            try {
+                app(VoucherGeneratorService::class)->generateBatch($verId, 1, 'COMMERCIAL_PREPAID');
+                $this->fail("Expected {$model} voucher issuance to fail closed under ADR-012.");
+            } catch (DomainException $e) {
+                $this->assertStringContainsString('DEFERRED_PACKAGE_MODEL_ISSUANCE_BLOCKED', $e->getMessage());
+            }
+        }
+    }
 }

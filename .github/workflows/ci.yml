@@ -36,7 +36,7 @@ jobs:
       - name: Bootstrap test .env and key
         working-directory: backend
         run: |
-          cp ../.env.example .env
+          cp .env.example .env
           php artisan key:generate --force
       - name: Code style (Laravel Pint)
         working-directory: backend

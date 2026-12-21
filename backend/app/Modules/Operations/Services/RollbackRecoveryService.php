@@ -117,6 +117,23 @@ final class RollbackRecoveryService
             );
         }
 
+        // OD-20261220-HOTSPOT (LP-04/LP-05): Application rollback must never overwrite router login pages or original local templates
+        if ((bool) ($payload['rollback_router_login_pages'] ?? false) || (bool) ($payload['overwrite_device_login_pages'] ?? false)) {
+            return $this->recordBlockedRun(
+                actor: $actor,
+                operationType: $mode === 'SCHEMA_RECOVERY' ? 'SCHEMA_RECOVERY' : 'IMAGE_ROLLBACK',
+                fromVersion: $fromVersion,
+                targetVersion: $targetVersion !== '' ? $targetVersion : 'unknown',
+                releaseTag: $releaseTag !== '' ? $releaseTag : 'unknown',
+                failureCode: 'DEVICE_PAGE_ROLLBACK_MUST_BE_SEPARATE',
+                failureSummary: 'Application rollback cannot overwrite router login pages or original local templates (OD-20261220-HOTSPOT). Use per-router Login Page Management rollback/restore-original commands separately.',
+                httpStatus: 422,
+                schemaCompatible: $schemaCompatible,
+                auditPayload: $sanitizedInput,
+                request: $request,
+            );
+        }
+
         if (! in_array($mode, ['IMAGE_ROLLBACK', 'SCHEMA_RECOVERY'], true)) {
             return $this->recordBlockedRun(
                 actor: $actor,
@@ -190,6 +207,8 @@ final class RollbackRecoveryService
                     'mode' => 'IMAGE_ROLLBACK',
                     'database_restored' => false,
                     'persistent_data_preserved' => true,
+                    'device_login_pages_touched' => false,
+                    'login_page_metadata_preserved' => true,
                     'request_payload' => $sanitizedInput,
                 ]),
                 'started_at_utc' => now('UTC'),
@@ -222,6 +241,8 @@ final class RollbackRecoveryService
                     'current_version' => $this->updater->currentVersion(),
                     'database_restored' => false,
                     'post_update_health_passed' => $healthPassed,
+                    'device_login_pages_touched' => false,
+                    'login_page_metadata_preserved' => true,
                 ],
             ];
         }
@@ -321,6 +342,8 @@ final class RollbackRecoveryService
                 'mode' => 'SCHEMA_RECOVERY',
                 'approved_recovery_procedure' => true,
                 'recovery_grant_hold_active' => true,
+                'device_login_pages_touched' => false,
+                'login_page_metadata_preserved' => true,
                 'intervening_activity' => $intervening,
                 'reconciliation_snapshot' => $reconciliationSnapshot,
                 'request_payload' => $sanitizedInput,
@@ -356,6 +379,8 @@ final class RollbackRecoveryService
                 'new_grants_blocked' => true,
                 'intervening_activity' => $intervening,
                 'reconciliation_snapshot' => $reconciliationSnapshot,
+                'device_login_pages_touched' => false,
+                'login_page_metadata_preserved' => true,
             ],
         ];
     }

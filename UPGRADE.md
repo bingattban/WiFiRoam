@@ -31,3 +31,10 @@ If a migration or post-update health check fails:
 - Persistent financial and quota records are **never** dropped or truncated.
 - A **Recovery Grant Hold** is engaged automatically on migration failure, blocking new roaming quota grants (`RECOVERY_RECONCILIATION_REQUIRED`) until reconciliation passes.
 - Follow `RECOVERY.md` before resuming traffic.
+
+## 4. HotSpot Login Page Management Separation (`OD-20261220-HOTSPOT` / `LP-03`, `LP-04`)
+
+- **Independent Lifecycle**: Application updates and MikroTik router HotSpot login page deployments are strictly separated.
+- **No Implicit Device Writes**: `PlatformUpdaterService` and `./update.sh` never push or mutate router login page files automatically; requests containing `auto_deploy_login_pages=true` or `publish_device_pages=true` are rejected fail-closed (`IMPLICIT_LOGIN_PAGE_DEPLOY_FORBIDDEN`, HTTP `422`).
+- **Preserved Per-Target Metadata**: Active `hotspot_login_page_profiles` (desired vs. observed revisions) and pending `hotspot_page_deployment_jobs` are preserved unchanged across application updates.
+- **Production Artifact Verification**: Set `WIFI_ROAM_UPDATER_REQUIRE_DISK_ARTIFACT=true` in production `.env` so the updater independently computes SHA-256 over the actual release artifact bytes inside `WIFI_ROAM_UPDATER_RELEASE_DIR`.

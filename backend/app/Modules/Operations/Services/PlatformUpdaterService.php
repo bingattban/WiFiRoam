@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -89,6 +90,7 @@ final class PlatformUpdaterService
             'recovery_grant_hold_active' => is_array($holdState),
             'recovery_grant_hold' => is_array($holdState) ? SecretRedactor::redact($holdState) : null,
             'pending_outbox_count' => DB::table('outbox_events')->where('status', 'PENDING')->count(),
+            'login_page_management_boundary' => $this->loginPageManagementBoundary(),
             'recent_runs' => $recentRuns,
         ];
     }
@@ -126,6 +128,22 @@ final class PlatformUpdaterService
                 failureCode: 'FORBIDDEN_UPDATER_ACCESS',
                 failureSummary: 'Only super_admin may trigger versioned platform updates.',
                 httpStatus: 403,
+                auditPayload: $sanitizedInput,
+                request: $request,
+            );
+        }
+
+        // 1b. OD-20261220-HOTSPOT (LP-03/LP-04): Application updater must never implicitly deploy router login pages
+        if ((bool) ($payload['auto_deploy_login_pages'] ?? false) || (bool) ($payload['publish_device_pages'] ?? false)) {
+            return $this->failBeforeLock(
+                actor: $actor,
+                fromVersion: $fromVersion,
+                targetVersion: $targetVersion !== '' ? $targetVersion : 'unknown',
+                releaseTag: $releaseTag !== '' ? $releaseTag : 'unknown',
+                status: 'PREFLIGHT_FAILED',
+                failureCode: 'IMPLICIT_LOGIN_PAGE_DEPLOY_FORBIDDEN',
+                failureSummary: 'Application updater cannot implicitly publish or deploy router login pages (OD-20261220-HOTSPOT). Use Login Page Management with separate per-target approval.',
+                httpStatus: 422,
                 auditPayload: $sanitizedInput,
                 request: $request,
             );
@@ -435,6 +453,7 @@ final class PlatformUpdaterService
                     'drained_outbox_count' => $drainedOutboxCount,
                     'post_health' => $postHealth['data'],
                     'reconciliation_passed' => $reconciliation['passed'],
+                    'login_page_management_boundary' => $this->loginPageManagementBoundary(),
                     'request_payload' => $sanitizedInput,
                 ]),
             ]);
@@ -474,6 +493,8 @@ final class PlatformUpdaterService
                     'drained_outbox_count' => $drainedOutboxCount,
                     'backup_verified' => true,
                     'post_update_health_passed' => true,
+                    'auto_deploy_login_pages' => false,
+                    'login_page_records_preserved' => true,
                 ],
             ];
         } finally {
@@ -705,6 +726,37 @@ final class PlatformUpdaterService
             'backup_file' => $backupFile,
             'sha256' => $sha256,
             'disk_verified' => $diskVerified,
+        ];
+    }
+
+    /**
+     * Non-mutating OD-20261220-HOTSPOT (LP-03/LP-04) boundary summary.
+     *
+     * @return array<string, mixed>
+     */
+    public function loginPageManagementBoundary(): array
+    {
+        $profilesCount = 0;
+        $pendingJobsCount = 0;
+
+        try {
+            if (Schema::hasTable('router_hotspot_profiles')) {
+                $profilesCount = DB::table('router_hotspot_profiles')->count();
+            }
+            if (Schema::hasTable('login_page_deployment_jobs')) {
+                $pendingJobsCount = DB::table('login_page_deployment_jobs')
+                    ->whereIn('status', ['AWAITING_VERIFICATION', 'PENDING', 'QUEUED', 'RUNNING'])
+                    ->count();
+            }
+        } catch (\Throwable) {
+            // Keep boundary metadata resilient in isolated test harnesses
+        }
+
+        return [
+            'auto_deploy_on_app_update' => false,
+            'requires_separate_login_page_approval' => true,
+            'active_login_page_profiles_count' => $profilesCount,
+            'pending_login_page_jobs_count' => $pendingJobsCount,
         ];
     }
 }

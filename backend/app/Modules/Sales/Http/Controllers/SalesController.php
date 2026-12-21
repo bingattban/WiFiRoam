@@ -91,14 +91,8 @@ final class SalesController extends Controller
                 paymentReference: isset($validated['payment_reference']) ? (string) $validated['payment_reference'] : null,
                 paymentMethod: (string) ($validated['payment_method'] ?? 'CASH'),
                 requireAllocatedInventory: true,
+                externalSourceReference: isset($validated['external_source_reference']) ? (string) $validated['external_source_reference'] : null,
             );
-
-            if (! empty($validated['external_source_reference'])) {
-                DB::table('sales_orders')
-                    ->where('id', $salesOrderId)
-                    ->whereNull('external_source_reference')
-                    ->update(['external_source_reference' => (string) $validated['external_source_reference']]);
-            }
         } catch (DomainException $e) {
             return ApiResponse::error('SALE_REJECTED', $e->getMessage(), 422, [], $request);
         }
@@ -272,6 +266,9 @@ final class SalesController extends Controller
             'fixed_amount' => ['sometimes', 'regex:/^\d+(\.\d{1,4})?$/'],
             'currency_code' => ['sometimes', 'string', 'size:3'],
             'effective_from_utc' => ['nullable', 'date'],
+            'package_id' => ['nullable', 'integer', 'min:1'],
+            'commission_basis' => ['sometimes', 'in:EXTERNAL_SALE,CONFIRMED_USAGE'],
+            'liable_party' => ['sometimes', 'in:PLATFORM,PARTNER,SHARED'],
         ]);
 
         try {
@@ -284,6 +281,9 @@ final class SalesController extends Controller
                     ? Carbon::parse((string) $validated['effective_from_utc'], 'UTC')
                     : now('UTC'),
                 actorUserId: (int) $user->id,
+                packageId: isset($validated['package_id']) ? (int) $validated['package_id'] : null,
+                commissionBasis: (string) ($validated['commission_basis'] ?? 'EXTERNAL_SALE'),
+                liableParty: (string) ($validated['liable_party'] ?? 'PLATFORM'),
             );
         } catch (DomainException $e) {
             $status = str_contains(strtolower($e->getMessage()), 'not found') ? 404 : 422;

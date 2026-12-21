@@ -250,10 +250,15 @@ final class FinancialLedgerFoundationTest extends TestCase
         $this->assertSame('50.0000', $ledger->accountBalance($accounts['unconsumed_promo_obligations']));
         $this->assertSame('850.0000', $ledger->accountBalance($partnerPayableId));
 
-        // 5. Refund of remaining 300 unconsumed prepaid obligation
-        $templates->postVoucherRefund('tpl-refund-1', 'R-5001', new MoneyAmount('300.0000', 'YER'));
-        $this->assertSame('0.0000', $ledger->accountBalance($accounts['unconsumed_prepaid_obligations']));
-        $this->assertSame('300.0000', $ledger->accountBalance($accounts['refunds_payable']));
+        // 5. ADR-011: Ordinary customer refund MUST fail closed by default (unused 300.0000 stays unbilled/unrefunded)
+        try {
+            $templates->postVoucherRefund('tpl-refund-1', 'R-5001', new MoneyAmount('300.0000', 'YER'));
+            $this->fail('Expected ADR-011 to block customer voucher refund by default.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('CUSTOMER_REFUND_DISABLED_BY_POLICY', $e->getMessage());
+        }
+        $this->assertSame('300.0000', $ledger->accountBalance($accounts['unconsumed_prepaid_obligations']));
+        $this->assertSame('0.0000', $ledger->accountBalance($accounts['refunds_payable']));
 
         // Global trial balance check: total debits === total credits across all journal lines
         $totals = DB::table('journal_lines')

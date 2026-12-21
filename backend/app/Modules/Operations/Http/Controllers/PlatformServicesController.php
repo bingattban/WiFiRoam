@@ -45,10 +45,16 @@ final class PlatformServicesController extends Controller
             return ApiResponse::error('VOUCHER_NOT_FOUND', 'Voucher code not found.', 404, [], $request);
         }
 
-        if ((string) $voucher->credential_mode === 'DISTINCT_CREDENTIALS') {
-            $providedPassword = isset($validated['voucher_password']) ? trim($validated['voucher_password']) : '';
+        $credentialMode = (string) $voucher->credential_mode;
+        $providedPassword = isset($validated['voucher_password']) ? trim($validated['voucher_password']) : '';
+        if ($credentialMode === 'DISTINCT_CREDENTIALS') {
             $expected = Crypt::decryptString((string) $voucher->secret_verifier);
             if ($providedPassword === '' || ! hash_equals($expected, $providedPassword)) {
+                return ApiResponse::error('INVALID_VOUCHER_PROOF', 'Valid voucher password proof is required to bind this voucher.', 403, [], $request);
+            }
+        } elseif ($credentialMode === 'EQUAL_CREDENTIALS' && $providedPassword !== '') {
+            $expected = Crypt::decryptString((string) $voucher->secret_verifier);
+            if (! hash_equals($expected, $providedPassword)) {
                 return ApiResponse::error('INVALID_VOUCHER_PROOF', 'Valid voucher password proof is required to bind this voucher.', 403, [], $request);
             }
         }

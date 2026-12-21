@@ -170,7 +170,9 @@ final class FinancialPostingTemplateService
     }
 
     /**
-     * Voucher Refund Event: Unconsumed Prepaid Obligations (Debit) -> Refunds Payable (Credit).
+     * Policy-Gated Voucher Refund Event (ADR-011 / OD-20261220):
+     * Fails closed by default because ordinary customer refunds for unused or partly used cards are disabled.
+     * Use DoubleEntryLedgerService::reverseEntry() / JournalCorrectionService for linked corrections of erroneous records.
      */
     public function postVoucherRefund(
         string $idempotencyKey,
@@ -179,6 +181,12 @@ final class FinancialPostingTemplateService
         ?int $actorUserId = null,
         ?string $effectiveDate = null,
     ): int {
+        if (! (bool) config('wifi_roam.commercial_policy.allow_customer_refunds', false)) {
+            throw new DomainException(
+                'CUSTOMER_REFUND_DISABLED_BY_POLICY: ADR-011 prohibits ordinary customer refunds for unused or partly used vouchers. Use linked journal corrections/reversals for erroneous financial records.'
+            );
+        }
+
         $this->assertPositive($refundAmount, 'Voucher refund amount');
         $accounts = $this->chart->bootstrapPlatformChart($refundAmount->currency);
 

@@ -106,7 +106,7 @@ final class UsageBillingService
             $period = $this->periods->resolveOrCreateForUtc($observedAt);
             $currency = (string) $tariff->currency_code;
 
-            $commissionRule = $this->tariffs->resolvePlatformCommissionAt($observedAt, $currency);
+            $commissionRule = $this->tariffs->resolvePlatformCommissionAt($observedAt, $currency, (int) $usage->partner_id, (int) $packageVersion->package_id);
             $split = $this->rounding->splitPlatformCommission(
                 grossAmount: $grossAmount,
                 commissionRule: $commissionRule,

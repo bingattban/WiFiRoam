@@ -119,6 +119,13 @@ final class FundedIssuanceService
                 throw new DomainException('Package version not found.');
             }
 
+            $packageModel = strtoupper((string) ($version->package_model ?? 'DATA_ONLY'));
+            if (in_array($packageModel, ['TIME_ONLY', 'DATA_UNLIMITED'], true) && ! (bool) config('wifi_roam.commercial_policy.allow_deferred_package_models', false)) {
+                throw new DomainException(
+                    "DEFERRED_PACKAGE_MODEL_ISSUANCE_BLOCKED: Package model {$packageModel} is deferred and disabled by default under ADR-012."
+                );
+            }
+
             $grantAmount = new MoneyAmount(bcadd((string) $version->list_price, '0', 4), (string) $version->currency_code);
             if (bccomp($grantAmount->amount, '0.0000', 4) <= 0) {
                 throw new DomainException('Promotional grant funding amount must be strictly positive.');

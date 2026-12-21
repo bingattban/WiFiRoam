@@ -1,9 +1,9 @@
 # Wi-Fi Roam (تجوال واي فاي) — Pinned Technical Stack & Compatibility Matrix
 
 **Phase:** 06 — Development Environment (Step 06.4)  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Date:** 2026-12-20  
-**Governing Invariant:** `A03`
+**Governing Invariants:** `A03`, `ADR-008` (`OD-20261220`)
 
 ---
 
@@ -37,6 +37,8 @@
 | **CSS Framework** | `tailwindcss` | `3.4.19` | MIT | Utility styling & RTL logical tokens |
 | **Bundler** | `vite` | `5.4.21` | MIT | Production asset build |
 | **Unit Tests** | `vitest` | `2.1.9` | MIT | Formatter & UI unit testing |
+| **State & Routing** | `pinia` + `vue-router` | `2.3.1` + `4.6.5` | MIT | Client store & role-scoped SPA routing |
+| **Lint & Format** | `eslint` + `prettier` | `9.39.5` + `3.10.3` | MIT | Automated TypeScript/Vue linting & formatting |
 
 ---
 
@@ -59,3 +61,10 @@ Zero `:latest` tags are permitted in container definitions.
 1. **Backend:** Always install from lockfile using `composer install --no-interaction --prefer-dist` (never `composer update` in CI or production).
 2. **Frontend:** Always install from lockfile using `npm ci` (never unpinned `npm install` in CI or production).
 3. **Compatibility Precedence:** Newest upstream versions are not automatically compatible; any major/minor upgrade requires updating lockfiles, verifying Pint + Larastan + PHPUnit + `vue-tsc` + Vitest + `vite build`, and recording the update in `CHANGELOG.md`.
+
+---
+
+## 6. Licensing & Provenance Governance (`ADR-008` / `Q01`–`Q03`)
+
+- **Wi-Fi Roam Owner-Owned Code (`bingattban/WiFiRoam`):** Owner-controlled source-available code, all rights reserved (`"license": "proprietary"` in `backend/composer.json`, `"private": true` in `frontend/package.json`). **Not an OSI open-source license**; no commercial use, modification, or redistribution of owner-owned code without explicit owner permission, subject to GitHub platform terms and third-party dependency licenses.
+- **Third-Party Provenance:** All third-party runtime, container, and library licenses are independently tracked in [`docs/LICENSES.md`](LICENSES.md) and [`NOTICE`](../NOTICE); final owner-approved `LICENSE` and `NOTICE` are mandatory before publishing the qualifying release.

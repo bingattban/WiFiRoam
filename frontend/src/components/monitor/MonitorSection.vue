@@ -337,8 +337,25 @@ async function handleRouterProfileOp(
               <code dir="ltr">{{ prof.observed_release_tag ?? '-' }}</code>
             </span>
           </div>
-          <StatusBadge :label="prof.deployment_status" tone="info" />
+          <StatusBadge
+            :label="prof.deployment_status"
+            :tone="
+              prof.deployment_status === 'INSTALLED_AND_VERIFIED'
+                ? 'success'
+                : ['FAILED', 'UNRECOVERED', 'ROLLBACK_FAILED'].includes(prof.deployment_status)
+                  ? 'danger'
+                  : ['DRIFT_DETECTED', 'PENDING', 'UNVERIFIED'].includes(prof.deployment_status)
+                    ? 'warning'
+                    : 'info'
+            "
+          />
         </div>
+
+        <UiAlert
+          v-if="['FAILED', 'DRIFT_DETECTED', 'UNRECOVERED', 'ROLLBACK_FAILED'].includes(prof.deployment_status)"
+          :tone="prof.deployment_status === 'DRIFT_DETECTED' ? 'warning' : 'danger'"
+          :message="`LP-04 Alert (${prof.profile_name}): ${prof.deployment_status}. Verify or restore from verified snapshot.`"
+        />
 
         <div class="flex flex-wrap gap-1.5">
           <UiButton

@@ -83,3 +83,19 @@ All authoritative database timestamps are stored in **UTC**, while monthly accou
 | `UNRESOLVED_UNCERTAIN_SESSIONS` | `warning` | `roaming_sessions.state = 'UNCERTAIN'` > 0 | Review NAS logs/connectivity and reconcile via Admin Session Operations |
 | `OPEN_BILLING_ANOMALY_HOLDS` | `warning` | Open `billing_anomaly_holds` > 0 | Finance Admin reviews evidence snapshot before monthly settlement payout |
 | `DISK_USAGE_HIGH` | `warning` | Storage volume usage `>= 85%` | Verify `logrotate` execution and prune non-authoritative temp files (never delete DB audit tables) |
+
+---
+
+## HotSpot Login Page Management Recovery & Unreachable Router Runbook (`OD-20261220-HOTSPOT` / `LP-03`–`LP-05`)
+
+> **Hard Safety Rules**: Never run a full-router reset, never overwrite unrelated owner files or local voucher settings, never publish without a verified `ORIGINAL_BASELINE` encrypted snapshot, and never log router credentials or raw voucher secrets.
+
+| Fault Scenario | Observed State / Alert | Operator Action & Safe Sequence |
+|---|---|---|
+| **Missing consent or unqualified profile/template** | `compatibility_status != QUALIFIED` or `consent_recorded = false` | Keep target excluded from single/fleet publish. Record partner owner consent and qualify a safe anchor (`AFTER_BODY_OPEN`, `BEFORE_FIRST_FORM`, `AFTER_FIRST_FORM`, `BEFORE_BODY_CLOSE`) before enabling. |
+| **Shared HotSpot directory across multiple profiles** | Preflight blocks ambiguous multi-profile target | Inspect exact router `persistent_storage_path` with network owner; do not apply blanket file replacement. |
+| **Backup or SHA-256 hash verification failure** | Job halted before apply (`BACKUP_VERIFICATION_FAILED`) | Abort publish immediately. Verify encrypted `router_page_snapshots` integrity and independent recovery key availability before retrying. |
+| **Unreachable VPN / router timeout** | `deployment_status = UNRECOVERED` or `AWAITING_VERIFICATION` | **Never mark as succeeded.** Flag profile as `NEEDS_INTERVENTION`, verify WireGuard/IKEv2 tunnel health, and coordinate with the network owner rather than blind retries. |
+| **Partial bulk deployment** | `partial_batches_24h > 0` (`LOGIN_PAGE_DEPLOYMENT_FAILED`) | Inspect per-target outcomes in `/admin/login-pages` or `/admin/monitor`; retry only verified-failed targets with a new `idempotency_key` after resolving root cause. |
+| **External drift detected** | `external_drift_detected = true` (`LOGIN_PAGE_DRIFT_DETECTED`) | Compare observed router HTML hash against last verified manifest. Obtain explicit operator/owner approval before applying `UPDATE`, `RESTORE_PREVIOUS`, or `RESTORE_ORIGINAL` so legitimate owner edits are not blindly overwritten. |
+| **Rollback required (`Restore Previous` / `Restore Original`)** | Post-apply regression or owner request | Invoke scoped Connector recovery (`RESTORE_PREVIOUS` or `RESTORE_ORIGINAL`) using immutable `router_page_snapshots` (excluded from the 20-snapshot DB rotation). Verify restored bytes/SHA-256 and confirm original local network login works without impacting active sessions, vouchers, or financial records. |

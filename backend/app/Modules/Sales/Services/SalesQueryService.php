@@ -53,11 +53,12 @@ final class SalesQueryService
             ->where('agent_id', $agentId)
             ->orderByDesc('id')
             ->limit($cappedLimit)
-            ->get(['id', 'voucher_id', 'sale_reference', 'payment_reference', 'payment_method', 'batch_sale_reference', 'gross_amount', 'commission_amount', 'currency_code', 'journal_entry_id', 'sold_at_utc'])
+            ->get(['id', 'voucher_id', 'sale_reference', 'external_source_reference', 'payment_reference', 'payment_method', 'batch_sale_reference', 'gross_amount', 'commission_amount', 'currency_code', 'journal_entry_id', 'sold_at_utc'])
             ->map(static fn ($row): array => [
                 'id' => (int) $row->id,
                 'voucher_id' => (int) $row->voucher_id,
                 'sale_reference' => $row->sale_reference !== null ? (string) $row->sale_reference : null,
+                'external_source_reference' => $row->external_source_reference !== null ? (string) $row->external_source_reference : null,
                 'payment_reference' => $row->payment_reference !== null ? (string) $row->payment_reference : null,
                 'payment_method' => (string) $row->payment_method,
                 'batch_sale_reference' => $row->batch_sale_reference !== null ? (string) $row->batch_sale_reference : null,

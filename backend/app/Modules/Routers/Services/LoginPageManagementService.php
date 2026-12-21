@@ -6,6 +6,7 @@ namespace App\Modules\Routers\Services;
 
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Core\Support\SecretRedactor;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -627,7 +628,7 @@ HTML;
                     'observed_release_id' => $observedReleaseId,
                     'observed_content_hash' => $observedHash,
                 ], JSON_THROW_ON_ERROR),
-                'failure_reason' => $failureReason,
+                'failure_reason' => SecretRedactor::redactText($failureReason),
                 'actor_user_id' => $actor->id,
                 'approved_by_user_id' => $actor->id,
                 'started_at_utc' => $now,
@@ -647,7 +648,7 @@ HTML;
                 'deployment_status' => $deploymentStatus,
                 'external_drift_detected' => false,
                 'last_verified_at_utc' => $verifyTransportPassed ? $now : $profile->last_verified_at_utc,
-                'last_error_summary' => $failureReason,
+                'last_error_summary' => SecretRedactor::redactText($failureReason),
                 'updated_at' => $now,
             ]);
 

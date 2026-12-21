@@ -33,8 +33,9 @@ final class OperationsMetricsService
         $queue = $this->collectQueueIndicators();
         $resources = $this->collectResourceIndicators();
         $backup = $this->collectBackupStatus();
+        $loginPages = $this->collectLoginPageIndicators();
 
-        $alerts = $this->evaluateAlerts($dbHealth, $sessions, $queue, $resources, $backup, $accounting);
+        $alerts = $this->evaluateAlerts($dbHealth, $sessions, $queue, $resources, $backup, $accounting, $loginPages);
 
         return [
             'observed_at_utc' => $observedAt,
@@ -47,6 +48,7 @@ final class OperationsMetricsService
             'queue' => $queue,
             'resources' => $resources,
             'backup' => $backup,
+            'login_pages' => $loginPages,
             'alerts' => $alerts,
         ];
     }
@@ -92,6 +94,12 @@ final class OperationsMetricsService
             '# HELP wifi_roam_active_alerts Active evaluated operational alerts.',
             '# TYPE wifi_roam_active_alerts gauge',
             'wifi_roam_active_alerts '.count($m['alerts']),
+            '# HELP wifi_roam_login_pages_profiles_total HotSpot login page profiles by observed deployment state (LP-04).',
+            '# TYPE wifi_roam_login_pages_profiles_total gauge',
+            'wifi_roam_login_pages_profiles_total{state="verified"} '.(int) ($m['login_pages']['verified_profiles'] ?? 0),
+            'wifi_roam_login_pages_profiles_total{state="failed"} '.(int) ($m['login_pages']['failed_profiles'] ?? 0),
+            'wifi_roam_login_pages_profiles_total{state="drift"} '.(int) ($m['login_pages']['drift_detected_profiles'] ?? 0),
+            'wifi_roam_login_pages_profiles_total{state="missing_baseline"} '.(int) ($m['login_pages']['missing_baseline_profiles'] ?? 0),
             '# HELP wifi_roam_php_memory_bytes Current PHP worker memory usage in bytes.',
             '# TYPE wifi_roam_php_memory_bytes gauge',
             'wifi_roam_php_memory_bytes '.(int) $m['resources']['php_memory_bytes'],
@@ -348,6 +356,89 @@ final class OperationsMetricsService
      * @param  array<string, mixed>  $accounting
      * @return list<array{code: string, severity: string, message: string}>
      */
+    /**
+     * Collect HotSpot Login Page Management operational indicators (Step 24.3 / LP-04).
+     *
+     * @return array<string, mixed>
+     */
+    private function collectLoginPageIndicators(): array
+    {
+        try {
+            if (! Schema::hasTable('router_hotspot_profiles')) {
+                return [
+                    'status' => 'unknown',
+                    'total_profiles' => 0,
+                    'eligible_profiles' => 0,
+                    'verified_profiles' => 0,
+                    'pending_or_unverified_profiles' => 0,
+                    'failed_profiles' => 0,
+                    'drift_detected_profiles' => 0,
+                    'missing_baseline_profiles' => 0,
+                    'partial_batches_24h' => 0,
+                    'source' => 'login_pages_table_missing',
+                ];
+            }
+
+            $total = (int) DB::table('router_hotspot_profiles')->count();
+            $eligible = (int) DB::table('router_hotspot_profiles')
+                ->where('consent_recorded', true)
+                ->where('compatibility_status', 'QUALIFIED')
+                ->count();
+            $verified = (int) DB::table('router_hotspot_profiles')
+                ->where('deployment_status', 'INSTALLED_AND_VERIFIED')
+                ->count();
+            $pending = (int) DB::table('router_hotspot_profiles')
+                ->whereIn('deployment_status', ['PENDING', 'AWAITING_VERIFICATION', 'UNVERIFIED'])
+                ->count();
+            $failed = (int) DB::table('router_hotspot_profiles')
+                ->whereIn('deployment_status', ['FAILED', 'UNRECOVERED', 'ROLLBACK_FAILED'])
+                ->count();
+            $drift = (int) DB::table('router_hotspot_profiles')
+                ->where('external_drift_detected', true)
+                ->count();
+            $missingBaseline = (int) DB::table('router_hotspot_profiles')
+                ->whereNull('original_baseline_snapshot_id')
+                ->count();
+
+            $partialBatches = Schema::hasTable('login_page_deployment_jobs')
+                ? (int) DB::table('login_page_deployment_jobs')
+                    ->whereNotNull('batch_uuid')
+                    ->where('started_at_utc', '>=', now('UTC')->subHours(24))
+                    ->whereIn('status', ['FAILED', 'AWAITING_VERIFICATION', 'PARTIAL'])
+                    ->distinct('batch_uuid')
+                    ->count('batch_uuid')
+                : 0;
+
+            return [
+                'status' => $failed > 0 ? 'degraded' : ($drift > 0 ? 'warning' : 'observed'),
+                'total_profiles' => $total,
+                'eligible_profiles' => $eligible,
+                'verified_profiles' => $verified,
+                'pending_or_unverified_profiles' => $pending,
+                'failed_profiles' => $failed,
+                'drift_detected_profiles' => $drift,
+                'missing_baseline_profiles' => $missingBaseline,
+                'partial_batches_24h' => $partialBatches,
+                'source' => 'mariadb_router_hotspot_profiles',
+            ];
+        } catch (Throwable) {
+            return [
+                'status' => 'unknown',
+                'total_profiles' => 0,
+                'eligible_profiles' => 0,
+                'verified_profiles' => 0,
+                'pending_or_unverified_profiles' => 0,
+                'failed_profiles' => 0,
+                'drift_detected_profiles' => 0,
+                'missing_baseline_profiles' => 0,
+                'partial_batches_24h' => 0,
+            ];
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $loginPages
+     */
     private function evaluateAlerts(
         array $dbHealth,
         array $sessions,
@@ -355,6 +446,7 @@ final class OperationsMetricsService
         array $resources,
         array $backup,
         array $accounting,
+        array $loginPages = [],
     ): array {
         $alerts = [];
         $warnDepth = (int) config('wifi_roam.monitoring.queue_backlog_warn_threshold', 50);
@@ -414,6 +506,22 @@ final class OperationsMetricsService
                 'code' => 'DISK_USAGE_HIGH',
                 'severity' => 'warning',
                 'message' => sprintf('Storage disk usage (%.2f%%) exceeds threshold (%.1f%%).', $resources['disk_used_percent'], $warnDisk),
+            ];
+        }
+
+        if ((int) ($loginPages['failed_profiles'] ?? 0) > 0) {
+            $alerts[] = [
+                'code' => 'LOGIN_PAGE_DEPLOYMENT_FAILED',
+                'severity' => 'critical',
+                'message' => sprintf('%d HotSpot login page profile(s) are in failed or unrecovered state (LP-04).', (int) $loginPages['failed_profiles']),
+            ];
+        }
+
+        if ((int) ($loginPages['drift_detected_profiles'] ?? 0) > 0) {
+            $alerts[] = [
+                'code' => 'LOGIN_PAGE_DRIFT_DETECTED',
+                'severity' => 'warning',
+                'message' => sprintf('%d HotSpot login page profile(s) show external drift requiring review (LP-04).', (int) $loginPages['drift_detected_profiles']),
             ];
         }
 

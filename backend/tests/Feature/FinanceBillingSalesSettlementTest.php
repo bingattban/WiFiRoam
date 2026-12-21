@@ -257,10 +257,23 @@ final class FinanceBillingSalesSettlementTest extends TestCase
         $this->assertSame('1000.0000', (string) $order1->gross_amount);
         $this->assertSame('100.0000', (string) $order1->commission_amount);
 
-        // Refund unactivated voucher #2 -> succeeds with linked reversal entry
-        $refundId = $sales->approveRefund($order2Id, 'CUSTOMER_CANCELLED', $this->financeAdmin->id);
-        $this->assertGreaterThan(0, $refundId);
-        $this->assertSame('REFUNDED', DB::table('vouchers')->where('id', $v2['id'])->value('status'));
+        // ADR-011: Refund is denied fail-closed by default
+        try {
+            $sales->approveRefund($order2Id, 'CUSTOMER_CANCELLED', $this->financeAdmin->id);
+            $this->fail('Expected CUSTOMER_REFUND_DISABLED_BY_POLICY by default under ADR-011.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('CUSTOMER_REFUND_DISABLED_BY_POLICY', $e->getMessage());
+        }
+
+        // Under an explicit controlled policy toggle, unactivated voucher #2 reverses cleanly
+        config()->set('wifi_roam.commercial_policy.allow_customer_refunds', true);
+        try {
+            $refundId = $sales->approveRefund($order2Id, 'CUSTOMER_CANCELLED', $this->financeAdmin->id);
+            $this->assertGreaterThan(0, $refundId);
+            $this->assertSame('REFUNDED', DB::table('vouchers')->where('id', $v2['id'])->value('status'));
+        } finally {
+            config()->set('wifi_roam.commercial_policy.allow_customer_refunds', false);
+        }
 
         // 2. Consume 6 GB on Partner A and 4 GB on Partner B (A19 decimal GB)
         $authA = $roaming->authorize('nas-fin-a', $v1['username'], $v1['password'], 'fin-sess-a');
@@ -276,12 +289,15 @@ final class FinanceBillingSalesSettlementTest extends TestCase
             sessionTimeSeconds: 3600,
         );
 
-        // Activated/consumed voucher #1 cannot be refunded
+        // Activated/consumed voucher #1 cannot be refunded even if policy toggle were enabled
+        config()->set('wifi_roam.commercial_policy.allow_customer_refunds', true);
         try {
             $sales->approveRefund($order1Id, 'LATE_REFUND_ATTEMPT', $this->financeAdmin->id);
             $this->fail('Expected refund of consumed voucher to fail.');
         } catch (DomainException $e) {
             $this->assertStringContainsString('Cannot refund', $e->getMessage());
+        } finally {
+            config()->set('wifi_roam.commercial_policy.allow_customer_refunds', false);
         }
 
         $authB = $roaming->authorize('nas-fin-b', $v1['username'], $v1['password'], 'fin-sess-b');

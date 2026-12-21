@@ -44,14 +44,20 @@ final class RadiusGatewayController
 
         $attrs = $result['reply_attributes'];
 
-        return response()->json([
+        $payload = [
             'control:Auth-Type' => 'Accept',
             'reply:Session-Timeout' => $attrs['Session-Timeout'],
+            'reply:Acct-Interim-Interval' => $attrs['Acct-Interim-Interval'],
             'reply:Mikrotik-Total-Limit' => $attrs['Mikrotik-Total-Limit'],
             'reply:Mikrotik-Total-Limit-Gigawords' => $attrs['Mikrotik-Total-Limit-Gigawords'],
-            'reply:Mikrotik-Rate-Limit' => $attrs['Mikrotik-Rate-Limit'],
             'reply:Class' => $attrs['Class'],
-        ], 200);
+        ];
+
+        if (isset($attrs['Mikrotik-Rate-Limit'])) {
+            $payload['reply:Mikrotik-Rate-Limit'] = $attrs['Mikrotik-Rate-Limit'];
+        }
+
+        return response()->json($payload, 200);
     }
 
     public function accounting(Request $request): JsonResponse

@@ -176,6 +176,7 @@ final class QuotaRoamingEngine
                             rateLimitUpKbps: (int) $version->rate_limit_up_kbps,
                             rateLimitDownKbps: (int) $version->rate_limit_down_kbps,
                             classToken: (string) $existingSession->class_token,
+                            unlimitedSpeed: (bool) ($version->unlimited_speed ?? false),
                         ),
                     ];
                 }
@@ -297,6 +298,7 @@ final class QuotaRoamingEngine
                     rateLimitUpKbps: (int) $version->rate_limit_up_kbps,
                     rateLimitDownKbps: (int) $version->rate_limit_down_kbps,
                     classToken: $classToken,
+                    unlimitedSpeed: (bool) ($version->unlimited_speed ?? false),
                 ),
             ];
         }, 3);

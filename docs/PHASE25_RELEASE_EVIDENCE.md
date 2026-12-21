@@ -1,40 +1,55 @@
 # Wi-Fi Roam | تجوال واي فاي — Alpha Release Candidate Evidence (`v1.0.0-alpha.1`)
 
 **Milestone:** Phase 25 Complete (`25.1`–`25.10`) — **Pre-Release Alpha Candidate**  
-**Commercial Readiness:** `NO` (explicitly pre-release — does **not** certify production VPS deployment or physical MikroTik field performance).  
-**Verified Source Commit:** `b61a17ce284a1483c157d4dfe4255e5e4d3fc4a3` on branch `feat/group-f-phases-23-25`  
+**Commercial Readiness:** `NO` (explicitly pre-release — does **not** certify production VPS deployment, live Google Drive OAuth recovery, or physical MikroTik field performance).  
+**Baseline Repository Commit (PR #1):** `37766c10fbe0fd025273cb3e9fcbc3089bb5c493` (`https://github.com/bingattban/WiFiRoam`)  
+**Candidate Status:** `LOCAL_AUDITED_CANDIDATE_AWAITING_OWNER_PUSH_AND_CI_RUN`  
 **Machine-Readable Manifest:** `docs/RELEASE_MANIFEST_v1.0.0-alpha.1.json`
 
 ---
 
-## 1. Candidate Identity & Build Digests
+## 1. Candidate Identity & Verified Artifact Digests
 
 - **Release Tag:** `v1.0.0-alpha.1`
-- **Database Schema:** `28` migrations (latest: `2026_12_19_360000_create_system_update_runs_table.php`), `62` tables, `126` foreign keys, `61` unique constraints.
-- **Pinned Base Images:** `php:8.2.27-fpm-bookworm`, `node:18.20.4-alpine`, `nginx:1.27.3-alpine`, `mariadb:10.11.19`, `valkey/valkey:8.0-alpine` (BSD-3-Clause).
-- **Frontend Production Bundle (`dist/`, 1,648 Vite modules):**
-  - `index.html`: `d7b9d556933e449c3c085a451740abdf6cfd74398e5d48029875ee7b83fd54e7`
-  - `assets/index-C09WiU65.css`: `041549bb23aab0305b63f2c2623e8e5483859334be497381b03a1eace719d505`
-  - `assets/index-Djnet9Yq.js`: `b57aedd5f6846a5a6ea316537a8bee3ec7b1fe3ec965e91d88ec5aa483396fda`
+- **Database Schema:** `31` Laravel migrations (latest: `2026_12_20_120000_create_backup_and_recovery_tables.php`).
+- **Pinned Container Base Images:** `php:8.2.27-fpm-bookworm`, `node:18.20.4-alpine`, `nginx:1.27.3-alpine`, `mariadb:10.11.19`, `valkey/valkey:8.0-alpine` (BSD-3-Clause), `freeradius/freeradius-server:3.2.6-alpine`.
+- **HotSpot Captive-Portal Templates (`OD-20261220-HOTSPOT` / `LP-02`–`LP-04`, zero CDN, zero partner originals/secrets):**
+  - `hotspot/v1/README.md`: `4b06ce5f2e48d1deba260f3cd9fc22d055e3bbe4fa166899277fcc140c48c5e2`
+  - `hotspot/v1/error.html`: `e263740a9a53cfa85ec16d47757050bc0657af10c0de166ce12a6b5dbc7d3c8c`
+  - `hotspot/v1/login.html`: `2f07fab4fa8892b2d1bf2a4c7920746f665bdc73f7be7b98e28b5db10c5b6a8e`
+  - `hotspot/v1/logout.html`: `b5e1070abbe603a0c2b43913b67a964c608003f611b09a3774bc9f8c1571cdec`
+  - `hotspot/v1/status.html`: `7ff6ea487a3457eb0619b8223a4e5dff9f858bbbab577c58dd5a3536dfafa222`
+  - `hotspot/v1/wifi-roam-login.html`: `7912e60c263b63c59f842c7b8bd4058d43e64451e5ca506d37513a0b67271dfa`
 
-## 2. Canonical Deployment & Safety Controls Verified
+## 2. Separate Source, Bundle & Field Qualification Statuses (`LP-04`, `LP-07`)
 
-- **Root Entry Points:** `compose.yaml`, `Dockerfile`, `.env.example`, `install.sh`, `update.sh`, `backup.sh`, `restore.sh`, `rollback.sh`, `healthcheck.sh`.
+| Scope | Status | Notes |
+| --- | --- | --- |
+| Application Source & Page-Management Software Fixtures | `IMPLEMENTED_AND_AUDITED_LOCALLY_PENDING_CI_RERUN` | Audited across Phases `00`–`22`, `24`–`25`; fresh `Linux Core CI` re-run pending push |
+| Linux Release Bundle & Docker Images (`.github/workflows/release.yml`) | `PACKAGED_IN_RELEASE_WORKFLOW_PENDING_GITHUB_ACTIONS_RUN` | Gated on `verify-candidate`, Trivy scan, zero-CDN check, and `hotspot-templates.sha256` |
+| External Google Drive OAuth 2.0 Backup/Restore (`ADR-013`) | `PENDING_EXTERNAL_QUALIFICATION` | Local AES-256-CBC drill passed; live Google Drive provider & RPO/RTO proof pending test OAuth account |
+| Physical MikroTik RouterOS v6 & v7 Field / Connector (`LP-03`, `LP-07`) | `PENDING_PHYSICAL_HARDWARE_QUALIFICATION` | Packaging page templates does **not** equate to router publication or physical verification |
+
+## 3. Canonical Deployment & Safety Controls Verified
+
+- **Root Entry Points:** `compose.yaml`, `Dockerfile`, `.env.example`, `install.sh`, `update.sh`, `backup.sh`, `restore.sh`, `rollback.sh`, `healthcheck.sh` (`+x`, `bash -n` PASS).
 - **Root Documentation:** `INSTALL.md`, `DEPLOYMENT.md`, `UPGRADE.md`, `RECOVERY.md`.
 - **Network Templates (placeholders only, zero live keys):** `infra/network/` (`NETWORK_TEMPLATES_VERIFICATION_PASS`).
-- **Updater & Recovery Controls (A38, A41, A42):**
+- **Updater & Recovery Controls (`A38`, `A41`, `A42`, `OD-20261220-HOTSPOT`):**
   - Restricted strictly to `super_admin`; zero arbitrary shell or unrestricted Docker access.
-  - Enforces SemVer path, matching SHA-256 checksum, trusted provenance allowlist, concurrency lock, encrypted backup gate, and redacted audit.
+  - Enforces SemVer path, independent on-disk SHA-256 inside `trusted_release_dir`, trusted provenance allowlist, concurrency lock, encrypted backup gate, pending outbox drain, and redacted audit.
+  - Rejects implicit router login page deployment (`IMPLICIT_LOGIN_PAGE_DEPLOY_FORBIDDEN`, `422`) and rejects device page overwrites during application rollback (`DEVICE_PAGE_ROLLBACK_MUST_BE_SEPARATE`, `422`).
   - Distinguishes `IMAGE_ROLLBACK` from `SCHEMA_RECOVERY`, denies blind rollback on intervening activity (`409`), and enforces `wifi_roam:recovery_grant_hold` in `QuotaRoamingEngine::authorize()` until reconciliation passes.
 
-## 3. Automated Verification Summary
+## 4. Verification Summary
 
-- **Backend (live MariaDB `10.11.19`):** Pint `PASS (186 files)` | Larastan L5 `[OK] No errors (97/97)` | PHPUnit **`113 passed (1580 assertions)`** (`3.95s`).
-- **Frontend:** ESLint/Prettier `0 errors` | `vue-tsc --noEmit` `0 errors` | Vitest **`10 files / 27 tests passed`** | `vite build` `PASS (1648 modules)`.
-- **Shell & Network Checks:** `ALL_SHELL_SYNTAX_OK`, `NETWORK_TEMPLATES_VERIFICATION_PASS`.
-- **Disposable Clean-Install & Restore Drill:** Migrate/Seed `750 ms` | Encrypted Backup `689 ms` | Isolated Restore `761 ms` | `RECOVERY_INTEGRITY_PASS`.
+- **2026-12-20 Live MariaDB `10.11.19` Baseline:** Pint `PASS` | PHPStan L5 `0 errors` | PHPUnit `45 files / 123 passed (1689 assertions)` | ESLint/Prettier `0 errors` | `vue-tsc` `0 errors` | Vitest `12 files / 34 passed` | Vite build `PASS` | `verify-templates.sh` `PASS` | `backup-mariadb.sh` `BACKUP_OK (AES-256-CBC-PBKDF2)`.
+- **Phases 21–25 Post-Audit Local Checks:** `php -l` `PASS` on all modified services/tests; `bash -n` `PASS` on all 16 scripts; YAML/JSON validation `PASS`; zero-CDN check on `hotspot/v1/*` `PASS`. Full CI re-run on the exact pushed candidate commit remains mandatory before tagging or merging.
 
-## 4. Remaining Field / Owner Gates (Do Not Bypass)
+## 5. Remaining Owner & External Gates (Do Not Bypass)
 
-1. **Group G (Phases 26–29 — `FIELD-PENDING`):** Real cloud VPS provisioning, live HTTPS/nftables/VPN cutover, full `docker compose` stack boot, and physical MikroTik RB/Hotspot roaming qualification.
-2. **Owner Decisions (`PENDING OWNER`):** Commercial ADRs (`ADR-008`–`ADR-012`), off-server backup provider/RPO tier, root repository `LICENSE`, and one-time push/PR merge of `feat/group-f-phases-23-25`.
+1. GitHub remote push, `main` branch protection, and passing live `Linux Core CI` + `Linux Release Pipeline` runs on the exact candidate commit.
+2. Owner legal sign-off on `DRAFT` `LICENSE` & `NOTICE` (`ADR-008`).
+3. Initial commercial per-GB tariffs & platform/agent commission rates (`ADR-009` / `ADR-010`) and activation policy for deferred `TIME_ONLY` / `DATA_UNLIMITED` packages (`ADR-012`).
+4. Live Google Drive OAuth 2.0 test credentials & independent recovery key for RPO/RTO proof (`ADR-013`).
+5. Group G (`Phases 26–29`): Cloud VPS/domain/TLS provisioning and physical MikroTik RouterOS v6 & v7 hardware lab qualification + pilot consent.

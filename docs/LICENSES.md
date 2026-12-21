@@ -4,7 +4,7 @@
 - **Date**: 2026-12-20
 - **Roadmap Coverage**: Phase 02 (`02.6`) & Phase 23 (`23.9`, `A44`)
 - **Wi-Fi Roam Project License Status**: **APPROVED POLICY — public, owner-controlled source-available; rights reserved.**
-> OD-20261220: Owner-approved requirements, not implementation evidence. This replacement is based on the supplied phase25 snapshot dc4fd10; compare with the exact current repository revision before applying.
+> **Governance & Legal Notice (`ADR-008` / Step `02.6`)**: This register documents verified provenance, licenses, attribution obligations, and security/maintenance boundaries for all third-party components. It is technical provenance documentation—not a definitive legal opinion; final legal sign-off on draft `LICENSE` and `NOTICE` rests with the project owner prior to publishing a qualifying release.
 
 
 ---
@@ -53,6 +53,19 @@ All four hotspot/RADIUS reference projects studied in Phase 02 carry strong copy
 | **Nginx** | `nginx:1.27-alpine` | BSD-2-Clause | Reverse proxy / TLS termination | Permissive infrastructure — **Compliant** |
 | **PHP-FPM** | `php:8.2-fpm-bookworm` | PHP-3.01 | Application runtime container | Permissive runtime — **Compliant** |
 | **Arabic Typography** | Google Fonts (`Tajawal` / `Cairo`) / system fallback | SIL OFL 1.1 | Web CSS & PDF print layout | Retain OFL 1.1 notice if font files are bundled offline — **Compliant** |
+
+---
+
+## 3.1 Evaluated Reference Projects, Risks, Attribution & Permissive Alternatives (Step 02.6)
+
+| Component / Reference | Source Repository & Pinned Revision | License | Security / Maintenance / Data-Model Risk | Attribution Obligation & Chosen Alternative |
+| :--- | :--- | :--- | :--- | :--- |
+| **PHPNuxBill** | `hotspotbilling/phpnuxbill` @ `fe583091` | `GPL-2.0-or-later` | Legacy procedural PHP, single-ISP mutable balance model, strong copyleft incompatible with `ADR-008` | **Zero code copied** (no attribution triggered); replaced by independent Laravel 12 modules |
+| **RADIUSdesk (`rdcore` + `rd_login`)** | `RADIUSdesk/rdcore` @ `c7059a87` | `GPL-3.0` / `GPL-2.0` | CakePHP/ExtJS coupling, `radacct` schema lock-in, strong copyleft | **Zero code copied**; replaced by independent Laravel 12 + Vue 3 SPA |
+| **OpenWISP RADIUS** | `openwisp/openwisp-radius` @ `dd905ff7` (`1.3.3`) | `GPL-3.0` | Python/Django stack mismatch, strong copyleft | **Zero code copied**; `rlm_rest` HTTP pattern implemented independently in PHP/Laravel |
+| **daloRADIUS** | `lirantal/daloradius` @ `9e09fd29` | `GPL-2.0` | Legacy PHP architecture, no double-entry settlement, strong copyleft | **Zero code copied**; replaced by independent MariaDB schema & reporting engine |
+| **Redis (Replaced)** | `redis:7.4-alpine` | `RSALv2 / SSPLv1` | Non-OSI dual source-available restriction risk for commercial hosting | **Replaced in `LIC-23.9-01`** by `valkey/valkey:8.0-alpine` (`BSD-3-Clause`); preserve BSD notice |
+| **Laravel, Vue 3 & Lockfile Deps** | `backend/composer.lock` & `frontend/package-lock.json` | `MIT` / `BSD` / `ISC` / `Apache-2.0` | Low; verified `0` copyleft-only packages in lockfiles | Preserve upstream copyright & license notices in `NOTICE` and release bundles |
 
 ---
 

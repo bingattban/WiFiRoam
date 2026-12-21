@@ -41,6 +41,33 @@ final class CoreSettingsAndErrorHandlingTest extends TestCase
         $settings->updateSetting('default_currency', 'USD', $admin->id, 'support_agent', 'UNAUTHORIZED_CHANGE');
     }
 
+    public function test_typed_commercial_and_backup_policy_contracts_are_fail_closed_and_secret_free(): void
+    {
+        $settings = app(SystemSettingsService::class);
+
+        $commercial = $settings->commercialPolicyDefaults();
+        $this->assertSame('YER', $commercial['default_currency']);
+        $this->assertSame('Asia/Aden', $commercial['accounting_timezone']);
+        $this->assertSame(4, $commercial['rounding_scale']);
+        $this->assertSame(2, $commercial['yer_display_decimals']);
+        $this->assertFalse($commercial['allow_direct_customer_checkout']);
+        $this->assertFalse($commercial['allow_customer_refunds']);
+        $this->assertFalse($commercial['allow_unused_balance_refunds']);
+        $this->assertFalse($commercial['recognize_expired_breakage_as_revenue']);
+        $this->assertFalse($commercial['time_only_and_open_plan_enabled']);
+
+        $backup = $settings->backupPolicyContract();
+        $this->assertSame('google_drive', $backup['provider']);
+        $this->assertSame(6, $backup['interval_hours']);
+        $this->assertSame(20, $backup['hard_retention_cap']);
+        $this->assertLessThanOrEqual(20, $backup['max_retained_copies']);
+        $this->assertLessThanOrEqual(15, $backup['binlog_shipping_interval_minutes']);
+        $this->assertSame('Asia/Aden', $backup['naming_timezone']);
+        $this->assertArrayNotHasKey('access_token', $backup);
+        $this->assertArrayNotHasKey('refresh_token', $backup);
+        $this->assertArrayNotHasKey('password', $backup);
+    }
+
     public function test_invalid_timezone_is_rejected_by_typed_settings_service(): void
     {
         $settings = app(SystemSettingsService::class);

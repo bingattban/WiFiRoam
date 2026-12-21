@@ -41,7 +41,7 @@ const previewHtml = ref<string>('');
 
 const designName = ref('Wi-Fi Roam Default Unified Page');
 const buttonLabelAr = ref('الدخول بكرت تجوال واي فاي');
-const buttonLabelEn = ref('Sign in with Wi-Fi Roam');
+const buttonLabelEn = ref('Login with Wi-Fi Roam Card');
 const placementSlot = ref<
   'BEFORE_LOCAL_FORM' | 'AFTER_LOCAL_FORM' | 'HEADER_BANNER' | 'FOOTER_LINK'
 >('BEFORE_LOCAL_FORM');
@@ -389,6 +389,15 @@ async function handleBatchPublish(): Promise<void> {
             {{ previewLang === 'ar' ? buttonLabelAr : buttonLabelEn }}
           </button>
         </div>
+        <iframe
+          v-if="previewHtml"
+          data-testid="lp-sandboxed-preview"
+          title="Sandboxed Unified Login Page Preview"
+          sandbox=""
+          referrerpolicy="no-referrer"
+          :srcdoc="previewHtml"
+          class="mt-3 h-56 w-full rounded border border-slate-300 bg-white"
+        />
         <pre
           v-if="previewDiff"
           data-testid="lp-unified-diff"

@@ -16,6 +16,29 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    /**
+     * Granular permission matrix for Login Page Management (LP-01..LP-07) and Backup & Recovery (Q23..Q29) (Step 09.4 v1.4).
+     * Never grants customer refund or deferred commercial plan activation permissions.
+     *
+     * @var array<string, list<string>>
+     */
+    public const SCOPED_PERMISSION_ROLES = [
+        'login_pages.view' => ['super_admin', 'network_ops'],
+        'login_pages.design.edit' => ['super_admin', 'network_ops'],
+        'login_pages.release.approve' => ['super_admin', 'network_ops'],
+        'login_pages.publish' => ['super_admin', 'network_ops'],
+        'login_pages.verify' => ['super_admin', 'network_ops'],
+        'login_pages.router.operate' => ['super_admin', 'network_ops'],
+        'login_pages.recover' => ['super_admin', 'network_ops'],
+        'login_pages.partner_status.read' => ['super_admin', 'network_ops', 'partner_owner', 'partner_operator'],
+        'backups.view' => ['super_admin', 'network_ops'],
+        'backups.configure' => ['super_admin', 'network_ops'],
+        'backups.oauth.manage' => ['super_admin', 'network_ops'],
+        'backups.run' => ['super_admin', 'network_ops'],
+        'backups.verify' => ['super_admin', 'network_ops'],
+        'backups.restore' => ['super_admin', 'network_ops'],
+    ];
+
     /** @var list<string> */
     protected $fillable = [
         'name',
@@ -80,6 +103,16 @@ class User extends Authenticatable
         return false;
     }
 
+    public function hasScopedPermission(string $permission): bool
+    {
+        $allowedRoles = self::SCOPED_PERMISSION_ROLES[$permission] ?? null;
+        if ($allowedRoles === null) {
+            return false;
+        }
+
+        return $this->hasAnyRole($allowedRoles);
+    }
+
     /**
      * Whether any assigned role requires MFA under Step 09.3 / A39 policy.
      */
@@ -119,6 +152,16 @@ class User extends Authenticatable
     public function canManageMaintenance(): bool
     {
         return $this->hasAnyRole(['super_admin', 'network_ops']);
+    }
+
+    public function canManageLoginPages(): bool
+    {
+        return $this->hasScopedPermission('login_pages.publish');
+    }
+
+    public function canManageBackups(): bool
+    {
+        return $this->hasScopedPermission('backups.run');
     }
 
     /**

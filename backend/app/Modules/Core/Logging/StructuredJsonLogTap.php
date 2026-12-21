@@ -14,7 +14,7 @@ final class StructuredJsonLogTap
 {
     /**
      * Configure Monolog handlers with JSON formatting, secret redaction,
-     * correlation ID propagation, and safe NAS identification (Phase 24.2 / A38).
+     * correlation ID propagation, and safe NAS identification (Step 08.6 / Phase 24.2 / A38).
      */
     public function __invoke(Logger $logger): void
     {
@@ -30,8 +30,11 @@ final class StructuredJsonLogTap
                 $correlationId = null;
                 if (app()->bound('request')) {
                     $req = request();
+                    $attrId = $req->attributes->get('correlation_id');
                     $headerId = $req->headers->get('X-Correlation-ID');
-                    if (is_string($headerId) && $headerId !== '') {
+                    if (is_string($attrId) && $attrId !== '') {
+                        $correlationId = $attrId;
+                    } elseif (is_string($headerId) && $headerId !== '') {
                         $correlationId = $headerId;
                     }
                 }

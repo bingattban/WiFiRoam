@@ -47,7 +47,7 @@ jobs:
           DB_PASSWORD: root
         run: |
           composer install --no-interaction --prefer-dist
-          cp ../.env.example .env
+          cp .env.example .env
           php artisan key:generate --force
           ./vendor/bin/pint --test
           ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
@@ -98,15 +98,21 @@ jobs:
           node-version: '18.20.4'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
-      - name: Assemble Linux release tarball and SHA-256 checksum
+      - name: Verify captive-portal assets (zero CDN) & assemble Linux release tarball with SHA-256
         run: |
+          if grep -rnEi 'https?://(cdn\.|unpkg\.com|jsdelivr\.net|cdnjs\.|fonts\.googleapis\.com)' hotspot/; then
+            echo "FAIL: External CDN reference detected in captive-portal assets." >&2
+            exit 1
+          fi
+          sha256sum hotspot/v1/* > hotspot-templates.sha256
           cd frontend && npm ci && npm run build && cd ..
           tar --exclude='.git' --exclude='backend/vendor' --exclude='frontend/node_modules' \
+              --exclude='backend/.env' --exclude='backend/storage/app/backups' --exclude='*.enc' \
               -czf wifi-roam-linux-${GITHUB_SHA::7}.tar.gz \
-              backend frontend/dist hotspot infra docs \
+              backend frontend/dist hotspot hotspot-templates.sha256 infra docs \
               Dockerfile compose.yaml docker-compose.prod.yml docker-compose.yml .env.example \
               install.sh update.sh backup.sh restore.sh rollback.sh healthcheck.sh \
-              README.md INSTALL.md DEPLOYMENT.md UPGRADE.md RECOVERY.md DEVELOPMENT.md CHANGELOG.md PROJECT_STATUS.md SECURITY.md
+              README.md INSTALL.md DEPLOYMENT.md UPGRADE.md RECOVERY.md DEVELOPMENT.md CHANGELOG.md PROJECT_STATUS.md SECURITY.md LICENSE NOTICE
           sha256sum wifi-roam-linux-${GITHUB_SHA::7}.tar.gz > wifi-roam-linux-${GITHUB_SHA::7}.tar.gz.sha256
           sha256sum -c wifi-roam-linux-${GITHUB_SHA::7}.tar.gz.sha256
       - name: Upload Linux release artifact
@@ -116,4 +122,5 @@ jobs:
           path: |
             wifi-roam-linux-*.tar.gz
             wifi-roam-linux-*.tar.gz.sha256
+            hotspot-templates.sha256
           retention-days: 14

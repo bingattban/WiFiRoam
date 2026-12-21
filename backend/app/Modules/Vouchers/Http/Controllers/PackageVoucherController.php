@@ -68,15 +68,18 @@ final class PackageVoucherController extends Controller
             'code' => ['required', 'string', 'max:64', 'unique:packages,code'],
             'name_ar' => ['required', 'string', 'max:160'],
             'name_en' => ['required', 'string', 'max:160'],
+            'package_model' => ['sometimes', 'nullable', 'in:DATA_ONLY,TIME_ONLY,COMBINED,DATA_UNLIMITED'],
             'data_limit_bytes' => ['nullable', 'integer', 'min:0'],
             'time_limit_seconds' => ['nullable', 'integer', 'min:1'],
             'validity_duration_seconds' => ['required', 'integer', 'min:60'],
-            'rate_limit_up_kbps' => ['required', 'integer', 'min:1'],
-            'rate_limit_down_kbps' => ['required', 'integer', 'min:1'],
+            'unlimited_speed' => ['sometimes', 'boolean'],
+            'rate_limit_up_kbps' => ['required_unless:unlimited_speed,true,1', 'nullable', 'integer', 'min:0'],
+            'rate_limit_down_kbps' => ['required_unless:unlimited_speed,true,1', 'nullable', 'integer', 'min:0'],
             'credential_mode' => ['required', 'in:CODE_ONLY,EQUAL_CREDENTIALS,DISTINCT_CREDENTIALS'],
             'list_price' => ['required', 'numeric', 'min:0'],
             'currency_code' => ['sometimes', 'string', 'size:3'],
             'is_open_plan' => ['sometimes', 'boolean'],
+            'max_financial_exposure' => ['sometimes', 'nullable', 'numeric', 'min:0'],
         ]);
 
         try {
@@ -85,15 +88,20 @@ final class PackageVoucherController extends Controller
                     'code' => $validated['code'],
                     'name_ar' => $validated['name_ar'],
                     'name_en' => $validated['name_en'],
+                    'package_model' => $validated['package_model'] ?? null,
                     'data_limit_bytes' => isset($validated['data_limit_bytes']) ? (int) $validated['data_limit_bytes'] : null,
                     'time_limit_seconds' => isset($validated['time_limit_seconds']) ? (int) $validated['time_limit_seconds'] : null,
                     'validity_duration_seconds' => (int) $validated['validity_duration_seconds'],
-                    'rate_limit_up_kbps' => (int) $validated['rate_limit_up_kbps'],
-                    'rate_limit_down_kbps' => (int) $validated['rate_limit_down_kbps'],
+                    'unlimited_speed' => (bool) ($validated['unlimited_speed'] ?? false),
+                    'rate_limit_up_kbps' => isset($validated['rate_limit_up_kbps']) ? (int) $validated['rate_limit_up_kbps'] : 0,
+                    'rate_limit_down_kbps' => isset($validated['rate_limit_down_kbps']) ? (int) $validated['rate_limit_down_kbps'] : 0,
                     'credential_mode' => $validated['credential_mode'],
                     'list_price' => $this->money->roundDecimal((string) $validated['list_price'], MoneyAmount::SCALE),
-                    'currency_code' => $validated['currency_code'] ?? 'YER',
+                    'currency_code' => $validated['currency_code'] ?? null,
                     'is_open_plan' => (bool) ($validated['is_open_plan'] ?? false),
+                    'max_financial_exposure' => isset($validated['max_financial_exposure'])
+                        ? $this->money->roundDecimal((string) $validated['max_financial_exposure'], MoneyAmount::SCALE)
+                        : null,
                 ],
                 actorUserId: (int) $user->id,
                 actorRole: $user->roleSlugs()[0] ?? null,
@@ -115,30 +123,38 @@ final class PackageVoucherController extends Controller
         }
 
         $validated = $request->validate([
+            'package_model' => ['sometimes', 'nullable', 'in:DATA_ONLY,TIME_ONLY,COMBINED,DATA_UNLIMITED'],
             'data_limit_bytes' => ['nullable', 'integer', 'min:0'],
             'time_limit_seconds' => ['nullable', 'integer', 'min:1'],
             'validity_duration_seconds' => ['required', 'integer', 'min:60'],
-            'rate_limit_up_kbps' => ['required', 'integer', 'min:1'],
-            'rate_limit_down_kbps' => ['required', 'integer', 'min:1'],
+            'unlimited_speed' => ['sometimes', 'boolean'],
+            'rate_limit_up_kbps' => ['required_unless:unlimited_speed,true,1', 'nullable', 'integer', 'min:0'],
+            'rate_limit_down_kbps' => ['required_unless:unlimited_speed,true,1', 'nullable', 'integer', 'min:0'],
             'credential_mode' => ['required', 'in:CODE_ONLY,EQUAL_CREDENTIALS,DISTINCT_CREDENTIALS'],
             'list_price' => ['required', 'numeric', 'min:0'],
             'currency_code' => ['sometimes', 'string', 'size:3'],
             'is_open_plan' => ['sometimes', 'boolean'],
+            'max_financial_exposure' => ['sometimes', 'nullable', 'numeric', 'min:0'],
         ]);
 
         try {
             $result = $this->packages->publishNewVersion(
                 packageId: $packageId,
                 input: [
+                    'package_model' => $validated['package_model'] ?? null,
                     'data_limit_bytes' => isset($validated['data_limit_bytes']) ? (int) $validated['data_limit_bytes'] : null,
                     'time_limit_seconds' => isset($validated['time_limit_seconds']) ? (int) $validated['time_limit_seconds'] : null,
                     'validity_duration_seconds' => (int) $validated['validity_duration_seconds'],
-                    'rate_limit_up_kbps' => (int) $validated['rate_limit_up_kbps'],
-                    'rate_limit_down_kbps' => (int) $validated['rate_limit_down_kbps'],
+                    'unlimited_speed' => (bool) ($validated['unlimited_speed'] ?? false),
+                    'rate_limit_up_kbps' => isset($validated['rate_limit_up_kbps']) ? (int) $validated['rate_limit_up_kbps'] : 0,
+                    'rate_limit_down_kbps' => isset($validated['rate_limit_down_kbps']) ? (int) $validated['rate_limit_down_kbps'] : 0,
                     'credential_mode' => $validated['credential_mode'],
                     'list_price' => $this->money->roundDecimal((string) $validated['list_price'], MoneyAmount::SCALE),
-                    'currency_code' => $validated['currency_code'] ?? 'YER',
+                    'currency_code' => $validated['currency_code'] ?? null,
                     'is_open_plan' => (bool) ($validated['is_open_plan'] ?? false),
+                    'max_financial_exposure' => isset($validated['max_financial_exposure'])
+                        ? $this->money->roundDecimal((string) $validated['max_financial_exposure'], MoneyAmount::SCALE)
+                        : null,
                 ],
                 actorUserId: (int) $user->id,
                 actorRole: $user->roleSlugs()[0] ?? null,
@@ -253,6 +269,15 @@ final class PackageVoucherController extends Controller
         }
         if ($request->filled('credential_mode')) {
             $query->where('credential_mode', (string) $request->input('credential_mode'));
+        }
+        if ($request->filled('funding_type')) {
+            $query->where('funding_type', (string) $request->input('funding_type'));
+        }
+        if ($request->filled('search')) {
+            $term = strtoupper(trim((string) $request->input('search')));
+            if ($term !== '') {
+                $query->where('username_display', 'like', $term.'%');
+            }
         }
 
         return ApiResponse::ok(['vouchers' => $query->limit(100)->get()->all()], 200, $request);
