@@ -127,6 +127,12 @@ jobs:
           done
       - name: Verify authenticated backup mirror integrity
         run: bash infra/tests/backup-mirror-integrity.sh
+      - name: Verify Restic readback and binlog retry integrity
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y restic
+          bash infra/tests/backup-restic-integrity.sh --real
+          bash infra/tests/binlog-shipping-integrity.sh
       - name: Verify Step 25.7 secure network templates
         run: bash infra/network/verify-templates.sh
       - name: Gitleaks secret scan

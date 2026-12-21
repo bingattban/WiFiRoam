@@ -229,11 +229,38 @@ elif [[ -n "${RESTIC_REPOSITORY}" ]]; then
     echo "ERROR: RESTIC_REPOSITORY set but restic binary is not installed." >&2
     exit 1
   fi
-  if ! restic backup "${OUT_FILE}" "${SHA_FILE}" "${HMAC_FILE}" --tag wifi-roam-db; then
+  # Bind verification to the exact newly created snapshot, never to "latest".
+  # Absolute paths give restic dump an unambiguous path inside the snapshot.
+  RESTIC_OUT="$(realpath "${OUT_FILE}")"
+  RESTIC_SHA="$(realpath "${SHA_FILE}")"
+  RESTIC_HMAC="$(realpath "${HMAC_FILE}")"
+  if ! RESTIC_RESULT="$(restic backup --json "${RESTIC_OUT}" "${RESTIC_SHA}" "${RESTIC_HMAC}" --tag wifi-roam-db)"; then
     write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "restic_off_server_transfer_failed"
     echo "ERROR: Restic off-server transfer failed." >&2
     exit 1
   fi
+  if ! RESTIC_SNAPSHOT="$(printf '%s\n' "${RESTIC_RESULT}" | python3 -c '
+import json, re, sys
+ids = [obj.get("snapshot_id", "") for obj in map(json.loads, sys.stdin)
+       if obj.get("message_type") == "summary"]
+if len(ids) != 1 or not re.fullmatch(r"[0-9a-f]{8,64}", ids[0]):
+    sys.exit(1)
+print(ids[0])
+')"; then
+    write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "restic_snapshot_identity_missing"
+    echo "ERROR: Restic did not return a valid snapshot identity." >&2
+    exit 1
+  fi
+  if ! RESTIC_HASH="$(restic dump "${RESTIC_SNAPSHOT}" "${RESTIC_OUT}" | sha256sum | cut -d' ' -f1)" \
+    || [[ "${RESTIC_HASH}" != "${SHA_VAL}" ]] \
+    || ! restic dump "${RESTIC_SNAPSHOT}" "${RESTIC_SHA}" | cmp -s "${SHA_FILE}" - \
+    || ! restic dump "${RESTIC_SNAPSHOT}" "${RESTIC_HMAC}" | cmp -s "${HMAC_FILE}" -; then
+    write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "restic_remote_verification_failed"
+    echo "ERROR: Restic ciphertext or integrity sidecar readback failed." >&2
+    exit 1
+  fi
+  # Do not forget snapshots in a possibly shared repository. Retention requires
+  # separately scoped ownership and verified replacement evidence.
   OFF_SERVER_SYNCED="true"
 elif [[ -n "${OFF_SERVER_BACKUP_DIR}" ]]; then
   if ! mkdir -p "${OFF_SERVER_BACKUP_DIR}" \

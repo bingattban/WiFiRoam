@@ -55,7 +55,7 @@ jobs:
           docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized
           docker exec -e MYSQL_PWD=root "$MARIADB_CONTAINER" mariadb --user=root --batch --skip-column-names -e 'SHOW MASTER STATUS' | grep 'wifi-roam-ci-bin'
           sudo apt-get update
-          sudo apt-get install -y freeradius-utils
+          sudo apt-get install -y freeradius-utils restic
           command -v radclient
       - name: Verify Backend (Pint + Larastan + PHPUnit)
         working-directory: backend
@@ -91,6 +91,8 @@ jobs:
           done
           bash infra/network/verify-templates.sh
           bash infra/tests/backup-mirror-integrity.sh
+          bash infra/tests/backup-restic-integrity.sh --real
+          bash infra/tests/binlog-shipping-integrity.sh
 
   package-and-verify-linux-release:
     name: Build & Verify Linux Release Artifact (Gated by verify-candidate)
