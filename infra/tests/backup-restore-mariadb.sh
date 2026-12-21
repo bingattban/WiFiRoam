@@ -107,13 +107,34 @@ mkdir -p "$BINLOG_SOURCE_DIR" "$BINLOG_ARCHIVE_DIR"
 first_seq=$((10#${first##*.}))
 last_seq=$((10#${terminal##*.}))
 (( last_seq > first_seq && last_seq - first_seq < 20 ))
-segments=()
-for ((i=first_seq; i<=last_seq; i++)); do
-  printf -v name 'wr-ci-bin.%06d' "$i"
-  docker cp "$source_id:/var/lib/mysql/$name" "$BINLOG_SOURCE_DIR/$name"
-  segments+=("$name")
-done
+# The shipper rotates the source again. Provide an actual closed-log view
+# immediately after that real rotation instead of copying an incomplete range
+# before it. This test adapter only stages files from the disposable container.
+export WR_RESTORE_MARIADB_CLIENT="$MYSQL_BIN" WR_RESTORE_SOURCE_ID="$source_id"
+export WR_RESTORE_FIRST_SEQUENCE="$first_seq"
+mariadb() {
+  "$WR_RESTORE_MARIADB_CLIENT" "$@" || return
+  if [[ "$*" == *'FLUSH BINARY LOGS;'* ]]; then
+    local current seq i name
+    current="$("$WR_RESTORE_MARIADB_CLIENT" --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" -N -B -e 'SHOW MASTER STATUS;' | awk 'NR == 1 {print $1}')" || return
+    [[ "$current" =~ ^wr-ci-bin\.[0-9]{6}$ ]] || return 1
+    seq=$((10#${current##*.}))
+    (( seq > WR_RESTORE_FIRST_SEQUENCE && seq - WR_RESTORE_FIRST_SEQUENCE < 20 )) || return 1
+    for ((i=WR_RESTORE_FIRST_SEQUENCE; i<seq; i++)); do
+      printf -v name 'wr-ci-bin.%06d' "$i"
+      docker cp "$WR_RESTORE_SOURCE_ID:/var/lib/mysql/$name" "$BINLOG_SOURCE_DIR/$name" || return
+    done
+  fi
+}
+export -f mariadb
 LOCK_FILE="$TMP/binlog.lock" bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh"
+unset -f mariadb
+# Include every authenticated closed segment, including the final rotation.
+segments=()
+for archive in "$BINLOG_ARCHIVE_DIR"/wr-ci-bin.*.gz.enc; do
+  segments+=("$(basename "$archive" .gz.enc)")
+done
+[[ ${#segments[@]} -ge $((last_seq-first_seq+1)) ]]
 # Retain only the encrypted snapshot/log mirror and independent key; remove
 # the original server and its data volume before recovery starts.
 docker rm -fv "$source_id" >/dev/null

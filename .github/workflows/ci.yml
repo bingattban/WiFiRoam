@@ -132,9 +132,9 @@ jobs:
       - name: Verify Restic readback and binlog retry integrity
         run: |
           sudo apt-get update
-          sudo apt-get install -y restic
+          sudo apt-get install -y restic rclone
           bash infra/tests/backup-restic-integrity.sh --real
-          bash infra/tests/binlog-shipping-integrity.sh
+          bash infra/tests/binlog-shipping-integrity.sh --real
       - name: Verify Step 25.7 secure network templates
         run: bash infra/network/verify-templates.sh
       - name: Gitleaks secret scan

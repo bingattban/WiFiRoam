@@ -113,8 +113,14 @@ for src in "${BINLOG_SOURCE_DIR}"/*bin.[0-9]*; do
   ARCHIVED_COUNT=$((ARCHIVED_COUNT + 1))
 done
 
-# Retry all locally archived closed segments even if the source has rotated out.
-# A transfer failure or missing/corrupt sidecar stops before any retention deletion.
+# Validate the complete retained range before sending or pruning any segment.
+# A verified ciphertext is not proof that an intervening log was captured.
+declare -A archives_by_sequence=()
+active_sequence=$((10#${ACTIVE_BINLOG##*.}))
+first_sequence="$active_sequence"
+last_sequence=0
+retained_count=0
+
 for dest in "${BINLOG_ARCHIVE_DIR}"/*bin.[0-9]*.gz.enc; do
   base="$(basename "${dest}" .gz.enc)"
   [[ "${base}" =~ ^[^/]*bin\.[0-9]+$ && -f "${dest}" ]] || continue
@@ -122,14 +128,50 @@ for dest in "${BINLOG_ARCHIVE_DIR}"/*bin.[0-9]*.gz.enc; do
     echo "ERROR: Unsafe or invalid archived binlog: ${base}" >&2
     exit 1
   fi
+  sequence=$((10#${base##*.}))
+  if [[ -n "${archives_by_sequence[$sequence]+present}" ]]; then
+    echo "ERROR: Duplicate retained binlog sequence: ${base}" >&2
+    exit 1
+  fi
+  archives_by_sequence[$sequence]="$dest"
+  retained_count=$((retained_count + 1))
+  if (( sequence < first_sequence )); then first_sequence="$sequence"; fi
+  if (( sequence > last_sequence )); then last_sequence="$sequence"; fi
+
+  # A database reset or restored data directory can reuse an older filename.
+  # Compare authenticated plaintext to the actual closed source when present.
+  src="${BINLOG_SOURCE_DIR}/${base}"
+  if [[ -f "$src" ]]; then
+    if ! archived_hash="$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 "${PASS_ARG[@]}" -in "$dest" | gzip -dc | sha256sum | cut -d' ' -f1)" \
+      || [[ "$archived_hash" != "$(sha256sum "$src" | cut -d' ' -f1)" ]]; then
+      echo "ERROR: Conflicting source binlog identity: ${base}" >&2
+      exit 1
+    fi
+  fi
+done
+
+# Contiguity is scoped to the earliest retained archive, not a certification
+# of the independent snapshot-to-terminal recovery chain.
+if (( retained_count == 0 || last_sequence != active_sequence - 1 ||
+      retained_count != active_sequence - first_sequence )); then
+  echo "ERROR: Retained closed binlog range is empty or contains a gap." >&2
+  exit 1
+fi
+
+# Retry all verified archives, including logs already rotated out of MariaDB.
+for ((sequence=first_sequence; sequence<=last_sequence; sequence++)); do
+  dest="${archives_by_sequence[$sequence]}"
   if [[ -n "${GDRIVE_BINLOG_REMOTE}" ]]; then
     remote="${GDRIVE_BINLOG_REMOTE}/$(basename "${dest}")"
-    if ! rclone copyto "${dest}" "${remote}" \
-      || ! rclone copyto "${dest}.sha256" "${remote}.sha256" \
-      || ! rclone copyto "${dest}.hmac" "${remote}.hmac" \
+    # copyto overwrites by default; older rclone releases even ignore
+    # --immutable for a single-file copy. Skip existing, then verify each
+    # object independently before proceeding to its next companion.
+    if ! rclone copyto "${dest}" "${remote}" --ignore-existing \
       || ! remote_hash="$(rclone cat "${remote}" | sha256sum | cut -d' ' -f1)" \
       || [[ "${remote_hash}" != "$(sha256sum "${dest}" | cut -d' ' -f1)" ]] \
+      || ! rclone copyto "${dest}.sha256" "${remote}.sha256" --ignore-existing \
       || ! rclone cat "${remote}.sha256" | cmp -s "${dest}.sha256" - \
+      || ! rclone copyto "${dest}.hmac" "${remote}.hmac" --ignore-existing \
       || ! rclone cat "${remote}.hmac" | cmp -s "${dest}.hmac" -; then
       echo "ERROR: Binlog transfer/readback failed; retaining local archives." >&2
       exit 1
@@ -143,11 +185,15 @@ shopt -u nullglob
 # after successful off-server readback; leave remote objects untouched.
 OFF_SERVER_SYNCED=false
 if [[ -n "${GDRIVE_BINLOG_REMOTE}" ]] && (( SHIPPED_COUNT > 0 )); then
-  while IFS= read -r -d '' dest; do
+  # Only prune an old contiguous prefix that MariaDB no longer retains.
+  # Removing a later segment while an earlier one remains would create a gap.
+  for ((sequence=first_sequence; sequence<=last_sequence; sequence++)); do
+    dest="${archives_by_sequence[$sequence]}"
     base="$(basename "${dest}" .gz.enc)"
-    [[ "${base}" =~ ^[^/]*bin\.[0-9]+$ ]] || continue
+    [[ ! -e "${BINLOG_SOURCE_DIR}/${base}" ]] || break
+    [[ -n "$(find "$dest" -maxdepth 0 -mtime +"${BINLOG_RETENTION_DAYS}" -print)" ]] || break
     rm -f "${dest}" "${dest}.sha256" "${dest}.hmac"
-  done < <(find "${BINLOG_ARCHIVE_DIR}" -maxdepth 1 -type f -name '*bin.[0-9]*.gz.enc' -mtime +"${BINLOG_RETENTION_DAYS}" -print0)
+  done
   OFF_SERVER_SYNCED=true
 fi
-echo "BINLOG_SHIP_OK active=${ACTIVE_BINLOG} archived=${ARCHIVED_COUNT} shipped=${SHIPPED_COUNT} off_server_synced=${OFF_SERVER_SYNCED}"
+echo "BINLOG_SHIP_OK active=${ACTIVE_BINLOG} archived=${ARCHIVED_COUNT} shipped=${SHIPPED_COUNT} retained_first_sequence=${first_sequence} retained_last_sequence=${last_sequence} off_server_synced=${OFF_SERVER_SYNCED}"
