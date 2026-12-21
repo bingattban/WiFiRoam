@@ -108,7 +108,7 @@ final class VoucherBatchFundingService
                 'approved_at_utc' => now('UTC'),
             ]);
 
-            return DB::table('voucher_batch_funding_approvals')->where('id', $id)->first();
+            return DB::table('voucher_batch_funding_approvals')->where('id', $id)->firstOrFail();
         });
     }
 

@@ -1667,7 +1667,16 @@ export async function fetchVoucherStock(
     headers: authHeaders(token),
   });
   if (!response.ok) throw new Error(`HTTP_${response.status}`);
-  return ((await response.json()) as { data: VoucherStock }).data;
+  const result = ((await response.json()) as { data: VoucherStock }).data;
+  if (
+    !result ||
+    !result.counts ||
+    !Array.isArray(result.batches) ||
+    !Array.isArray(result.vouchers)
+  ) {
+    throw new Error('INVALID_STOCK_RESPONSE');
+  }
+  return result;
 }
 
 export async function approveVoucherStock(

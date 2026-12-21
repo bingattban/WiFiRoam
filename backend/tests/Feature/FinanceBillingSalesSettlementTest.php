@@ -469,6 +469,7 @@ final class FinanceBillingSalesSettlementTest extends TestCase
         $this->assertSame([$this->partnerAId], $returnedPartnerIds);
         $this->assertNotContains($stmtBId, array_column($resp->json('data.statements'), 'id'));
     }
+
     public function test_approved_stock_roams_and_settles_confirmed_usage_without_any_sale(): void
     {
         config(['wifi_roam.require_ledger_backed_funding' => true]);
@@ -565,5 +566,4 @@ final class FinanceBillingSalesSettlementTest extends TestCase
         $this->actingAs($this->partnerAUser, 'sanctum')->getJson('/api/v1/admin/voucher-stock')->assertForbidden();
         $this->postJson($endpoint, $proof)->assertForbidden();
     }
-
 }

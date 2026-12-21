@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   approveVoucherStock,
   fetchVoucherStock,
@@ -107,9 +107,6 @@ async function changePage(delta: number) {
   page.value += delta;
   await refresh();
 }
-onMounted(() => {
-  void refresh(true);
-});
 watch(
   () => props.refreshVersion,
   () => {
@@ -214,6 +211,7 @@ watch(
                     Number(batch.counts.PENDING_APPROVAL) === Number(batch.quantity)
                   "
                   size="sm"
+                  data-testid="stock-select-batch"
                   @click="choose(batch)"
                   >{{ tr('اعتماد التمويل', 'Approve funding') }}</UiButton
                 >
@@ -224,6 +222,7 @@ watch(
       </div>
       <form
         v-if="selected && canApprove"
+        data-testid="stock-approval-form"
         class="my-4 space-y-3 rounded border border-slate-300 p-3"
         @submit.prevent="approve"
       >
@@ -233,6 +232,7 @@ watch(
         <label class="block text-sm"
           >{{ tr('مرجع إثبات التمويل الخارجي', 'External funding evidence reference') }}
           <input
+            id="stock-proof-reference"
             v-model.trim="externalRef"
             required
             maxlength="128"
@@ -244,6 +244,7 @@ watch(
             selected.currency_code
           }})
           <input
+            id="stock-funding-total"
             v-model.trim="total"
             required
             inputmode="decimal"
@@ -253,7 +254,7 @@ watch(
           />
         </label>
         <label class="flex items-start gap-2 text-sm">
-          <input v-model="confirmed" type="checkbox" required />
+          <input id="stock-confirm-funding" v-model="confirmed" type="checkbox" required />
           {{
             tr(
               'أؤكد التحقق من استلام هذا التمويل خارج النظام، وأنه لم يسجل أو يخصص سابقًا. هذا ليس تسجيل بيع.',
