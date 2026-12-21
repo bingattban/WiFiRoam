@@ -41,7 +41,7 @@ final class VoucherSalesService
             throw new DomainException('EXTERNAL_SALE_EVIDENCE_REQUIRED: A real external sale source reference is required.');
         }
         $paymentMethod = strtoupper(trim($paymentMethod));
-        if (! in_array($paymentMethod, ['CASH', 'BANK_TRANSFER', 'MOBILE_MONEY', 'WALLET'], true)) {
+        if (in_array($paymentMethod, ['CASH', 'BANK_TRANSFER', 'MOBILE_MONEY', 'WALLET'], true) === false) {
             throw new DomainException('INVALID_EXTERNAL_PAYMENT_METHOD: Select the method used outside the platform.');
         }
         if ($paymentMethod !== 'CASH' && trim($paymentReference ?? '') === '') {
@@ -62,13 +62,23 @@ final class VoucherSalesService
         ): int {
             $existing = DB::table('sales_orders')->where('idempotency_key', $idempotencyKey)->first();
             if ($existing) {
-                if ((int) $existing->voucher_id !== $voucherId
-                    || ($existing->agent_id !== null ? (int) $existing->agent_id : null) !== $agentId
-                    || (string) $existing->external_source_reference !== $externalSourceReference
-                    || (string) $existing->payment_method !== $paymentMethod
-                    || trim((string) $existing->payment_reference) !== trim($paymentReference ?? '')
-                    || trim((string) $existing->sale_reference) !== trim($saleReference ?? '')
-                ) {
+                $existingIdentity = [
+                    (int) $existing->voucher_id,
+                    $existing->agent_id !== null ? (int) $existing->agent_id : null,
+                    (string) $existing->external_source_reference,
+                    (string) $existing->payment_method,
+                    trim((string) $existing->payment_reference),
+                    trim((string) $existing->sale_reference),
+                ];
+                $requestedIdentity = [
+                    $voucherId,
+                    $agentId,
+                    $externalSourceReference,
+                    $paymentMethod,
+                    trim($paymentReference ?? ''),
+                    trim($saleReference ?? ''),
+                ];
+                if ($existingIdentity !== $requestedIdentity) {
                     throw new DomainException('SALE_IDEMPOTENCY_CONFLICT: This key belongs to a different external sale event.');
                 }
 
@@ -301,7 +311,7 @@ final class VoucherSalesService
      * Atomically sell a batch of vouchers through the single funded sellVoucher() path (Phase 18.2-18.3).
      *
      * @param  list<int>  $voucherIds
-     * @param  array<int, string>  $externalSourceReferences Genuine external source reference for each voucher ID.
+     * @param  array<int, string>  $externalSourceReferences
      * @return array{batch_sale_reference: string, sales_order_ids: list<int>, voucher_count: int}
      */
     public function sellVoucherBatch(
