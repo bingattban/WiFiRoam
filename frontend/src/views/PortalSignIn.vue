@@ -124,7 +124,11 @@ async function submitPasswordReset() {
   error.value = '';
   infoMessage.value = '';
   try {
-    await resetPasswordWithToken(recoveryEmail.value, recoveryToken.value, newPassword.value);
+    await resetPasswordWithToken({
+      email: recoveryEmail.value,
+      token: recoveryToken.value,
+      new_password: newPassword.value,
+    });
     infoMessage.value = ar.value
       ? 'تم تحديث كلمة المرور بنجاح وإلغاء الجلسات السابقة. يمكنك تسجيل الدخول الآن.'
       : 'Password updated successfully and prior sessions revoked. You can sign in now.';

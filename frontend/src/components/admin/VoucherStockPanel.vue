@@ -98,12 +98,12 @@ async function openBatchPrintA4(batch: VoucherStock['batches'][number]) {
   error.value = '';
   success.value = '';
   try {
-    const payload = await printVoucherBatch(
-      props.authToken,
-      batch.id,
-      printTemplate.value,
-      Math.min(100, Math.max(1, Number(batch.quantity) || 50)),
-    );
+    const payload = await printVoucherBatch(props.authToken, {
+      batch_id: batch.id,
+      template: printTemplate.value,
+      include_pdf: false,
+      limit: Math.min(100, Math.max(1, Number(batch.quantity) || 50)),
+    });
     const blob = new Blob([payload.html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const win = window.open(url, '_blank', 'noopener');

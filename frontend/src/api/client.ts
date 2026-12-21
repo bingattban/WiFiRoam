@@ -1169,7 +1169,7 @@ export async function printVoucherBatch(
   token: string,
   body: {
     batch_id: number;
-    template?: 'STANDARD_GRID_A4' | 'THERMAL_80MM' | 'COMPACT_CARD';
+    template?: VoucherPrintTemplate;
     include_pdf?: boolean;
     limit?: number;
   },
@@ -1699,41 +1699,6 @@ export async function fetchVoucherStock(
 export type VoucherPrintTemplate =
   'A4_10_PER_PAGE' | 'A4_20_PER_PAGE' | 'STANDARD_GRID_A4' | 'THERMAL_80MM' | 'COMPACT_CARD';
 
-export interface VoucherBatchPrintPayload {
-  batch_id: number;
-  batch_code: string;
-  template: VoucherPrintTemplate;
-  voucher_count: number;
-  html: string;
-  content_sha256: string;
-}
-
-export async function printVoucherBatch(
-  token: string,
-  batchId: number,
-  template: VoucherPrintTemplate = 'A4_10_PER_PAGE',
-  limit = 100,
-): Promise<VoucherBatchPrintPayload> {
-  const response = await fetch('/api/v1/vouchers/print', {
-    method: 'POST',
-    headers: authHeaders(token),
-    body: JSON.stringify({
-      batch_id: batchId,
-      template,
-      include_pdf: false,
-      limit,
-    }),
-  });
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as {
-      message?: string;
-      error?: { message?: string };
-    } | null;
-    throw new Error(payload?.error?.message ?? payload?.message ?? `HTTP_${response.status}`);
-  }
-  return ((await response.json()) as { data: VoucherBatchPrintPayload }).data;
-}
-
 export async function approveVoucherStock(
   token: string,
   batchId: number,
@@ -1802,6 +1767,22 @@ export interface AdminPartnerRegistrationItem {
   rejection_reason: string | null;
   internal_review_notes?: string | null;
   created_at: string | null;
+}
+
+export interface LandingThemeApiPayload {
+  theme_id: string;
+  accent_color: string;
+  hero_from: string;
+  hero_to: string;
+  hero_title_ar: string;
+  hero_title_en: string;
+  hero_subtitle_ar: string;
+  hero_subtitle_en: string;
+  version?: number;
+}
+
+export interface LandingThemeResponse {
+  theme: LandingThemeApiPayload;
 }
 
 export async function fetchLandingTheme(): Promise<LandingThemeResponse> {
@@ -1898,10 +1879,12 @@ export async function fetchAdminPartnerRegistrations(
 export async function approvePartnerRegistration(
   token: string,
   registrationId: number,
+  internalReviewNotes?: string,
 ): Promise<Record<string, unknown>> {
   const res = await fetch(`/api/v1/admin/partner-registrations/${registrationId}/approve`, {
     method: 'POST',
     headers: authHeaders(token),
+    body: JSON.stringify({ internal_review_notes: internalReviewNotes }),
   });
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as { data: Record<string, unknown> };
@@ -1912,11 +1895,12 @@ export async function rejectPartnerRegistration(
   token: string,
   registrationId: number,
   reason: string,
+  internalReviewNotes?: string,
 ): Promise<Record<string, unknown>> {
   const res = await fetch(`/api/v1/admin/partner-registrations/${registrationId}/reject`, {
     method: 'POST',
     headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ reason, internal_review_notes: internalReviewNotes }),
   });
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as { data: Record<string, unknown> };

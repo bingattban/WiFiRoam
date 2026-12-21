@@ -19,7 +19,7 @@ final class PortalContentSettingsController
 
     public function publicPartnerTerms(Request $request): JsonResponse
     {
-        return ApiResponse::success([
+        return ApiResponse::ok([
             'terms' => $this->service->getPartnerTerms(),
         ], 200, $request);
     }
@@ -46,7 +46,7 @@ final class PortalContentSettingsController
             return ApiResponse::error('PARTNER_TERMS_UPDATE_FAILED', $e->getMessage(), $status, [], $request);
         }
 
-        return ApiResponse::success(['terms' => $terms], 200, $request);
+        return ApiResponse::ok(['terms' => $terms], 200, $request);
     }
 
     public function adminUpdateLandingTheme(Request $request): JsonResponse
@@ -72,6 +72,6 @@ final class PortalContentSettingsController
             return ApiResponse::error('LANDING_THEME_UPDATE_FAILED', $e->getMessage(), $status, [], $request);
         }
 
-        return ApiResponse::success(['theme' => $theme], 200, $request);
+        return ApiResponse::ok(['theme' => $theme], 200, $request);
     }
 }

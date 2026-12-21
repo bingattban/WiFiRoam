@@ -91,7 +91,7 @@ final class DeviceAvailabilityService
             $state = 'ONLINE';
         }
 
-        $coaHost = (string) ($router->coa_ip ?? $router->tunnel_ip ?? $tunnel?->tunnel_ip ?? $router->nas_ip ?? '');
+        $coaHost = (string) ($router->coa_ip ?? $router->tunnel_ip ?? $tunnel->tunnel_ip ?? $router->nas_ip ?? '');
         $coaPort = (int) ($router->coa_port ?? 3799);
         $hasSecret = trim((string) ($router->radius_secret_encrypted ?? $router->radius_secret_hash ?? '')) !== '';
 

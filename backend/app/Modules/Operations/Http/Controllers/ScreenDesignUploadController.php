@@ -19,7 +19,7 @@ final class ScreenDesignUploadController
 
     public function activePublic(Request $request, string $screenKey): JsonResponse
     {
-        return ApiResponse::success([
+        return ApiResponse::ok([
             'screen_key' => $screenKey,
             'active_design' => $this->service->getActiveDesign($screenKey),
         ], 200, $request);
@@ -35,7 +35,7 @@ final class ScreenDesignUploadController
 
         $screenKey = $request->query('screen_key');
 
-        return ApiResponse::success(
+        return ApiResponse::ok(
             $this->service->listDesigns(is_string($screenKey) ? $screenKey : null),
             200,
             $request
@@ -65,7 +65,7 @@ final class ScreenDesignUploadController
             return ApiResponse::error('SCREEN_DESIGN_UPLOAD_REJECTED', $e->getMessage(), $status, [], $request);
         }
 
-        return ApiResponse::success($result, 201, $request);
+        return ApiResponse::ok($result, 201, $request);
     }
 
     public function adminActivate(Request $request, int $uploadId): JsonResponse
@@ -81,7 +81,7 @@ final class ScreenDesignUploadController
             return ApiResponse::error('SCREEN_DESIGN_ACTIVATE_FAILED', $e->getMessage(), $status, [], $request);
         }
 
-        return ApiResponse::success($result, 200, $request);
+        return ApiResponse::ok($result, 200, $request);
     }
 
     public function adminPromoteHotspotRelease(Request $request, int $uploadId): JsonResponse
@@ -97,7 +97,7 @@ final class ScreenDesignUploadController
             return ApiResponse::error('SCREEN_DESIGN_PROMOTE_FAILED', $e->getMessage(), $status, [], $request);
         }
 
-        return ApiResponse::success($result, 201, $request);
+        return ApiResponse::ok($result, 201, $request);
     }
 
     public function adminResetDefault(Request $request, string $screenKey): JsonResponse
@@ -113,6 +113,6 @@ final class ScreenDesignUploadController
             return ApiResponse::error('SCREEN_DESIGN_RESET_FAILED', $e->getMessage(), $status, [], $request);
         }
 
-        return ApiResponse::success($result, 200, $request);
+        return ApiResponse::ok($result, 200, $request);
     }
 }

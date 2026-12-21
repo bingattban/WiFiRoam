@@ -742,7 +742,7 @@ async function submitCreateAccount() {
         v-if="showSection('login-pages')"
         :locale="locale"
         :auth-token="authToken"
-        :authorized="canAccessAdminPortal !== false"
+        :authorized="canAccessAdminPortal"
       />
 
       <PortalSettingsAndTermsPanel

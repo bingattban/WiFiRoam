@@ -247,8 +247,8 @@ final class PartnerRegistrationService
             ];
         });
 
-        if (($outcome['_ok'] ?? false) !== true) {
-            throw new DomainException((string) ($outcome['error'] ?? 'INVALID_OTP_CODE: Incorrect verification code.'));
+        if ($outcome['_ok'] !== true) {
+            throw new DomainException($outcome['error']);
         }
 
         return $outcome['payload'];
@@ -462,7 +462,7 @@ final class PartnerRegistrationService
             ];
         });
 
-        $networkNameForMail = (string) ($result['_notify_network_name'] ?? '');
+        $networkNameForMail = $result['_notify_network_name'];
         unset($result['_notify_network_name']);
         $this->otpGateway->sendStatusNotification((string) $result['email'], $networkNameForMail, self::STATUS_APPROVED);
 
@@ -528,8 +528,8 @@ final class PartnerRegistrationService
             ];
         });
 
-        $notifyEmail = (string) ($result['_notify_email'] ?? '');
-        $notifyNetwork = (string) ($result['_notify_network_name'] ?? '');
+        $notifyEmail = $result['_notify_email'];
+        $notifyNetwork = $result['_notify_network_name'];
         unset($result['_notify_email'], $result['_notify_network_name']);
         if ($notifyEmail !== '') {
             $this->otpGateway->sendStatusNotification($notifyEmail, $notifyNetwork, self::STATUS_REJECTED, (string) $result['rejection_reason']);

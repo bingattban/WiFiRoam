@@ -48,6 +48,7 @@ final class VoucherPrintService
      *     voucher_count: int,
      *     cards: list<array{
      *         voucher_uuid: string,
+     *         serial_number: string,
      *         credential_mode: string,
      *         username_display: string,
      *         password_display: string|null,
@@ -204,7 +205,7 @@ final class VoucherPrintService
     }
 
     /**
-     * @param  list<array{voucher_uuid: string, credential_mode: string, username_display: string, password_display: string|null, qr_payload: string, qr_svg: string}>  $cards
+     * @param  list<array{voucher_uuid: string, serial_number: string, credential_mode: string, username_display: string, password_display: string|null, qr_payload: string, qr_svg: string}>  $cards
      */
     private function renderCardsHtml(object $batch, array $cards, string $template): string
     {
@@ -238,7 +239,7 @@ final class VoucherPrintService
                 default => '<div class="cred-row"><span class="code">'.$e($card['username_display']).'</span></div>',
             };
 
-            $serial = (string) ($card['serial_number'] ?? '');
+            $serial = $card['serial_number'];
             $cardsHtml .= '<article class="voucher-card">'
                 .'<div class="card-info">'
                 .'<div class="card-top"><span class="card-brand">تجوال واي فاي | Wi-Fi Roam</span>'

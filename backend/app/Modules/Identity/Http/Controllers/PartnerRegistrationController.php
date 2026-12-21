@@ -21,7 +21,7 @@ final class PartnerRegistrationController
 
     public function landingTheme(Request $request): JsonResponse
     {
-        return ApiResponse::success([
+        return ApiResponse::ok([
             'theme' => $this->portalSettings->getLandingTheme(),
         ], 200, $request);
     }
@@ -47,7 +47,7 @@ final class PartnerRegistrationController
             return ApiResponse::error('PARTNER_REGISTRATION_REJECTED', $e->getMessage(), 422, [], $request);
         }
 
-        return ApiResponse::success($result, 201, $request);
+        return ApiResponse::ok($result, 201, $request);
     }
 
     public function verifyEmail(Request $request, string $registrationUuid): JsonResponse
@@ -62,7 +62,7 @@ final class PartnerRegistrationController
             return ApiResponse::error('EMAIL_OTP_VERIFICATION_FAILED', $e->getMessage(), 422, [], $request);
         }
 
-        return ApiResponse::success($result, 200, $request);
+        return ApiResponse::ok($result, 200, $request);
     }
 
     public function resendOtp(Request $request, string $registrationUuid): JsonResponse
@@ -75,7 +75,7 @@ final class PartnerRegistrationController
             return ApiResponse::error('EMAIL_OTP_RESEND_FAILED', $e->getMessage(), 422, [], $request);
         }
 
-        return ApiResponse::success($result, 200, $request);
+        return ApiResponse::ok($result, 200, $request);
     }
 
     public function adminIndex(Request $request): JsonResponse
@@ -88,7 +88,7 @@ final class PartnerRegistrationController
 
         $status = $request->query('status');
 
-        return ApiResponse::success([
+        return ApiResponse::ok([
             'registrations' => $this->service->listRegistrations(is_string($status) ? $status : null),
         ], 200, $request);
     }
@@ -107,7 +107,7 @@ final class PartnerRegistrationController
             return ApiResponse::error('PARTNER_APPROVAL_FAILED', $e->getMessage(), $status, [], $request);
         }
 
-        return ApiResponse::success($result, 200, $request);
+        return ApiResponse::ok($result, 200, $request);
     }
 
     public function adminReject(Request $request, int $registrationId): JsonResponse
@@ -125,7 +125,7 @@ final class PartnerRegistrationController
             return ApiResponse::error('PARTNER_REJECTION_FAILED', $e->getMessage(), $status, [], $request);
         }
 
-        return ApiResponse::success($result, 200, $request);
+        return ApiResponse::ok($result, 200, $request);
     }
 
     public function adminResendNotification(Request $request, int $registrationId): JsonResponse
@@ -141,6 +141,6 @@ final class PartnerRegistrationController
             return ApiResponse::error('PARTNER_NOTIFICATION_RESEND_FAILED', $e->getMessage(), $status, [], $request);
         }
 
-        return ApiResponse::success($result, 200, $request);
+        return ApiResponse::ok($result, 200, $request);
     }
 }

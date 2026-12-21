@@ -1150,7 +1150,7 @@ final class BackupAndRecoveryService
         } catch (\Throwable $e) {
             Log::warning('Backup proactive notification dispatch skipped.', [
                 'event_type' => $eventType,
-                'reason' => SecretRedactor::redactString($e->getMessage()),
+                'reason' => SecretRedactor::redactText($e->getMessage()),
             ]);
         }
     }

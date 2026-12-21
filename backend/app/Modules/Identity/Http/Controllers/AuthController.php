@@ -404,7 +404,7 @@ final class AuthController
     {
         /** @var User $user */
         $user = $request->user();
-        $currentTokenId = $user->currentAccessToken()?->id;
+        $currentTokenId = (int) $user->currentAccessToken()->id;
 
         $sessions = $user->tokens()
             ->orderByDesc('last_used_at')
@@ -417,7 +417,7 @@ final class AuthController
                 'last_used_at_utc' => $token->last_used_at?->toIso8601String(),
                 'expires_at_utc' => $token->expires_at?->toIso8601String(),
                 'created_at_utc' => $token->created_at?->toIso8601String(),
-                'is_current' => $currentTokenId !== null && (int) $token->id === (int) $currentTokenId,
+                'is_current' => (int) $token->id === $currentTokenId,
             ])
             ->values()
             ->all();
