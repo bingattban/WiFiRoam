@@ -65,6 +65,10 @@ describe('Phase 21 Part 04 (Steps 21.10–21.11)', () => {
       const url = String(input);
       const method = init?.method ?? 'GET';
 
+      if (url.includes('/admin/partner-registrations')) {
+        return new Response(JSON.stringify({ data: { registrations: [] } }), { status: 200 });
+      }
+
       if (url.includes('/funding-approval') && method === 'POST') {
         expect(JSON.parse(String(init?.body))).toEqual({
           external_reference: 'TEST-FUNDING',

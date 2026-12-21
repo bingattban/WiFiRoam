@@ -59,7 +59,12 @@ final class PartnerRegistrationController
         try {
             $result = $this->service->verifyEmailOtp($registrationUuid, (string) $validated['otp_code'], $request);
         } catch (DomainException $e) {
-            return ApiResponse::error('EMAIL_OTP_VERIFICATION_FAILED', $e->getMessage(), 422, [], $request);
+            $code = explode(':', $e->getMessage(), 2)[0];
+            if (! in_array($code, ['INVALID_OTP_FORMAT', 'INVALID_OTP_CODE', 'OTP_EXPIRED', 'OTP_MAX_ATTEMPTS_EXCEEDED', 'REGISTRATION_NOT_FOUND', 'REGISTRATION_NOT_VERIFYABLE'], true)) {
+                $code = 'EMAIL_OTP_VERIFICATION_FAILED';
+            }
+
+            return ApiResponse::error($code, $e->getMessage(), 422, [], $request);
         }
 
         return ApiResponse::ok($result, 200, $request);

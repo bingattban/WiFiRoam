@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
 use App\Modules\Identity\Contracts\EmailOtpGatewayInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -89,14 +90,8 @@ final class PartnerOnboardingAndApprovalTest extends TestCase
         ])->assertStatus(403);
 
         // 4. Super Admin approves -> creates Partner + User with verified email + partner_owner role
-        $superRoleId = DB::table('roles')->insertGetId([
-            'slug' => 'super_admin', 'name' => 'Super Admin', 'requires_mfa' => false,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-        DB::table('roles')->insert([
-            'slug' => 'partner_owner', 'name' => 'Partner Owner', 'requires_mfa' => false,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        $this->seed(RoleAndPermissionSeeder::class);
+        $superRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
         $admin = User::query()->create([
             'name' => 'Admin', 'email' => 'admin@wifiroam.test',
             'password' => Hash::make('AdminPass123!'), 'status' => 'ACTIVE',

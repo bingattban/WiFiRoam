@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CheckCircle2, FileCode2, RefreshCw, RotateCcw, Send, UploadCloud } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import {
   activateAdminScreenDesign,
   fetchAdminScreenDesigns,
@@ -71,6 +71,10 @@ async function loadUploads() {
     busy.value = false;
   }
 }
+
+onMounted(() => {
+  if (props.authorized) void loadUploads();
+});
 
 async function processDroppedFile(file: File) {
   if (!props.authToken) {

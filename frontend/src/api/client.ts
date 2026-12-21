@@ -1873,6 +1873,9 @@ export async function fetchAdminPartnerRegistrations(
   const payload = (await res.json()) as {
     data: { registrations: AdminPartnerRegistrationItem[] };
   };
+  if (!Array.isArray(payload.data?.registrations)) {
+    throw new Error('INVALID_REGISTRATIONS_RESPONSE');
+  }
   return payload.data.registrations;
 }
 
@@ -1956,6 +1959,9 @@ export async function fetchAdminScreenDesigns(
       uploads: ScreenDesignUploadItem[];
     };
   };
+  if (!payload.data?.catalog || !Array.isArray(payload.data.uploads)) {
+    throw new Error('INVALID_SCREEN_DESIGNS_RESPONSE');
+  }
   return payload.data;
 }
 

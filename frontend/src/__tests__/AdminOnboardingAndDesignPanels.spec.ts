@@ -35,22 +35,24 @@ describe('Admin onboarding approval, screen design uploader, portal settings, an
 
       return new Response(
         JSON.stringify({
-          data: [
-            {
-              id: 101,
-              registration_uuid: 'reg-101',
-              owner_name: 'Ali Al-Hadhrami',
-              network_name: 'Seiyun Wi-Fi',
-              coverage_areas: 'Seiyun Center',
-              username: 'seiyun_net',
-              email: 'ali@seiyun.ye',
-              alomqi_account_number: 'ALQ-554433',
-              status: 'PENDING_ADMIN_APPROVAL',
-              email_verified_at_utc: '2026-12-21T09:00:00Z',
-              rejection_reason: null,
-              created_at: '2026-12-21T08:50:00Z',
-            },
-          ],
+          data: {
+            registrations: [
+              {
+                id: 101,
+                registration_uuid: 'reg-101',
+                owner_name: 'Ali Al-Hadhrami',
+                network_name: 'Seiyun Wi-Fi',
+                coverage_areas: 'Seiyun Center',
+                username: 'seiyun_net',
+                email: 'ali@seiyun.ye',
+                alomqi_account_number: 'ALQ-554433',
+                status: 'PENDING_ADMIN_APPROVAL',
+                email_verified_at_utc: '2026-12-21T09:00:00Z',
+                rejection_reason: null,
+                created_at: '2026-12-21T08:50:00Z',
+              },
+            ],
+          },
         }),
         { status: 200 },
       );

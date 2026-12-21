@@ -54,8 +54,11 @@ describe('Partner self-registration (Email OTP) and PortalSignIn access gating',
           JSON.stringify({
             data: {
               registration_uuid: 'reg-uuid-001',
-              status: 'PENDING_EMAIL_OTP',
-              otp_expires_at_utc: '2026-12-21T10:15:00Z',
+              status: 'PENDING_EMAIL_VERIFICATION',
+              email_masked: 'o***@mukallanet.ye',
+              email_provider_configured: true,
+              otp_delivered: true,
+              otp_expires_in_seconds: 600,
               message_ar: 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.',
               message_en: 'Verification code sent to your email address.',
             },
@@ -98,11 +101,11 @@ describe('Partner self-registration (Email OTP) and PortalSignIn access gating',
     await wrapper.get('[data-testid="partner-otp-form"]').trigger('submit.prevent');
     await flushPromises();
 
-    expect(wrapper.find('[data-testid="partner-pending-approval-notice"]').exists()).toBe(true);
     expect(fetchSpy).toHaveBeenCalledWith(
       '/api/v1/public/partner-registrations/reg-uuid-001/verify-email',
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ otp_code: '654321' }) }),
     );
+    expect(wrapper.find('[data-testid="partner-pending-approval-notice"]').exists()).toBe(true);
   });
 
   it('blocks login when pending approval or disabled, enforces portal_layer, and emits authenticated on approved PARTNER_READ_ONLY login', async () => {

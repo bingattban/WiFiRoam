@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -16,10 +17,8 @@ final class ScreenDesignUploadTest extends TestCase
 
     public function test_admin_can_upload_validate_activate_promote_and_reset_screen_designs_including_hotspot_login(): void
     {
-        $roleId = DB::table('roles')->insertGetId([
-            'slug' => 'super_admin', 'name' => 'Super Admin', 'requires_mfa' => false,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        $this->seed(RoleAndPermissionSeeder::class);
+        $roleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
         $admin = User::query()->create([
             'name' => 'Admin', 'email' => 'admin@wifiroam.test',
             'password' => Hash::make('AdminPass123!'), 'status' => 'ACTIVE',

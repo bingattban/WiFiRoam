@@ -100,13 +100,14 @@ describe('Phase 20 Part 03 (Steps 20.7–20.8)', () => {
   });
 
   it('20.8: consolidates AdminOperationsPortal and AgentPortal onto shared UI components without losing input on error', async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ message: 'Forbidden' }), { status: 403 }),
-      )
-      .mockResolvedValueOnce(
-        new Response(
+    let accountSubmissions = 0;
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input).includes('/admin/users') && init?.method === 'POST') {
+        accountSubmissions += 1;
+        if (accountSubmissions === 1) {
+          return new Response(JSON.stringify({ message: 'Forbidden' }), { status: 403 });
+        }
+        return new Response(
           JSON.stringify({
             data: {
               id: 77,
@@ -117,8 +118,13 @@ describe('Phase 20 Part 03 (Steps 20.7–20.8)', () => {
             },
           }),
           { status: 201, headers: { 'Content-Type': 'application/json' } },
-        ),
-      );
+        );
+      }
+      if (String(input).includes('/admin/partner-registrations')) {
+        return new Response(JSON.stringify({ data: { registrations: [] } }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ message: 'Unavailable' }), { status: 503 });
+    });
 
     const admin = mount(AdminOperationsPortal, {
       props: {
@@ -138,12 +144,18 @@ describe('Phase 20 Part 03 (Steps 20.7–20.8)', () => {
     expect((admin.find('#admin-account-name').element as HTMLInputElement).value).toBe(
       'Tariq Admin',
     );
-    expect(admin.find('[role="alert"]').text()).toContain(MESSAGES.ar.admin.accountActionError);
+    expect(admin.find('[data-testid="identity-admin-card"] [role="alert"]').text()).toContain(
+      MESSAGES.ar.admin.accountActionError,
+    );
 
     // Second submit succeeds -> account appears in shared UiTable and success status shown
     await admin.find('[data-testid="identity-admin-card"] form').trigger('submit');
     await flushPromises();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(
+      fetchMock.mock.calls.filter(
+        ([url, init]) => String(url).includes('/admin/users') && init?.method === 'POST',
+      ),
+    ).toHaveLength(2);
     expect(
       admin.find('[data-testid="identity-admin-card"] [data-responsive-table="true"]').text(),
     ).toContain('Tariq Admin');
