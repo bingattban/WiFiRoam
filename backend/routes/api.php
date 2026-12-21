@@ -9,6 +9,7 @@ use App\Modules\Finance\Http\Controllers\LedgerAdminController;
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\GuestVoucherContractController;
 use App\Modules\Identity\Http\Controllers\IdentityAdminController;
+use App\Modules\Identity\Http\Controllers\PartnerRegistrationController;
 use App\Modules\Identity\Http\Middleware\EnsureMfaNotPending;
 use App\Modules\Identity\Http\Middleware\EnsureReleasePortalAccess;
 use App\Modules\Operations\Http\Controllers\BackupAndRecoveryController;
@@ -16,6 +17,8 @@ use App\Modules\Operations\Http\Controllers\DiscoveryAndAsyncExportsController;
 use App\Modules\Operations\Http\Controllers\MonitoringHealthController;
 use App\Modules\Operations\Http\Controllers\NotificationsReportsController;
 use App\Modules\Operations\Http\Controllers\PlatformServicesController;
+use App\Modules\Operations\Http\Controllers\PortalContentSettingsController;
+use App\Modules\Operations\Http\Controllers\ScreenDesignUploadController;
 use App\Modules\Operations\Http\Controllers\SystemUpdaterController;
 use App\Modules\Partners\Http\Controllers\PartnerNetworkController;
 use App\Modules\RadiusGateway\Http\Controllers\RadiusGatewayController;
@@ -53,12 +56,36 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('throttle:30,1')
         ->name('api.v1.public.discovery');
 
+
+    Route::get('/public/partner-terms', [PortalContentSettingsController::class, 'publicPartnerTerms'])
+        ->middleware('throttle:60,1');
+    Route::get('/public/landing-theme', [PartnerRegistrationController::class, 'landingTheme'])
+        ->middleware('throttle:60,1')
+        ->name('api.v1.public.landing_theme');
+    Route::get('/public/screen-designs/{screenKey}/active', [ScreenDesignUploadController::class, 'activePublic'])
+        ->middleware('throttle:60,1')
+        ->name('api.v1.public.screen_designs.active');
+    Route::post('/public/partner-registrations', [PartnerRegistrationController::class, 'register'])
+        ->middleware('throttle:5,10')
+        ->name('api.v1.public.partner_registrations.store');
+    Route::post('/public/partner-registrations/{registrationUuid}/verify-email', [PartnerRegistrationController::class, 'verifyEmail'])
+        ->middleware('throttle:10,5')
+        ->name('api.v1.public.partner_registrations.verify_email');
+    Route::post('/public/partner-registrations/{registrationUuid}/resend-otp', [PartnerRegistrationController::class, 'resendOtp'])
+        ->middleware('throttle:3,10')
+        ->name('api.v1.public.partner_registrations.resend_otp');
+
     Route::middleware(['auth:sanctum', EnsureReleasePortalAccess::class, EnsureMfaNotPending::class])->group(function (): void {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
+        Route::get('/auth/sessions', [AuthController::class, 'listSessions'])->name('api.v1.auth.sessions.index');
+        Route::delete('/auth/sessions/{tokenId}', [AuthController::class, 'revokeSession'])
+            ->whereNumber('tokenId')
+            ->name('api.v1.auth.sessions.destroy');
 
         // Phase 24.1 & 24.3: Protected Service Health & Operations Metrics
         Route::get('/admin/monitoring/health', [MonitoringHealthController::class, 'deepHealth'])->name('api.v1.admin.monitoring.health');
         Route::get('/admin/monitoring/metrics', [MonitoringHealthController::class, 'metrics'])->name('api.v1.admin.monitoring.metrics');
+        Route::get('/admin/monitoring/launch-readiness', [MonitoringHealthController::class, 'launchReadiness'])->name('api.v1.admin.monitoring.launch_readiness');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
         Route::post('/auth/password', [AuthController::class, 'changePassword'])->name('api.v1.auth.password');
         Route::post('/auth/mfa/enroll', [AuthController::class, 'enrollMfa'])->name('api.v1.auth.mfa.enroll');
@@ -70,6 +97,27 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/admin/users', [IdentityAdminController::class, 'storeUser']);
         Route::patch('/admin/users/{userId}', [IdentityAdminController::class, 'updateUser'])
             ->whereNumber('userId');
+
+        // Partner Network Owner Self-Registration Review (Super Admin only)
+        Route::get('/admin/partner-registrations', [PartnerRegistrationController::class, 'adminIndex']);
+        Route::post('/admin/partner-registrations/{registrationId}/approve', [PartnerRegistrationController::class, 'adminApprove'])
+            ->whereNumber('registrationId');
+        Route::post('/admin/partner-registrations/{registrationId}/reject', [PartnerRegistrationController::class, 'adminReject'])
+            ->whereNumber('registrationId');
+        Route::post('/admin/partner-registrations/{registrationId}/resend-notification', [PartnerRegistrationController::class, 'adminResendNotification'])
+            ->whereNumber('registrationId');
+
+        // Admin Drag-and-Drop Ready-Made Screen Design Uploads (All Screens + Unified Hotspot Login)
+        Route::get('/admin/screen-designs', [ScreenDesignUploadController::class, 'adminIndex']);
+        Route::post('/admin/screen-designs/upload', [ScreenDesignUploadController::class, 'adminUpload']);
+        Route::post('/admin/screen-designs/{uploadId}/activate', [ScreenDesignUploadController::class, 'adminActivate'])
+            ->whereNumber('uploadId');
+        Route::post('/admin/screen-designs/{uploadId}/promote-hotspot-release', [ScreenDesignUploadController::class, 'adminPromoteHotspotRelease'])
+            ->whereNumber('uploadId');
+        Route::post('/admin/screen-designs/{screenKey}/reset-default', [ScreenDesignUploadController::class, 'adminResetDefault']);
+        Route::put('/admin/portal-settings/partner-terms', [PortalContentSettingsController::class, 'adminUpdatePartnerTerms']);
+        Route::put('/admin/portal-settings/landing-theme', [PortalContentSettingsController::class, 'adminUpdateLandingTheme']);
+
 
         Route::get('/partners/{partnerId}/summary', [PartnerScopeController::class, 'summary'])
             ->whereNumber('partnerId')
@@ -145,6 +193,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/partner/archives', [FinanceSettlementController::class, 'partnerArchives']);
         Route::get('/partner/archives/{archiveId}', [FinanceSettlementController::class, 'partnerArchiveShow'])
             ->whereNumber('archiveId');
+        Route::get('/admin/settlements/alomqi-payout-batch', [FinanceSettlementController::class, 'adminAlOmqiPayoutBatch']);
+        Route::get('/admin/settlements/network-usage-mom', [FinanceSettlementController::class, 'adminNetworkUsageMom']);
+        Route::get('/partner/holds', [FinanceSettlementController::class, 'partnerHolds']);
 
         // Phase 11: Packages, Versions & Voucher Batches
         Route::get('/admin/packages', [PackageVoucherController::class, 'indexPackages']);
@@ -266,7 +317,7 @@ Route::prefix('v1')->group(function (): void {
 });
 
 // Phase 15: Internal FreeRADIUS rlm_rest Gateway (protected by X-Radius-Internal-Token)
-Route::prefix('internal/radius')->group(function (): void {
+Route::prefix('internal/radius')->middleware('throttle:600,1')->group(function (): void {
     Route::post('/authorize', [RadiusGatewayController::class, 'authorize'])
         ->name('api.internal.radius.authorize');
     Route::post('/accounting', [RadiusGatewayController::class, 'accounting'])

@@ -91,6 +91,19 @@ final class DeviceAvailabilityService
             $state = 'ONLINE';
         }
 
+        $coaHost = (string) ($router->coa_ip ?? $router->tunnel_ip ?? $tunnel?->tunnel_ip ?? $router->nas_ip ?? '');
+        $coaPort = (int) ($router->coa_port ?? 3799);
+        $hasSecret = trim((string) ($router->radius_secret_encrypted ?? $router->radius_secret_hash ?? '')) !== '';
+
+        $checks = [
+            'nas_identifier_valid' => trim((string) $router->nas_identifier) !== '',
+            'tunnel_configured' => $tunnel !== null && $vpnStatus !== 'REVOKED',
+            'coa_endpoint_valid' => filter_var($coaHost, FILTER_VALIDATE_IP) !== false && $coaPort >= 1 && $coaPort <= 65535,
+            'radius_secret_configured' => $hasSecret,
+            'heartbeat_fresh' => $state === 'ONLINE',
+        ];
+        $checks['ready_for_commercial_activation'] = ! in_array(false, $checks, true);
+
         return [
             'router_id' => $routerId,
             'nas_identifier' => (string) $router->nas_identifier,
@@ -102,6 +115,7 @@ final class DeviceAvailabilityService
             'stale_threshold_seconds' => self::STALE_THRESHOLD_SECONDS,
             'contact_source' => $vpnStatus === 'AUTH_FAILED' ? 'AUTH_FAILURE' : ($lastSeen ? 'VPN_HANDSHAKE' : 'NONE'),
             'subscriber_connectivity_implied' => false,
+            'pre_activation_readiness' => $checks,
         ];
     }
 }

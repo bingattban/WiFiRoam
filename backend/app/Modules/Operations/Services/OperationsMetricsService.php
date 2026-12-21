@@ -314,15 +314,21 @@ final class OperationsMetricsService
         }
 
         try {
+            $nowUtc = now('UTC');
             $completedAt = Carbon::parse((string) $decoded['completed_at_utc'], 'UTC');
-            $ageHours = round($completedAt->diffInMinutes(now('UTC')) / 60, 2);
+            $isFutureTimestamp = $completedAt->greaterThan($nowUtc);
+            $ageHours = $isFutureTimestamp ? -1.0 : round($completedAt->diffInMinutes($nowUtc, true) / 60, 2);
             $encrypted = (bool) ($decoded['encrypted'] ?? false);
-            $succeeded = ($decoded['status'] ?? '') === 'success';
-            $fresh = $ageHours <= $maxAgeHours;
+            $statusRaw = strtolower((string) ($decoded['status'] ?? ''));
+            $succeeded = in_array($statusRaw, ['success', 'ok'], true);
+            $hasSha256 = ! empty($decoded['sha256']);
+            $fresh = ! $isFutureTimestamp && $ageHours <= $maxAgeHours;
 
             $computedStatus = match (true) {
                 ! $succeeded => 'failed',
                 ! $encrypted => 'unencrypted_violation',
+                $isFutureTimestamp => 'invalid_timestamp',
+                ! $hasSha256 => 'checksum_missing',
                 ! $fresh => 'stale',
                 default => 'verified',
             };

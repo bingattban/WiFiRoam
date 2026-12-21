@@ -23,7 +23,11 @@ import {
   type SessionStats,
 } from '../api/client';
 import BaseCard from '../components/BaseCard.vue';
+import LaunchReadinessCard from '../components/admin/LaunchReadinessCard.vue';
 import VoucherStockPanel from '../components/admin/VoucherStockPanel.vue';
+import ScreenDesignUploaderPanel from '../components/admin/ScreenDesignUploaderPanel.vue';
+import PortalSettingsAndTermsPanel from '../components/admin/PortalSettingsAndTermsPanel.vue';
+import PartnerRegistrationsPanel from '../components/admin/PartnerRegistrationsPanel.vue';
 import SystemUpdaterPanel from '../components/admin/SystemUpdaterPanel.vue';
 import LoginPageManagementPanel from '../components/admin/LoginPageManagementPanel.vue';
 import BackupAndRecoveryPanel from '../components/admin/BackupAndRecoveryPanel.vue';
@@ -712,6 +716,12 @@ async function submitCreateAccount() {
         </template>
       </BaseCard>
 
+      <LaunchReadinessCard
+        v-if="authToken && showSection('operations')"
+        :auth-token="authToken"
+        :locale="locale"
+        class="mb-4"
+      />
       <VoucherStockPanel
         v-if="authToken && showSection('operations')"
         :auth-token="authToken"
@@ -728,6 +738,20 @@ async function submitCreateAccount() {
         :common="common"
       />
 
+      <ScreenDesignUploaderPanel
+        v-if="showSection('login-pages')"
+        :locale="locale"
+        :auth-token="authToken"
+        :authorized="canAccessAdminPortal !== false"
+      />
+
+      <PortalSettingsAndTermsPanel
+        v-if="showSection('login-pages')"
+        :locale="locale"
+        :auth-token="authToken"
+        :authorized="canManageIdentity !== false"
+      />
+
       <LoginPageManagementPanel
         v-if="showSection('login-pages')"
         :locale="locale"
@@ -738,6 +762,13 @@ async function submitCreateAccount() {
         v-if="showSection('backups')"
         :locale="locale"
         :auth-token="authToken"
+      />
+
+      <PartnerRegistrationsPanel
+        v-if="showSection('identity')"
+        :locale="locale"
+        :auth-token="authToken"
+        :authorized="canManageIdentity !== false"
       />
 
       <SystemUpdaterPanel

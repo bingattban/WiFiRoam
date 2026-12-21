@@ -26,6 +26,7 @@ export interface AdminRole {
 export interface AdminUser {
   id: number;
   name: string;
+  username?: string | null;
   email: string;
   status: 'ACTIVE' | 'SUSPENDED';
   mfa_enabled?: boolean;
@@ -713,11 +714,12 @@ export interface AuthUserProfile {
 }
 
 export async function loginWithCredentials(
-  email: string,
+  identifier: string,
   password: string,
   totpCode?: string,
 ): Promise<{ token: string; mfa_enrollment_required?: boolean; user: AuthUserProfile }> {
-  const body: Record<string, string> = { email, password };
+  const trimmed = identifier.trim();
+  const body: Record<string, string> = { login: trimmed, email: trimmed, password };
   if (totpCode && totpCode.trim() !== '') {
     body.totp_code = totpCode.trim();
   }
@@ -727,7 +729,14 @@ export async function loginWithCredentials(
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    throw new Error(`HTTP_${res.status}`);
+    let code = '';
+    try {
+      const errBody = (await res.json()) as { error?: { code?: string; message?: string } };
+      code = errBody?.error?.code ?? '';
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new Error(code ? `${code} (HTTP_${res.status})` : `HTTP_${res.status}`);
   }
   const payload = (await res.json()) as {
     data: { token: string; mfa_enrollment_required?: boolean; user: AuthUserProfile };
@@ -1629,6 +1638,12 @@ export interface VoucherStock {
   total: number;
   activated: number;
   used: number;
+  expiring_soon_7d?: number;
+  low_stock_alert?: {
+    threshold: number;
+    ready_unused_count: number;
+    is_low: boolean;
+  };
   counts: Partial<Record<VoucherStockState, number>>;
   batches: {
     id: number;
@@ -1659,10 +1674,12 @@ export async function fetchVoucherStock(
   batchId: string,
   state: string,
   page: number,
+  expiringWithinDays = '',
 ): Promise<VoucherStock> {
   const params = new URLSearchParams({ page: String(page) });
   if (batchId) params.set('batch_id', batchId);
   if (state) params.set('state', state);
+  if (expiringWithinDays) params.set('expiring_within_days', String(expiringWithinDays));
   const response = await fetch(`/api/v1/admin/voucher-stock?${params}`, {
     headers: authHeaders(token),
   });
@@ -1677,6 +1694,48 @@ export async function fetchVoucherStock(
     throw new Error('INVALID_STOCK_RESPONSE');
   }
   return result;
+}
+
+export type VoucherPrintTemplate =
+  | 'A4_10_PER_PAGE'
+  | 'A4_20_PER_PAGE'
+  | 'STANDARD_GRID_A4'
+  | 'THERMAL_80MM'
+  | 'COMPACT_CARD';
+
+export interface VoucherBatchPrintPayload {
+  batch_id: number;
+  batch_code: string;
+  template: VoucherPrintTemplate;
+  voucher_count: number;
+  html: string;
+  content_sha256: string;
+}
+
+export async function printVoucherBatch(
+  token: string,
+  batchId: number,
+  template: VoucherPrintTemplate = 'A4_10_PER_PAGE',
+  limit = 100,
+): Promise<VoucherBatchPrintPayload> {
+  const response = await fetch('/api/v1/vouchers/print', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({
+      batch_id: batchId,
+      template,
+      include_pdf: false,
+      limit,
+    }),
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      message?: string;
+      error?: { message?: string };
+    } | null;
+    throw new Error(payload?.error?.message ?? payload?.message ?? `HTTP_${response.status}`);
+  }
+  return ((await response.json()) as { data: VoucherBatchPrintPayload }).data;
 }
 
 export async function approveVoucherStock(
@@ -1701,4 +1760,530 @@ export async function approveVoucherStock(
     } | null;
     throw new Error(payload?.error?.message ?? payload?.message ?? `HTTP_${response.status}`);
   }
+}
+
+export interface PartnerRegistrationPayload {
+  owner_name: string;
+  network_name: string;
+  coverage_areas: string;
+  username: string;
+  password: string;
+  password_confirmation: string;
+  email: string;
+  alomqi_account_number: string;
+  accepted_terms: boolean;
+  locale: 'ar' | 'en';
+}
+
+export interface PartnerRegistrationSubmitResponse {
+  registration_uuid: string;
+  status: string;
+  email_masked: string;
+  otp_expires_in_seconds: number;
+  email_provider_configured: boolean;
+  otp_delivered: boolean;
+  otp_channel: string;
+}
+
+export interface PartnerOtpVerifyResponse {
+  registration_uuid: string;
+  status: string;
+  message_ar: string;
+  message_en: string;
+}
+
+export interface AdminPartnerRegistrationItem {
+  id: number;
+  registration_uuid: string;
+  owner_name: string;
+  network_name: string;
+  coverage_areas: string;
+  username: string;
+  email: string;
+  alomqi_account_number: string;
+  status: string;
+  email_verified_at_utc: string | null;
+  rejection_reason: string | null;
+  internal_review_notes?: string | null;
+  created_at: string | null;
+}
+
+export async function fetchLandingTheme(): Promise<LandingThemeResponse> {
+  const res = await fetch('/api/v1/public/landing-theme', {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data: LandingThemeResponse };
+  return payload.data;
+}
+
+export async function submitPartnerRegistration(
+  body: PartnerRegistrationPayload,
+): Promise<PartnerRegistrationSubmitResponse> {
+  const res = await fetch('/api/v1/public/partner-registrations', {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const payload = (await res.json()) as {
+    data?: PartnerRegistrationSubmitResponse;
+    error?: { code?: string; message?: string };
+    message?: string;
+  };
+  if (!res.ok || !payload.data) {
+    throw new Error(payload.error?.message || payload.message || `HTTP_${res.status}`);
+  }
+  return payload.data;
+}
+
+export async function verifyPartnerEmailOtp(
+  registrationUuid: string,
+  otpCode: string,
+): Promise<PartnerOtpVerifyResponse> {
+  const res = await fetch(
+    `/api/v1/public/partner-registrations/${encodeURIComponent(registrationUuid)}/verify-email`,
+    {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ otp_code: otpCode }),
+    },
+  );
+  const payload = (await res.json()) as {
+    data?: PartnerOtpVerifyResponse;
+    error?: { code?: string; message?: string };
+    message?: string;
+  };
+  if (!res.ok || !payload.data) {
+    throw new Error(payload.error?.message || payload.message || `HTTP_${res.status}`);
+  }
+  return payload.data;
+}
+
+export async function resendPartnerEmailOtp(
+  registrationUuid: string,
+  locale: 'ar' | 'en',
+): Promise<PartnerRegistrationSubmitResponse> {
+  const res = await fetch(
+    `/api/v1/public/partner-registrations/${encodeURIComponent(registrationUuid)}/resend-otp`,
+    {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ locale }),
+    },
+  );
+  const payload = (await res.json()) as {
+    data?: PartnerRegistrationSubmitResponse;
+    error?: { code?: string; message?: string };
+    message?: string;
+  };
+  if (!res.ok || !payload.data) {
+    throw new Error(payload.error?.message || payload.message || `HTTP_${res.status}`);
+  }
+  return payload.data;
+}
+
+export async function fetchAdminPartnerRegistrations(
+  token: string,
+  status?: string,
+): Promise<AdminPartnerRegistrationItem[]> {
+  const q = status ? `?status=${encodeURIComponent(status)}` : '';
+  const res = await fetch(`/api/v1/admin/partner-registrations${q}`, {
+    method: 'GET',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as {
+    data: { registrations: AdminPartnerRegistrationItem[] };
+  };
+  return payload.data.registrations;
+}
+
+export async function approvePartnerRegistration(
+  token: string,
+  registrationId: number,
+): Promise<Record<string, unknown>> {
+  const res = await fetch(`/api/v1/admin/partner-registrations/${registrationId}/approve`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data: Record<string, unknown> };
+  return payload.data;
+}
+
+export async function rejectPartnerRegistration(
+  token: string,
+  registrationId: number,
+  reason: string,
+): Promise<Record<string, unknown>> {
+  const res = await fetch(`/api/v1/admin/partner-registrations/${registrationId}/reject`, {
+    method: 'POST',
+    headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reason }),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data: Record<string, unknown> };
+  return payload.data;
+}
+
+
+export interface ScreenDesignUploadItem {
+  id: number;
+  upload_uuid: string;
+  screen_key: string;
+  file_name: string;
+  file_type: string;
+  content_sha256: string;
+  size_bytes: number;
+  status: string;
+  validation?: { valid?: boolean; zero_cdn_verified?: boolean; warnings?: string[] } | null;
+  activated_at_utc: string | null;
+  created_at: string | null;
+}
+
+export async function fetchAdminScreenDesigns(
+  token: string,
+  screenKey?: string,
+): Promise<{
+  catalog: Record<string, { label_ar: string; label_en: string; allowed_types: string[]; require_hotspot_markers: boolean }>;
+  uploads: ScreenDesignUploadItem[];
+}> {
+  const q = screenKey ? `?screen_key=${encodeURIComponent(screenKey)}` : '';
+  const res = await fetch(`/api/v1/admin/screen-designs${q}`, {
+    method: 'GET',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as {
+    data: {
+      catalog: Record<string, { label_ar: string; label_en: string; allowed_types: string[]; require_hotspot_markers: boolean }>;
+      uploads: ScreenDesignUploadItem[];
+    };
+  };
+  return payload.data;
+}
+
+export async function uploadAdminScreenDesign(
+  token: string,
+  screenKey: string,
+  fileName: string,
+  content: string,
+): Promise<ScreenDesignUploadItem & { preview_html?: string | null }> {
+  const res = await fetch('/api/v1/admin/screen-designs/upload', {
+    method: 'POST',
+    headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ screen_key: screenKey, file_name: fileName, content }),
+  });
+  const payload = (await res.json()) as {
+    data?: ScreenDesignUploadItem & { preview_html?: string | null };
+    error?: { message?: string };
+    message?: string;
+  };
+  if (!res.ok || !payload.data) {
+    throw new Error(payload.error?.message || payload.message || `HTTP_${res.status}`);
+  }
+  return payload.data;
+}
+
+export async function activateAdminScreenDesign(
+  token: string,
+  uploadId: number,
+): Promise<{ id: number; screen_key: string; status: string; requires_separate_router_deploy: boolean }> {
+  const res = await fetch(`/api/v1/admin/screen-designs/${uploadId}/activate`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as {
+    data: { id: number; screen_key: string; status: string; requires_separate_router_deploy: boolean };
+  };
+  return payload.data;
+}
+
+export async function resetAdminScreenDesignDefault(
+  token: string,
+  screenKey: string,
+): Promise<{ screen_key: string; status: string }> {
+  const res = await fetch(`/api/v1/admin/screen-designs/${encodeURIComponent(screenKey)}/reset-default`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data: { screen_key: string; status: string } };
+  return payload.data;
+}
+
+export interface ActivePublicScreenDesign {
+  upload_uuid: string;
+  screen_key: string;
+  file_name: string;
+  file_type: 'html' | 'css' | 'json' | string;
+  content_sha256: string;
+  content_body: string;
+  activated_at_utc: string | null;
+}
+
+export async function fetchPublicActiveScreenDesign(
+  screenKey: string,
+): Promise<ActivePublicScreenDesign | null> {
+  const res = await fetch(`/api/v1/public/screen-designs/${encodeURIComponent(screenKey)}/active`, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) return null;
+  const payload = (await res.json()) as {
+    data?: { screen_key: string; active_design: ActivePublicScreenDesign | null };
+  };
+  return payload.data?.active_design ?? null;
+}
+
+export async function promoteHotspotScreenDesignRelease(
+  token: string,
+  uploadId: number,
+): Promise<{
+  upload_id: number;
+  release_id: number;
+  release_tag: string;
+  content_sha256: string;
+  status: string;
+  router_mutated: boolean;
+}> {
+  const res = await fetch(`/api/v1/admin/screen-designs/${uploadId}/promote-hotspot-release`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  const payload = (await res.json()) as {
+    data?: {
+      upload_id: number;
+      release_id: number;
+      release_tag: string;
+      content_sha256: string;
+      status: string;
+      router_mutated: boolean;
+    };
+    error?: { message?: string };
+    message?: string;
+  };
+  if (!res.ok || !payload.data) {
+    throw new Error(payload.error?.message || payload.message || `HTTP_${res.status}`);
+  }
+  return payload.data;
+}
+
+export interface PartnerTermsDocument {
+  version: number;
+  content_ar: string;
+  content_en: string;
+  updated_at: string | null;
+}
+
+export async function fetchPublicPartnerTerms(): Promise<PartnerTermsDocument | null> {
+  const res = await fetch('/api/v1/public/partner-terms', {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) return null;
+  const payload = (await res.json()) as { data?: { terms?: PartnerTermsDocument } };
+  return payload.data?.terms ?? null;
+}
+
+export async function updateAdminPartnerTerms(
+  token: string,
+  contentAr: string,
+  contentEn?: string,
+): Promise<PartnerTermsDocument> {
+  const res = await fetch('/api/v1/admin/portal-settings/partner-terms', {
+    method: 'PUT',
+    headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content_ar: contentAr, content_en: contentEn ?? '' }),
+  });
+  const payload = (await res.json()) as {
+    data?: { terms: PartnerTermsDocument };
+    error?: { message?: string };
+    message?: string;
+  };
+  if (!res.ok || !payload.data?.terms) {
+    throw new Error(payload.error?.message || payload.message || `HTTP_${res.status}`);
+  }
+  return payload.data.terms;
+}
+
+export async function updateAdminLandingTheme(
+  token: string,
+  body: LandingThemeApiPayload,
+): Promise<LandingThemeApiPayload> {
+  const res = await fetch('/api/v1/admin/portal-settings/landing-theme', {
+    method: 'PUT',
+    headers: { ...authHeaders(token), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const payload = (await res.json()) as {
+    data?: { theme: LandingThemeApiPayload };
+    error?: { message?: string };
+    message?: string;
+  };
+  if (!res.ok || !payload.data?.theme) {
+    throw new Error(payload.error?.message || payload.message || `HTTP_${res.status}`);
+  }
+  return payload.data.theme;
+}
+
+export interface ActiveAuthSessionItem {
+  id: number;
+  name: string;
+  abilities: string[];
+  last_used_at_utc: string | null;
+  expires_at_utc: string | null;
+  created_at_utc: string | null;
+  is_current: boolean;
+}
+
+export async function fetchActiveSessions(token: string): Promise<ActiveAuthSessionItem[]> {
+  const res = await fetch('/api/v1/auth/sessions', {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data?: { sessions?: ActiveAuthSessionItem[] } };
+  return payload.data?.sessions ?? [];
+}
+
+export async function revokeActiveSession(token: string, tokenId: number): Promise<void> {
+  const res = await fetch(`/api/v1/auth/sessions/${tokenId}`, {
+    method: 'DELETE',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+}
+
+export async function resendPartnerRegistrationNotification(
+  token: string,
+  registrationId: number,
+): Promise<{ registration_id: number; status: string; notification_sent: boolean }> {
+  const res = await fetch(`/api/v1/admin/partner-registrations/${registrationId}/resend-notification`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as {
+    data: { registration_id: number; status: string; notification_sent: boolean };
+  };
+  return payload.data;
+}
+
+export interface PartnerHoldItem {
+  id: string;
+  source: 'PAYOUT_HOLD' | 'ANOMALY_HOLD';
+  partner_id: number;
+  monthly_statement_id: number | null;
+  reason_code: string;
+  classification?: string;
+  summary: string;
+  held_amount: string;
+  currency_code: string;
+  created_at: string;
+}
+
+export async function fetchPartnerHolds(token: string): Promise<PartnerHoldItem[]> {
+  const response = await fetch('/api/v1/partner/holds', {
+    headers: authHeaders(token),
+  });
+  if (!response.ok) return [];
+  const payload = (await response.json()) as { data?: { holds?: PartnerHoldItem[] } };
+  return payload.data?.holds ?? [];
+}
+
+export interface AlOmqiPayoutBatchRow {
+  statement_id: number;
+  partner_id: number;
+  partner_name_ar: string;
+  partner_name_en: string;
+  alomqi_account_number: string | null;
+  currency_code: string;
+  net_payable_exact: string;
+  net_payable_display: string;
+  accounting_reference: string;
+  exclusion_reasons?: string[];
+}
+
+export interface AlOmqiPayoutBatchResponse {
+  period_code: string;
+  eligible_count: number;
+  excluded_count: number;
+  total_payout_exact: string;
+  total_payout_display: string;
+  eligible_rows: AlOmqiPayoutBatchRow[];
+  excluded_rows: AlOmqiPayoutBatchRow[];
+  csv_content: string;
+}
+
+export async function fetchAlOmqiPayoutBatch(
+  token: string,
+  periodCode: string,
+): Promise<AlOmqiPayoutBatchResponse> {
+  const params = new URLSearchParams({ period_code: periodCode });
+  const response = await fetch(`/api/v1/admin/settlements/alomqi-payout-batch?${params}`, {
+    headers: authHeaders(token),
+  });
+  if (!response.ok) throw new Error(`HTTP_${response.status}`);
+  return ((await response.json()) as { data: AlOmqiPayoutBatchResponse }).data;
+}
+
+export interface NetworkUsageMomItem {
+  network_id: number;
+  partner_id: number;
+  network_code: string;
+  network_name: string;
+  current_bytes: number;
+  previous_bytes: number;
+  current_gb: string;
+  previous_gb: string;
+  delta_percent: number | null;
+  anomaly_flag: 'NORMAL' | 'SPIKE' | 'DROP';
+  current_entitlement_amount: string;
+  currency_code: string;
+}
+
+export interface NetworkUsageMomResponse {
+  period_code: string;
+  previous_period_code: string;
+  anomaly_count: number;
+  networks: NetworkUsageMomItem[];
+}
+
+export async function fetchNetworkUsageMom(
+  token: string,
+  periodCode: string,
+  partnerId?: number,
+): Promise<NetworkUsageMomResponse> {
+  const params = new URLSearchParams({ period_code: periodCode });
+  if (partnerId) params.set('partner_id', String(partnerId));
+  const response = await fetch(`/api/v1/admin/settlements/network-usage-mom?${params}`, {
+    headers: authHeaders(token),
+  });
+  if (!response.ok) throw new Error(`HTTP_${response.status}`);
+  return ((await response.json()) as { data: NetworkUsageMomResponse }).data;
+}
+
+export interface LaunchReadinessIndicator {
+  key: string;
+  status: 'READY' | 'WARN' | 'BLOCKED';
+  label_ar: string;
+  label_en: string;
+  detail_ar: string;
+  detail_en: string;
+}
+
+export interface LaunchReadinessResponse {
+  overall_ready: boolean;
+  observed_at_utc: string;
+  indicators: LaunchReadinessIndicator[];
+}
+
+export async function fetchLaunchReadiness(token: string): Promise<LaunchReadinessResponse> {
+  const response = await fetch('/api/v1/admin/monitoring/launch-readiness', {
+    headers: authHeaders(token),
+  });
+  if (!response.ok) throw new Error(`HTTP_${response.status}`);
+  return ((await response.json()) as { data: LaunchReadinessResponse }).data;
 }

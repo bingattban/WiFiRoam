@@ -17,13 +17,25 @@ const PortalPlaceholder = {
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',
-    redirect: '/guest',
+    redirect: '/website',
   },
   {
     path: '/website',
     name: 'website',
     component: PortalPlaceholder,
     meta: { portalId: 'website' as PortalId },
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: PortalPlaceholder,
+    meta: { portalId: 'website' as PortalId, authView: 'login' },
+  },
+  {
+    path: '/register-partner',
+    name: 'register-partner',
+    component: PortalPlaceholder,
+    meta: { portalId: 'website' as PortalId, authView: 'register-partner' },
   },
   {
     path: '/guest',

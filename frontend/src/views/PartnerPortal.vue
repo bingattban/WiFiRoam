@@ -2,12 +2,14 @@
 import { computed, ref } from 'vue';
 import {
   fetchPartnerArchives,
+  fetchPartnerHolds,
   fetchPartnerLoginPagesStatus,
   fetchPartnerNetworks,
   fetchPartnerRouters,
   fetchPartnerSessionStats,
   fetchPartnerStatements,
   type ArchiveRecordItem,
+  type PartnerHoldItem,
   type PartnerLoginPageStatusItem,
   type PartnerNetworkItem,
   type PartnerRouterItem,
@@ -49,6 +51,7 @@ const loginPageStatuses = ref<PartnerLoginPageStatusItem[]>([]);
 const sessionStats = ref<SessionStats | null>(null);
 const statements = ref<PartnerStatementItem[]>([]);
 const archives = ref<ArchiveRecordItem[]>([]);
+const holds = ref<PartnerHoldItem[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
 const statusFilter = ref('');
@@ -125,13 +128,14 @@ async function refreshPartnerInventory() {
     routers.value = rtrs;
     currentPage.value = 1;
 
-    // Fetch scoped read-only sessions stats, monthly statements, and immutable archives
-    const [statsResult, statementsResult, archivesResult, loginPagesResult] =
+    // Fetch scoped read-only sessions stats, monthly statements, holds, and immutable archives
+    const [statsResult, statementsResult, archivesResult, loginPagesResult, holdsResult] =
       await Promise.allSettled([
         fetchPartnerSessionStats(props.authToken),
         fetchPartnerStatements(props.authToken),
         fetchPartnerArchives(props.authToken),
         fetchPartnerLoginPagesStatus(props.authToken),
+        fetchPartnerHolds(props.authToken),
       ]);
 
     if (statsResult.status === 'fulfilled' && statsResult.value) {
@@ -145,6 +149,9 @@ async function refreshPartnerInventory() {
     }
     if (archivesResult.status === 'fulfilled' && Array.isArray(archivesResult.value)) {
       archives.value = archivesResult.value;
+    }
+    if (holdsResult.status === 'fulfilled' && Array.isArray(holdsResult.value)) {
+      holds.value = holdsResult.value;
     }
   } catch {
     error.value = props.messages.emptyState;
@@ -294,6 +301,36 @@ async function refreshPartnerInventory() {
               {{ formatMoney(String(row.net_payable_amount), String(row.currency ?? 'YER')) }}
             </template>
           </UiTable>
+        </div>
+
+        <div
+          v-if="holds.length > 0"
+          data-testid="partner-active-holds"
+          class="space-y-3 rounded-xl border border-amber-300 bg-amber-50/70 p-4"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-amber-900">
+              المبالغ المعلّقة وأسباب المراجعة / Active Settlement Holds (Read-Only)
+            </h3>
+            <StatusBadge tone="warning" :label="String(holds.length)" />
+          </div>
+          <ul class="space-y-2 text-xs">
+            <li
+              v-for="hold in holds"
+              :key="hold.id"
+              class="rounded-lg border border-amber-200 bg-white p-3"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono font-semibold text-amber-900" dir="ltr">
+                  {{ hold.reason_code }}
+                </span>
+                <span class="font-semibold text-slate-900" dir="ltr">
+                  {{ formatMoney(hold.held_amount, hold.currency_code) }}
+                </span>
+              </div>
+              <p class="mt-1 text-slate-700">{{ hold.summary }}</p>
+            </li>
+          </ul>
         </div>
 
         <div class="space-y-3 rounded-xl border border-slate-200 p-4">

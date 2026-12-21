@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue';
 import {
   approveVoucherStock,
   fetchVoucherStock,
+  printVoucherBatch,
+  type VoucherPrintTemplate,
   type VoucherStock,
   type VoucherStockState,
 } from '../../api/client';
@@ -44,6 +46,9 @@ const stateLabel = (state: VoucherStockState): string =>
 const stock = ref<VoucherStock | null>(null);
 const batchId = ref('');
 const state = ref('');
+const expiringWithinDays = ref('');
+const printTemplate = ref<VoucherPrintTemplate>('A4_10_PER_PAGE');
+const printingBatchId = ref<number | null>(null);
 const page = ref(1);
 const selectedId = ref<number | null>(null);
 const externalRef = ref('');
@@ -56,18 +61,72 @@ const selected = computed(() =>
   stock.value?.batches.find((batch) => batch.id === selectedId.value),
 );
 
+function formatSerial(id: number): string {
+  return `WR-${String(id).padStart(6, '0')}`;
+}
+
+async function applyQuickFilter(nextState: string, nextExpiringDays = '') {
+  state.value = nextState;
+  expiringWithinDays.value = nextExpiringDays;
+  await refresh(true);
+}
+
 async function refresh(resetPage = false) {
   if (busy.value) return;
   if (resetPage) page.value = 1;
   busy.value = true;
   error.value = '';
   try {
-    stock.value = await fetchVoucherStock(props.authToken, batchId.value, state.value, page.value);
+    stock.value = await fetchVoucherStock(
+      props.authToken,
+      batchId.value,
+      state.value,
+      page.value,
+      expiringWithinDays.value,
+    );
   } catch {
     error.value = tr('تعذّر تحميل المخزون.', 'Could not load voucher stock.');
     stock.value = null;
   } finally {
     busy.value = false;
+  }
+}
+
+async function openBatchPrintA4(batch: VoucherStock['batches'][number]) {
+  if (printingBatchId.value !== null) return;
+  printingBatchId.value = batch.id;
+  error.value = '';
+  success.value = '';
+  try {
+    const payload = await printVoucherBatch(
+      props.authToken,
+      batch.id,
+      printTemplate.value,
+      Math.min(100, Math.max(1, Number(batch.quantity) || 50)),
+    );
+    const blob = new Blob([payload.html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, '_blank', 'noopener');
+    if (win) {
+      win.addEventListener('load', () => {
+        try {
+          win.print();
+        } catch {
+          // User can trigger browser print manually
+        }
+      });
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    success.value = tr(
+      `تم تجهيز قالب الطباعة (${payload.voucher_count} كرتاً) للدفعة ${payload.batch_code}.`,
+      `Prepared print layout (${payload.voucher_count} vouchers) for batch ${payload.batch_code}.`,
+    );
+  } catch (e) {
+    error.value =
+      tr('تعذّر تجهيز الطباعة للدفعة. ', 'Failed to prepare batch print. ') +
+      (e instanceof Error ? e.message : '');
+  } finally {
+    printingBatchId.value = null;
   }
 }
 
@@ -122,13 +181,63 @@ watch(
     <p class="mb-3 text-sm text-slate-600">
       {{
         tr(
-          'المخزون هنا هو حالة الكروت في السيرفر، لا جرد المبيعات أو المخزون الفعلي في المحلات. اعتمد التمويل الموثق قبل التوزيع.',
-          'Stock reflects server-side voucher states, not retail sales or physical shop stock. Approve verified funding before distribution.',
+          'المخزون هنا هو حالة الكروت في السيرفر، لا جرد المبيعات أو المخزون الفعلي في المحلات. اعتمد التمويل الموثق قبل التوزيع. تبقى رموز الدخول مخفية في العرض العادي وتظهر فقط عند الطباعة المصرح بها.',
+          'Stock reflects server-side voucher states, not retail sales or physical shop stock. Approve verified funding before distribution. Voucher secrets stay hidden in normal inventory views and appear only in authorized print sheets.',
         )
       }}
     </p>
+    <UiAlert
+      v-if="stock?.low_stock_alert?.is_low"
+      tone="warning"
+      class="mb-3"
+      :message="
+        tr(
+          `تنبيه انخفاض المخزون المعتمد: المتوفر حالياً (${stock.low_stock_alert.ready_unused_count}) أقل من الحد التشغيلي (${stock.low_stock_alert.threshold}).`,
+          `Low approved stock alert: currently available (${stock.low_stock_alert.ready_unused_count}) is below threshold (${stock.low_stock_alert.threshold}).`,
+        )
+      "
+    />
     <UiAlert v-if="error" tone="danger" :message="error" />
     <UiAlert v-if="success" tone="success" :message="success" />
+
+    <div class="mb-3 flex flex-wrap gap-2">
+      <UiButton
+        size="sm"
+        :variant="!state && !expiringWithinDays ? 'primary' : 'secondary'"
+        @click="applyQuickFilter('', '')"
+      >
+        {{ tr('الكل', 'All') }}
+      </UiButton>
+      <UiButton
+        size="sm"
+        :variant="expiringWithinDays === '7' ? 'primary' : 'secondary'"
+        @click="applyQuickFilter('', '7')"
+      >
+        {{ tr('قريبة الانتهاء (7 أيام)', 'Expiring soon (7d)') }}
+      </UiButton>
+      <UiButton
+        size="sm"
+        :variant="state === 'ACTIVATED_UNUSED' ? 'primary' : 'secondary'"
+        @click="applyQuickFilter('ACTIVATED_UNUSED', '')"
+      >
+        {{ tr('مفعلة دون استهلاك مؤكد', 'Activated, unused') }}
+      </UiButton>
+      <UiButton
+        size="sm"
+        :variant="state === 'READY_UNUSED' ? 'primary' : 'secondary'"
+        @click="applyQuickFilter('READY_UNUSED', '')"
+      >
+        {{ tr('معتمدة وجاهزة', 'Approved & ready') }}
+      </UiButton>
+      <UiButton
+        size="sm"
+        :variant="state === 'PENDING_APPROVAL' ? 'primary' : 'secondary'"
+        @click="applyQuickFilter('PENDING_APPROVAL', '')"
+      >
+        {{ tr('بانتظار الاعتماد', 'Pending approval') }}
+      </UiButton>
+    </div>
+
     <div class="mb-4 flex flex-wrap items-end gap-3">
       <label class="text-sm">
         {{ tr('رقم الدفعة (اختياري)', 'Batch ID (optional)') }}
@@ -147,6 +256,26 @@ watch(
           <option v-for="item in states" :key="item" :value="item">{{ stateLabel(item) }}</option>
         </select>
       </label>
+      <label class="text-sm">
+        {{ tr('تنتهي خلال', 'Expiring within') }}
+        <select v-model="expiringWithinDays" class="block rounded border border-slate-300 p-2">
+          <option value="">{{ tr('بدون تصفية', 'Any') }}</option>
+          <option value="7">{{ tr('7 أيام', '7 days') }}</option>
+          <option value="14">{{ tr('14 يوماً', '14 days') }}</option>
+          <option value="30">{{ tr('30 يوماً', '30 days') }}</option>
+        </select>
+      </label>
+      <label class="text-sm">
+        {{ tr('تخطيط طباعة A4', 'A4 Print Layout') }}
+        <select v-model="printTemplate" class="block rounded border border-slate-300 p-2">
+          <option value="A4_10_PER_PAGE">
+            {{ tr('A4 — 10 كروت/صفحة (2×5)', 'A4 — 10 cards/page (2×5)') }}
+          </option>
+          <option value="A4_20_PER_PAGE">
+            {{ tr('A4 — 20 كرتاً/صفحة (4×5)', 'A4 — 20 cards/page (4×5)') }}
+          </option>
+        </select>
+      </label>
       <UiButton :loading="busy" @click="refresh(true)">{{
         tr('عرض وتحديث', 'View / refresh')
       }}</UiButton>
@@ -158,6 +287,7 @@ watch(
             [tr('إجمالي الكروت', 'Total')]: stock.total,
             [tr('سبق تفعيلها', 'Ever activated')]: stock.activated,
             [tr('سبق استخدامها', 'Confirmed usage')]: stock.used,
+            [tr('قريبة الانتهاء (7 أيام)', 'Expiring in 7d')]: stock.expiring_soon_7d ?? 0,
           }"
           :key="label"
           class="rounded border border-slate-200 p-3"
@@ -203,7 +333,7 @@ watch(
                       : tr('غير معتمدة', 'Not approved')
                 }}
               </td>
-              <td>
+              <td class="flex flex-wrap gap-2 py-1">
                 <UiButton
                   v-if="
                     canApprove &&
@@ -214,6 +344,15 @@ watch(
                   data-testid="stock-select-batch"
                   @click="choose(batch)"
                   >{{ tr('اعتماد التمويل', 'Approve funding') }}</UiButton
+                >
+                <UiButton
+                  v-if="batch.valid_approval"
+                  size="sm"
+                  variant="secondary"
+                  :loading="printingBatchId === batch.id"
+                  data-testid="stock-print-batch"
+                  @click="openBatchPrintA4(batch)"
+                  >{{ tr('طباعة A4', 'Print A4') }}</UiButton
                 >
               </td>
             </tr>
@@ -271,7 +410,7 @@ watch(
         <table class="w-full text-sm">
           <thead>
             <tr>
-              <th>ID</th>
+              <th>{{ tr('الرقم التسلسلي', 'Serial') }}</th>
               <th>{{ tr('الدفعة', 'Batch') }}</th>
               <th>{{ tr('الحالة', 'State') }}</th>
               <th>{{ tr('البايت المؤكد', 'Confirmed bytes') }}</th>
@@ -285,11 +424,11 @@ watch(
               :key="voucher.id"
               class="border-t border-slate-200"
             >
-              <td>{{ voucher.id }}</td>
+              <td dir="ltr" class="font-mono text-xs">{{ formatSerial(voucher.id) }}</td>
               <td>{{ voucher.batch_id }}</td>
               <td>{{ stateLabel(voucher.inventory_state) }}</td>
-              <td>{{ voucher.confirmed_bytes_consumed ?? '—' }}</td>
-              <td>{{ voucher.confirmed_seconds_consumed ?? '—' }}</td>
+              <td dir="ltr">{{ voucher.confirmed_bytes_consumed ?? '—' }}</td>
+              <td dir="ltr">{{ voucher.confirmed_seconds_consumed ?? '—' }}</td>
               <td dir="ltr">{{ voucher.expires_at_utc ?? '—' }}</td>
             </tr>
           </tbody>

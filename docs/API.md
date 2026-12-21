@@ -1,9 +1,9 @@
 # Wi-Fi Roam (تجوال واي فاي) — Internal & External API Contracts
 
 **Phase:** 04 & 08 — Software Architecture & API Conventions (Steps 04.5, 08.8 — Updated through Phase 25)  
-**Version:** 2.1.0 (`136` `/api/v1/*` operations across `127` paths — 100% matched in [`docs/openapi.yaml`](openapi.yaml) — plus `3` internal loopback `/internal/radius/*` endpoints = `139` total routes in `backend/routes/api.php`)  
-**Date:** 2026-12-20  
-**Governing Decisions:** `A01`–`A46`, `ADR-008`–`ADR-014` (`OD-20261220`, `OD-20261220-HOTSPOT`)
+**Version:** 2.2.0 (`154` `/api/v1/*` operations across `145` paths + `3` internal loopback `/api/internal/radius/*` endpoints = `157` total routes across `148` paths — 100% matched in [`docs/openapi.yaml`](openapi.yaml))  
+**Date:** 2026-12-21  
+**Governing Decisions:** `A01`–`A46`, `ADR-008`–`ADR-015` (`OD-20261220`, `OD-20261220-HOTSPOT`, `OD-20261221-RELEASE-ACCESS`, `OD-20261221-STOCK-FUNDING`)
 
 ---
 
@@ -122,7 +122,7 @@ Both **Phase 10 Network Connector adapters** and **Phase 21 Administration SPA p
 
 ---
 
-## 5. Implemented `/api/v1/*` Endpoint Groups (`backend/routes/api.php` — `136` `/api/v1/*` + `3` Internal RADIUS = `139` Routes)
+## 5. Implemented `/api/v1/*` Endpoint Groups (`backend/routes/api.php` — `154` `/api/v1/*` + `3` Internal RADIUS = `157` Routes)
 
 1. **Health & Monitoring (Phases 08, 24):** `/api/v1/health`, `/health/live`, `/health/ready`, `/admin/monitoring/health`, `/admin/monitoring/metrics`, `/admin/monitoring/metrics/prometheus`.
 2. **Authentication, MFA, Recovery & Identity Admin (Phase 09):** `/api/v1/auth/{login,recovery/request,recovery/reset,me,logout,password,mfa/enroll,mfa/confirm}`, `/api/v1/admin/{roles,users,users/{userId}}`.
@@ -138,4 +138,21 @@ Both **Phase 10 Network Connector adapters** and **Phase 21 Administration SPA p
 12. **HotSpot Login Page Management (`OD-20261220-HOTSPOT` | `LP-01`–`LP-07`, 9 Routes):** `/api/v1/admin/login-pages`, `/admin/login-pages/designs`, `/admin/login-pages/designs/{designId}/approve`, `/admin/login-pages/profiles/qualify`, `/admin/login-pages/profiles/{profileId}/preview`, `/admin/login-pages/profiles/{profileId}/operations`, `/admin/login-pages/publish-batch`, `/admin/routers/{routerId}/login-page`, `/api/v1/partner/login-pages/status`.
 13. **Backup & Recovery & Google Drive OAuth (`OD-20261220` | `Q23`–`Q29`, 10 Routes):** `/api/v1/admin/backups/status`, `/admin/backups/policy`, `/admin/backups/google-drive/oauth/{initiate,complete}`, `/admin/backups/google-drive/disconnect`, `/admin/backups/google-drive/quota/refresh`, `/admin/backups/snapshots`, `/admin/backups/binlogs/ship`, `/admin/backups/snapshots/{snapshotId}/{verify,recovery-drill}`.
 
-For full request/response schemas and security schemes for all **136** `/api/v1/*` operations across **127** paths, see [`docs/openapi.yaml`](openapi.yaml).
+14. **Commercial Voucher Stock Funding (`OD-20261221-STOCK-FUNDING`, 2 Routes):** `/api/v1/admin/voucher-stock`, `/api/v1/admin/voucher-batches/{batchId}/funding-approval`.
+15. **Partner Network Owner Self-Registration (Email OTP) & Admin Review (`ADR-015`, 6 Routes):** `/api/v1/public/partner-registrations`, `/api/v1/public/partner-registrations/{registrationUuid}/{verify-email,resend-otp}`, `/api/v1/admin/partner-registrations`, `/api/v1/admin/partner-registrations/{registrationId}/{approve,reject}`.
+16. **Drag-and-Drop Screen Design Uploads & Portal Content Settings (`ADR-014` & `ADR-015`, 10 Routes):** `/api/v1/public/{partner-terms,landing-theme,screen-designs/{screenKey}/active}`, `/api/v1/admin/screen-designs`, `/api/v1/admin/screen-designs/upload`, `/api/v1/admin/screen-designs/{uploadId}/{activate,promote-hotspot-release}`, `/api/v1/admin/screen-designs/{screenKey}/reset-default`, `/api/v1/admin/portal-settings/{partner-terms,landing-theme}`.
+
+> **Release Access Boundary (`OD-20261221-RELEASE-ACCESS`):** Authenticated portal routes are guarded by `EnsureReleasePortalAccess`; `agent_sales_enabled` and `customer_accounts_enabled` remain source-locked to `false`, and participating networks (`partner_owner`, `partner_operator`) operate in a scoped read-only layer.
+
+For full request/response schemas and security schemes for all **157** operations across **148** paths, see [`docs/openapi.yaml`](openapi.yaml).
+
+## 2026-12-21 Comprehensive 9-Track Hardening Endpoints
+- `GET /api/v1/auth/sessions` — List active Sanctum sessions for authenticated user (available to `ADMINISTRATION` and `PARTNER_READ_ONLY`).
+- `DELETE /api/v1/auth/sessions/{tokenId}` — Revoke a specific active session owned by the authenticated user (audited as `auth.session_revoked`).
+- `POST /api/v1/admin/partner-registrations/{registrationId}/resend-notification` — Resend approval/rejection email notification for a reviewed partner registration.
+- `GET /api/v1/admin/voucher-stock?expiring_within_days=7` — Supports expiring-soon filtering, `expiring_soon_7d` count, and `low_stock_alert` (`VOUCHER_LOW_APPROVED_STOCK`).
+- `POST /api/v1/vouchers/print` — Supports `A4_10_PER_PAGE` (2x5) and `A4_20_PER_PAGE` (4x5) layouts with separate `SN: WR-XXXXXX` serial numbers.
+- `GET /api/v1/admin/settlements/alomqi-payout-batch?period_code=YYYY-MM` — Generates verified Al-Omqi payout batch sheet (JSON + UTF-8 BOM CSV with formula neutralization, ADR-009 2dp Western digits, excluding active holds or missing Al-Omqi accounts).
+- `GET /api/v1/admin/settlements/network-usage-mom?period_code=YYYY-MM` — Read-only month-over-month network usage comparison (`SPIKE`/`DROP` anomaly visibility).
+- `GET /api/v1/partner/holds` — Partner-scoped read-only active settlement and anomaly holds (`neutral_summary`, zero internal admin notes).
+- `GET /api/v1/admin/monitoring/launch-readiness` — Compact 5-indicator launch readiness summary (local backup, Google Drive, binlog RPO, SMTP readiness, MikroTik heartbeats).

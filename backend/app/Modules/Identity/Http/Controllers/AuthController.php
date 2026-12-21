@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 final class AuthController
 {
@@ -24,13 +25,43 @@ final class AuthController
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'email' => ['required', 'email'],
+            'login' => ['nullable', 'string', 'max:160'],
+            'email' => ['nullable', 'string', 'max:160'],
+            'username' => ['nullable', 'string', 'max:64'],
             'password' => ['required', 'string'],
             'totp_code' => ['nullable', 'string', 'size:6'],
         ]);
 
+        $identifier = trim((string) ($validated['login'] ?? $validated['email'] ?? $validated['username'] ?? ''));
+        if ($identifier === '') {
+            return ApiResponse::error('VALIDATION_ERROR', 'Email or username is required.', 422, [], $request);
+        }
+
         /** @var User|null $user */
-        $user = User::query()->where('email', $validated['email'])->first();
+        $user = User::query()
+            ->where('email', $identifier)
+            ->orWhere('username', strtolower($identifier))
+            ->first();
+
+        if (! $user && Schema::hasTable('partner_registration_requests')) {
+            $pending = DB::table('partner_registration_requests')
+                ->where(static function ($q) use ($identifier): void {
+                    $q->where('username', strtolower($identifier))
+                        ->orWhere('email', strtolower($identifier));
+                })
+                ->first();
+            if ($pending && Hash::check($validated['password'], (string) $pending->password_hash)) {
+                if ($pending->status === 'PENDING_EMAIL_VERIFICATION') {
+                    return ApiResponse::error('EMAIL_VERIFICATION_REQUIRED', 'Please complete email verification first.', 403, [], $request);
+                }
+                if ($pending->status === 'PENDING_ADMIN_APPROVAL') {
+                    return ApiResponse::error('ACCOUNT_PENDING_ADMIN_APPROVAL', 'Your network registration is awaiting administrator approval.', 403, [], $request);
+                }
+                if ($pending->status === 'REJECTED') {
+                    return ApiResponse::error('REGISTRATION_REJECTED', 'Your network registration request was declined by administration.', 403, [], $request);
+                }
+            }
+        }
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             $this->audit->record(
@@ -38,13 +69,13 @@ final class AuthController
                 actorUserId: $user?->id,
                 reasonCode: 'INVALID_CREDENTIALS',
                 metadata: [
-                    'email' => $validated['email'],
+                    'login' => $identifier,
                     'password' => $validated['password'], // Automatically redacted by SecretRedactor
                 ],
                 request: $request,
             );
 
-            return ApiResponse::error('INVALID_CREDENTIALS', 'Invalid email or password.', 401, [], $request);
+            return ApiResponse::error('INVALID_CREDENTIALS', 'Invalid username/email or password.', 401, [], $request);
         }
 
         if (! $user->isActiveAccount()) {
@@ -117,6 +148,7 @@ final class AuthController
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
+                'username' => $user->username,
                 'email' => $user->email,
                 'roles' => $user->roleSlugs(),
                 'portal_layer' => $user->portalLayer(),
@@ -366,5 +398,52 @@ final class AuthController
         );
 
         return ApiResponse::ok(['logged_out' => true], 200, $request);
+    }
+
+    public function listSessions(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $currentTokenId = $user->currentAccessToken()?->id;
+
+        $sessions = $user->tokens()
+            ->orderByDesc('last_used_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(static fn ($token): array => [
+                'id' => (int) $token->id,
+                'name' => (string) $token->name,
+                'abilities' => is_array($token->abilities) ? $token->abilities : [],
+                'last_used_at_utc' => $token->last_used_at?->toIso8601String(),
+                'expires_at_utc' => $token->expires_at?->toIso8601String(),
+                'created_at_utc' => $token->created_at?->toIso8601String(),
+                'is_current' => $currentTokenId !== null && (int) $token->id === (int) $currentTokenId,
+            ])
+            ->values()
+            ->all();
+
+        return ApiResponse::ok(['sessions' => $sessions], 200, $request);
+    }
+
+    public function revokeSession(Request $request, int $tokenId): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $deleted = $user->tokens()->where('id', $tokenId)->delete();
+
+        if ($deleted === 0) {
+            return ApiResponse::error('SESSION_NOT_FOUND', 'Active session token not found for this account.', 404, [], $request);
+        }
+
+        $this->audit->record(
+            action: 'auth.session_revoked',
+            actorUserId: $user->id,
+            actorRole: $user->roleSlugs()[0] ?? null,
+            targetType: 'personal_access_token',
+            targetId: (string) $tokenId,
+            request: $request,
+        );
+
+        return ApiResponse::ok(['revoked' => true, 'token_id' => $tokenId], 200, $request);
     }
 }

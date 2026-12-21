@@ -51,6 +51,69 @@ if command -v ufw >/dev/null 2>&1; then
   fi
 fi
 
+# 6. Email OTP / SMTP readiness (ADR-015 — read-only, never prints credentials)
+ENV_FILE="${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}"
+if [[ ! -f "${ENV_FILE}" && -f "./backend/.env" ]]; then
+  ENV_FILE="./backend/.env"
+fi
+
+read_env_key() {
+  local key="$1"
+  local file="$2"
+  awk -F= -v k="${key}" '
+    $0 ~ "^[[:space:]]*" k "=" {
+      val = substr($0, index($0, "=") + 1)
+      gsub(/^[[:space:]]*"?|"?[[:space:]]*$/, "", val)
+      gsub(/^[[:space:]]*'\''?|'\''?[[:space:]]*$/, "", val)
+      print val
+      exit
+    }
+  ' "${file}" 2>/dev/null || true
+}
+
+if [[ -f "${ENV_FILE}" ]]; then
+  ENV_PERM="$(stat -c '%a' "${ENV_FILE}" 2>/dev/null || echo 'unknown')"
+  if [[ "${ENV_PERM}" == "600" || "${ENV_PERM}" == "640" ]]; then
+    check_ok "Backend .env file permissions hardened (${ENV_PERM})"
+  else
+    check_warn "Backend .env permissions are ${ENV_PERM} (recommended: 600)"
+  fi
+
+  MAIL_MAILER="$(read_env_key MAIL_MAILER "${ENV_FILE}")"
+  MAIL_HOST="$(read_env_key MAIL_HOST "${ENV_FILE}")"
+  MAIL_PORT="$(read_env_key MAIL_PORT "${ENV_FILE}")"
+  MAIL_FROM_ADDRESS="$(read_env_key MAIL_FROM_ADDRESS "${ENV_FILE}")"
+  MAIL_USERNAME_SET="$(read_env_key MAIL_USERNAME "${ENV_FILE}")"
+  MAIL_PASSWORD_SET="$(read_env_key MAIL_PASSWORD "${ENV_FILE}")"
+
+  if [[ "${MAIL_MAILER}" == "smtp" ]]; then
+    check_ok "MAIL_MAILER is set to smtp"
+  else
+    check_warn "MAIL_MAILER is '${MAIL_MAILER:-unset}' (production Email OTP requires smtp)"
+  fi
+
+  if [[ -n "${MAIL_HOST}" && "${MAIL_HOST}" != "127.0.0.1" && "${MAIL_HOST}" != "localhost" && "${MAIL_HOST}" != "mailpit" ]]; then
+    check_ok "MAIL_HOST configured (${MAIL_HOST}:${MAIL_PORT:-unset})"
+  else
+    check_warn "MAIL_HOST is missing or local placeholder ('${MAIL_HOST:-unset}')"
+  fi
+
+  if [[ -n "${MAIL_FROM_ADDRESS}" && "${MAIL_FROM_ADDRESS}" != *"example.com"* && "${MAIL_FROM_ADDRESS}" != *"example.org"* ]]; then
+    check_ok "MAIL_FROM_ADDRESS configured (${MAIL_FROM_ADDRESS})"
+  else
+    check_warn "MAIL_FROM_ADDRESS is missing or placeholder ('${MAIL_FROM_ADDRESS:-unset}')"
+  fi
+
+  if [[ -n "${MAIL_USERNAME_SET}" && "${MAIL_USERNAME_SET}" != "null" && -n "${MAIL_PASSWORD_SET}" && "${MAIL_PASSWORD_SET}" != "null" ]]; then
+    check_ok "SMTP credentials (MAIL_USERNAME & MAIL_PASSWORD) are populated [REDACTED]"
+  else
+    check_warn "SMTP credentials (MAIL_USERNAME / MAIL_PASSWORD) are not populated yet"
+  fi
+  unset MAIL_USERNAME_SET MAIL_PASSWORD_SET
+else
+  check_warn "Backend .env not found at ${ENV_FILE} (SMTP readiness will be checked once provisioned in Phase 27)"
+fi
+
 echo "=== Summary: PASS=${PASS} WARN=${WARN} FAIL=${FAIL} ==="
 if (( FAIL > 0 )); then
   exit 1

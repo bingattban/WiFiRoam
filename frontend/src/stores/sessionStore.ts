@@ -15,8 +15,22 @@ const CENTRAL_ADMIN_ROLES = ['super_admin', 'finance_admin', 'network_ops', 'sup
  *   so Partner A's data can never leak to Partner B.
  * - Drives UI role segmentation (server-side RBAC remains the authoritative enforcement).
  */
+const LOCALE_STORAGE_KEY = 'wifi_roam_locale';
+
+function readInitialLocale(): Locale {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (saved === 'ar' || saved === 'en') return saved;
+    }
+  } catch {
+    // Ignore storage access errors in restricted/private environments
+  }
+  return 'ar';
+}
+
 export const useSessionStore = defineStore('session', () => {
-  const locale = ref<Locale>('ar');
+  const locale = ref<Locale>(readInitialLocale());
   const authToken = ref<string | null>(null);
   const userRoles = ref<string[]>([]);
   const activePartnerId = ref<string | null>(null);
@@ -56,8 +70,17 @@ export const useSessionStore = defineStore('session', () => {
 
   function setLocale(nextLocale: Locale) {
     locale.value = nextLocale;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, nextLocale);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
     syncDocumentDirection(nextLocale);
   }
+
+  syncDocumentDirection(locale.value);
 
   function toggleLocale() {
     setLocale(locale.value === 'ar' ? 'en' : 'ar');

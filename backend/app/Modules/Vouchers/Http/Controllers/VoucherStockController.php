@@ -7,6 +7,7 @@ namespace App\Modules\Vouchers\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Notifications\Services\NotificationService;
 use App\Modules\Vouchers\Services\VoucherBatchFundingService;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -40,7 +41,7 @@ final class VoucherStockController extends Controller
         return ApiResponse::ok(['approval' => $approval], 200, $request);
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, NotificationService $notifications): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -50,6 +51,7 @@ final class VoucherStockController extends Controller
         $filters = $request->validate([
             'batch_id' => ['sometimes', 'integer', 'min:1'],
             'state' => ['sometimes', 'in:PENDING_APPROVAL,READY_UNUSED,ACTIVATED_UNUSED,USED,EXPIRED,EXHAUSTED,SUSPENDED,CANCELLED,FUNDING_REVIEW'],
+            'expiring_within_days' => ['sometimes', 'integer', 'min:1', 'max:90'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
@@ -101,16 +103,61 @@ final class VoucherStockController extends Controller
             $batch->counts = ($groupedCounts->get($batch->id) ?? collect())->pluck('quantity', 'inventory_state')->map(fn ($quantity): int => (int) $quantity);
         }
 
+        $nowUtc = now('UTC');
+        $expiringSoon7d = (int) (clone $stock)
+            ->whereNotIn('inventory_state', ['EXPIRED', 'EXHAUSTED', 'CANCELLED'])
+            ->whereNotNull('expires_at_utc')
+            ->where('expires_at_utc', '>', $nowUtc)
+            ->where('expires_at_utc', '<=', $nowUtc->copy()->addDays(7))
+            ->count();
+
         if (isset($filters['state'])) {
             $stock->where('inventory_state', $filters['state']);
         }
+        if (isset($filters['expiring_within_days'])) {
+            $days = (int) $filters['expiring_within_days'];
+            $stock->whereNotIn('inventory_state', ['EXPIRED', 'EXHAUSTED', 'CANCELLED'])
+                ->whereNotNull('expires_at_utc')
+                ->where('expires_at_utc', '>', $nowUtc)
+                ->where('expires_at_utc', '<=', $nowUtc->copy()->addDays($days));
+        }
         $items = $stock->orderByDesc('id')->paginate(50, ['*'], 'page', $filters['page'] ?? 1);
+
+        $lowStockThreshold = (int) config('wifi_roam.monitoring.low_approved_stock_threshold', 50);
+        $readyUnusedCount = (int) ($counts['READY_UNUSED'] ?? 0);
+        $totalCount = (int) $totals->total;
+        $isLowStock = ! isset($filters['batch_id']) && $totalCount > 0 && $readyUnusedCount < $lowStockThreshold;
+
+        if ($isLowStock) {
+            $recentAlertExists = DB::table('notifications')
+                ->where('user_id', (int) $user->id)
+                ->where('event_type', 'VOUCHER_LOW_APPROVED_STOCK')
+                ->where('created_at', '>=', $nowUtc->copy()->subHours(24))
+                ->exists();
+
+            if (! $recentAlertExists) {
+                $notifications->send(
+                    userId: (int) $user->id,
+                    eventType: 'VOUCHER_LOW_APPROVED_STOCK',
+                    titleAr: 'تنبيه انخفاض مخزون الكروت المعتمدة',
+                    titleEn: 'Low Approved Voucher Stock Alert',
+                    bodyAr: "المخزون المعتمد الجاهز للتوزيع ({$readyUnusedCount} كرتاً) أقل من الحد التشغيلي المعتمد ({$lowStockThreshold} كرتاً). يُنصح باعتماد دفعة جديدة.",
+                    bodyEn: "Approved ready-to-distribute stock ({$readyUnusedCount} vouchers) is below the configured threshold ({$lowStockThreshold} vouchers). Consider approving a new batch.",
+                );
+            }
+        }
 
         return ApiResponse::ok([
             'counts' => $counts,
-            'total' => (int) $totals->total,
+            'total' => $totalCount,
             'activated' => (int) $totals->activated,
             'used' => (int) $totals->used,
+            'expiring_soon_7d' => $expiringSoon7d,
+            'low_stock_alert' => [
+                'threshold' => $lowStockThreshold,
+                'ready_unused_count' => $readyUnusedCount,
+                'is_low' => $isLowStock,
+            ],
             'batches' => $batchRows,
             'vouchers' => $items->items(),
             'page' => $items->currentPage(),

@@ -149,8 +149,13 @@ final class RadiusDisconnectAdapter
         $timeout = max(1, (int) config('wifi_roam.radius.disconnect_timeout_seconds', 3));
 
         $endpoint = trim($packet['target_endpoint']);
-        if (! preg_match('/^[0-9a-zA-Z.\-:\[\]]+:\d{1,5}$/', $endpoint)) {
-            throw new DomainException('Invalid CoA target endpoint format.');
+        if (! preg_match('/^(?:\[([0-9a-fA-F:]+)\]|([0-9.]+)):(\d{1,5})$/', $endpoint, $epMatches)) {
+            throw new DomainException('Invalid CoA target endpoint format (must be IP:port).');
+        }
+        $hostIp = $epMatches[1] !== '' ? $epMatches[1] : $epMatches[2];
+        $port = (int) $epMatches[3];
+        if (filter_var($hostIp, FILTER_VALIDATE_IP) === false || $port < 1 || $port > 65535) {
+            throw new DomainException('Invalid CoA target IP address or port.');
         }
 
         $stdinLines = [];
@@ -160,8 +165,16 @@ final class RadiusDisconnectAdapter
         }
         $stdinPayload = implode("\n", $stdinLines)."\n";
 
+        // Write shared secret to a temporary 0600 file (-S) so it never appears in /proc/<pid>/cmdline
+        $secretFile = tempnam(sys_get_temp_dir(), 'wr_rad_');
+        if ($secretFile === false) {
+            throw new DomainException('Unable to allocate secure secret file for radclient.');
+        }
+        @chmod($secretFile, 0600);
+        file_put_contents($secretFile, (string) $packet['secret']."\n");
+
         $process = new Process(
-            command: [$binary, '-x', '-r', (string) $retries, '-t', (string) $timeout, $endpoint, 'disconnect', $packet['secret']],
+            command: [$binary, '-x', '-r', (string) $retries, '-t', (string) $timeout, '-S', $secretFile, $endpoint, 'disconnect'],
             input: $stdinPayload,
             timeout: (float) (($retries * $timeout) + 5),
         );
@@ -170,6 +183,8 @@ final class RadiusDisconnectAdapter
             $process->run();
         } catch (\Throwable) {
             return 'TIMEOUT';
+        } finally {
+            @unlink($secretFile);
         }
 
         $combinedOutput = $process->getOutput()."\n".$process->getErrorOutput();

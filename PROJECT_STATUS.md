@@ -6,7 +6,7 @@
   - Technical Specification: `v2.3`
   - Master Development Roadmap: `v2.3`
   - Mandatory AI Development Rules: `v2.3`
-  - Approved Owner Decisions: `EN v1.2` (`OD-20261220`, `OD-20261220-HOTSPOT`)
+  - Approved Owner Decisions: `EN v1.2` (`OD-20261220`, `OD-20261220-HOTSPOT`, `OD-20261221-RELEASE-ACCESS`, `OD-20261221-STOCK-FUNDING`, `ADR-015`)
   - HotSpot Page Management Specification: `EN v1.1` (`LP-01`–`LP-07`)
   - Execution Package & Detailed Implementation Guide: `EN v1.4`
 - **Authorized Delegation Boundary**: Phases `00`–`29` (`30` phases, `91` parts, `275` canonical steps) authorized for local audit, remediation, integration, automated verification, and safe local preparation; NO unauthorized remote GitHub mutations, paid cloud provisioning, live router changes, or commercial launch.
@@ -52,3 +52,20 @@
 - **Shell Scripts & Templates**: `bash -n` PASS on all scripts; `infra/network/verify-templates.sh` `NETWORK_TEMPLATES_VERIFICATION_PASS`.
 - **Live Encrypted Backup Drill**: `infra/scripts/backup-mariadb.sh` passed against live MariaDB 10.11.19 (`AES-256-CBC-PBKDF2`, SHA-256 verified, Asia/Aden + UTC naming, off-server mirror synced).
 - **Secret Hygiene Scan (Step 00.5)**: Zero leaked private keys, live tokens, or populated `.env` secrets in source.
+
+## Merged GitHub Release Candidate Inventory & Hardening (2026-12-21)
+- **Backend**: `19` modules, `36` migrations (incl. `voucher_batch_funding_approvals`, partner Email-OTP onboarding, `screen_design_uploads`, and `portal_content_settings`), `51` PHPUnit test files, `157` routes across `148` paths (`100%` matched in `docs/openapi.yaml` via `infra/scripts/verify-openapi-sync.py`).
+- **Frontend**: `7` views (root `/` routed to themed `PublicWebsiteView.vue`, unified `PortalSignIn.vue`, `PartnerRegisterView.vue`), `27` components (incl. `VoucherStockPanel`, `PartnerRegistrationsPanel`, `ScreenDesignUploaderPanel` with `OD-20261221` deferred badge on `agent_portal`, and `PortalSettingsAndTermsPanel`), `14` Vitest spec files.
+- **Security & Operations Hardening**: Encrypt-then-MAC backups (`infra/scripts/lib-backup-crypto.sh`), zero-CLI-secret `healthcheck.sh` & `RadiusDisconnectAdapter.php`, Fail-Closed production defaults in `config/wifi_roam.php`, proactive `BackupAndRecoveryService` notifications (Google Drive failure / OAuth token / binlog RPO > 15m), SMTP readiness check in `infra/cloud/vps-preflight-check.sh`, and container security refresh (`php:8.2.37-fpm-bookworm`, `nginx:1.30.9-alpine`).
+
+## 2026-12-21 — 9-Track Comprehensive Platform Hardening Complete
+All 9 post-merge engineering improvement tracks have been implemented and verified while preserving `OD-20261221-RELEASE-ACCESS`, `OD-20261221-STOCK-FUNDING`, `ADR-009`, `ADR-013`, `ADR-014`, and `ADR-015`:
+1. **UI/UX**: Mobile card-stack & skeleton loader in `UiTable.vue`, `Asia/Aden` timestamps, WCAG 2.1 contrast calculator + live hero gradient preview in `PortalSettingsAndTermsPanel.vue`.
+2. **MikroTik Integration**: Read-only v6/v7 Terminal diagnostics snippet, 5-point `pre_activation_readiness` checklist, and fleet login-page drift audit.
+3. **Server & Infrastructure**: Dual-key `RADIUS_REST_INTERNAL_TOKEN_PREVIOUS` zero-downtime rotation, prioritized `queue` + dedicated `queue-reports` worker (`compose.yaml` === `docker-compose.prod.yml`), and Nginx edge rate limits (`429`).
+4. **Account Management**: Active session management (`GET/DELETE /api/v1/auth/sessions`), `internal_review_notes` migration, and partner status email resend.
+5. **Voucher Stock & Printing**: Expiring-soon & `ACTIVATED_UNUSED` quick filters, `A4_10_PER_PAGE` / `A4_20_PER_PAGE` print layouts with separate `WR-XXXXXX` serials (secrets hidden in normal inventory views), and `VOUCHER_LOW_APPROVED_STOCK` alert.
+6. **Accounting & Settlements**: Al-Omqi Payout Batch Sheet export (ADR-009 2dp Western digits), month-over-month network usage anomaly comparison, and read-only partner holds visibility in `PartnerPortal.vue`.
+7. **Security Hardening**: Weekly Encrypt-then-MAC backup verifier (`infra/scripts/verify-backup.sh`), strengthened Nginx CSP + COOP/CORP headers, HTML tag allowlist in `ScreenDesignUploadService.php`, and tightened IP-based anti-SMTP-bombing throttles.
+8. **Auth & Captive Portal**: Persistent `localStorage` locale (`ar`/`en`) across all routes, 2-step Forgot Password recovery in `PortalSignIn.vue`, and Arabic/English RADIUS reject-code translation in Zero-CDN `hotspot/v1/wifi-roam-login.html`.
+9. **Monitoring & Field Readiness**: 5-indicator `LaunchReadinessCard.vue` (`/api/v1/admin/monitoring/launch-readiness`) and `docs/phases-26-29/PILOT_FIELD_CHECKLIST.md`.

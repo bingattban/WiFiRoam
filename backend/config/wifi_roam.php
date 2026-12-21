@@ -7,10 +7,11 @@ return [
     'accounting_timezone' => env('WIFI_ROAM_ACCOUNTING_TIMEZONE', 'Asia/Aden'),
     'decimal_gb_bytes' => 1_000_000_000,
     'radius_internal_token' => env('RADIUS_REST_INTERNAL_TOKEN', ''),
+    'radius_internal_token_previous' => env('RADIUS_REST_INTERNAL_TOKEN_PREVIOUS', ''),
     'metrics_scrape_token' => env('WIFI_ROAM_METRICS_SCRAPE_TOKEN', ''),
     'backup_status_path' => env('WIFI_ROAM_BACKUP_STATUS_PATH', storage_path('app/backup_status.json')),
-    'enforce_privileged_mfa' => (bool) env('WIFI_ROAM_ENFORCE_PRIVILEGED_MFA', false),
-    'require_ledger_backed_funding' => (bool) env('WIFI_ROAM_REQUIRE_LEDGER_BACKED_FUNDING', false),
+    'enforce_privileged_mfa' => (bool) env('WIFI_ROAM_ENFORCE_PRIVILEGED_MFA', true),
+    'require_ledger_backed_funding' => (bool) env('WIFI_ROAM_REQUIRE_LEDGER_BACKED_FUNDING', true),
     'password_recovery_ttl_minutes' => (int) env('WIFI_ROAM_PASSWORD_RECOVERY_TTL_MINUTES', 60),
     'radius' => [
         'interim_update_seconds' => (int) env('WIFI_ROAM_INTERIM_UPDATE_SECONDS', 300), // OD-20261220 [N]: 300s (5 minutes)
@@ -23,6 +24,7 @@ return [
         'queue_oldest_job_warn_seconds' => (int) env('WIFI_ROAM_QUEUE_AGE_WARN_SECONDS', 300),
         'backup_max_age_hours' => (int) env('WIFI_ROAM_BACKUP_MAX_AGE_HOURS', 8),
         'disk_usage_warn_percent' => (float) env('WIFI_ROAM_DISK_WARN_PERCENT', 85.0),
+        'low_approved_stock_threshold' => max(1, (int) env('WIFI_ROAM_LOW_APPROVED_STOCK_THRESHOLD', 50)),
     ],
     'updater' => [
         'current_version' => env('WIFI_ROAM_VERSION', '1.0.0-alpha.1'),
@@ -31,7 +33,7 @@ return [
             explode(',', (string) env('WIFI_ROAM_UPDATER_TRUSTED_ISSUERS', 'https://github.com/bingattban/WiFiRoam,github-actions-release'))
         ))),
         'trusted_release_dir' => env('WIFI_ROAM_UPDATER_RELEASE_DIR', storage_path('app/releases')),
-        'require_disk_artifact_verification' => (bool) env('WIFI_ROAM_UPDATER_REQUIRE_DISK_ARTIFACT', false),
+        'require_disk_artifact_verification' => (bool) env('WIFI_ROAM_UPDATER_REQUIRE_DISK_ARTIFACT', true),
         'allow_major_jump' => (bool) env('WIFI_ROAM_UPDATER_ALLOW_MAJOR_JUMP', false),
         'lock_ttl_seconds' => (int) env('WIFI_ROAM_UPDATER_LOCK_TTL_SECONDS', 900),
         'require_encrypted_backup' => true,
@@ -50,6 +52,7 @@ return [
         'allow_customer_refunds' => false, // ADR-011: no ordinary customer refund for unused or partly used cards
         'allow_unused_balance_refunds' => false, // ADR-011: usage-only ceiling, no unused-balance refund
         'recognize_expired_breakage_as_revenue' => false, // ADR-011: expired unused balance is not platform revenue
+        'allow_deferred_package_models' => (bool) env('WIFI_ROAM_OPEN_PLAN_ENABLED', false), // ADR-012 canonical alias
     ],
     'backup_policy' => [
         'provider' => env('WIFI_ROAM_BACKUP_PROVIDER', 'google_drive'), // ADR-013
@@ -75,6 +78,17 @@ return [
             'drive_api_base' => 'https://www.googleapis.com/drive/v3',
             'drive_upload_base' => 'https://www.googleapis.com/upload/drive/v3',
         ],
+    ],
+    'email_otp' => [
+        'ttl_seconds' => (int) env('WIFI_ROAM_EMAIL_OTP_TTL_SECONDS', 300),
+        'max_attempts' => (int) env('WIFI_ROAM_EMAIL_OTP_MAX_ATTEMPTS', 5),
+        'resend_cooldown_seconds' => (int) env('WIFI_ROAM_EMAIL_OTP_RESEND_COOLDOWN_SECONDS', 60),
+    ],
+    'landing_theme' => [
+        'theme_id' => env('WIFI_ROAM_LANDING_THEME_ID', 'emerald-network-v1'),
+        'accent_color' => env('WIFI_ROAM_LANDING_ACCENT', '#0f766e'),
+        'hero_from' => env('WIFI_ROAM_LANDING_HERO_FROM', '#064e3b'),
+        'hero_to' => env('WIFI_ROAM_LANDING_HERO_TO', '#0f766e'),
     ],
     'feature_flags' => [
         'time_only_and_open_plan_enabled' => (bool) env('WIFI_ROAM_OPEN_PLAN_ENABLED', false), // ADR-012: deferred by default

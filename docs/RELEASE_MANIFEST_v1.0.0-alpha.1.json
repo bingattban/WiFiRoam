@@ -6,7 +6,7 @@
   "production_vps_validated": false,
   "physical_mikrotik_validated": false,
   "google_drive_oauth_live_validated": false,
-  "generated_at_utc": "2026-12-21T10:42:00Z",
+  "generated_at_utc": "2026-12-21T19:57:00Z",
   "provenance": {
     "repository": "https://github.com/bingattban/WiFiRoam",
     "baseline_pr1_commit": "37766c10fbe0fd025273cb3e9fcbc3089bb5c493",
@@ -14,15 +14,15 @@
     "branch_protection_status": "PENDING_OWNER_GITHUB_CONFIGURATION"
   },
   "runtime_stack": {
-    "php": "8.2.36/8.2.37",
+    "php": "8.2.37-fpm-bookworm",
     "mariadb": "10.11.19",
     "node": "18.20.4",
     "cache": "valkey/valkey:8.0-alpine (BSD-3-Clause)",
-    "nginx": "nginx:1.27.3-alpine",
+    "nginx": "nginx:1.30.9-alpine",
     "freeradius": "freeradius/freeradius-server:3.2.6-alpine (unmodified 3.2.x)"
   },
   "schema_and_migrations": {
-    "migration_files_count": 31,
+    "migration_files_count": 36,
     "latest_migration": "2026_12_20_120000_create_backup_and_recovery_tables.php",
     "compatible_upgrade_from": [
       "1.0.0-alpha.0",
@@ -46,9 +46,9 @@
     "physical_routeros_v6_v7_field_status": "PENDING_PHYSICAL_HARDWARE_QUALIFICATION"
   },
   "container_images_pinned": {
-    "php_fpm_base": "php:8.2.27-fpm-bookworm",
+    "php_fpm_base": "php:8.2.37-fpm-bookworm",
     "node_build_base": "node:18.20.4-alpine",
-    "nginx_base": "nginx:1.27.3-alpine",
+    "nginx_base": "nginx:1.30.9-alpine",
     "mariadb": "mariadb:10.11.19",
     "valkey": "valkey/valkey:8.0-alpine"
   },
@@ -70,7 +70,9 @@
       "yaml_and_json_validation": "PASS (compose.yaml, release.yml, RELEASE_MANIFEST)",
       "hotspot_zero_cdn_check": "PASS (all hotspot/v1/* files verified)",
       "full_ci_rerun_status": "PENDING_GITHUB_ACTIONS_LINUX_CORE_AND_RELEASE_CI"
-    }
+    },
+    "openapi_sync_gate": "infra/scripts/verify-openapi-sync.py (148 paths, 157 operations 100% matched)",
+    "steps_1_to_6_hardening_completed": true
   },
   "safety_and_recovery_controls": {
     "admin_updater_rbac": "super_admin_only",

@@ -25,6 +25,8 @@ final class VoucherPrintService
     /** @var list<string> */
     public const ALLOWED_TEMPLATES = [
         'STANDARD_GRID_A4',
+        'A4_10_PER_PAGE',
+        'A4_20_PER_PAGE',
         'THERMAL_80MM',
         'COMPACT_CARD',
     ];
@@ -158,6 +160,7 @@ final class VoucherPrintService
 
             $cards[] = [
                 'voucher_uuid' => (string) $v->uuid,
+                'serial_number' => sprintf('WR-%06d', (int) $v->id),
                 'credential_mode' => $mode,
                 'username_display' => $username,
                 'password_display' => $password,
@@ -208,9 +211,16 @@ final class VoucherPrintService
         $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $gridCols = match ($template) {
             'THERMAL_80MM' => '1fr',
+            'A4_20_PER_PAGE' => 'repeat(4, 1fr)',
             'COMPACT_CARD' => 'repeat(3, 1fr)',
+            'A4_10_PER_PAGE' => 'repeat(2, 1fr)',
             default => 'repeat(2, 1fr)',
         };
+        $isDenseA4 = $template === 'A4_20_PER_PAGE';
+        $isTenA4 = $template === 'A4_10_PER_PAGE';
+        $qrSize = $isDenseA4 ? '54px' : ($isTenA4 ? '76px' : '88px');
+        $cardPadding = $isDenseA4 ? '6px' : ($isTenA4 ? '9px' : '10px');
+        $cardMinHeight = $isDenseA4 ? '48mm' : ($isTenA4 ? '49mm' : 'auto');
 
         $dataGb = $batch->data_limit_bytes !== null
             ? number_format(((float) $batch->data_limit_bytes) / 1000000000, 2, '.', '').' GB'
@@ -228,9 +238,12 @@ final class VoucherPrintService
                 default => '<div class="cred-row"><span class="code">'.$e($card['username_display']).'</span></div>',
             };
 
+            $serial = (string) ($card['serial_number'] ?? '');
             $cardsHtml .= '<article class="voucher-card">'
                 .'<div class="card-info">'
-                .'<div class="card-brand">تجوال واي فاي | Wi-Fi Roam</div>'
+                .'<div class="card-top"><span class="card-brand">تجوال واي فاي | Wi-Fi Roam</span>'
+                .($serial !== '' ? '<span class="card-serial">SN: '.$e($serial).'</span>' : '')
+                .'</div>'
                 .'<div class="card-pkg">'.$e((string) $batch->package_name_ar).' — '.$e((string) $batch->package_name_en).'</div>'
                 .'<div class="card-meta">'.$e($dataGb).' · '.$e($priceLabel).'</div>'
                 .$credHtml
@@ -253,21 +266,26 @@ final class VoucherPrintService
   .voucher-card {
     border: 1.5px dashed #1e3a5f;
     border-radius: 8px;
-    padding: 10px;
+    padding: {$cardPadding};
+    min-height: {$cardMinHeight};
+    box-sizing: border-box;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     page-break-inside: avoid;
+    break-inside: avoid;
   }
-  .card-brand { font-weight: 700; font-size: 13px; color: #1e3a5f; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .card-brand { font-weight: 700; font-size: 12px; color: #1e3a5f; }
+  .card-serial { font-family: 'DejaVu Sans Mono', monospace; font-size: 9px; color: #334155; background: #e2e8f0; padding: 1px 5px; border-radius: 3px; direction: ltr; }
   .card-pkg { font-size: 11px; color: #334155; margin-top: 2px; }
   .card-meta { font-size: 10px; color: #475569; margin: 4px 0 8px 0; direction: ltr; text-align: right; }
   .cred-row { font-size: 11px; margin-bottom: 4px; }
   .label { color: #475569; }
   .code { font-family: 'DejaVu Sans Mono', monospace; font-weight: 700; font-size: 13px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; direction: ltr; display: inline-block; }
   .card-foot { font-size: 9px; color: #64748b; margin-top: 6px; direction: ltr; text-align: right; }
-  .card-qr svg { width: 88px; height: 88px; display: block; }
+  .card-qr svg { width: {$qrSize}; height: {$qrSize}; display: block; }
 </style>
 </head>
 <body>

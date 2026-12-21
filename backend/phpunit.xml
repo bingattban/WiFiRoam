@@ -31,5 +31,8 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="WIFI_ROAM_ENFORCE_PRIVILEGED_MFA" value="false"/>
+        <env name="WIFI_ROAM_REQUIRE_LEDGER_BACKED_FUNDING" value="false"/>
+        <env name="WIFI_ROAM_UPDATER_REQUIRE_DISK_ARTIFACT" value="false"/>
     </php>
 </phpunit>

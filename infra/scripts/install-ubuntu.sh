@@ -106,7 +106,18 @@ if [[ -n "${ADMIN_EMAIL}" ]]; then
   mkdir -p "${SECRETS_DIR}"
   chmod 0700 "${SECRETS_DIR}"
   PASS_OUT="${SECRETS_DIR}/initial_super_admin.pass"
-  (cd "${REPO_ROOT}/backend" && php artisan wifi-roam:bootstrap-admin --email="${ADMIN_EMAIL}" --password-file="${PASS_OUT}") || true
+  set +e
+  BOOT_OUT="$(cd "${REPO_ROOT}/backend" && php artisan wifi-roam:bootstrap-admin --email="${ADMIN_EMAIL}" --password-file="${PASS_OUT}" 2>&1)"
+  BOOT_RC=$?
+  set -e
+  if [[ ${BOOT_RC} -ne 0 ]]; then
+    if [[ "${BOOT_OUT}" == *"already"* || "${BOOT_OUT}" == *"ALREADY"* ]]; then
+      echo "INFO: Super admin already initialized; preserving existing credentials."
+    else
+      echo "ERROR: Admin bootstrap failed (exit ${BOOT_RC}): ${BOOT_OUT}" >&2
+      exit "${BOOT_RC}"
+    fi
+  fi
 fi
 
 # 8. Cache Laravel production config/routes cleanly

@@ -70,12 +70,14 @@ echo "=== Wi-Fi Roam Update Coordinator (Step 25.4 / 25.6) ==="
 echo "Release tag : ${RELEASE_TAG}"
 echo "Dry run     : ${DRY_RUN}"
 
+APP_ENV_FILE="${WIFI_ROAM_APP_ENV_FILE:-${REPO_ROOT}/backend/.env}"
+
 if [[ "${DRY_RUN}" == "true" ]]; then
   echo "[DRY-RUN] Validated release tag, concurrency lock, and environment."
-  if [[ -f "${REPO_ROOT}/.env" ]]; then
-    "${REPO_ROOT}/infra/scripts/validate-env.sh" "${REPO_ROOT}/.env"
+  if [[ -f "${APP_ENV_FILE}" ]]; then
+    "${REPO_ROOT}/infra/scripts/validate-env.sh" "${APP_ENV_FILE}"
   else
-    echo "[DRY-RUN] No live .env present; skipping live env secret check."
+    echo "[DRY-RUN] No live env file at ${APP_ENV_FILE}; skipping live env secret check."
   fi
   echo "[DRY-RUN] Would run: ./backup.sh -> docker compose -f compose.yaml up -d --build -> php artisan migrate --force -> ./healthcheck.sh"
   echo "UPDATE_DRY_RUN_PASS"
@@ -83,7 +85,7 @@ if [[ "${DRY_RUN}" == "true" ]]; then
 fi
 
 # Production path: validate env, require encrypted backup, apply containers & migrations, verify health
-"${REPO_ROOT}/infra/scripts/validate-env.sh" "${REPO_ROOT}/.env"
+"${REPO_ROOT}/infra/scripts/validate-env.sh" "${APP_ENV_FILE}"
 "${REPO_ROOT}/backup.sh"
 
 cd "${REPO_ROOT}"

@@ -205,26 +205,47 @@ describe('Phase 22 Frontend Integration (Notifications, Exports, Print/QR, Anoma
   });
 
   it('queries public discovery networks on PublicWebsiteView', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          data: {
-            release_scope: 'APPROVED_ACTIVE_NETWORKS_ONLY',
-            networks_count: 1,
-            networks: [
-              {
-                network_code: 'NET-GHB-01',
-                network_name: 'Ghayl Center Wi-Fi',
-                location_label: 'Ghayl Bawazir',
-                partner_name_ar: 'شبكة غيل باوزير',
-                partner_name_en: 'Ghayl Bawazir Network',
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/public/landing-theme')) {
+        return new Response(
+          JSON.stringify({
+            data: {
+              theme: {
+                theme_id: 'wifi-roam-default',
+                hero_from: '#0f172a',
+                hero_to: '#1e3a8a',
+                accent_color: '#2563eb',
               },
-            ],
-          },
-        }),
-        { status: 200 },
-      ),
-    );
+            },
+          }),
+          { status: 200 },
+        );
+      }
+
+      if (url.includes('/public/discovery')) {
+        return new Response(
+          JSON.stringify({
+            data: {
+              release_scope: 'APPROVED_ACTIVE_NETWORKS_ONLY',
+              networks_count: 1,
+              networks: [
+                {
+                  network_code: 'NET-GHB-01',
+                  network_name: 'Ghayl Center Wi-Fi',
+                  location_label: 'Ghayl Bawazir',
+                  partner_name_ar: 'شبكة غيل باوزير',
+                  partner_name_en: 'Ghayl Bawazir Network',
+                },
+              ],
+            },
+          }),
+          { status: 200 },
+        );
+      }
+
+      return new Response(JSON.stringify({ data: {} }), { status: 200 });
+    });
 
     const wrapper = mount(PublicWebsiteView, {
       props: { locale: 'ar' },

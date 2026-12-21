@@ -133,6 +133,29 @@ final class RouterOsConnectorService
         ];
     }
 
+
+    /**
+     * Generate a strictly read-only RouterOS Terminal diagnostic snippet (zero config mutation).
+     */
+    public function generateReadOnlyDiagnosticsSnippet(string $routerosGeneration, int $coaPort = 3799): string
+    {
+        $gen = strtoupper(trim($routerosGeneration));
+        $tunnelCheck = $gen === 'V7'
+            ? '/interface wireguard peers print detail'
+            : '/ip ipsec active-peers print detail';
+
+        return implode("\n", [
+            '# Wi-Fi Roam Read-Only Field Diagnostics (RouterOS '.$gen.' — does NOT modify router state)',
+            $tunnelCheck,
+            '/radius print detail where comment="wifi-roam-managed"',
+            '/radius monitor [find comment="wifi-roam-managed"] once',
+            '/radius incoming print',
+            '# Expected CoA port: '.$coaPort.' | Expected Interim-Update: 00:05:00 (300s)',
+            '/ip hotspot profile print detail',
+            '/ip hotspot active print count-only',
+        ]);
+    }
+
     /**
      * Return v6/v7 secure VPN transport capability matrix and explicitly unverified physical hardware items (Phase 15.6, A04, A06, OD-20261220).
      *

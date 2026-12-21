@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=infra/scripts/lib-backup-crypto.sh
+source "${SCRIPT_DIR}/lib-backup-crypto.sh"
+
 # Wi-Fi Roam | تجوال واي فاي — Encrypted Transactional MariaDB Backup (Phase 24.5 & 24.7 / ADR-013)
 # - Overlap lock via flock
 # - Transactional consistency via mariadb-dump --single-transaction --routines --triggers --events --hex-blob
@@ -49,18 +53,36 @@ write_status() {
   completed_utc="$(LC_ALL=C date -u +%Y-%m-%dT%H:%M:%SZ)"
   local tmp_status="${BACKUP_STATUS_FILE}.tmp.$$"
 
-  cat > "${tmp_status}" <<JSON
-{
-  "status": "${st}",
-  "encrypted": ${enc},
-  "cipher": "aes-256-cbc-pbkdf2",
-  "sha256": "${sha}",
-  "size_bytes": ${size_b},
-  "off_server_synced": ${synced},
-  "completed_at_utc": "${completed_utc}",
-  "error": "${err_msg}"
-}
-JSON
+  if command -v php >/dev/null 2>&1; then
+    WR_ST="${st}" WR_ENC="${enc}" WR_SHA="${sha}" WR_SIZE="${size_b}" WR_SYNC="${synced}" WR_UTC="${completed_utc}" WR_ERR="${err_msg}" php -r '
+      echo json_encode([
+        "status" => getenv("WR_ST"),
+        "encrypted" => getenv("WR_ENC") === "true",
+        "authenticated" => true,
+        "cipher" => "aes-256-cbc-pbkdf2-hmac-sha256",
+        "sha256" => getenv("WR_SHA"),
+        "size_bytes" => (int) getenv("WR_SIZE"),
+        "off_server_synced" => getenv("WR_SYNC") === "true",
+        "completed_at_utc" => getenv("WR_UTC"),
+        "error" => getenv("WR_ERR"),
+      ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    ' > "${tmp_status}"
+  else
+    WR_ST="${st}" WR_ENC="${enc}" WR_SHA="${sha}" WR_SIZE="${size_b}" WR_SYNC="${synced}" WR_UTC="${completed_utc}" WR_ERR="${err_msg}" python3 -c '
+import json, os
+print(json.dumps({
+  "status": os.environ["WR_ST"],
+  "encrypted": os.environ["WR_ENC"] == "true",
+  "authenticated": True,
+  "cipher": "aes-256-cbc-pbkdf2-hmac-sha256",
+  "sha256": os.environ["WR_SHA"],
+  "size_bytes": int(os.environ["WR_SIZE"]),
+  "off_server_synced": os.environ["WR_SYNC"] == "true",
+  "completed_at_utc": os.environ["WR_UTC"],
+  "error": os.environ["WR_ERR"],
+}, indent=2))
+' > "${tmp_status}"
+  fi
   mv -f "${tmp_status}" "${BACKUP_STATUS_FILE}"
 }
 
@@ -101,6 +123,7 @@ UTC_STAMP="$(LC_ALL=C date -u +%Y%m%dT%H%M%SZ)"
 TZ_SLUG="${BACKUP_TZ//\//-}"
 OUT_FILE="${BACKUP_DIR}/${DB_NAME}_${LOCAL_STAMP}_${TZ_SLUG}__UTC-${UTC_STAMP}.sql.gz.enc"
 SHA_FILE="${OUT_FILE}.sha256"
+HMAC_FILE="${OUT_FILE}.hmac"
 
 DUMP_ARGS=(
   "--host=${DB_HOST}"
@@ -131,10 +154,24 @@ chmod 0600 "${SHA_FILE}"
 SHA_VAL="$(cut -d' ' -f1 "${SHA_FILE}")"
 SIZE_BYTES="$(stat -c%s "${OUT_FILE}")"
 
-# 4. Integrity & decrypt-readability verification (corrupted archive can never be green)
+# 3b. Compute domain-separated HMAC-SHA256 authentication tag (Encrypt-then-MAC)
+if ! wifi_roam_compute_hmac_file "${OUT_FILE}" "${HMAC_FILE}" "${BACKUP_ENCRYPTION_KEY_FILE}" "BACKUP_ENCRYPTION_PASSPHRASE"; then
+  rm -f "${OUT_FILE}" "${SHA_FILE}" "${HMAC_FILE}"
+  write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "hmac_generation_failed"
+  echo "ERROR: HMAC-SHA256 tag generation failed for ${OUT_FILE}." >&2
+  exit 1
+fi
+
+# 4. Integrity, authenticity & decrypt-readability verification (corrupted/tampered archive can never be green)
 if ! sha256sum -c --status "${SHA_FILE}"; then
   write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "sha256_verification_failed"
   echo "ERROR: SHA-256 verification failed for ${OUT_FILE}." >&2
+  exit 1
+fi
+
+if ! wifi_roam_verify_hmac_file "${OUT_FILE}" "${HMAC_FILE}" "${BACKUP_ENCRYPTION_KEY_FILE}" "BACKUP_ENCRYPTION_PASSPHRASE"; then
+  write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "hmac_verification_failed"
+  echo "ERROR: HMAC-SHA256 verification failed for ${OUT_FILE}." >&2
   exit 1
 fi
 
@@ -152,10 +189,23 @@ if [[ -n "${GDRIVE_RCLONE_REMOTE}" ]]; then
     echo "ERROR: GDRIVE_RCLONE_REMOTE set but rclone binary is not installed." >&2
     exit 1
   fi
-  if ! rclone copyto "${OUT_FILE}" "${GDRIVE_RCLONE_REMOTE}/$(basename "${OUT_FILE}")" \
-    || ! rclone copyto "${SHA_FILE}" "${GDRIVE_RCLONE_REMOTE}/$(basename "${SHA_FILE}")"; then
+  REMOTE_ENC="${GDRIVE_RCLONE_REMOTE}/$(basename "${OUT_FILE}")"
+  REMOTE_SHA="${GDRIVE_RCLONE_REMOTE}/$(basename "${SHA_FILE}")"
+  REMOTE_HMAC="${GDRIVE_RCLONE_REMOTE}/$(basename "${HMAC_FILE}")"
+  if ! rclone copyto "${OUT_FILE}" "${REMOTE_ENC}" \
+    || ! rclone copyto "${SHA_FILE}" "${REMOTE_SHA}" \
+    || ! rclone copyto "${HMAC_FILE}" "${REMOTE_HMAC}"; then
     write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "gdrive_off_server_transfer_failed"
     echo "ERROR: Google Drive off-server transfer failed." >&2
+    exit 1
+  fi
+  # Verify uploaded remote object size & presence BEFORE pruning any previous remote snapshot
+  REMOTE_SIZE="$(rclone lsf --format "s" "${REMOTE_ENC}" 2>/dev/null | head -n1 | tr -d '[:space:]')"
+  if [[ -z "${REMOTE_SIZE}" || "${REMOTE_SIZE}" != "${SIZE_BYTES}" ]] \
+    || ! rclone lsf "${REMOTE_SHA}" >/dev/null 2>&1 \
+    || ! rclone lsf "${REMOTE_HMAC}" >/dev/null 2>&1; then
+    write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "gdrive_remote_verification_failed"
+    echo "ERROR: Remote verification failed for ${REMOTE_ENC} (expected ${SIZE_BYTES} bytes, got ${REMOTE_SIZE:-missing})." >&2
     exit 1
   fi
   # ADR-013: Prune oldest ONLY AFTER new replacement is uploaded and verified
@@ -169,6 +219,7 @@ if [[ -n "${GDRIVE_RCLONE_REMOTE}" ]]; then
       old_remote="${REMOTE_ARCHIVES[$idx]}"
       rclone deletefile "${GDRIVE_RCLONE_REMOTE}/${old_remote}" || true
       rclone deletefile "${GDRIVE_RCLONE_REMOTE}/${old_remote}.sha256" || true
+      rclone deletefile "${GDRIVE_RCLONE_REMOTE}/${old_remote}.hmac" || true
     done
   fi
   OFF_SERVER_SYNCED="true"

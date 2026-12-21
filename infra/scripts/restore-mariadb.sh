@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=infra/scripts/lib-backup-crypto.sh
+source "${SCRIPT_DIR}/lib-backup-crypto.sh"
+
 # Wi-Fi Roam | تجوال واي فاي — Encrypted MariaDB Restore & Integrity Verification (Phase 24.5 & 24.6)
 
 if [[ $# -lt 1 ]]; then
@@ -10,6 +14,8 @@ fi
 
 BACKUP_FILE="$1"
 SHA_FILE="${BACKUP_FILE}.sha256"
+HMAC_FILE="${BACKUP_FILE}.hmac"
+ALLOW_LEGACY_UNAUTHENTICATED_BACKUP="${ALLOW_LEGACY_UNAUTHENTICATED_BACKUP:-false}"
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_PORT="${DB_PORT:-3306}"
 DB_NAME="${DB_NAME:-wifi_roam_restore}"
@@ -17,6 +23,11 @@ DB_USER="${DB_USER:-root}"
 DB_PASS="${DB_PASS:-}"
 BACKUP_ENCRYPTION_KEY_FILE="${BACKUP_ENCRYPTION_KEY_FILE:-}"
 BACKUP_ENCRYPTION_PASSPHRASE="${BACKUP_ENCRYPTION_PASSPHRASE:-}"
+
+if [[ ! "${DB_NAME}" =~ ^[A-Za-z0-9_]+$ ]]; then
+  echo "ERROR: Invalid DB_NAME identifier '${DB_NAME}' (must match ^[A-Za-z0-9_]+$)." >&2
+  exit 1
+fi
 
 if [[ ! -f "${BACKUP_FILE}" ]]; then
   echo "ERROR: Backup file not found: ${BACKUP_FILE}" >&2
@@ -47,6 +58,17 @@ elif [[ -n "${BACKUP_ENCRYPTION_PASSPHRASE}" ]]; then
   PASS_ARG=("-pass" "env:BACKUP_ENCRYPTION_PASSPHRASE")
 else
   echo "ERROR: Decryption key required (set BACKUP_ENCRYPTION_KEY_FILE or BACKUP_ENCRYPTION_PASSPHRASE)." >&2
+  exit 1
+fi
+
+# Strictly verify HMAC-SHA256 authentication tag BEFORE decrypting (Encrypt-then-MAC)
+if [[ -f "${HMAC_FILE}" ]]; then
+  if ! wifi_roam_verify_hmac_file "${BACKUP_FILE}" "${HMAC_FILE}" "${BACKUP_ENCRYPTION_KEY_FILE}" "BACKUP_ENCRYPTION_PASSPHRASE"; then
+    echo "ERROR: HMAC-SHA256 authentication failed for ${BACKUP_FILE} (archive tampered or wrong key)." >&2
+    exit 1
+  fi
+elif [[ "${ALLOW_LEGACY_UNAUTHENTICATED_BACKUP}" != "true" ]]; then
+  echo "ERROR: Missing HMAC-SHA256 authentication file: ${HMAC_FILE} (set ALLOW_LEGACY_UNAUTHENTICATED_BACKUP=true only for legacy pre-HMAC archives)." >&2
   exit 1
 fi
 

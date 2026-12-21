@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=infra/scripts/lib-backup-crypto.sh
+source "${SCRIPT_DIR}/lib-backup-crypto.sh"
+
 # Wi-Fi Roam | تجوال واي فاي — MariaDB Binary Log Shipping (ADR-013, RPO <= 15 minutes)
 # - Runs every <= 15 minutes via systemd timer or cron
 # - Archives closed/flushed ROW binary logs encrypted with AES-256-CBC + SHA-256
@@ -66,9 +70,11 @@ for src in "${BINLOG_SOURCE_DIR}"/*bin.[0-9]*; do
   chmod 0600 "${dest}"
   sha256sum "${dest}" > "${dest}.sha256"
   chmod 0600 "${dest}.sha256"
+  wifi_roam_compute_hmac_file "${dest}" "${dest}.hmac" "${BACKUP_ENCRYPTION_KEY_FILE}" "BACKUP_ENCRYPTION_PASSPHRASE"
   if [[ -n "${GDRIVE_BINLOG_REMOTE}" ]] && command -v rclone >/dev/null 2>&1; then
     rclone copyto "${dest}" "${GDRIVE_BINLOG_REMOTE}/$(basename "${dest}")"
     rclone copyto "${dest}.sha256" "${GDRIVE_BINLOG_REMOTE}/$(basename "${dest}.sha256")"
+    rclone copyto "${dest}.hmac" "${GDRIVE_BINLOG_REMOTE}/$(basename "${dest}.hmac")"
   fi
   SHIPPED_COUNT=$((SHIPPED_COUNT + 1))
 done

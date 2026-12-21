@@ -1,16 +1,13 @@
 openapi: 3.1.0
 info:
   title: Wi-Fi Roam (تجوال واي فاي) API
-  version: 2.3.0-audited
-  description: >-
-    Authoritative REST API contract for Wi-Fi Roam (Phases 00-29), synchronized
-    directly against the verified Laravel /api/v1 route table. Enforces
-    OD-20261220 (ADR-008..013), OD-20261220-HOTSPOT (LP-01..07),
-    server-side RBAC, tenant isolation, no ordinary customer refund endpoint,
-    and no direct customer checkout/recharge.
+  version: 2.2.0
+  description: Authoritative REST API contract for Wi-Fi Roam (Phases 00-29), synchronized directly against the verified Laravel
+    /api/v1 route table. Enforces OD-20261220 (ADR-008..013), OD-20261220-HOTSPOT (LP-01..07), server-side RBAC, tenant isolation,
+    no ordinary customer refund endpoint, and no direct customer checkout/recharge.
 servers:
-  - url: /
-    description: Current deployment host
+- url: /
+  description: Current deployment host
 components:
   securitySchemes:
     bearerAuth:
@@ -35,10 +32,10 @@ paths:
   /api/v1/admin/accounting-periods:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "adminPeriods (GET /api/v1/admin/accounting-periods)"
+      - Finance, Billing & Settlement
+      summary: adminPeriods (GET /api/v1/admin/accounting-periods)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -53,10 +50,10 @@ paths:
   /api/v1/admin/accounting-periods/open:
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "openPeriod (POST /api/v1/admin/accounting-periods/open)"
+      - Finance, Billing & Settlement
+      summary: openPeriod (POST /api/v1/admin/accounting-periods/open)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -77,10 +74,10 @@ paths:
   /api/v1/admin/accounting/diagnostics:
     get:
       tags:
-        - "Roaming Sessions & Accounting"
-      summary: "adminDiagnostics (GET /api/v1/admin/accounting/diagnostics)"
+      - Roaming Sessions & Accounting
+      summary: adminDiagnostics (GET /api/v1/admin/accounting/diagnostics)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -95,10 +92,10 @@ paths:
   /api/v1/admin/archives:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "adminArchives (GET /api/v1/admin/archives)"
+      - Finance, Billing & Settlement
+      summary: adminArchives (GET /api/v1/admin/archives)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -113,16 +110,16 @@ paths:
   /api/v1/admin/archives/{archiveId}:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "adminArchiveShow (GET /api/v1/admin/archives/{archiveId})"
+      - Finance, Billing & Settlement
+      summary: adminArchiveShow (GET /api/v1/admin/archives/{archiveId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: archiveId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: archiveId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -137,16 +134,16 @@ paths:
   /api/v1/admin/archives/{archiveId}/verify:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "verifyArchive (GET /api/v1/admin/archives/{archiveId}/verify)"
+      - Finance, Billing & Settlement
+      summary: verifyArchive (GET /api/v1/admin/archives/{archiveId}/verify)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: archiveId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: archiveId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -161,10 +158,10 @@ paths:
   /api/v1/admin/backups/binlogs/ship:
     post:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "shipBinlog (POST /api/v1/admin/backups/binlogs/ship)"
+      - Backup & Recovery (ADR-013)
+      summary: shipBinlog (POST /api/v1/admin/backups/binlogs/ship)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -185,10 +182,10 @@ paths:
   /api/v1/admin/backups/google-drive/disconnect:
     post:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "disconnectGoogleDrive (POST /api/v1/admin/backups/google-drive/disconnect)"
+      - Backup & Recovery (ADR-013)
+      summary: disconnectGoogleDrive (POST /api/v1/admin/backups/google-drive/disconnect)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -209,10 +206,10 @@ paths:
   /api/v1/admin/backups/google-drive/oauth/complete:
     post:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "completeGoogleDriveOAuth (POST /api/v1/admin/backups/google-drive/oauth/complete)"
+      - Backup & Recovery (ADR-013)
+      summary: completeGoogleDriveOAuth (POST /api/v1/admin/backups/google-drive/oauth/complete)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -233,10 +230,10 @@ paths:
   /api/v1/admin/backups/google-drive/oauth/initiate:
     post:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "initiateGoogleDriveOAuth (POST /api/v1/admin/backups/google-drive/oauth/initiate)"
+      - Backup & Recovery (ADR-013)
+      summary: initiateGoogleDriveOAuth (POST /api/v1/admin/backups/google-drive/oauth/initiate)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -257,10 +254,10 @@ paths:
   /api/v1/admin/backups/google-drive/quota/refresh:
     post:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "refreshGoogleDriveQuota (POST /api/v1/admin/backups/google-drive/quota/refresh)"
+      - Backup & Recovery (ADR-013)
+      summary: refreshGoogleDriveQuota (POST /api/v1/admin/backups/google-drive/quota/refresh)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -281,10 +278,10 @@ paths:
   /api/v1/admin/backups/policy:
     put:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "updatePolicy (PUT /api/v1/admin/backups/policy)"
+      - Backup & Recovery (ADR-013)
+      summary: updatePolicy (PUT /api/v1/admin/backups/policy)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -305,10 +302,10 @@ paths:
   /api/v1/admin/backups/snapshots:
     post:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "triggerBackup (POST /api/v1/admin/backups/snapshots)"
+      - Backup & Recovery (ADR-013)
+      summary: triggerBackup (POST /api/v1/admin/backups/snapshots)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -329,16 +326,16 @@ paths:
   /api/v1/admin/backups/snapshots/{snapshotId}/recovery-drill:
     post:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "runRecoveryDrill (POST /api/v1/admin/backups/snapshots/{snapshotId}/recovery-drill)"
+      - Backup & Recovery (ADR-013)
+      summary: runRecoveryDrill (POST /api/v1/admin/backups/snapshots/{snapshotId}/recovery-drill)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: snapshotId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: snapshotId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -359,16 +356,16 @@ paths:
   /api/v1/admin/backups/snapshots/{snapshotId}/verify:
     post:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "verifySnapshot (POST /api/v1/admin/backups/snapshots/{snapshotId}/verify)"
+      - Backup & Recovery (ADR-013)
+      summary: verifySnapshot (POST /api/v1/admin/backups/snapshots/{snapshotId}/verify)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: snapshotId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: snapshotId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -389,10 +386,10 @@ paths:
   /api/v1/admin/backups/status:
     get:
       tags:
-        - "Backup & Recovery (ADR-013)"
-      summary: "status (GET /api/v1/admin/backups/status)"
+      - Backup & Recovery (ADR-013)
+      summary: status (GET /api/v1/admin/backups/status)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -407,10 +404,10 @@ paths:
   /api/v1/admin/billing/entitlements:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "adminEntitlements (GET /api/v1/admin/billing/entitlements)"
+      - Finance, Billing & Settlement
+      summary: adminEntitlements (GET /api/v1/admin/billing/entitlements)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -425,16 +422,16 @@ paths:
   /api/v1/admin/billing/entitlements/{entitlementId}/hold:
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "placeAnomalyHold (POST /api/v1/admin/billing/entitlements/{entitlementId}/hold)"
+      - Finance, Billing & Settlement
+      summary: placeAnomalyHold (POST /api/v1/admin/billing/entitlements/{entitlementId}/hold)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: entitlementId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: entitlementId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -455,10 +452,10 @@ paths:
   /api/v1/admin/billing/holds:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "adminHolds (GET /api/v1/admin/billing/holds)"
+      - Finance, Billing & Settlement
+      summary: adminHolds (GET /api/v1/admin/billing/holds)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -473,16 +470,16 @@ paths:
   /api/v1/admin/billing/holds/{holdId}/correct:
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "correctAnomalyHold (POST /api/v1/admin/billing/holds/{holdId}/correct)"
+      - Finance, Billing & Settlement
+      summary: correctAnomalyHold (POST /api/v1/admin/billing/holds/{holdId}/correct)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: holdId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: holdId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -503,16 +500,16 @@ paths:
   /api/v1/admin/billing/holds/{holdId}/release:
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "releaseAnomalyHold (POST /api/v1/admin/billing/holds/{holdId}/release)"
+      - Finance, Billing & Settlement
+      summary: releaseAnomalyHold (POST /api/v1/admin/billing/holds/{holdId}/release)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: holdId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: holdId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -533,10 +530,10 @@ paths:
   /api/v1/admin/billing/reconciliation:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "adminReconciliation (GET /api/v1/admin/billing/reconciliation)"
+      - Finance, Billing & Settlement
+      summary: adminReconciliation (GET /api/v1/admin/billing/reconciliation)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -551,10 +548,10 @@ paths:
   /api/v1/admin/billing/tariffs:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "adminTariffs (GET /api/v1/admin/billing/tariffs)"
+      - Finance, Billing & Settlement
+      summary: adminTariffs (GET /api/v1/admin/billing/tariffs)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -568,10 +565,10 @@ paths:
           description: Validation or domain rule violation
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "publishTariff (POST /api/v1/admin/billing/tariffs)"
+      - Finance, Billing & Settlement
+      summary: publishTariff (POST /api/v1/admin/billing/tariffs)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -592,10 +589,10 @@ paths:
   /api/v1/admin/ledger/accounts:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "accounts (GET /api/v1/admin/ledger/accounts)"
+      - Finance, Billing & Settlement
+      summary: accounts (GET /api/v1/admin/ledger/accounts)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -610,10 +607,10 @@ paths:
   /api/v1/admin/ledger/entries:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "entries (GET /api/v1/admin/ledger/entries)"
+      - Finance, Billing & Settlement
+      summary: entries (GET /api/v1/admin/ledger/entries)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -628,16 +625,16 @@ paths:
   /api/v1/admin/ledger/entries/{entryId}:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "showEntry (GET /api/v1/admin/ledger/entries/{entryId})"
+      - Finance, Billing & Settlement
+      summary: showEntry (GET /api/v1/admin/ledger/entries/{entryId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: entryId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -652,16 +649,16 @@ paths:
   /api/v1/admin/ledger/entries/{entryId}/adjust:
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "adjustEntry (POST /api/v1/admin/ledger/entries/{entryId}/adjust)"
+      - Finance, Billing & Settlement
+      summary: adjustEntry (POST /api/v1/admin/ledger/entries/{entryId}/adjust)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: entryId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -682,16 +679,16 @@ paths:
   /api/v1/admin/ledger/entries/{entryId}/reverse:
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "reverseEntry (POST /api/v1/admin/ledger/entries/{entryId}/reverse)"
+      - Finance, Billing & Settlement
+      summary: reverseEntry (POST /api/v1/admin/ledger/entries/{entryId}/reverse)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: entryId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -712,10 +709,10 @@ paths:
   /api/v1/admin/ledger/trial-balance:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "trialBalance (GET /api/v1/admin/ledger/trial-balance)"
+      - Finance, Billing & Settlement
+      summary: trialBalance (GET /api/v1/admin/ledger/trial-balance)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -730,10 +727,10 @@ paths:
   /api/v1/admin/login-pages:
     get:
       tags:
-        - "HotSpot Login Page Management (LP-01..07)"
-      summary: "overview (GET /api/v1/admin/login-pages)"
+      - HotSpot Login Page Management (LP-01..07)
+      summary: overview (GET /api/v1/admin/login-pages)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -748,10 +745,10 @@ paths:
   /api/v1/admin/login-pages/designs:
     post:
       tags:
-        - "HotSpot Login Page Management (LP-01..07)"
-      summary: "saveDesignDraft (POST /api/v1/admin/login-pages/designs)"
+      - HotSpot Login Page Management (LP-01..07)
+      summary: saveDesignDraft (POST /api/v1/admin/login-pages/designs)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -772,16 +769,16 @@ paths:
   /api/v1/admin/login-pages/designs/{designId}/approve:
     post:
       tags:
-        - "HotSpot Login Page Management (LP-01..07)"
-      summary: "approveRelease (POST /api/v1/admin/login-pages/designs/{designId}/approve)"
+      - HotSpot Login Page Management (LP-01..07)
+      summary: approveRelease (POST /api/v1/admin/login-pages/designs/{designId}/approve)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: designId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: designId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -802,10 +799,10 @@ paths:
   /api/v1/admin/login-pages/profiles/qualify:
     post:
       tags:
-        - "HotSpot Login Page Management (LP-01..07)"
-      summary: "qualifyProfile (POST /api/v1/admin/login-pages/profiles/qualify)"
+      - HotSpot Login Page Management (LP-01..07)
+      summary: qualifyProfile (POST /api/v1/admin/login-pages/profiles/qualify)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -826,16 +823,16 @@ paths:
   /api/v1/admin/login-pages/profiles/{profileId}/operations:
     post:
       tags:
-        - "HotSpot Login Page Management (LP-01..07)"
-      summary: "executeOperation (POST /api/v1/admin/login-pages/profiles/{profileId}/operations)"
+      - HotSpot Login Page Management (LP-01..07)
+      summary: executeOperation (POST /api/v1/admin/login-pages/profiles/{profileId}/operations)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: profileId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: profileId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -856,16 +853,16 @@ paths:
   /api/v1/admin/login-pages/profiles/{profileId}/preview:
     post:
       tags:
-        - "HotSpot Login Page Management (LP-01..07)"
-      summary: "previewProfile (POST /api/v1/admin/login-pages/profiles/{profileId}/preview)"
+      - HotSpot Login Page Management (LP-01..07)
+      summary: previewProfile (POST /api/v1/admin/login-pages/profiles/{profileId}/preview)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: profileId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: profileId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -886,10 +883,10 @@ paths:
   /api/v1/admin/login-pages/publish-batch:
     post:
       tags:
-        - "HotSpot Login Page Management (LP-01..07)"
-      summary: "publishBatch (POST /api/v1/admin/login-pages/publish-batch)"
+      - HotSpot Login Page Management (LP-01..07)
+      summary: publishBatch (POST /api/v1/admin/login-pages/publish-batch)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -910,10 +907,10 @@ paths:
   /api/v1/admin/maintenance/audit:
     post:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "recordMaintenanceAction (POST /api/v1/admin/maintenance/audit)"
+      - Monitoring, Reports & Operations
+      summary: recordMaintenanceAction (POST /api/v1/admin/maintenance/audit)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -934,10 +931,10 @@ paths:
   /api/v1/admin/monitoring/health:
     get:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "deepHealth (GET /api/v1/admin/monitoring/health)"
+      - Monitoring, Reports & Operations
+      summary: deepHealth (GET /api/v1/admin/monitoring/health)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -949,13 +946,20 @@ paths:
           description: Forbidden — RBAC or tenant isolation denied
         '422':
           description: Validation or domain rule violation
+  /api/v1/admin/monitoring/launch-readiness:
+    get:
+      summary: Compact 5-indicator launch readiness summary (backups, binlog RPO, SMTP, router heartbeat)
+      tags: [Monitoring]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Launch readiness indicators }
   /api/v1/admin/monitoring/metrics:
     get:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "metrics (GET /api/v1/admin/monitoring/metrics)"
+      - Monitoring, Reports & Operations
+      summary: metrics (GET /api/v1/admin/monitoring/metrics)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -970,10 +974,10 @@ paths:
   /api/v1/admin/monitoring/metrics/prometheus:
     get:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "prometheus (GET /api/v1/admin/monitoring/metrics/prometheus)"
+      - Monitoring, Reports & Operations
+      summary: prometheus (GET /api/v1/admin/monitoring/metrics/prometheus)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -988,10 +992,10 @@ paths:
   /api/v1/admin/networks:
     post:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "storeNetwork (POST /api/v1/admin/networks)"
+      - Partners, Networks & Routers
+      summary: storeNetwork (POST /api/v1/admin/networks)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -1012,16 +1016,16 @@ paths:
   /api/v1/admin/networks/{networkId}:
     patch:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "updateNetwork (PATCH /api/v1/admin/networks/{networkId})"
+      - Partners, Networks & Routers
+      summary: updateNetwork (PATCH /api/v1/admin/networks/{networkId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: networkId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: networkId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1042,10 +1046,10 @@ paths:
   /api/v1/admin/notifications/dispatch:
     post:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "adminDispatchNotification (POST /api/v1/admin/notifications/dispatch)"
+      - Monitoring, Reports & Operations
+      summary: adminDispatchNotification (POST /api/v1/admin/notifications/dispatch)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -1066,10 +1070,10 @@ paths:
   /api/v1/admin/notifications/evaluate-alerts:
     post:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "adminEvaluateVoucherAlerts (POST /api/v1/admin/notifications/evaluate-alerts)"
+      - Monitoring, Reports & Operations
+      summary: adminEvaluateVoucherAlerts (POST /api/v1/admin/notifications/evaluate-alerts)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -1090,16 +1094,16 @@ paths:
   /api/v1/admin/notifications/{notificationId}/retry:
     post:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "adminRetryNotification (POST /api/v1/admin/notifications/{notificationId}/retry)"
+      - Monitoring, Reports & Operations
+      summary: adminRetryNotification (POST /api/v1/admin/notifications/{notificationId}/retry)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: notificationId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1120,10 +1124,10 @@ paths:
   /api/v1/admin/packages:
     get:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "indexPackages (GET /api/v1/admin/packages)"
+      - Packages, Vouchers & External Sales
+      summary: indexPackages (GET /api/v1/admin/packages)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1137,10 +1141,10 @@ paths:
           description: Validation or domain rule violation
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "storePackage (POST /api/v1/admin/packages)"
+      - Packages, Vouchers & External Sales
+      summary: storePackage (POST /api/v1/admin/packages)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -1161,16 +1165,16 @@ paths:
   /api/v1/admin/packages/{packageId}:
     patch:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "updatePackageStatus (PATCH /api/v1/admin/packages/{packageId})"
+      - Packages, Vouchers & External Sales
+      summary: updatePackageStatus (PATCH /api/v1/admin/packages/{packageId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: packageId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: packageId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1191,16 +1195,16 @@ paths:
   /api/v1/admin/packages/{packageId}/versions:
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "publishPackageVersion (POST /api/v1/admin/packages/{packageId}/versions)"
+      - Packages, Vouchers & External Sales
+      summary: publishPackageVersion (POST /api/v1/admin/packages/{packageId}/versions)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: packageId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: packageId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1221,10 +1225,10 @@ paths:
   /api/v1/admin/partners:
     get:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "indexPartners (GET /api/v1/admin/partners)"
+      - Partners, Networks & Routers
+      summary: indexPartners (GET /api/v1/admin/partners)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1238,10 +1242,10 @@ paths:
           description: Validation or domain rule violation
     post:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "storePartner (POST /api/v1/admin/partners)"
+      - Partners, Networks & Routers
+      summary: storePartner (POST /api/v1/admin/partners)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -1262,16 +1266,16 @@ paths:
   /api/v1/admin/partners/{partnerId}:
     patch:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "updatePartner (PATCH /api/v1/admin/partners/{partnerId})"
+      - Partners, Networks & Routers
+      summary: updatePartner (PATCH /api/v1/admin/partners/{partnerId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: partnerId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: partnerId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1292,10 +1296,10 @@ paths:
   /api/v1/admin/rewards/campaigns:
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "createRewardCampaign (POST /api/v1/admin/rewards/campaigns)"
+      - Packages, Vouchers & External Sales
+      summary: createRewardCampaign (POST /api/v1/admin/rewards/campaigns)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -1316,16 +1320,16 @@ paths:
   /api/v1/admin/rewards/campaigns/{campaignId}/issue:
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "issueCampaignReward (POST /api/v1/admin/rewards/campaigns/{campaignId}/issue)"
+      - Packages, Vouchers & External Sales
+      summary: issueCampaignReward (POST /api/v1/admin/rewards/campaigns/{campaignId}/issue)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: campaignId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: campaignId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1346,10 +1350,10 @@ paths:
   /api/v1/admin/roles:
     get:
       tags:
-        - "Identity & RBAC"
-      summary: "indexRoles (GET /api/v1/admin/roles)"
+      - Identity & RBAC
+      summary: indexRoles (GET /api/v1/admin/roles)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1364,10 +1368,10 @@ paths:
   /api/v1/admin/routers:
     get:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "indexRouters (GET /api/v1/admin/routers)"
+      - Partners, Networks & Routers
+      summary: indexRouters (GET /api/v1/admin/routers)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1381,10 +1385,10 @@ paths:
           description: Validation or domain rule violation
     post:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "storeRouter (POST /api/v1/admin/routers)"
+      - Partners, Networks & Routers
+      summary: storeRouter (POST /api/v1/admin/routers)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -1405,16 +1409,16 @@ paths:
   /api/v1/admin/routers/{routerId}:
     patch:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "updateRouter (PATCH /api/v1/admin/routers/{routerId})"
+      - Partners, Networks & Routers
+      summary: updateRouter (PATCH /api/v1/admin/routers/{routerId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: routerId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1435,16 +1439,16 @@ paths:
   /api/v1/admin/routers/{routerId}/connector-script:
     get:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "connectorScript (GET /api/v1/admin/routers/{routerId}/connector-script)"
+      - Partners, Networks & Routers
+      summary: connectorScript (GET /api/v1/admin/routers/{routerId}/connector-script)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: routerId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1459,16 +1463,16 @@ paths:
   /api/v1/admin/routers/{routerId}/credentials/revoke:
     post:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "revokeRouterCredentials (POST /api/v1/admin/routers/{routerId}/credentials/revoke)"
+      - Partners, Networks & Routers
+      summary: revokeRouterCredentials (POST /api/v1/admin/routers/{routerId}/credentials/revoke)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: routerId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1489,16 +1493,16 @@ paths:
   /api/v1/admin/routers/{routerId}/credentials/rotate:
     post:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "rotateRouterCredentials (POST /api/v1/admin/routers/{routerId}/credentials/rotate)"
+      - Partners, Networks & Routers
+      summary: rotateRouterCredentials (POST /api/v1/admin/routers/{routerId}/credentials/rotate)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: routerId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1519,16 +1523,16 @@ paths:
   /api/v1/admin/routers/{routerId}/diagnostics:
     get:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "routerDiagnostics (GET /api/v1/admin/routers/{routerId}/diagnostics)"
+      - Partners, Networks & Routers
+      summary: routerDiagnostics (GET /api/v1/admin/routers/{routerId}/diagnostics)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: routerId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1543,16 +1547,16 @@ paths:
   /api/v1/admin/routers/{routerId}/heartbeat:
     post:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "recordRouterHeartbeat (POST /api/v1/admin/routers/{routerId}/heartbeat)"
+      - Partners, Networks & Routers
+      summary: recordRouterHeartbeat (POST /api/v1/admin/routers/{routerId}/heartbeat)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: routerId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1573,16 +1577,16 @@ paths:
   /api/v1/admin/routers/{routerId}/login-page:
     get:
       tags:
-        - "HotSpot Login Page Management (LP-01..07)"
-      summary: "routerDetailProfiles (GET /api/v1/admin/routers/{routerId}/login-page)"
+      - HotSpot Login Page Management (LP-01..07)
+      summary: routerDetailProfiles (GET /api/v1/admin/routers/{routerId}/login-page)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: routerId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1597,10 +1601,10 @@ paths:
   /api/v1/admin/sales/agents:
     get:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "adminAgents (GET /api/v1/admin/sales/agents)"
+      - Packages, Vouchers & External Sales
+      summary: adminAgents (GET /api/v1/admin/sales/agents)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1614,10 +1618,10 @@ paths:
           description: Validation or domain rule violation
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "registerAgent (POST /api/v1/admin/sales/agents)"
+      - Packages, Vouchers & External Sales
+      summary: registerAgent (POST /api/v1/admin/sales/agents)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -1638,16 +1642,16 @@ paths:
   /api/v1/admin/sales/agents/{agentId}/allocations:
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "allocateBatch (POST /api/v1/admin/sales/agents/{agentId}/allocations)"
+      - Packages, Vouchers & External Sales
+      summary: allocateBatch (POST /api/v1/admin/sales/agents/{agentId}/allocations)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: agentId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1668,16 +1672,16 @@ paths:
   /api/v1/admin/sales/agents/{agentId}/commission-rules:
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "publishCommissionRule (POST /api/v1/admin/sales/agents/{agentId}/commission-rules)"
+      - Packages, Vouchers & External Sales
+      summary: publishCommissionRule (POST /api/v1/admin/sales/agents/{agentId}/commission-rules)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: agentId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1698,16 +1702,16 @@ paths:
   /api/v1/admin/sales/agents/{agentId}/status:
     patch:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "updateAgentStatus (PATCH /api/v1/admin/sales/agents/{agentId}/status)"
+      - Packages, Vouchers & External Sales
+      summary: updateAgentStatus (PATCH /api/v1/admin/sales/agents/{agentId}/status)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: agentId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: agentId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1728,10 +1732,10 @@ paths:
   /api/v1/admin/sales/report:
     get:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "adminReport (GET /api/v1/admin/sales/report)"
+      - Packages, Vouchers & External Sales
+      summary: adminReport (GET /api/v1/admin/sales/report)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1746,16 +1750,16 @@ paths:
   /api/v1/admin/sales/vouchers/{voucherId}/cancel:
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "cancelVoucher (POST /api/v1/admin/sales/vouchers/{voucherId}/cancel)"
+      - Packages, Vouchers & External Sales
+      summary: cancelVoucher (POST /api/v1/admin/sales/vouchers/{voucherId}/cancel)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: voucherId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: voucherId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1776,10 +1780,10 @@ paths:
   /api/v1/admin/sessions:
     get:
       tags:
-        - "Roaming Sessions & Accounting"
-      summary: "adminSessions (GET /api/v1/admin/sessions)"
+      - Roaming Sessions & Accounting
+      summary: adminSessions (GET /api/v1/admin/sessions)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1794,10 +1798,10 @@ paths:
   /api/v1/admin/sessions/stats:
     get:
       tags:
-        - "Roaming Sessions & Accounting"
-      summary: "adminSessionStats (GET /api/v1/admin/sessions/stats)"
+      - Roaming Sessions & Accounting
+      summary: adminSessionStats (GET /api/v1/admin/sessions/stats)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1812,16 +1816,16 @@ paths:
   /api/v1/admin/sessions/{sessionId}/cross-month-attribution:
     get:
       tags:
-        - "Roaming Sessions & Accounting"
-      summary: "sessionCrossMonthAttribution (GET /api/v1/admin/sessions/{sessionId}/cross-month-attribution)"
+      - Roaming Sessions & Accounting
+      summary: sessionCrossMonthAttribution (GET /api/v1/admin/sessions/{sessionId}/cross-month-attribution)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: sessionId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1836,16 +1840,16 @@ paths:
   /api/v1/admin/sessions/{sessionId}/disconnect:
     post:
       tags:
-        - "Roaming Sessions & Accounting"
-      summary: "adminDisconnect (POST /api/v1/admin/sessions/{sessionId}/disconnect)"
+      - Roaming Sessions & Accounting
+      summary: adminDisconnect (POST /api/v1/admin/sessions/{sessionId}/disconnect)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: sessionId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1866,16 +1870,16 @@ paths:
   /api/v1/admin/sessions/{sessionId}/reconcile:
     post:
       tags:
-        - "Roaming Sessions & Accounting"
-      summary: "adminReconcile (POST /api/v1/admin/sessions/{sessionId}/reconcile)"
+      - Roaming Sessions & Accounting
+      summary: adminReconcile (POST /api/v1/admin/sessions/{sessionId}/reconcile)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: sessionId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1896,16 +1900,16 @@ paths:
   /api/v1/admin/statements/{statementId}/adjustments:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "statementAdjustments (GET /api/v1/admin/statements/{statementId}/adjustments)"
+      - Finance, Billing & Settlement
+      summary: statementAdjustments (GET /api/v1/admin/statements/{statementId}/adjustments)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: statementId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: statementId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1919,16 +1923,16 @@ paths:
           description: Validation or domain rule violation
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "postAdjustment (POST /api/v1/admin/statements/{statementId}/adjustments)"
+      - Finance, Billing & Settlement
+      summary: postAdjustment (POST /api/v1/admin/statements/{statementId}/adjustments)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: statementId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: statementId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -1949,16 +1953,16 @@ paths:
   /api/v1/admin/statements/{statementId}/payable:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "statementPayable (GET /api/v1/admin/statements/{statementId}/payable)"
+      - Finance, Billing & Settlement
+      summary: statementPayable (GET /api/v1/admin/statements/{statementId}/payable)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: statementId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: statementId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -1973,16 +1977,16 @@ paths:
   /api/v1/admin/statements/{statementId}/payments:
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "recordPayment (POST /api/v1/admin/statements/{statementId}/payments)"
+      - Finance, Billing & Settlement
+      summary: recordPayment (POST /api/v1/admin/statements/{statementId}/payments)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: statementId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: statementId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2003,16 +2007,16 @@ paths:
   /api/v1/admin/statements/{statementId}/transition:
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "transition (POST /api/v1/admin/statements/{statementId}/transition)"
+      - Finance, Billing & Settlement
+      summary: transition (POST /api/v1/admin/statements/{statementId}/transition)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: statementId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: statementId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2033,10 +2037,10 @@ paths:
   /api/v1/admin/system/updates/apply:
     post:
       tags:
-        - "System Updater & Rollback"
-      summary: "applyUpdate (POST /api/v1/admin/system/updates/apply)"
+      - System Updater & Rollback
+      summary: applyUpdate (POST /api/v1/admin/system/updates/apply)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -2057,10 +2061,10 @@ paths:
   /api/v1/admin/system/updates/reconcile-release-hold:
     post:
       tags:
-        - "System Updater & Rollback"
-      summary: "reconcileAndReleaseHold (POST /api/v1/admin/system/updates/reconcile-release-hold)"
+      - System Updater & Rollback
+      summary: reconcileAndReleaseHold (POST /api/v1/admin/system/updates/reconcile-release-hold)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -2081,10 +2085,10 @@ paths:
   /api/v1/admin/system/updates/rollback:
     post:
       tags:
-        - "System Updater & Rollback"
-      summary: "rollbackOrRecover (POST /api/v1/admin/system/updates/rollback)"
+      - System Updater & Rollback
+      summary: rollbackOrRecover (POST /api/v1/admin/system/updates/rollback)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -2105,10 +2109,10 @@ paths:
   /api/v1/admin/system/updates/status:
     get:
       tags:
-        - "System Updater & Rollback"
-      summary: "status (GET /api/v1/admin/system/updates/status)"
+      - System Updater & Rollback
+      summary: status (GET /api/v1/admin/system/updates/status)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2123,10 +2127,10 @@ paths:
   /api/v1/admin/users:
     get:
       tags:
-        - "Identity & RBAC"
-      summary: "indexUsers (GET /api/v1/admin/users)"
+      - Identity & RBAC
+      summary: indexUsers (GET /api/v1/admin/users)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2140,10 +2144,10 @@ paths:
           description: Validation or domain rule violation
     post:
       tags:
-        - "Identity & RBAC"
-      summary: "storeUser (POST /api/v1/admin/users)"
+      - Identity & RBAC
+      summary: storeUser (POST /api/v1/admin/users)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -2164,16 +2168,16 @@ paths:
   /api/v1/admin/users/{userId}:
     patch:
       tags:
-        - "Identity & RBAC"
-      summary: "updateUser (PATCH /api/v1/admin/users/{userId})"
+      - Identity & RBAC
+      summary: updateUser (PATCH /api/v1/admin/users/{userId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: userId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2194,10 +2198,10 @@ paths:
   /api/v1/admin/voucher-batches:
     get:
       tags:
-        - "General"
-      summary: "indexVoucherBatches (GET /api/v1/admin/voucher-batches)"
+      - General
+      summary: indexVoucherBatches (GET /api/v1/admin/voucher-batches)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2211,10 +2215,10 @@ paths:
           description: Validation or domain rule violation
     post:
       tags:
-        - "General"
-      summary: "storeVoucherBatch (POST /api/v1/admin/voucher-batches)"
+      - General
+      summary: storeVoucherBatch (POST /api/v1/admin/voucher-batches)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -2235,10 +2239,10 @@ paths:
   /api/v1/admin/vouchers:
     get:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "indexVouchers (GET /api/v1/admin/vouchers)"
+      - Packages, Vouchers & External Sales
+      summary: indexVouchers (GET /api/v1/admin/vouchers)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2253,16 +2257,16 @@ paths:
   /api/v1/admin/vouchers/{voucherId}/status:
     patch:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "transitionVoucherStatus (PATCH /api/v1/admin/vouchers/{voucherId}/status)"
+      - Packages, Vouchers & External Sales
+      summary: transitionVoucherStatus (PATCH /api/v1/admin/vouchers/{voucherId}/status)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: voucherId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: voucherId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2283,10 +2287,10 @@ paths:
   /api/v1/agent/sales/orders:
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "recordAgentSale (POST /api/v1/agent/sales/orders)"
+      - Packages, Vouchers & External Sales
+      summary: recordAgentSale (POST /api/v1/agent/sales/orders)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -2307,10 +2311,10 @@ paths:
   /api/v1/agent/sales/overview:
     get:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "agentOverview (GET /api/v1/agent/sales/overview)"
+      - Packages, Vouchers & External Sales
+      summary: agentOverview (GET /api/v1/agent/sales/overview)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2325,8 +2329,8 @@ paths:
   /api/v1/auth/login:
     post:
       tags:
-        - "Auth & Identity"
-      summary: "login (POST /api/v1/auth/login)"
+      - Auth & Identity
+      summary: login (POST /api/v1/auth/login)
       security: []
       requestBody:
         required: false
@@ -2348,8 +2352,8 @@ paths:
   /api/v1/auth/logout:
     post:
       tags:
-        - "Auth & Identity"
-      summary: "logout (POST /api/v1/auth/logout)"
+      - Auth & Identity
+      summary: logout (POST /api/v1/auth/logout)
       security: []
       requestBody:
         required: false
@@ -2371,8 +2375,8 @@ paths:
   /api/v1/auth/me:
     get:
       tags:
-        - "Auth & Identity"
-      summary: "me (GET /api/v1/auth/me)"
+      - Auth & Identity
+      summary: me (GET /api/v1/auth/me)
       security: []
       responses:
         '200':
@@ -2388,8 +2392,8 @@ paths:
   /api/v1/auth/mfa/confirm:
     post:
       tags:
-        - "Auth & Identity"
-      summary: "confirmMfa (POST /api/v1/auth/mfa/confirm)"
+      - Auth & Identity
+      summary: confirmMfa (POST /api/v1/auth/mfa/confirm)
       security: []
       requestBody:
         required: false
@@ -2411,8 +2415,8 @@ paths:
   /api/v1/auth/mfa/enroll:
     post:
       tags:
-        - "Auth & Identity"
-      summary: "enrollMfa (POST /api/v1/auth/mfa/enroll)"
+      - Auth & Identity
+      summary: enrollMfa (POST /api/v1/auth/mfa/enroll)
       security: []
       requestBody:
         required: false
@@ -2434,8 +2438,8 @@ paths:
   /api/v1/auth/password:
     post:
       tags:
-        - "Auth & Identity"
-      summary: "changePassword (POST /api/v1/auth/password)"
+      - Auth & Identity
+      summary: changePassword (POST /api/v1/auth/password)
       security: []
       requestBody:
         required: false
@@ -2457,8 +2461,8 @@ paths:
   /api/v1/auth/recovery/request:
     post:
       tags:
-        - "Auth & Identity"
-      summary: "requestRecovery (POST /api/v1/auth/recovery/request)"
+      - Auth & Identity
+      summary: requestRecovery (POST /api/v1/auth/recovery/request)
       security: []
       requestBody:
         required: false
@@ -2480,8 +2484,8 @@ paths:
   /api/v1/auth/recovery/reset:
     post:
       tags:
-        - "Auth & Identity"
-      summary: "resetPassword (POST /api/v1/auth/recovery/reset)"
+      - Auth & Identity
+      summary: resetPassword (POST /api/v1/auth/recovery/reset)
       security: []
       requestBody:
         required: false
@@ -2503,10 +2507,10 @@ paths:
   /api/v1/customer/vouchers:
     get:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "listBoundVouchers (GET /api/v1/customer/vouchers)"
+      - Packages, Vouchers & External Sales
+      summary: listBoundVouchers (GET /api/v1/customer/vouchers)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2521,10 +2525,10 @@ paths:
   /api/v1/customer/vouchers/bind:
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "bindVoucher (POST /api/v1/customer/vouchers/bind)"
+      - Packages, Vouchers & External Sales
+      summary: bindVoucher (POST /api/v1/customer/vouchers/bind)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -2545,15 +2549,15 @@ paths:
   /api/v1/exports/jobs/{jobUuid}:
     get:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "showExportJobStatus (GET /api/v1/exports/jobs/{jobUuid})"
+      - Monitoring, Reports & Operations
+      summary: showExportJobStatus (GET /api/v1/exports/jobs/{jobUuid})
       security: []
       parameters:
-        - name: jobUuid
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: jobUuid
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2568,15 +2572,15 @@ paths:
   /api/v1/exports/jobs/{jobUuid}/download:
     get:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "downloadExport (GET /api/v1/exports/jobs/{jobUuid}/download)"
+      - Monitoring, Reports & Operations
+      summary: downloadExport (GET /api/v1/exports/jobs/{jobUuid}/download)
       security: []
       parameters:
-        - name: jobUuid
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: jobUuid
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2591,15 +2595,15 @@ paths:
   /api/v1/exports/reports/{reportType}:
     post:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "exportReport (POST /api/v1/exports/reports/{reportType})"
+      - Monitoring, Reports & Operations
+      summary: exportReport (POST /api/v1/exports/reports/{reportType})
       security: []
       parameters:
-        - name: reportType
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: reportType
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2620,15 +2624,15 @@ paths:
   /api/v1/exports/reports/{reportType}/async:
     post:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "enqueueAsyncReport (POST /api/v1/exports/reports/{reportType}/async)"
+      - Monitoring, Reports & Operations
+      summary: enqueueAsyncReport (POST /api/v1/exports/reports/{reportType}/async)
       security: []
       parameters:
-        - name: reportType
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: reportType
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2649,8 +2653,8 @@ paths:
   /api/v1/exports/statements:
     post:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "exportStatements (POST /api/v1/exports/statements)"
+      - Finance, Billing & Settlement
+      summary: exportStatements (POST /api/v1/exports/statements)
       security: []
       requestBody:
         required: false
@@ -2672,8 +2676,8 @@ paths:
   /api/v1/health:
     get:
       tags:
-        - "Health"
-      summary: "health (GET /api/v1/health)"
+      - Health
+      summary: health (GET /api/v1/health)
       security: []
       responses:
         '200':
@@ -2689,8 +2693,8 @@ paths:
   /api/v1/health/live:
     get:
       tags:
-        - "Health"
-      summary: "live (GET /api/v1/health/live)"
+      - Health
+      summary: live (GET /api/v1/health/live)
       security: []
       responses:
         '200':
@@ -2706,8 +2710,8 @@ paths:
   /api/v1/health/ready:
     get:
       tags:
-        - "Health"
-      summary: "ready (GET /api/v1/health/ready)"
+      - Health
+      summary: ready (GET /api/v1/health/ready)
       security: []
       responses:
         '200':
@@ -2723,8 +2727,8 @@ paths:
   /api/v1/notifications:
     get:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "listNotifications (GET /api/v1/notifications)"
+      - Monitoring, Reports & Operations
+      summary: listNotifications (GET /api/v1/notifications)
       security: []
       responses:
         '200':
@@ -2740,8 +2744,8 @@ paths:
   /api/v1/notifications/rules:
     get:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "listAlertRules (GET /api/v1/notifications/rules)"
+      - Monitoring, Reports & Operations
+      summary: listAlertRules (GET /api/v1/notifications/rules)
       security: []
       responses:
         '200':
@@ -2756,8 +2760,8 @@ paths:
           description: Validation or domain rule violation
     put:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "upsertAlertRule (PUT /api/v1/notifications/rules)"
+      - Monitoring, Reports & Operations
+      summary: upsertAlertRule (PUT /api/v1/notifications/rules)
       security: []
       requestBody:
         required: false
@@ -2779,15 +2783,15 @@ paths:
   /api/v1/notifications/{notificationId}/read:
     post:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "markNotificationRead (POST /api/v1/notifications/{notificationId}/read)"
+      - Monitoring, Reports & Operations
+      summary: markNotificationRead (POST /api/v1/notifications/{notificationId}/read)
       security: []
       parameters:
-        - name: notificationId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: false
         content:
@@ -2808,8 +2812,8 @@ paths:
   /api/v1/operations/anomalies:
     get:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "anomalyVisibility (GET /api/v1/operations/anomalies)"
+      - Monitoring, Reports & Operations
+      summary: anomalyVisibility (GET /api/v1/operations/anomalies)
       security: []
       responses:
         '200':
@@ -2825,10 +2829,10 @@ paths:
   /api/v1/partner/accounting/metrics:
     get:
       tags:
-        - "Roaming Sessions & Accounting"
-      summary: "partnerMetrics (GET /api/v1/partner/accounting/metrics)"
+      - Roaming Sessions & Accounting
+      summary: partnerMetrics (GET /api/v1/partner/accounting/metrics)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2843,10 +2847,10 @@ paths:
   /api/v1/partner/archives:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "partnerArchives (GET /api/v1/partner/archives)"
+      - Finance, Billing & Settlement
+      summary: partnerArchives (GET /api/v1/partner/archives)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2858,19 +2862,40 @@ paths:
           description: Forbidden — RBAC or tenant isolation denied
         '422':
           description: Validation or domain rule violation
+  /api/v1/admin/settlements/alomqi-payout-batch:
+    get:
+      summary: Generate verified Al-Omqi payout batch sheet (CSV + structured rows)
+      tags: [Settlement]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Payout batch sheet }
+  /api/v1/admin/settlements/network-usage-mom:
+    get:
+      summary: Compare month-over-month accepted network usage for anomaly visibility
+      tags: [Settlement]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Month-over-month network comparison }
+  /api/v1/partner/holds:
+    get:
+      summary: List read-only active settlement and anomaly holds for authorized partner scope
+      tags: [Settlement]
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Partner read-only holds list }
   /api/v1/partner/archives/{archiveId}:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "partnerArchiveShow (GET /api/v1/partner/archives/{archiveId})"
+      - Finance, Billing & Settlement
+      summary: partnerArchiveShow (GET /api/v1/partner/archives/{archiveId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: archiveId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: archiveId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2885,10 +2910,10 @@ paths:
   /api/v1/partner/billing/entitlements:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "partnerEntitlements (GET /api/v1/partner/billing/entitlements)"
+      - Finance, Billing & Settlement
+      summary: partnerEntitlements (GET /api/v1/partner/billing/entitlements)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2903,10 +2928,10 @@ paths:
   /api/v1/partner/login-pages/status:
     get:
       tags:
-        - "HotSpot Login Page Management (LP-01..07)"
-      summary: "partnerStatus (GET /api/v1/partner/login-pages/status)"
+      - HotSpot Login Page Management (LP-01..07)
+      summary: partnerStatus (GET /api/v1/partner/login-pages/status)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2921,10 +2946,10 @@ paths:
   /api/v1/partner/networks:
     get:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "partnerNetworks (GET /api/v1/partner/networks)"
+      - Partners, Networks & Routers
+      summary: partnerNetworks (GET /api/v1/partner/networks)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2939,16 +2964,16 @@ paths:
   /api/v1/partner/networks/{networkId}:
     get:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "partnerNetworkShow (GET /api/v1/partner/networks/{networkId})"
+      - Partners, Networks & Routers
+      summary: partnerNetworkShow (GET /api/v1/partner/networks/{networkId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: networkId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: networkId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2963,10 +2988,10 @@ paths:
   /api/v1/partner/routers:
     get:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "partnerRouters (GET /api/v1/partner/routers)"
+      - Partners, Networks & Routers
+      summary: partnerRouters (GET /api/v1/partner/routers)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2981,10 +3006,10 @@ paths:
   /api/v1/partner/sessions:
     get:
       tags:
-        - "Roaming Sessions & Accounting"
-      summary: "partnerSessions (GET /api/v1/partner/sessions)"
+      - Roaming Sessions & Accounting
+      summary: partnerSessions (GET /api/v1/partner/sessions)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2999,10 +3024,10 @@ paths:
   /api/v1/partner/sessions/stats:
     get:
       tags:
-        - "Roaming Sessions & Accounting"
-      summary: "partnerSessionStats (GET /api/v1/partner/sessions/stats)"
+      - Roaming Sessions & Accounting
+      summary: partnerSessionStats (GET /api/v1/partner/sessions/stats)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -3017,10 +3042,10 @@ paths:
   /api/v1/partner/statements:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "partnerStatements (GET /api/v1/partner/statements)"
+      - Finance, Billing & Settlement
+      summary: partnerStatements (GET /api/v1/partner/statements)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -3035,16 +3060,16 @@ paths:
   /api/v1/partner/statements/{statementId}:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "partnerStatementShow (GET /api/v1/partner/statements/{statementId})"
+      - Finance, Billing & Settlement
+      summary: partnerStatementShow (GET /api/v1/partner/statements/{statementId})
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: statementId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: statementId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -3059,16 +3084,16 @@ paths:
   /api/v1/partner/statements/{statementId}/payments:
     get:
       tags:
-        - "Finance, Billing & Settlement"
-      summary: "partnerStatementPayments (GET /api/v1/partner/statements/{statementId}/payments)"
+      - Finance, Billing & Settlement
+      summary: partnerStatementPayments (GET /api/v1/partner/statements/{statementId}/payments)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: statementId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: statementId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -3083,16 +3108,16 @@ paths:
   /api/v1/partners/{partnerId}/summary:
     get:
       tags:
-        - "Partners, Networks & Routers"
-      summary: "summary (GET /api/v1/partners/{partnerId}/summary)"
+      - Partners, Networks & Routers
+      summary: summary (GET /api/v1/partners/{partnerId}/summary)
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - name: partnerId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: partnerId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -3107,8 +3132,8 @@ paths:
   /api/v1/public/discovery:
     get:
       tags:
-        - "Public & Guest"
-      summary: "publicDiscovery (GET /api/v1/public/discovery)"
+      - Public & Guest
+      summary: publicDiscovery (GET /api/v1/public/discovery)
       security: []
       responses:
         '200':
@@ -3124,8 +3149,8 @@ paths:
   /api/v1/public/vouchers/status:
     post:
       tags:
-        - "Public & Guest"
-      summary: "status (POST /api/v1/public/vouchers/status)"
+      - Public & Guest
+      summary: status (POST /api/v1/public/vouchers/status)
       security: []
       requestBody:
         required: false
@@ -3147,15 +3172,15 @@ paths:
   /api/v1/reports/{reportType}:
     get:
       tags:
-        - "Monitoring, Reports & Operations"
-      summary: "showReport (GET /api/v1/reports/{reportType})"
+      - Monitoring, Reports & Operations
+      summary: showReport (GET /api/v1/reports/{reportType})
       security: []
       parameters:
-        - name: reportType
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: reportType
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -3170,8 +3195,8 @@ paths:
   /api/v1/vouchers/print:
     post:
       tags:
-        - "Packages, Vouchers & External Sales"
-      summary: "printVouchers (POST /api/v1/vouchers/print)"
+      - Packages, Vouchers & External Sales
+      summary: printVouchers (POST /api/v1/vouchers/print)
       security: []
       requestBody:
         required: false
@@ -3190,3 +3215,473 @@ paths:
           description: Forbidden — RBAC or tenant isolation denied
         '422':
           description: Validation or domain rule violation
+  /api/v1/admin/partner-registrations:
+    get:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: adminIndex (GET /api/v1/admin/partner-registrations)
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: List network owner self-registration requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC denied
+  /api/v1/admin/partner-registrations/{registrationId}/approve:
+    post:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: adminApprove (POST /api/v1/admin/partner-registrations/{registrationId}/approve)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: registrationId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Request approved, partner owner account activated, and email notification dispatched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC denied
+  /api/v1/admin/partner-registrations/{registrationId}/reject:
+    post:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: adminReject (POST /api/v1/admin/partner-registrations/{registrationId}/reject)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: registrationId
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Request rejected with reason and applicant notified by email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC denied
+  /api/v1/admin/portal-settings/landing-theme:
+    put:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: adminUpdateLandingTheme (PUT /api/v1/admin/portal-settings/landing-theme)
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Root landing page theme colors and bilingual hero copy updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+  /api/v1/admin/portal-settings/partner-terms:
+    put:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: adminUpdatePartnerTerms (PUT /api/v1/admin/portal-settings/partner-terms)
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - content_ar
+      responses:
+        '200':
+          description: Partner onboarding terms updated and version incremented
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+  /api/v1/admin/screen-designs:
+    get:
+      tags:
+      - Screen Design Uploader
+      summary: adminIndex (GET /api/v1/admin/screen-designs)
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Screen catalog and uploaded design versions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC denied
+  /api/v1/admin/screen-designs/upload:
+    post:
+      tags:
+      - Screen Design Uploader
+      summary: adminUpload (POST /api/v1/admin/screen-designs/upload)
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - screen_key
+              - file_name
+              - content
+      responses:
+        '201':
+          description: Design file security-scanned, validated (Zero-CDN + hotspot markers when applicable), and saved as
+            DRAFT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '422':
+          description: Security or Zero-CDN / hotspot marker validation failure
+  /api/v1/admin/screen-designs/{screenKey}/reset-default:
+    post:
+      tags:
+      - Screen Design Uploader
+      summary: adminResetDefault (POST /api/v1/admin/screen-designs/{screenKey}/reset-default)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: screenKey
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Built-in default UI design restored for the target screen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+  /api/v1/admin/screen-designs/{uploadId}/activate:
+    post:
+      tags:
+      - Screen Design Uploader
+      summary: adminActivate (POST /api/v1/admin/screen-designs/{uploadId}/activate)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: uploadId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Uploaded design activated for its target screen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+  /api/v1/admin/screen-designs/{uploadId}/promote-hotspot-release:
+    post:
+      tags:
+      - Screen Design Uploader
+      summary: adminPromoteHotspotRelease (POST /api/v1/admin/screen-designs/{uploadId}/promote-hotspot-release)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: uploadId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Validated hotspot_unified_login design promoted to ADR-014 login_page_releases without mutating routers
+            directly
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+  /api/v1/public/landing-theme:
+    get:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: landingTheme (GET /api/v1/public/landing-theme)
+      security: []
+      responses:
+        '200':
+          description: Active root landing page theme colors and bilingual hero copy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+  /api/v1/public/partner-registrations:
+    post:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: register (POST /api/v1/public/partner-registrations)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - owner_name
+              - network_name
+              - coverage_areas
+              - username
+              - email
+              - password
+              - password_confirmation
+              - alomqi_account_number
+              - accepted_terms
+      responses:
+        '201':
+          description: Registration created and Email OTP dispatched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '422':
+          description: Validation or duplicate username/email error
+  /api/v1/public/partner-registrations/{registrationUuid}/resend-otp:
+    post:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: resendOtp (POST /api/v1/public/partner-registrations/{registrationUuid}/resend-otp)
+      security: []
+      parameters:
+      - name: registrationUuid
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Fresh Email OTP dispatched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '429':
+          description: Rate limit exceeded
+  /api/v1/public/partner-registrations/{registrationUuid}/verify-email:
+    post:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: verifyEmail (POST /api/v1/public/partner-registrations/{registrationUuid}/verify-email)
+      security: []
+      parameters:
+      - name: registrationUuid
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - otp_code
+      responses:
+        '200':
+          description: Email OTP verified; registration moves to PENDING_ADMIN_APPROVAL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '422':
+          description: Invalid or expired OTP code
+  /api/v1/public/partner-terms:
+    get:
+      tags:
+      - Partner Onboarding & Portal Settings
+      summary: publicPartnerTerms (GET /api/v1/public/partner-terms)
+      security: []
+      responses:
+        '200':
+          description: Active bilingual partner onboarding terms and version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+  /api/v1/public/screen-designs/{screenKey}/active:
+    get:
+      tags:
+      - Screen Design Uploader
+      summary: activePublic (GET /api/v1/public/screen-designs/{screenKey}/active)
+      security: []
+      parameters:
+      - name: screenKey
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Active uploaded design asset for the requested screen key (or null for built-in default)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+  /api/v1/admin/voucher-stock:
+    get:
+      tags:
+      - Vouchers
+      - Finance
+      summary: List commercial voucher stock batches and lifecycle counters (OD-20261221-STOCK-FUNDING)
+      security:
+      - sanctumBearer: []
+      responses:
+        '200':
+          description: Logical server commercial stock counts and funding approval status (secrets excluded)
+        '403':
+          description: Forbidden
+  /api/v1/admin/voucher-batches/{batchId}/funding-approval:
+    post:
+      tags:
+      - Vouchers
+      - Finance
+      summary: Atomically approve external stock funding for a pristine GENERATED voucher batch (OD-20261221-STOCK-FUNDING)
+      security:
+      - sanctumBearer: []
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - external_reference
+              - total_amount
+              properties:
+                external_reference:
+                  type: string
+                  maxLength: 128
+                total_amount:
+                  type: string
+      responses:
+        '200':
+          description: Batch funding approved atomically with balanced cash/deferred voucher liability journal
+        '409':
+          description: Conflicting request, duplicate reference, or incompatible tariff coverage
+        '422':
+          description: Validation error
+  /api/internal/radius/authorize:
+    post:
+      tags:
+      - RadiusGateway
+      summary: Internal FreeRADIUS rlm_rest synchronous authorization hook (loopback + X-Radius-Internal-Token)
+      responses:
+        '200':
+          description: 'RADIUS ACCEPT reply attributes (including Acct-Interim-Interval: 300)'
+        '401':
+          description: RADIUS REJECT or invalid internal token
+        '422':
+          description: Missing required RADIUS attributes
+  /api/internal/radius/accounting:
+    post:
+      tags:
+      - RadiusGateway
+      summary: Internal FreeRADIUS rlm_rest accounting ingestion hook (Start / Interim-Update / Stop)
+      responses:
+        '200':
+          description: Accounting packet accepted or deduplicated
+        '422':
+          description: Malformed accounting packet
+        '503':
+          description: Accounting ingestion temporarily unavailable
+  /api/internal/radius/disconnect-result:
+    post:
+      tags:
+      - RadiusGateway
+      summary: Internal RFC 5176 CoA/Disconnect-Request result callback (ACK / NAK / TIMEOUT)
+      responses:
+        '200':
+          description: Disconnect result recorded
+        '401':
+          description: Invalid internal token
+  /api/v1/auth/sessions:
+    get:
+      tags:
+      - Identity
+      summary: List active authenticated Sanctum sessions for the current user (secrets excluded)
+      security:
+      - sanctumBearer: []
+      responses:
+        '200':
+          description: Active sessions list
+  /api/v1/auth/sessions/{tokenId}:
+    delete:
+      tags:
+      - Identity
+      summary: Revoke a specific active session token belonging to the current user
+      security:
+      - sanctumBearer: []
+      parameters:
+      - name: tokenId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Session revoked
+        '404':
+          description: Session not found
+  /api/v1/admin/partner-registrations/{registrationId}/resend-notification:
+    post:
+      tags:
+      - Identity
+      - Partners
+      summary: Re-send approval or rejection email notification for a reviewed partner registration (super_admin)
+      security:
+      - sanctumBearer: []
+      parameters:
+      - name: registrationId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Notification re-sent
+        '403':
+          description: Forbidden
+        '422':
+          description: Request not reviewed

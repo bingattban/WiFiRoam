@@ -76,7 +76,7 @@ HTML;
     public function saveDesignDraft(User $actor, array $payload, ?Request $request = null): array
     {
         $validated = $this->patchEngine->validateDesignPayload(
-            tokens: is_array($payload['design_tokens'] ?? null) ? $payload['design_tokens'] : [],
+            tokens: is_array($payload['design_tokens'] ?? null) ? $payload['design_tokens'] : (is_array($payload['tokens'] ?? null) ? $payload['tokens'] : []),
             strings: is_array($payload['strings'] ?? null) ? $payload['strings'] : [],
         );
 
@@ -836,5 +836,44 @@ HTML;
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Audit managed hotspot login page profiles for external drift (manual WinBox edits or hash mismatch).
+     *
+     * @return array<string, mixed>
+     */
+    public function auditFleetDrift(?int $routerId = null): array
+    {
+        $query = DB::table('hotspot_login_page_profiles');
+        if ($routerId !== null) {
+            $query->where('router_id', $routerId);
+        }
+        $rows = $query->orderBy('id')->get();
+        $drifted = [];
+        foreach ($rows as $row) {
+            $expected = isset($row->last_deployed_sha256) ? (string) $row->last_deployed_sha256 : null;
+            $observed = isset($row->observed_sha256) ? (string) $row->observed_sha256 : null;
+            $flag = (string) ($row->drift_status ?? '');
+            $isDrifted = $flag === 'DRIFT_DETECTED'
+                || ($expected !== null && $expected !== '' && $observed !== null && $observed !== '' && ! hash_equals($expected, $observed));
+            if ($isDrifted) {
+                $drifted[] = [
+                    'profile_id' => (int) $row->id,
+                    'router_id' => (int) $row->router_id,
+                    'hotspot_profile_name' => (string) ($row->hotspot_profile_name ?? ''),
+                    'drift_status' => $flag !== '' ? $flag : 'HASH_MISMATCH',
+                    'expected_sha256' => $expected,
+                    'observed_sha256' => $observed,
+                ];
+            }
+        }
+
+        return [
+            'checked_profiles_count' => $rows->count(),
+            'drifted_count' => count($drifted),
+            'drift_detected' => $drifted !== [],
+            'drifted_profiles' => $drifted,
+        ];
     }
 }

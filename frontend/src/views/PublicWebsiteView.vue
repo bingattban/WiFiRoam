@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Building2, HelpCircle, Search, ShieldCheck, Ticket } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
-import { fetchPublicDiscovery, type PublicDiscoveryNetwork } from '../api/client';
+import { Building2, HelpCircle, LogIn, Search, ShieldCheck, Ticket, TrendingUp, UserPlus } from 'lucide-vue-next';
+import { computed, onMounted, ref } from 'vue';
+import { DEFAULT_LANDING_THEME, type LandingThemeConfig } from '../design/landingTheme';
+import { fetchLandingTheme, fetchPublicDiscovery, type PublicDiscoveryNetwork } from '../api/client';
 import BaseCard from '../components/BaseCard.vue';
 import StatusBadge from '../components/StatusBadge.vue';
 import { UiAlert, UiButton, UiInput } from '../components/ui';
@@ -32,13 +33,152 @@ async function searchParticipatingNetworks() {
   }
 }
 
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+function safeHex(val: string | undefined, fallback: string): string {
+  return val && HEX_COLOR_RE.test(val.trim()) ? val.trim() : fallback;
+}
+
+const theme = ref<LandingThemeConfig>({ ...DEFAULT_LANDING_THEME });
+const heroThemeStyle = computed(() => ({
+  '--wr-hero-from': safeHex(theme.value.heroFrom, DEFAULT_LANDING_THEME.heroFrom),
+  '--wr-hero-to': safeHex(theme.value.heroTo, DEFAULT_LANDING_THEME.heroTo),
+  '--wr-accent-color': safeHex(theme.value.accentColor, DEFAULT_LANDING_THEME.accentColor),
+  borderTopWidth: '4px',
+  borderTopColor: safeHex(theme.value.accentColor, DEFAULT_LANDING_THEME.accentColor),
+}));
+const heroAccentBarStyle = computed(() => ({
+  background: `linear-gradient(90deg, ${safeHex(theme.value.heroFrom, DEFAULT_LANDING_THEME.heroFrom)}, ${safeHex(theme.value.heroTo, DEFAULT_LANDING_THEME.heroTo)})`,
+}));
+const heroTitleAr = ref('كرت واحد يجمع شبكات الواي فاي المستقلة — ودخل إضافي لكل صاحب شبكة');
+const heroTitleEn = ref('One Unified Voucher Across Independent Wi-Fi Networks — Extra Revenue for Every Owner');
+const heroSubtitleAr = ref('فكرة المشروع: توحيد الكروت المستخدمة لشبكات الواي فاي عبر كرت موحد يعمل في جميع الشبكات المشاركة، مع بقاء كروتك المحلية مستقلة تماماً.');
+const heroSubtitleEn = ref('Unifying Wi-Fi network vouchers into one roaming card across participating networks while keeping local cards 100% independent.');
+
+onMounted(async () => {
+  try {
+    const res = await fetchLandingTheme();
+    if (res.theme) {
+      theme.value = {
+        themeId: res.theme.theme_id || DEFAULT_LANDING_THEME.themeId,
+        heroFrom: res.theme.hero_from || DEFAULT_LANDING_THEME.heroFrom,
+        heroTo: res.theme.hero_to || DEFAULT_LANDING_THEME.heroTo,
+        accentColor: res.theme.accent_color || DEFAULT_LANDING_THEME.accentColor,
+      };
+      if (res.theme.hero_title_ar) heroTitleAr.value = res.theme.hero_title_ar;
+      if (res.theme.hero_title_en) heroTitleEn.value = res.theme.hero_title_en;
+      if (res.theme.hero_subtitle_ar) heroSubtitleAr.value = res.theme.hero_subtitle_ar;
+      if (res.theme.hero_subtitle_en) heroSubtitleEn.value = res.theme.hero_subtitle_en;
+    }
+  } catch {
+    // Keep default updatable theme when offline or in isolated tests
+  }
+});
+
 const emit = defineEmits<{
   (e: 'open-guest-check'): void;
+  (e: 'open-login'): void;
+  (e: 'open-register-partner'): void;
 }>();
 </script>
 
 <template>
   <div data-testid="public-website-view" class="space-y-6">
+    <BaseCard
+      data-testid="landing-themed-hero"
+      :data-theme-id="theme.themeId"
+      :style="heroThemeStyle"
+      :title="locale === 'ar' ? heroTitleAr : heroTitleEn"
+      :subtitle="locale === 'ar' ? heroSubtitleAr : heroSubtitleEn"
+    >
+      <div
+        data-testid="landing-theme-accent-bar"
+        class="mb-4 h-1.5 w-full rounded-full"
+        :style="heroAccentBarStyle"
+        aria-hidden="true"
+      />
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <StatusBadge
+            tone="success"
+            :label="locale === 'ar' ? 'طابع قابل للتحديث' : 'Updatable Brand Theme'"
+          />
+          <StatusBadge
+            tone="info"
+            :label="locale === 'ar' ? 'تسجيل لملاك الشبكات فقط' : 'Network Owners Only'"
+          />
+          <StatusBadge
+            tone="neutral"
+            :label="locale === 'ar' ? 'تحقق عبر البريد الإلكتروني + موافقة الإدارة' : 'Email OTP + Admin Approval'"
+          />
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <UiButton
+            data-testid="landing-login-btn"
+            variant="secondary"
+            size="md"
+            @click="emit('open-login')"
+          >
+            <LogIn class="h-4 w-4" aria-hidden="true" />
+            <span>{{ locale === 'ar' ? 'تسجيل الدخول' : 'Sign In' }}</span>
+          </UiButton>
+          <UiButton
+            data-testid="landing-register-partner-btn"
+            variant="primary"
+            size="md"
+            @click="emit('open-register-partner')"
+          >
+            <UserPlus class="h-4 w-4" aria-hidden="true" />
+            <span>{{
+              locale === 'ar'
+                ? 'إنشاء حساب جديد (لملاك الشبكات فقط)'
+                : 'Create Account (Network Owners Only)'
+            }}</span>
+          </UiButton>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <h3 class="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
+            <TrendingUp class="h-4 w-4 text-wr-primary" aria-hidden="true" />
+            <span>{{ locale === 'ar' ? 'كيف يربح صاحب الشبكة؟' : 'How Network Owners Profit' }}</span>
+          </h3>
+          <p class="text-xs leading-relaxed text-slate-600">
+            {{
+              locale === 'ar'
+                ? 'كل جيجابايت يستهلكه مستخدم زائر بكرت موحد على شبكتك يُحتسب لك كإيراد فوري بدقة دفترية، ويُصفّى شهرياً مباشرة إلى حسابك في العمقي.'
+                : 'Every gigabyte consumed by a roaming visitor on your hotspot earns you verified per-GB revenue settled monthly to your Al-Omqi account.'
+            }}
+          </p>
+        </article>
+        <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <h3 class="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
+            <ShieldCheck class="h-4 w-4 text-wr-primary" aria-hidden="true" />
+            <span>{{ locale === 'ar' ? 'استقلالية كاملة لكروتك المحلية' : 'Full Local Card Independence' }}</span>
+          </h3>
+          <p class="text-xs leading-relaxed text-slate-600">
+            {{
+              locale === 'ar'
+                ? 'تستمر مبيعات كروتك المحلية كما هي دون أي تغيير، وتضيف دخلاً جديداً من الزوار والمتنقلين الذين يدخلون نطاق تغطية شبكتك.'
+                : 'Your local hotspot cards continue unchanged while you earn additional income from roaming visitors entering your coverage area.'
+            }}
+          </p>
+        </article>
+        <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <h3 class="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
+            <Building2 class="h-4 w-4 text-wr-primary" aria-hidden="true" />
+            <span>{{ locale === 'ar' ? 'تفعيل موثّق بإشراف الإدارة' : 'Verified Onboarding' }}</span>
+          </h3>
+          <p class="text-xs leading-relaxed text-slate-600">
+            {{
+              locale === 'ar'
+                ? 'التسجيل مخصص لملاك الشبكات فقط عبر التحقق برمز عبر البريد الإلكتروني ثم تأكيد الإدارة قبل تفعيل تسجيل الدخول.'
+                : 'Registration is exclusively for network owners with email OTP verification and administrator confirmation before login is enabled.'
+            }}
+          </p>
+        </article>
+      </div>
+    </BaseCard>
     <BaseCard
       :title="
         locale === 'ar'

@@ -6,9 +6,12 @@ namespace App\Modules\Operations\Services;
 
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Core\Support\SecretRedactor;
+use App\Modules\Notifications\Services\NotificationService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -38,6 +41,7 @@ final class BackupAndRecoveryService
         private readonly GoogleDriveOAuthAdapter $googleDrive,
         private readonly RecoveryReconciliationService $reconciliation,
         private readonly AuditLogger $auditLogger,
+        private readonly ?NotificationService $notifications = null,
     ) {}
 
     /**
@@ -145,6 +149,7 @@ final class BackupAndRecoveryService
                 'disconnected_at_utc' => $connection->disconnected_at_utc !== null ? (string) $connection->disconnected_at_utc : null,
             ],
             'retained_verified_count' => $retainedVerifiedCount,
+            'binlog_rpo_status' => $this->computeBinlogRpoStatus($binlogs, (int) $policy->rpo_target_minutes),
             'snapshots' => $snapshots,
             'binlog_checkpoints' => $binlogs,
             'recovery_drills' => $drills,
@@ -291,8 +296,10 @@ final class BackupAndRecoveryService
             try {
                 $plainToken = Crypt::decryptString((string) $connection->encrypted_access_token);
                 $this->googleDrive->revokeToken($plainToken);
-            } catch (\Throwable) {
-                // Best-effort remote revoke; local token purge still completes cleanly.
+            } catch (\Throwable $e) {
+                Log::warning('Google Drive remote token revoke failed during disconnect', [
+                    'error' => SecretRedactor::redactText($e->getMessage()),
+                ]);
             }
         }
 
@@ -338,6 +345,17 @@ final class BackupAndRecoveryService
             'last_error' => $quota === null ? 'QUOTA_UNAVAILABLE_FROM_PROVIDER' : null,
             'updated_at' => now(),
         ]);
+
+        if ($quota === null) {
+            $this->notifyBackupOperators(
+                eventType: 'BACKUP_GOOGLE_DRIVE_AUTH_OR_QUOTA_ERROR',
+                titleAr: 'تنبيه: تعذر التحقق من اتصال Google Drive للنسخ الاحتياطي',
+                titleEn: 'Alert: Google Drive backup connection or OAuth token check failed',
+                bodyAr: 'تعذر قراءة مساحة التخزين من Google Drive. يرجى التحقق من صلاحية ربط OAuth دون حذف النسخ السابقة.',
+                bodyEn: 'Unable to fetch quota from Google Drive. Please verify OAuth token validity (existing backups remain untouched).',
+                fallbackActor: $actor,
+            );
+        }
 
         $this->recordAudit('BACKUP_GOOGLE_DRIVE_QUOTA_CHECKED', $actor, 'backup_provider_connection', (int) $connection->id, [
             'quota_known' => ($quota['available_bytes'] ?? null) !== null,
@@ -409,15 +427,37 @@ final class BackupAndRecoveryService
 
         try {
             $this->dumpDatabaseToFile($tmpSql);
+            @chmod($tmpSql, 0600);
 
-            $gzRaw = gzencode((string) file_get_contents($tmpSql), 6);
-            if ($gzRaw === false) {
+            // Stream gzip compression in 64KB chunks to avoid loading large dumps into memory
+            $srcFp = @fopen($tmpSql, 'rb');
+            $gzFp = @gzopen($tmpGz, 'wb6');
+            if ($srcFp === false || $gzFp === false) {
+                if (is_resource($srcFp)) {
+                    fclose($srcFp);
+                }
+                if (is_resource($gzFp)) {
+                    gzclose($gzFp);
+                }
                 throw new RuntimeException('BACKUP_GZIP_COMPRESSION_FAILED');
             }
-            file_put_contents($tmpGz, $gzRaw);
+            try {
+                while (! feof($srcFp)) {
+                    $chunk = fread($srcFp, 65536);
+                    if ($chunk !== false && $chunk !== '') {
+                        if (gzwrite($gzFp, $chunk) === false) {
+                            throw new RuntimeException('BACKUP_GZIP_COMPRESSION_FAILED');
+                        }
+                    }
+                }
+            } finally {
+                fclose($srcFp);
+                gzclose($gzFp);
+            }
+            @chmod($tmpGz, 0600);
 
             $encryptProcess = new Process([
-                'openssl', 'enc', '-aes-256-cbc', '-pbkdf2', '-iter', '100000', '-salt',
+                'openssl', 'enc', '-aes-256-cbc', '-pbkdf2', '-iter', '600000', '-salt',
                 '-in', $tmpGz,
                 '-out', $localPath,
                 '-pass', 'env:BACKUP_ENC_KEY',
@@ -427,6 +467,12 @@ final class BackupAndRecoveryService
             if (! $encryptProcess->isSuccessful() || ! is_file($localPath)) {
                 throw new RuntimeException('BACKUP_ENCRYPTION_FAILED: '.trim($encryptProcess->getErrorOutput()));
             }
+            @chmod($localPath, 0600);
+
+            // Encrypt-then-MAC: compute domain-separated HMAC-SHA256 tag over ciphertext
+            $hmacTag = $this->computeBackupHmac($localPath, $encKey);
+            file_put_contents($localPath.'.hmac', $hmacTag.'  '.basename($localPath)."\n");
+            @chmod($localPath.'.hmac', 0600);
 
             $localSha256 = hash_file('sha256', $localPath);
             $sizeBytes = (int) filesize($localPath);
@@ -464,6 +510,14 @@ final class BackupAndRecoveryService
                     // Local backup succeeded, external failed — NEVER report local-only as external success!
                     $externalStatus = 'FAILED';
                     $failureReason = substr($e->getMessage(), 0, 500);
+                    $this->notifyBackupOperators(
+                        eventType: 'BACKUP_EXTERNAL_UPLOAD_FAILED',
+                        titleAr: 'تنبيه: فشل رفع النسخة الاحتياطية إلى Google Drive',
+                        titleEn: 'Alert: External backup upload to Google Drive failed',
+                        bodyAr: "تم حفظ النسخة المحلية ({$filename}) والتحقق منها، لكن تعذر رفعها إلى Google Drive. يرجى مراجعة الاتصال.",
+                        bodyEn: "Local snapshot ({$filename}) was verified, but external upload to Google Drive failed. Please inspect the connection.",
+                        fallbackActor: $actor,
+                    );
                 }
             }
 
@@ -824,12 +878,48 @@ final class BackupAndRecoveryService
         }
     }
 
+    private function computeBackupHmac(string $ciphertextPath, string $encKey): string
+    {
+        $macKey = hash('sha256', "wifi-roam:backup-hmac-v1\0".$encKey, true);
+        $ctx = hash_init('sha256', HASH_HMAC, $macKey);
+        $fp = @fopen($ciphertextPath, 'rb');
+        if ($fp === false) {
+            throw new RuntimeException('BACKUP_HMAC_READ_FAILED');
+        }
+        try {
+            while (! feof($fp)) {
+                $chunk = fread($fp, 65536);
+                if ($chunk !== false && $chunk !== '') {
+                    hash_update($ctx, $chunk);
+                }
+            }
+        } finally {
+            fclose($fp);
+        }
+
+        return hash_final($ctx);
+    }
+
     private function decryptAndDecompressSql(string $encryptedPath, string $encKey): string
     {
+        $hmacPath = $encryptedPath.'.hmac';
+        $iterations = '600000';
+        if (is_file($hmacPath)) {
+            $expectedRaw = trim((string) file_get_contents($hmacPath));
+            $expectedTag = strtolower((string) strtok($expectedRaw, " \t\r\n"));
+            $actualTag = $this->computeBackupHmac($encryptedPath, $encKey);
+            if ($expectedTag === '' || ! hash_equals($expectedTag, $actualTag)) {
+                throw new RuntimeException('BACKUP_HMAC_VERIFICATION_FAILED');
+            }
+        } else {
+            // Backward compatibility for legacy pre-HMAC test/archive fixtures
+            $iterations = '100000';
+        }
+
         $tmpGz = $encryptedPath.'.verify.gz';
         try {
             $decrypt = new Process([
-                'openssl', 'enc', '-d', '-aes-256-cbc', '-pbkdf2', '-iter', '100000',
+                'openssl', 'enc', '-d', '-aes-256-cbc', '-pbkdf2', '-iter', $iterations,
                 '-in', $encryptedPath,
                 '-out', $tmpGz,
                 '-pass', 'env:BACKUP_ENC_KEY',
@@ -839,14 +929,23 @@ final class BackupAndRecoveryService
             if (! $decrypt->isSuccessful() || ! is_file($tmpGz)) {
                 throw new RuntimeException('BACKUP_DECRYPT_VERIFICATION_FAILED');
             }
+            @chmod($tmpGz, 0600);
 
-            $gzData = file_get_contents($tmpGz);
-            if ($gzData === false) {
-                throw new RuntimeException('BACKUP_GZ_READ_FAILED');
-            }
-            $sql = gzdecode($gzData);
-            if ($sql === false) {
+            $gzFp = @gzopen($tmpGz, 'rb');
+            if ($gzFp === false) {
                 throw new RuntimeException('BACKUP_GZIP_INTEGRITY_FAILED');
+            }
+            $sql = '';
+            try {
+                while (! gzeof($gzFp)) {
+                    $chunk = gzread($gzFp, 65536);
+                    if ($chunk === false) {
+                        throw new RuntimeException('BACKUP_GZIP_INTEGRITY_FAILED');
+                    }
+                    $sql .= $chunk;
+                }
+            } finally {
+                gzclose($gzFp);
             }
 
             return $sql;
@@ -926,5 +1025,133 @@ final class BackupAndRecoveryService
             targetId: (string) $targetId,
             metadata: $metadata,
         );
+    }
+
+    /**
+     * Evaluate RPO binlog lag (>15m) and Google Drive OAuth token health, emitting proactive operator alerts.
+     *
+     * @return array<string, mixed>
+     */
+    public function evaluateRpoAndHealthAlerts(?User $actor = null): array
+    {
+        $status = $this->getStatus();
+        $rpo = $status['binlog_rpo_status'];
+        $alertsEmitted = [];
+
+        if (($rpo['breach_detected'] ?? false) === true) {
+            $age = (string) ($rpo['latest_age_minutes'] ?? 'unknown');
+            $target = (string) ($rpo['target_minutes'] ?? self::MAX_BINLOG_INTERVAL_MINUTES);
+            $this->notifyBackupOperators(
+                eventType: 'BACKUP_BINLOG_RPO_BREACH',
+                titleAr: 'تنبيه RPO: تأخر شحن سجلات MariaDB binlog عن 15 دقيقة',
+                titleEn: 'RPO Alert: MariaDB binlog checkpoint exceeded 15-minute target',
+                bodyAr: "آخر نقطة binlog عمرها {$age} دقيقة (الحد المستهدف {$target} دقيقة). يرجى فحص ship-mariadb-binlogs.sh.",
+                bodyEn: "Latest binlog checkpoint age is {$age} minutes (target {$target} minutes). Please inspect ship-mariadb-binlogs.sh.",
+                fallbackActor: $actor,
+            );
+            $alertsEmitted[] = 'BACKUP_BINLOG_RPO_BREACH';
+        }
+
+        $connection = $this->ensureGoogleDriveConnection();
+        if ($connection->status === 'CONNECTED' && $connection->token_expires_at_utc !== null) {
+            $expiresAt = CarbonImmutable::parse((string) $connection->token_expires_at_utc, 'UTC');
+            if ($expiresAt->lessThanOrEqualTo(CarbonImmutable::now('UTC')->addHours(24))) {
+                $this->notifyBackupOperators(
+                    eventType: 'BACKUP_GOOGLE_DRIVE_TOKEN_EXPIRING',
+                    titleAr: 'تنبيه: قرب انتهاء صلاحية ربط Google Drive للنسخ الاحتياطي',
+                    titleEn: 'Alert: Google Drive OAuth backup token is expiring soon',
+                    bodyAr: 'ستنتهي صلاحية توكن Google Drive خلال أقل من 24 ساعة. يرجى تجديد الربط لضمان استمرار النسخ الخارجي.',
+                    bodyEn: 'Google Drive OAuth token expires within 24 hours. Please refresh or reconnect to maintain external backups.',
+                    fallbackActor: $actor,
+                );
+                $alertsEmitted[] = 'BACKUP_GOOGLE_DRIVE_TOKEN_EXPIRING';
+            }
+        }
+
+        return [
+            'binlog_rpo_status' => $rpo,
+            'alerts_emitted' => $alertsEmitted,
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $binlogs
+     * @return array<string, mixed>
+     */
+    private function computeBinlogRpoStatus(array $binlogs, int $targetMinutes): array
+    {
+        if ($binlogs === []) {
+            return [
+                'target_minutes' => $targetMinutes,
+                'latest_age_minutes' => null,
+                'breach_detected' => false,
+                'state' => 'NO_CHECKPOINTS_YET',
+            ];
+        }
+
+        $latestShipped = (string) ($binlogs[0]['shipped_at_utc'] ?? '');
+        if ($latestShipped === '') {
+            return [
+                'target_minutes' => $targetMinutes,
+                'latest_age_minutes' => null,
+                'breach_detected' => false,
+                'state' => 'UNKNOWN',
+            ];
+        }
+
+        $ageMinutes = (int) CarbonImmutable::parse($latestShipped, 'UTC')->diffInMinutes(CarbonImmutable::now('UTC'));
+        $breached = $ageMinutes > $targetMinutes;
+
+        return [
+            'target_minutes' => $targetMinutes,
+            'latest_age_minutes' => $ageMinutes,
+            'breach_detected' => $breached,
+            'state' => $breached ? 'RPO_BREACHED' : 'WITHIN_TARGET',
+        ];
+    }
+
+    private function notifyBackupOperators(
+        string $eventType,
+        string $titleAr,
+        string $titleEn,
+        string $bodyAr,
+        string $bodyEn,
+        ?User $fallbackActor = null,
+    ): void {
+        if ($this->notifications === null) {
+            return;
+        }
+
+        try {
+            $recipientIds = DB::table('users')
+                ->join('role_user', 'role_user.user_id', '=', 'users.id')
+                ->join('roles', 'roles.id', '=', 'role_user.role_id')
+                ->where('users.status', 'ACTIVE')
+                ->whereIn('roles.slug', ['super_admin', 'network_ops'])
+                ->distinct()
+                ->pluck('users.id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
+
+            if ($recipientIds === [] && $fallbackActor !== null) {
+                $recipientIds = [(int) $fallbackActor->id];
+            }
+
+            foreach ($recipientIds as $userId) {
+                $this->notifications->send(
+                    userId: $userId,
+                    eventType: $eventType,
+                    titleAr: $titleAr,
+                    titleEn: $titleEn,
+                    bodyAr: $bodyAr,
+                    bodyEn: $bodyEn,
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Backup proactive notification dispatch skipped.', [
+                'event_type' => $eventType,
+                'reason' => SecretRedactor::redactString($e->getMessage()),
+            ]);
+        }
     }
 }

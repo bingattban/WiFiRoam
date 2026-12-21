@@ -34,7 +34,7 @@ final class RecoveryReconciliationService
             $imbalancedSub = DB::table('journal_lines')
                 ->select('journal_entry_id')
                 ->groupBy('journal_entry_id')
-                ->havingRaw('ABS(SUM(debit_amount) - SUM(credit_amount)) > 0.00005');
+                ->havingRaw('SUM(debit_amount) <> SUM(credit_amount)');
             $imbalancedEntries = (int) DB::query()->fromSub($imbalancedSub, 'imbalanced_entries')->count();
         }
 
@@ -47,9 +47,13 @@ final class RecoveryReconciliationService
             $totalConfirmedBytes = (int) DB::table('voucher_quotas')->sum('confirmed_bytes_consumed');
             $quotaViolations = (int) DB::table('voucher_quotas')
                 ->whereRaw('(confirmed_bytes_consumed + active_bytes_reserved + uncertain_bytes_locked) > total_bytes_granted')
+                ->orWhereRaw('(confirmed_seconds_consumed + active_seconds_reserved + uncertain_seconds_locked) > total_seconds_granted')
                 ->orWhere('confirmed_bytes_consumed', '<', 0)
                 ->orWhere('active_bytes_reserved', '<', 0)
                 ->orWhere('uncertain_bytes_locked', '<', 0)
+                ->orWhere('confirmed_seconds_consumed', '<', 0)
+                ->orWhere('active_seconds_reserved', '<', 0)
+                ->orWhere('uncertain_seconds_locked', '<', 0)
                 ->count();
         }
 
@@ -137,17 +141,40 @@ final class RecoveryReconciliationService
                     ->lockForUpdate()
                     ->first();
 
-                if ($quota !== null && (int) $quota->active_bytes_reserved > 0) {
+                if (Schema::hasTable('quota_reservations') && isset($session->reservation_id)) {
+                    DB::table('quota_reservations')
+                        ->where('id', $session->reservation_id)
+                        ->where('state', 'ACTIVE')
+                        ->update([
+                            'state' => 'UNCERTAIN',
+                        ]);
+                }
+
+                if ($quota !== null && ((int) $quota->active_bytes_reserved > 0 || (int) $quota->active_seconds_reserved > 0)) {
+                    $movedBytes = (int) $quota->active_bytes_reserved;
+                    $movedSeconds = (int) $quota->active_seconds_reserved;
                     DB::table('voucher_quotas')
                         ->where('voucher_id', $session->voucher_id)
                         ->update([
-                            'uncertain_bytes_locked' => (int) $quota->uncertain_bytes_locked + (int) $quota->active_bytes_reserved,
+                            'uncertain_bytes_locked' => (int) $quota->uncertain_bytes_locked + $movedBytes,
                             'active_bytes_reserved' => 0,
-                            'uncertain_seconds_locked' => (int) $quota->uncertain_seconds_locked + (int) $quota->active_seconds_reserved,
+                            'uncertain_seconds_locked' => (int) $quota->uncertain_seconds_locked + $movedSeconds,
                             'active_seconds_reserved' => 0,
                             'version' => (int) $quota->version + 1,
                             'updated_at' => $now,
                         ]);
+
+                    if (Schema::hasTable('quota_ledger_entries')) {
+                        DB::table('quota_ledger_entries')->insert([
+                            'voucher_id' => $session->voucher_id,
+                            'reservation_id' => $session->reservation_id ?? null,
+                            'entry_type' => 'LOCK_UNCERTAIN',
+                            'bytes_delta' => $movedBytes,
+                            'seconds_delta' => $movedSeconds,
+                            'reason' => 'POST_RESTORE_RECONCILIATION_LOCK',
+                            'created_at_utc' => $now,
+                        ]);
+                    }
                 }
 
                 $locked++;

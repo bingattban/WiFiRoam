@@ -13,6 +13,7 @@ use App\Modules\Finance\Services\AccountingPeriodService;
 use App\Modules\Settlement\Services\CrossMonthAttributionService;
 use App\Modules\Settlement\Services\MonthlySettlementService;
 use App\Modules\Settlement\Services\PartnerStatementProjectionService;
+use App\Modules\Settlement\Services\SettlementAnalyticsAndPayoutService;
 use App\Modules\Settlement\Services\SettlementEngineService;
 use App\Modules\Settlement\Services\StatementArchiveManagerService;
 use DomainException;
@@ -31,6 +32,7 @@ final class FinanceSettlementController extends Controller
         private readonly StatementArchiveManagerService $archiveManager,
         private readonly CrossMonthAttributionService $crossMonth,
         private readonly MoneyCalculatorService $money,
+        private readonly SettlementAnalyticsAndPayoutService $analyticsAndPayout,
     ) {}
 
     public function adminPeriods(Request $request): JsonResponse
@@ -427,5 +429,72 @@ final class FinanceSettlementController extends Controller
         }
 
         return ApiResponse::ok($detail, 200, $request);
+    }
+
+    public function adminAlOmqiPayoutBatch(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        if (! $user->canManageFinance()) {
+            return ApiResponse::error('FORBIDDEN', 'Finance administrator role required.', 403, [], $request);
+        }
+
+        $validated = $request->validate([
+            'period_code' => ['required', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+        ]);
+
+        return ApiResponse::ok(
+            $this->analyticsAndPayout->generateAlOmqiPayoutBatch((string) $validated['period_code']),
+            200,
+            $request,
+        );
+    }
+
+    public function adminNetworkUsageMom(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        if (! $user->canManageFinance()) {
+            return ApiResponse::error('FORBIDDEN', 'Finance administrator role required.', 403, [], $request);
+        }
+
+        $validated = $request->validate([
+            'period_code' => ['required', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'partner_id' => ['sometimes', 'integer', 'min:1'],
+        ]);
+
+        return ApiResponse::ok(
+            $this->analyticsAndPayout->compareMonthOverMonthNetworkUsage(
+                periodCode: (string) $validated['period_code'],
+                partnerId: isset($validated['partner_id']) ? (int) $validated['partner_id'] : null,
+            ),
+            200,
+            $request,
+        );
+    }
+
+    public function partnerHolds(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        $requestedPartnerId = $request->query('partner_id');
+
+        if (! $user->hasGlobalTenantAccess()) {
+            $partnerIds = $user->authorizedPartnerIds();
+            if ($partnerIds === []) {
+                return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'No partner scope assigned.', 403, [], $request);
+            }
+            if (is_numeric($requestedPartnerId) && ! in_array((int) $requestedPartnerId, $partnerIds, true)) {
+                return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Cross-partner holds access denied.', 403, [], $request);
+            }
+        } elseif (is_numeric($requestedPartnerId)) {
+            $partnerIds = [(int) $requestedPartnerId];
+        } else {
+            $partnerIds = DB::table('partners')->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        }
+
+        return ApiResponse::ok([
+            'holds' => $this->analyticsAndPayout->listPartnerReadOnlyHolds($partnerIds),
+        ], 200, $request);
     }
 }

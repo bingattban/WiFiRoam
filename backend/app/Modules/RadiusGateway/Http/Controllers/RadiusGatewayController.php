@@ -25,12 +25,19 @@ final class RadiusGatewayController
             return response()->json(['Reply-Message' => 'Unauthorized internal gateway call'], 401);
         }
 
+        $nasId = trim((string) $request->input('nas_id', ''));
+        $username = trim((string) $request->input('username', ''));
+        $acctSessionId = trim((string) $request->input('acct_session_id', ''));
+        if ($nasId === '' || $username === '' || $acctSessionId === '') {
+            return response()->json(['Reply-Message' => 'MISSING_REQUIRED_RADIUS_ATTRIBUTES'], 422);
+        }
+
         try {
             $result = $this->roaming->authorize(
-                nasIdentifier: (string) $request->input('nas_id', ''),
-                username: (string) $request->input('username', ''),
+                nasIdentifier: $nasId,
+                username: $username,
                 password: (string) $request->input('password', ''),
-                acctSessionId: (string) $request->input('acct_session_id', 's-'.bin2hex(random_bytes(4))),
+                acctSessionId: $acctSessionId,
                 callingStationId: $request->input('calling_station_id') ? (string) $request->input('calling_station_id') : null,
                 nasSourceIp: $request->input('nas_src_ip') ? (string) $request->input('nas_src_ip') : null,
             );
@@ -66,20 +73,24 @@ final class RadiusGatewayController
             return response()->json(['error' => 'Unauthorized internal gateway call'], 401);
         }
 
-        $result = $this->accounting->ingest(
-            nasIdentifier: (string) $request->input('nas_id', ''),
-            acctSessionId: (string) $request->input('acct_session_id', ''),
-            statusType: (string) $request->input('status_type', ''),
-            inputOctets: (int) $request->input('in_octets', 0),
-            inputGigawords: (int) $request->input('in_gigawords', 0),
-            outputOctets: (int) $request->input('out_octets', 0),
-            outputGigawords: (int) $request->input('out_gigawords', 0),
-            sessionTimeSeconds: (int) $request->input('session_time', 0),
-            classToken: $request->input('class_token') ? (string) $request->input('class_token') : null,
-            terminateCause: $request->input('terminate_cause') ? (string) $request->input('terminate_cause') : null,
-            eventTimestampUtc: $request->input('event_timestamp_utc') ? (string) $request->input('event_timestamp_utc') : null,
-            nasSourceIp: $request->input('nas_src_ip') ? (string) $request->input('nas_src_ip') : null,
-        );
+        try {
+            $result = $this->accounting->ingest(
+                nasIdentifier: trim((string) $request->input('nas_id', '')),
+                acctSessionId: trim((string) $request->input('acct_session_id', '')),
+                statusType: trim((string) $request->input('status_type', '')),
+                inputOctets: max(0, (int) $request->input('in_octets', 0)),
+                inputGigawords: max(0, (int) $request->input('in_gigawords', 0)),
+                outputOctets: max(0, (int) $request->input('out_octets', 0)),
+                outputGigawords: max(0, (int) $request->input('out_gigawords', 0)),
+                sessionTimeSeconds: max(0, (int) $request->input('session_time', 0)),
+                classToken: $request->input('class_token') ? (string) $request->input('class_token') : null,
+                terminateCause: $request->input('terminate_cause') ? (string) $request->input('terminate_cause') : null,
+                eventTimestampUtc: $request->input('event_timestamp_utc') ? (string) $request->input('event_timestamp_utc') : null,
+                nasSourceIp: $request->input('nas_src_ip') ? (string) $request->input('nas_src_ip') : null,
+            );
+        } catch (Throwable) {
+            return response()->json(['error' => 'ACCOUNTING_INGESTION_UNAVAILABLE'], 503);
+        }
 
         $statusCode = ($result['anomaly_flag'] ?? null) === 'MALFORMED_PACKET' ? 422 : 200;
 
@@ -109,9 +120,19 @@ final class RadiusGatewayController
 
     private function isAuthorizedGatewayCall(Request $request): bool
     {
-        $expected = (string) config('wifi_roam.radius_internal_token', '');
         $provided = (string) $request->header('X-Radius-Internal-Token', '');
+        if ($provided === '') {
+            return false;
+        }
 
-        return $expected !== '' && hash_equals($expected, $provided);
+        $current = (string) config('wifi_roam.radius_internal_token', '');
+        if ($current !== '' && hash_equals($current, $provided)) {
+            return true;
+        }
+
+        // Dual-key grace window for zero-downtime secret rotation
+        $previous = (string) config('wifi_roam.radius_internal_token_previous', '');
+
+        return $previous !== '' && hash_equals($previous, $provided);
     }
 }

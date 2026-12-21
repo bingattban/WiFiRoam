@@ -46,7 +46,9 @@ final class LoginPageManagementController extends Controller
         try {
             $payload = $request->all();
             $strings = is_array($payload['strings'] ?? null) ? $payload['strings'] : [];
-            $tokens = is_array($payload['tokens'] ?? null) ? $payload['tokens'] : [];
+            $tokens = is_array($payload['design_tokens'] ?? null)
+                ? $payload['design_tokens']
+                : (is_array($payload['tokens'] ?? null) ? $payload['tokens'] : []);
             if (isset($payload['button_label_ar'])) {
                 $strings['button_ar'] = $payload['button_label_ar'];
             }
@@ -57,6 +59,7 @@ final class LoginPageManagementController extends Controller
                 $tokens['primary_color'] = $payload['accent_color'];
             }
             $payload['strings'] = $strings;
+            $payload['design_tokens'] = $tokens;
             $payload['tokens'] = $tokens;
             $result = $this->service->saveDesignDraft($actor, $payload, $request);
         } catch (DomainException $e) {

@@ -90,7 +90,7 @@ final class ExportsPrintController extends Controller
 
         $validated = $request->validate([
             'batch_id' => ['required', 'integer', 'min:1'],
-            'template' => ['sometimes', 'in:STANDARD_GRID_A4,THERMAL_80MM,COMPACT_CARD'],
+            'template' => ['sometimes', 'in:STANDARD_GRID_A4,A4_10_PER_PAGE,A4_20_PER_PAGE,THERMAL_80MM,COMPACT_CARD'],
             'include_pdf' => ['sometimes', 'boolean'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
