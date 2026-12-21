@@ -199,13 +199,13 @@ if [[ -n "${GDRIVE_RCLONE_REMOTE}" ]]; then
     echo "ERROR: Google Drive off-server transfer failed." >&2
     exit 1
   fi
-  # Verify uploaded remote object size & presence BEFORE pruning any previous remote snapshot
-  REMOTE_SIZE="$(rclone lsf --format "s" "${REMOTE_ENC}" 2>/dev/null | head -n1 | tr -d '[:space:]')"
-  if [[ -z "${REMOTE_SIZE}" || "${REMOTE_SIZE}" != "${SIZE_BYTES}" ]] \
-    || ! rclone lsf "${REMOTE_SHA}" >/dev/null 2>&1 \
-    || ! rclone lsf "${REMOTE_HMAC}" >/dev/null 2>&1; then
+  # Verify independently read-back ciphertext and both integrity sidecars before pruning.
+  if ! REMOTE_HASH="$(rclone cat "${REMOTE_ENC}" | sha256sum | cut -d' ' -f1)" \
+    || [[ "${REMOTE_HASH}" != "${SHA_VAL}" ]] \
+    || ! rclone cat "${REMOTE_SHA}" | cmp -s "${SHA_FILE}" - \
+    || ! rclone cat "${REMOTE_HMAC}" | cmp -s "${HMAC_FILE}" -; then
     write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "gdrive_remote_verification_failed"
-    echo "ERROR: Remote verification failed for ${REMOTE_ENC} (expected ${SIZE_BYTES} bytes, got ${REMOTE_SIZE:-missing})." >&2
+    echo "ERROR: Remote ciphertext or integrity sidecar verification failed." >&2
     exit 1
   fi
   # ADR-013: Prune oldest ONLY AFTER new replacement is uploaded and verified
@@ -229,7 +229,7 @@ elif [[ -n "${RESTIC_REPOSITORY}" ]]; then
     echo "ERROR: RESTIC_REPOSITORY set but restic binary is not installed." >&2
     exit 1
   fi
-  if ! restic backup "${OUT_FILE}" "${SHA_FILE}" --tag wifi-roam-db; then
+  if ! restic backup "${OUT_FILE}" "${SHA_FILE}" "${HMAC_FILE}" --tag wifi-roam-db; then
     write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "restic_off_server_transfer_failed"
     echo "ERROR: Restic off-server transfer failed." >&2
     exit 1
@@ -237,8 +237,12 @@ elif [[ -n "${RESTIC_REPOSITORY}" ]]; then
   OFF_SERVER_SYNCED="true"
 elif [[ -n "${OFF_SERVER_BACKUP_DIR}" ]]; then
   if ! mkdir -p "${OFF_SERVER_BACKUP_DIR}" \
-    || ! cp -p "${OUT_FILE}" "${SHA_FILE}" "${OFF_SERVER_BACKUP_DIR}/" \
-    || ! (cd "${OFF_SERVER_BACKUP_DIR}" && sha256sum -c --status <(sed "s|${BACKUP_DIR}/||" "${SHA_FILE}")); then
+    || ! cp -p "${OUT_FILE}" "${SHA_FILE}" "${HMAC_FILE}" "${OFF_SERVER_BACKUP_DIR}/" \
+    || ! cmp -s "${SHA_FILE}" "${OFF_SERVER_BACKUP_DIR}/$(basename "${SHA_FILE}")" \
+    || ! cmp -s "${HMAC_FILE}" "${OFF_SERVER_BACKUP_DIR}/$(basename "${HMAC_FILE}")" \
+    || ! MIRROR_HASH="$(sha256sum "${OFF_SERVER_BACKUP_DIR}/$(basename "${OUT_FILE}")" | cut -d' ' -f1)" \
+    || [[ "${MIRROR_HASH}" != "${SHA_VAL}" ]] \
+    || ! wifi_roam_verify_hmac_file "${OFF_SERVER_BACKUP_DIR}/$(basename "${OUT_FILE}")" "${OFF_SERVER_BACKUP_DIR}/$(basename "${HMAC_FILE}")" "${BACKUP_ENCRYPTION_KEY_FILE}" "BACKUP_ENCRYPTION_PASSPHRASE"; then
     write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "off_server_dir_sync_failed"
     echo "ERROR: Off-server directory sync/verification failed." >&2
     exit 1
@@ -246,7 +250,7 @@ elif [[ -n "${OFF_SERVER_BACKUP_DIR}" ]]; then
   mapfile -t MIRROR_ARCHIVES < <(ls -1t "${OFF_SERVER_BACKUP_DIR}/${DB_NAME}_"*.sql.gz.enc 2>/dev/null || true)
   if (( ${#MIRROR_ARCHIVES[@]} > MAX_RETAIN_COUNT )); then
     for (( idx=MAX_RETAIN_COUNT; idx<${#MIRROR_ARCHIVES[@]}; idx++ )); do
-      rm -f "${MIRROR_ARCHIVES[$idx]}" "${MIRROR_ARCHIVES[$idx]}.sha256"
+      rm -f "${MIRROR_ARCHIVES[$idx]}" "${MIRROR_ARCHIVES[$idx]}.sha256" "${MIRROR_ARCHIVES[$idx]}.hmac"
     done
   fi
   OFF_SERVER_SYNCED="true"
@@ -257,7 +261,7 @@ mapfile -t ALL_ARCHIVES < <(ls -1t "${BACKUP_DIR}/${DB_NAME}_"*.sql.gz.enc 2>/de
 if (( ${#ALL_ARCHIVES[@]} > MAX_RETAIN_COUNT )); then
   for (( idx=MAX_RETAIN_COUNT; idx<${#ALL_ARCHIVES[@]}; idx++ )); do
     candidate="${ALL_ARCHIVES[$idx]}"
-    rm -f "${candidate}" "${candidate}.sha256"
+    rm -f "${candidate}" "${candidate}.sha256" "${candidate}.hmac"
   done
 fi
 

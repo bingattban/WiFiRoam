@@ -90,6 +90,7 @@ jobs:
             fi
           done
           bash infra/network/verify-templates.sh
+          bash infra/tests/backup-mirror-integrity.sh
 
   package-and-verify-linux-release:
     name: Build & Verify Linux Release Artifact (Gated by verify-candidate)

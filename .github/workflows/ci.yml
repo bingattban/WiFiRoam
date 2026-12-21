@@ -125,6 +125,8 @@ jobs:
               bash -n "$f"
             fi
           done
+      - name: Verify authenticated backup mirror integrity
+        run: bash infra/tests/backup-mirror-integrity.sh
       - name: Verify Step 25.7 secure network templates
         run: bash infra/network/verify-templates.sh
       - name: Gitleaks secret scan
