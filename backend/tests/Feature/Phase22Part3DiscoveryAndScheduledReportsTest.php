@@ -50,9 +50,9 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
     {
         $financeAdmin = $this->createUserWithRole('fin_228@wifiroam.test', 'finance_admin');
         $supportAgent = $this->createUserWithRole('sup_228@wifiroam.test', 'support_agent');
-        $partnerUserA = $this->createUserWithRole('pa_228@wifiroam.test', 'partner_admin');
-        $partnerUserB = $this->createUserWithRole('pb_228@wifiroam.test', 'partner_admin');
-        $partnerRoleId = DB::table('roles')->where('slug', 'partner_admin')->value('id');
+        $partnerUserA = $this->createUserWithRole('pa_228@wifiroam.test', 'partner_owner');
+        $partnerUserB = $this->createUserWithRole('pb_228@wifiroam.test', 'partner_owner');
+        $partnerRoleId = DB::table('roles')->where('slug', 'partner_owner')->value('id');
 
         $partnerActive = DB::table('partners')->insertGetId([
             'uuid' => (string) Str::uuid(),
@@ -372,9 +372,9 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
     {
         Queue::fake();
 
-        $partnerUserA = $this->createUserWithRole('bg_pa@wifiroam.test', 'partner_admin');
-        $partnerUserB = $this->createUserWithRole('bg_pb@wifiroam.test', 'partner_admin');
-        $partnerRoleId = DB::table('roles')->where('slug', 'partner_admin')->value('id');
+        $partnerUserA = $this->createUserWithRole('bg_pa@wifiroam.test', 'partner_owner');
+        $partnerUserB = $this->createUserWithRole('bg_pb@wifiroam.test', 'partner_owner');
+        $partnerRoleId = DB::table('roles')->where('slug', 'partner_owner')->value('id');
 
         $partnerA = DB::table('partners')->insertGetId([
             'uuid' => (string) Str::uuid(),

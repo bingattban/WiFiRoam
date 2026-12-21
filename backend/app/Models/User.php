@@ -39,6 +39,52 @@ class User extends Authenticatable
         'backups.restore' => ['super_admin', 'network_ops'],
     ];
 
+    public const ADMINISTRATION_ROLES = ['super_admin', 'finance_admin', 'network_ops', 'support_agent'];
+
+    public const PARTNER_ROLES = ['partner_owner', 'partner_operator'];
+
+    /** @return list<string> */
+    public static function availablePortalRoles(): array
+    {
+        $roles = [...self::ADMINISTRATION_ROLES, ...self::PARTNER_ROLES];
+        if (config('wifi_roam.release_access.agent_sales_enabled', false) === true) {
+            $roles[] = 'sales_agent';
+        }
+        if (config('wifi_roam.release_access.customer_accounts_enabled', false) === true) {
+            $roles[] = 'customer';
+        }
+
+        return $roles;
+    }
+
+    public function portalLayer(): ?string
+    {
+        $roles = $this->roleSlugs();
+        if (array_intersect($roles, self::ADMINISTRATION_ROLES) !== []) {
+            return 'ADMINISTRATION';
+        }
+
+        if (array_intersect($roles, self::PARTNER_ROLES) !== [] || DB::table('tenant_memberships')
+            ->join('roles', 'roles.id', '=', 'tenant_memberships.role_id')
+            ->where('tenant_memberships.user_id', $this->id)
+            ->where('tenant_memberships.status', 'ACTIVE')
+            ->whereNotNull('tenant_memberships.partner_id')
+            ->whereIn('roles.slug', self::PARTNER_ROLES)
+            ->exists()) {
+            return 'PARTNER_READ_ONLY';
+        }
+
+        // Retained for a future approved release, never enabled by default.
+        if (config('wifi_roam.release_access.agent_sales_enabled', false) === true && in_array('sales_agent', $roles, true)) {
+            return 'DEFERRED_AGENT';
+        }
+        if (config('wifi_roam.release_access.customer_accounts_enabled', false) === true && in_array('customer', $roles, true)) {
+            return 'DEFERRED_CUSTOMER';
+        }
+
+        return null;
+    }
+
     /** @var list<string> */
     protected $fillable = [
         'name',

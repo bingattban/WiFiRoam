@@ -26,6 +26,7 @@ class Phase18SalesApiEndpointsTest extends TestCase
 
     public function test_finance_admin_registers_agent_allocates_batch_and_agent_records_sale_and_refund(): void
     {
+        config(['wifi_roam.release_access.agent_sales_enabled' => true]); // Retained deferred agent implementation.
         $financeUser = $this->createUserWithRole('finance@wifi-roam.test', 'finance_admin');
         $agentUser = $this->createUserWithRole('agent@wifi-roam.test', 'sales_agent');
         $supportUser = $this->createUserWithRole('support@wifi-roam.test', 'support_agent');

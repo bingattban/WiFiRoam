@@ -129,11 +129,13 @@ class PackageVoucherFundingTest extends TestCase
 
     public function test_package_manager_publishes_immutable_versions_blocks_disabled_open_plans_and_lists_customer_bound_vouchers(): void
     {
+        config(['wifi_roam.release_access.customer_accounts_enabled' => true]); // Retained future binding contract only.
         $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
         $admin = User::factory()->create(['status' => 'ACTIVE']);
         DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
 
         $customer = User::factory()->create(['status' => 'ACTIVE']);
+        DB::table('role_user')->insert(['user_id' => $customer->id, 'role_id' => DB::table('roles')->where('slug', 'customer')->value('id')]);
 
         // Open plan rejected by default policy (ADR-011)
         $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/packages', [

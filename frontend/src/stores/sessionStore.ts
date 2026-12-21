@@ -31,21 +31,24 @@ export const useSessionStore = defineStore('session', () => {
   }
 
   const canAccessAdminPortal = computed(
-    () => userRoles.value.length === 0 || hasAnyRole(CENTRAL_ADMIN_ROLES),
+    () => isAuthenticated.value && hasAnyRole(CENTRAL_ADMIN_ROLES),
+  );
+  const canAccessPartnerPortal = computed(
+    () => isAuthenticated.value && hasAnyRole(['partner_owner', 'partner_operator']),
   );
   const canAccessFinance = computed(
-    () => userRoles.value.length === 0 || hasAnyRole(['super_admin', 'finance_admin']),
+    () => isAuthenticated.value && hasAnyRole(['super_admin', 'finance_admin']),
   );
   const canAccessSupport = computed(
     () =>
-      userRoles.value.length === 0 || hasAnyRole(['super_admin', 'support_agent', 'network_ops']),
+      isAuthenticated.value && hasAnyRole(['super_admin', 'support_agent', 'network_ops']),
   );
   const canAccessMonitor = computed(
     () =>
-      userRoles.value.length === 0 || hasAnyRole(['super_admin', 'network_ops', 'support_agent']),
+      isAuthenticated.value && hasAnyRole(['super_admin', 'network_ops', 'support_agent']),
   );
   const canManageIdentity = computed(
-    () => userRoles.value.length === 0 || hasAnyRole(['super_admin']),
+    () => isAuthenticated.value && hasAnyRole(['super_admin']),
   );
 
   function syncDocumentDirection(nextLocale: Locale) {
@@ -117,6 +120,7 @@ export const useSessionStore = defineStore('session', () => {
     partnerNetworks,
     partnerRouters,
     canAccessAdminPortal,
+    canAccessPartnerPortal,
     canAccessFinance,
     canAccessSupport,
     canAccessMonitor,

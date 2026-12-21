@@ -16,7 +16,7 @@ const emit = defineEmits<{
 
 const mobileOpen = ref(false);
 const toggleButtonRef = ref<HTMLButtonElement | null>(null);
-const portalOrder: PortalId[] = ['website', 'guest', 'partner', 'agent', 'admin'];
+const portalOrder: PortalId[] = ['website', 'guest', 'partner', 'admin'];
 
 const portalIcons: Record<PortalId, Component> = {
   website: Globe,

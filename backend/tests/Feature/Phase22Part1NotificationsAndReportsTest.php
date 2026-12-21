@@ -45,6 +45,7 @@ final class Phase22Part1NotificationsAndReportsTest extends TestCase
 
     public function test_notifications_dispatch_idempotency_retry_privacy_redaction_and_user_isolation(): void
     {
+        config(['wifi_roam.release_access.customer_accounts_enabled' => true]); // Retained future notification contract.
         $admin = $this->createUserWithRole('admin22@wifiroam.test', 'super_admin');
         $userA = $this->createUserWithRole('usera22@wifiroam.test', 'customer');
         $userB = $this->createUserWithRole('userb22@wifiroam.test', 'customer');
@@ -135,6 +136,7 @@ final class Phase22Part1NotificationsAndReportsTest extends TestCase
 
     public function test_usage_threshold_and_expiry_alerts_trigger_once_across_repeated_interim_evaluations(): void
     {
+        config(['wifi_roam.release_access.customer_accounts_enabled' => true]); // Retained future notification contract.
         $admin = $this->createUserWithRole('ops22@wifiroam.test', 'network_ops');
         $customer = $this->createUserWithRole('cust22@wifiroam.test', 'customer');
 
@@ -262,10 +264,11 @@ final class Phase22Part1NotificationsAndReportsTest extends TestCase
 
     public function test_authoritative_reports_and_unified_scoped_filters_enforce_isolation_and_reconcile_totals(): void
     {
+        config(['wifi_roam.release_access.agent_sales_enabled' => true]); // Retained deferred agent reports.
         $financeAdmin = $this->createUserWithRole('fin22@wifiroam.test', 'finance_admin');
         $supportAgent = $this->createUserWithRole('sup22@wifiroam.test', 'support_agent');
-        $partnerUserA = $this->createUserWithRole('pa22@wifiroam.test', 'partner_admin');
-        $partnerUserB = $this->createUserWithRole('pb22@wifiroam.test', 'partner_admin');
+        $partnerUserA = $this->createUserWithRole('pa22@wifiroam.test', 'partner_owner');
+        $partnerUserB = $this->createUserWithRole('pb22@wifiroam.test', 'partner_owner');
         $agentUser1 = $this->createUserWithRole('ag1_22@wifiroam.test', 'sales_agent');
         $agentUser2 = $this->createUserWithRole('ag2_22@wifiroam.test', 'sales_agent');
 
@@ -289,7 +292,7 @@ final class Phase22Part1NotificationsAndReportsTest extends TestCase
             'updated_at' => now('UTC'),
         ]);
 
-        $partnerRoleId = DB::table('roles')->where('slug', 'partner_admin')->value('id');
+        $partnerRoleId = DB::table('roles')->where('slug', 'partner_owner')->value('id');
         DB::table('tenant_memberships')->insert([
             ['user_id' => $partnerUserA->id, 'partner_id' => $partnerA, 'role_id' => $partnerRoleId, 'status' => 'ACTIVE', 'created_at' => now('UTC'), 'updated_at' => now('UTC')],
             ['user_id' => $partnerUserB->id, 'partner_id' => $partnerB, 'role_id' => $partnerRoleId, 'status' => 'ACTIVE', 'created_at' => now('UTC'), 'updated_at' => now('UTC')],

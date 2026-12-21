@@ -125,6 +125,7 @@ final class SalesPromotionsViewsAndQualificationTest extends TestCase
 
     public function test_agent_views_enforce_strict_isolation_and_full_sales_promotions_qualification_reconciles(): void
     {
+        config(['wifi_roam.release_access.agent_sales_enabled' => true]); // Retained deferred agent implementation.
         $agents = app(AgentManagerService::class);
         $inventory = app(AgentInventoryService::class);
         $sales = app(VoucherSalesService::class);

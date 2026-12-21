@@ -34,17 +34,21 @@ describe('Wi-Fi Roam Formatters & Multi-Portal UI (Phases 09.7, 20-21)', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('بوابة شريك الشبكة والتسويات');
 
-    // Switch to Admin Portal (Arabic RTL) — verify Account & Role Management panel renders
+    // Switch to Admin Portal (Arabic RTL) — require sign-in before showing account controls
     await wrapper.find('button[data-portal="admin"]').trigger('click');
     await flushPromises();
-    expect(wrapper.find('[data-testid="identity-admin-card"]').exists()).toBe(true);
-    expect(wrapper.text()).toContain('إدارة الحسابات والأدوار (المدير الأعلى)');
+    expect(wrapper.find('[data-testid="identity-admin-card"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="portal-sign-in"]').exists()).toBe(true);
+    expect(wrapper.find('[data-portal="agent"]').exists()).toBe(false);
 
     // Toggle to English LTR — verify bidirectional layout & bilingual identity controls
     await wrapper.find('[data-testid="locale-toggle"]').trigger('click');
     expect(wrapper.find('[dir="ltr"]').exists()).toBe(true);
     expect(wrapper.text()).toContain('Wi-Fi Roam');
     expect(wrapper.text()).toContain('Platform Admin & Finance Operations');
-    expect(wrapper.text()).toContain('Account & Role Management (Super Admin)');
+    expect(wrapper.text()).toContain('Sign in');
+    await router.push('/agent');
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('guest');
   });
 });

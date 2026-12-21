@@ -7,7 +7,8 @@ import { MESSAGES, type PortalId } from './i18n/messages';
 import type { AdminSectionId } from './router';
 import { useSessionStore } from './stores/sessionStore';
 import AdminOperationsPortal from './views/AdminOperationsPortal.vue';
-import AgentPortal from './views/AgentPortal.vue';
+import PortalSignIn from './views/PortalSignIn.vue';
+import { logoutPortal } from './api/client';
 import GuestVoucherPortal from './views/GuestVoucherPortal.vue';
 import PartnerPortal from './views/PartnerPortal.vue';
 import PublicWebsiteView from './views/PublicWebsiteView.vue';
@@ -34,6 +35,14 @@ function navigatePortal(portal: PortalId) {
   }
 }
 
+async function signOut() {
+  const token = session.authToken;
+  session.logout();
+  if (token) {
+    await logoutPortal(token).catch(() => undefined);
+  }
+}
+
 function navigateAdminSection(section: AdminSectionId) {
   void router.push({ name: `admin-${section}` });
 }
@@ -56,6 +65,11 @@ function navigateAdminSection(section: AdminSectionId) {
       @select="navigatePortal"
     />
 
+    <div v-if="session.isAuthenticated" class="flex justify-end">
+      <button type="button" class="rounded-lg border px-3 py-2 text-sm" @click="signOut">
+        {{ session.isRtl ? 'تسجيل الخروج' : 'Sign out' }}
+      </button>
+    </div>
     <PublicWebsiteView
       v-if="activePortal === 'website'"
       :locale="session.locale"
@@ -66,21 +80,30 @@ function navigateAdminSection(section: AdminSectionId) {
       :locale="session.locale"
       :messages="t.guest"
     />
+    <PortalSignIn
+      v-else-if="!session.isAuthenticated && (activePortal === 'admin' || activePortal === 'partner')"
+      :key="activePortal"
+      :layer="activePortal === 'admin' ? 'ADMINISTRATION' : 'PARTNER_READ_ONLY'"
+      :locale="session.locale"
+      :title="activePortal === 'admin' ? t.admin.title : t.partner.title"
+    />
     <PartnerPortal
-      v-else-if="activePortal === 'partner'"
+      v-else-if="activePortal === 'partner' && session.canAccessPartnerPortal"
+      :key="session.authToken ?? 'partner'"
       :messages="t.partner"
       :common="t.common"
       :auth-token="session.authToken ?? undefined"
     />
-    <AgentPortal
-      v-else-if="activePortal === 'agent'"
-      :messages="t.agent"
-      :common="t.common"
-      :services="t.services"
-      :auth-token="session.authToken ?? undefined"
-    />
+    <p v-else-if="activePortal === 'partner'" role="alert">
+      {{
+        session.isRtl
+          ? 'هذه البوابة مخصصة لأصحاب الشبكات المشتركة.'
+          : 'This portal is restricted to participating networks.'
+      }}
+    </p>
     <AdminOperationsPortal
       v-else
+      :key="session.authToken ?? 'admin'"
       :messages="t.admin"
       :common="t.common"
       :services="t.services"

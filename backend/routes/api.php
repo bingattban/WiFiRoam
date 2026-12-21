@@ -10,6 +10,7 @@ use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\GuestVoucherContractController;
 use App\Modules\Identity\Http\Controllers\IdentityAdminController;
 use App\Modules\Identity\Http\Middleware\EnsureMfaNotPending;
+use App\Modules\Identity\Http\Middleware\EnsureReleasePortalAccess;
 use App\Modules\Operations\Http\Controllers\BackupAndRecoveryController;
 use App\Modules\Operations\Http\Controllers\DiscoveryAndAsyncExportsController;
 use App\Modules\Operations\Http\Controllers\MonitoringHealthController;
@@ -51,7 +52,7 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('throttle:30,1')
         ->name('api.v1.public.discovery');
 
-    Route::middleware(['auth:sanctum', EnsureMfaNotPending::class])->group(function (): void {
+    Route::middleware(['auth:sanctum', EnsureReleasePortalAccess::class, EnsureMfaNotPending::class])->group(function (): void {
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
 
         // Phase 24.1 & 24.3: Protected Service Health & Operations Metrics

@@ -49,9 +49,9 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
      */
     private function seedTwoPartnersWithStatements(): array
     {
-        $userA = $this->createUserWithRole('exp_pa@wifiroam.test', 'partner_admin');
-        $userB = $this->createUserWithRole('exp_pb@wifiroam.test', 'partner_admin');
-        $partnerRoleId = DB::table('roles')->where('slug', 'partner_admin')->value('id');
+        $userA = $this->createUserWithRole('exp_pa@wifiroam.test', 'partner_owner');
+        $userB = $this->createUserWithRole('exp_pb@wifiroam.test', 'partner_owner');
+        $partnerRoleId = DB::table('roles')->where('slug', 'partner_owner')->value('id');
 
         $partnerA = DB::table('partners')->insertGetId([
             'uuid' => (string) Str::uuid(),
@@ -186,11 +186,12 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
 
     public function test_voucher_printing_all_three_credential_modes_qr_codes_audit_redaction_and_scope(): void
     {
+        config(['wifi_roam.release_access.agent_sales_enabled' => true]); // Retained deferred agent print contract.
         // Use fast PDF mode in tests while still validating PDF header
         config()->set('wifi_roam.exports.use_chromium_pdf', false);
 
         $opsAdmin = $this->createUserWithRole('ops_print@wifiroam.test', 'network_ops');
-        $partnerUser = $this->createUserWithRole('partner_print@wifiroam.test', 'partner_admin');
+        $partnerUser = $this->createUserWithRole('partner_print@wifiroam.test', 'partner_owner');
         $agentUser1 = $this->createUserWithRole('ag1_print@wifiroam.test', 'sales_agent');
         $agentUser2 = $this->createUserWithRole('ag2_print@wifiroam.test', 'sales_agent');
 
