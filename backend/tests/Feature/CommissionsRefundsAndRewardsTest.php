@@ -51,7 +51,7 @@ final class CommissionsRefundsAndRewardsTest extends TestCase
         $agentId = $agents->registerAgent((int) $agentUser->id, 'Distributor A', actorUserId: (int) $admin->id);
 
         $variantId = SyntheticRoamingFixtures::createPackageVariant('PKG-1804', 'CODE_ONLY', 1000000000, 3600, 86400, '1000.0000');
-        $vouchers = $gen->generateBatch($variantId, 3, 'COMMERCIAL_PREPAID', markAsSold: false)['vouchers'];
+        $vouchers = $gen->generateBatch($variantId, 4, 'COMMERCIAL_PREPAID', markAsSold: false)['vouchers'];
 
         $agents->publishAgentCommissionRule($agentId, '10.0000', '0.0000', 'YER', Carbon::now('UTC')->subDays(2), (int) $admin->id);
         $order1 = $sales->sellVoucher($vouchers[0]['id'], $agentId, 'sale:1804:1', (int) $agentUser->id);
@@ -70,6 +70,34 @@ final class CommissionsRefundsAndRewardsTest extends TestCase
         } catch (DomainException $e) {
             $this->assertStringContainsString('CUSTOMER_REFUND_DISABLED_BY_POLICY', $e->getMessage());
         }
+
+        // A package-specific confirmed-usage agreement overrides the general external-sale
+        // agreement, but earns no commission merely because the voucher was sold.
+        $packageId = (int) DB::table('package_versions')->where('id', $variantId)->value('package_id');
+        $agents->publishAgentCommissionRule(
+            $agentId,
+            '25.0000',
+            '10.0000',
+            'YER',
+            Carbon::now('UTC'),
+            (int) $admin->id,
+            packageId: $packageId,
+            commissionBasis: 'CONFIRMED_USAGE',
+        );
+        $order4 = $sales->sellVoucher(
+            $vouchers[3]['id'],
+            $agentId,
+            'sale:1804:4',
+            (int) $agentUser->id,
+            saleReference: 'SR-1804-4',
+            paymentReference: 'PR-1804-4',
+            externalSourceReference: 'EXTERNAL-1804-4',
+        );
+        $this->assertSame('0.0000', (string) DB::table('sales_orders')->where('id', $order4)->value('commission_amount'));
+        $this->assertNull(DB::table('sales_orders')->where('id', $order4)->value('commission_rule_version_id'));
+        $this->assertDatabaseMissing('agent_commission_records', ['sales_order_id' => $order4]);
+        $journalId = DB::table('sales_orders')->where('id', $order4)->value('journal_entry_id');
+        $this->assertSame(2, DB::table('journal_lines')->where('journal_entry_id', $journalId)->count());
 
         // All 3 earned commissions (100 + 150 + 150 = 400.0000) settle idempotently
         $payout1 = $commissions->settleEarnedCommissions($agentId, 'YER', 'payout:1804:1', (int) $admin->id);
