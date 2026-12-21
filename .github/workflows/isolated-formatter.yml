@@ -1,0 +1,53 @@
+name: Isolated formatter evidence for import qualification
+on:
+  push:
+    branches: ['ci/format-import-20261222']
+permissions:
+  contents: read
+jobs:
+  php-format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
+          coverage: none
+      - working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - working-directory: backend
+        run: |
+          ./vendor/bin/pint
+          ./vendor/bin/pint --test
+      - name: Record formatter patch only
+        run: |
+          git diff --check
+          echo 'FORMAT_PATCH_BEGIN'
+          git diff --binary -- backend | base64 -w 100
+          echo 'FORMAT_PATCH_END'
+  frontend-format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '18.20.4'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: npm ci
+      - working-directory: frontend
+        run: |
+          npm run format
+          npm run format:check
+      - name: Record formatter patch only
+        run: |
+          git diff --check
+          echo 'FORMAT_PATCH_BEGIN'
+          git diff --binary -- frontend | base64 -w 100
+          echo 'FORMAT_PATCH_END'
