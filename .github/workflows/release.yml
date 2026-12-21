@@ -99,17 +99,19 @@ jobs:
       - name: Validate Production Nginx + Frontend Docker image build
         run: docker build -f infra/docker/nginx/Dockerfile -t wifi-roam-nginx:candidate .
       - name: Trivy vulnerability scan on built PHP-FPM image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: wifi-roam-php:candidate
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          exit-code: '1'
       - name: Trivy vulnerability scan on built Nginx image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: wifi-roam-nginx:candidate
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          exit-code: '1'
       - name: Build Frontend dist for Linux release bundle
         uses: actions/setup-node@v4
         with:
