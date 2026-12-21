@@ -127,14 +127,15 @@ mariadb() {
   fi
 }
 export -f mariadb
-LOCK_FILE="$TMP/binlog.lock" bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh"
+BINLOG_RECOVERY_SNAPSHOT="$backup" LOCK_FILE="$TMP/binlog.lock" bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh"
 unset -f mariadb
-# Include every authenticated closed segment, including the final rotation.
-segments=()
-for archive in "$BINLOG_ARCHIVE_DIR"/wr-ci-bin.*.gz.enc; do
-  segments+=("$(basename "$archive" .gz.enc)")
-done
-[[ ${#segments[@]} -ge $((last_seq-first_seq+1)) ]]
+# Retain the observed terminal and digest independently from the catalog
+# before source loss, not from the recovery copy itself.
+expected_active="$(sql -e 'SHOW MASTER STATUS;' | awk 'NR == 1 {print $1}')"
+mapfile -t manifests < <(find "$BINLOG_ARCHIVE_DIR" -maxdepth 1 -type f -name 'chain-*.json')
+[[ ${#manifests[@]} -eq 1 ]]
+manifest="${manifests[0]}"
+manifest_digest="$(sha256sum "$manifest" | cut -d' ' -f1)"
 # Retain only the encrypted snapshot/log mirror and independent key; remove
 # the original server and its data volume before recovery starts.
 docker rm -fv "$source_id" >/dev/null
@@ -142,6 +143,21 @@ source_id=''
 rm -rf "$BACKUP_DIR" "$BINLOG_SOURCE_DIR"
 
 start_seconds=$SECONDS
+# Preflight the authenticated complete snapshot-to-terminal catalog before
+# creating or touching the recovery database.
+python3 "$ROOT/infra/scripts/recovery-binlog-chain.py" verify "$backup" "$BINLOG_ARCHIVE_DIR" \
+  "$expected_active" "$manifest" "$manifest_digest"
+segments=()
+mapfile -t segments < <(python3 - "$manifest" "$first" "$position" <<'PYTHON'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    manifest = json.load(f)
+assert manifest["snapshot"]["checkpoint"] == {"file": sys.argv[2], "position": int(sys.argv[3])}
+for segment in manifest["segments"]:
+    print(segment["name"])
+PYTHON
+)
+[[ ${#segments[@]} -ge $((last_seq-first_seq+1)) ]]
 target_id="$(docker run -d --name "$target_name" -p 127.0.0.1::3306 -e MARIADB_ROOT_PASSWORD "$image" --server-id=90242)"
 connect_container "$target_id" 90242
 bash "$ROOT/infra/scripts/restore-mariadb.sh" "$backup"
