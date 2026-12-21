@@ -1,0 +1,26 @@
+DRAFT — PENDING OWNER LEGAL SIGN-OFF BEFORE QUALIFYING RELEASE PUBLICATION
+(Aligned with Approved Owner Decision OD-20261220 / ADR-008, 2026-12-20)
+
+Wi-Fi Roam (تجوال واي فاي)
+Copyright (c) 2026 bingattban. All Rights Reserved.
+Repository: https://github.com/bingattban/WiFiRoam
+Technical Slug: wifi-roam
+
+Owner-Controlled Source-Available Notice:
+This software is publicly viewable on GitHub as owner-controlled source-available
+software and is NOT licensed under an OSI-approved open-source license.
+Commercial use, modification, redistribution, or sublicensing of owner-owned code,
+documentation, templates, or assets requires prior explicit written permission
+from the project owner (bingattban), subject to applicable GitHub Terms of Service.
+
+Third-Party Components and Notices:
+This project depends on third-party open-source packages, frameworks, and tools
+(including Laravel, Vue 3, Tailwind CSS, MariaDB, FreeRADIUS, and their transitive
+dependencies). All third-party components remain governed by their respective
+original licenses and copyright notices as documented in docs/LICENSES.md and the
+respective lockfiles (backend/composer.lock, frontend/package-lock.json).
+
+Historical Provenance Note:
+Updating the license and notice for the current version under ADR-008 does not
+retroactively revoke rights that may have been granted under earlier distributed
+versions prior to reconciliation.

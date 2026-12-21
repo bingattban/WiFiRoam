@@ -11,9 +11,15 @@ use InvalidArgumentException;
 
 /**
  * Typed system settings service separating financial-sensitive settings from presentation options (Step 08.2).
+ * Provides unified typed access to fail-closed commercial policy defaults (ADR-009..ADR-012)
+ * and the single authoritative backup policy contract (ADR-013 / Q23-Q28) without backend duplication.
  */
 final class SystemSettingsService
 {
+    public const BACKUP_HARD_RETENTION_CAP = 20;
+
+    public const BACKUP_DEFAULT_INTERVAL_HOURS = 6;
+
     /** @var list<string> */
     private const FINANCIAL_SENSITIVE_KEYS = [
         'default_currency',
@@ -64,6 +70,93 @@ final class SystemSettingsService
     public function isFinancialSensitive(string $key): bool
     {
         return in_array($key, self::FINANCIAL_SENSITIVE_KEYS, true);
+    }
+
+    /**
+     * Typed fail-closed commercial policy defaults (ADR-009..ADR-012, Step 08.2 v1.4).
+     *
+     * @return array{
+     *     default_currency: string,
+     *     accounting_timezone: string,
+     *     rounding_scale: int,
+     *     yer_display_decimals: int,
+     *     allow_direct_customer_checkout: bool,
+     *     allow_customer_refunds: bool,
+     *     allow_unused_balance_refunds: bool,
+     *     recognize_expired_breakage_as_revenue: bool,
+     *     time_only_and_open_plan_enabled: bool,
+     *     promotional_campaigns_enabled: bool
+     * }
+     */
+    public function commercialPolicyDefaults(): array
+    {
+        return [
+            'default_currency' => $this->defaultCurrency(),
+            'accounting_timezone' => $this->accountingTimezone(),
+            'rounding_scale' => (int) config('wifi_roam.commercial_policy.rounding_scale', 4),
+            'yer_display_decimals' => (int) config('wifi_roam.commercial_policy.yer_display_decimals', 2),
+            'allow_direct_customer_checkout' => false,
+            'allow_customer_refunds' => false,
+            'allow_unused_balance_refunds' => false,
+            'recognize_expired_breakage_as_revenue' => false,
+            'time_only_and_open_plan_enabled' => $this->isFeatureEnabled('time_only_and_open_plan_enabled'),
+            'promotional_campaigns_enabled' => $this->isFeatureEnabled('promotional_campaigns_enabled'),
+        ];
+    }
+
+    /**
+     * Single typed backup policy contract shared across UI and runner (ADR-013 / Q23-Q28, Step 08.2 v1.4).
+     * Exposes provider ID and connection reference only — never passwords or plaintext OAuth tokens.
+     *
+     * @return array{
+     *     provider: string,
+     *     interval_hours: int,
+     *     max_retained_copies: int,
+     *     hard_retention_cap: int,
+     *     binlog_shipping_interval_minutes: int,
+     *     naming_timezone: string,
+     *     rpo_target_minutes: int,
+     *     rto_target_minutes: int,
+     *     encryption_key_ref: string,
+     *     provider_connection_status: string,
+     *     provider_account_ref: ?string
+     * }
+     */
+    public function backupPolicyContract(): array
+    {
+        $policy = DB::table('backup_policies')->orderBy('id')->first();
+        $connection = DB::table('backup_provider_connections')
+            ->where('provider', (string) config('wifi_roam.backup_policy.provider', 'google_drive'))
+            ->orderByDesc('id')
+            ->first();
+
+        $intervalHours = $policy !== null
+            ? max(1, min(24, (int) $policy->interval_hours))
+            : max(1, min(24, (int) config('wifi_roam.backup_policy.interval_hours', self::BACKUP_DEFAULT_INTERVAL_HOURS)));
+
+        $maxRetained = $policy !== null
+            ? max(1, min(self::BACKUP_HARD_RETENTION_CAP, (int) $policy->max_retained_copies))
+            : max(1, min(self::BACKUP_HARD_RETENTION_CAP, (int) config('wifi_roam.backup_policy.max_retained_copies', self::BACKUP_HARD_RETENTION_CAP)));
+
+        $binlogMinutes = $policy !== null
+            ? max(1, min(15, (int) $policy->binlog_shipping_interval_minutes))
+            : max(1, min(15, (int) config('wifi_roam.backup_policy.binlog_shipping_interval_minutes', 15)));
+
+        return [
+            'provider' => (string) ($policy->provider ?? config('wifi_roam.backup_policy.provider', 'google_drive')),
+            'interval_hours' => $intervalHours,
+            'max_retained_copies' => $maxRetained,
+            'hard_retention_cap' => self::BACKUP_HARD_RETENTION_CAP,
+            'binlog_shipping_interval_minutes' => $binlogMinutes,
+            'naming_timezone' => (string) ($policy->naming_timezone ?? config('wifi_roam.backup_policy.naming_timezone', 'Asia/Aden')),
+            'rpo_target_minutes' => (int) config('wifi_roam.backup_policy.rpo_target_minutes', 15),
+            'rto_target_minutes' => (int) config('wifi_roam.backup_policy.rto_target_minutes', 60),
+            'encryption_key_ref' => (string) ($policy->encryption_key_ref ?? config('wifi_roam.backup_policy.encryption_key_ref', 'external-owner-vault:key-v1')),
+            'provider_connection_status' => $connection !== null ? (string) $connection->status : 'DISCONNECTED',
+            'provider_account_ref' => ($connection !== null && $connection->account_email_masked !== null)
+                ? (string) $connection->account_email_masked
+                : null,
+        ];
     }
 
     /**

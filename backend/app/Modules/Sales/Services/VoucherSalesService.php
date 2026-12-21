@@ -33,6 +33,7 @@ final class VoucherSalesService
         string $paymentMethod = 'CASH',
         ?string $batchSaleReference = null,
         bool $requireAllocatedInventory = false,
+        ?string $externalSourceReference = null,
     ): int {
         return DB::transaction(function () use (
             $voucherId,
@@ -43,7 +44,8 @@ final class VoucherSalesService
             $paymentReference,
             $paymentMethod,
             $batchSaleReference,
-            $requireAllocatedInventory
+            $requireAllocatedInventory,
+            $externalSourceReference
         ): int {
             $existing = DB::table('sales_orders')->where('idempotency_key', $idempotencyKey)->first();
             if ($existing) {
@@ -64,6 +66,14 @@ final class VoucherSalesService
                 }
             }
 
+            if ($externalSourceReference !== null && trim($externalSourceReference) !== '') {
+                $extRef = trim($externalSourceReference);
+                $dupExt = DB::table('sales_orders')->where('external_source_reference', $extRef)->first();
+                if ($dupExt) {
+                    throw new DomainException("DUPLICATE_EXTERNAL_SOURCE_REFERENCE: External source reference '{$extRef}' is already recorded on sales order #{$dupExt->id}.");
+                }
+            }
+
             $voucher = DB::table('vouchers')->where('id', $voucherId)->lockForUpdate()->first();
             if (! $voucher) {
                 throw new DomainException('Voucher not found.');
@@ -78,6 +88,13 @@ final class VoucherSalesService
             $version = DB::table('package_versions')->where('id', $voucher->package_version_id)->first();
             if (! $version) {
                 throw new DomainException('Package version not found.');
+            }
+
+            $packageModel = strtoupper((string) ($version->package_model ?? 'DATA_ONLY'));
+            if (in_array($packageModel, ['TIME_ONLY', 'DATA_UNLIMITED'], true) && ! (bool) config('wifi_roam.commercial_policy.allow_deferred_package_models', false)) {
+                throw new DomainException(
+                    "DEFERRED_PACKAGE_MODEL_SALE_BLOCKED: Package model {$packageModel} is deferred and disabled by default under ADR-012."
+                );
             }
 
             $inventory = DB::table('agent_voucher_inventory')->where('voucher_id', $voucherId)->lockForUpdate()->first();
@@ -103,16 +120,21 @@ final class VoucherSalesService
                 $this->agents->assertCanSellPackage($agentId, (int) $version->package_id);
 
                 $ts = $nowUtc->format('Y-m-d H:i:s.u');
+                $packageId = (int) $version->package_id;
                 $commissionRule = DB::table('commission_rule_versions')
                     ->where('scope_type', 'AGENT_COMMISSION')
+                    ->where('currency_code', $currency)
                     ->where(function ($q) use ($agentId): void {
                         $q->where('agent_id', $agentId)->orWhereNull('agent_id');
+                    })
+                    ->where(function ($q) use ($packageId): void {
+                        $q->where('package_id', $packageId)->orWhereNull('package_id');
                     })
                     ->where('effective_from_utc', '<=', $ts)
                     ->where(function ($q) use ($ts): void {
                         $q->whereNull('effective_to_utc')->orWhere('effective_to_utc', '>', $ts);
                     })
-                    ->orderByRaw('agent_id IS NULL ASC')
+                    ->orderByRaw('agent_id IS NULL ASC, package_id IS NULL ASC')
                     ->orderByDesc('id')
                     ->first();
 
@@ -199,6 +221,7 @@ final class VoucherSalesService
             $orderId = DB::table('sales_orders')->insertGetId([
                 'idempotency_key' => $idempotencyKey,
                 'sale_reference' => $saleReference !== null && trim($saleReference) !== '' ? trim($saleReference) : null,
+                'external_source_reference' => $externalSourceReference !== null && trim($externalSourceReference) !== '' ? trim($externalSourceReference) : null,
                 'payment_reference' => $paymentReference !== null && trim($paymentReference) !== '' ? trim($paymentReference) : null,
                 'payment_method' => strtoupper(trim($paymentMethod)) !== '' ? strtoupper(trim($paymentMethod)) : 'CASH',
                 'batch_sale_reference' => $batchSaleReference !== null && trim($batchSaleReference) !== '' ? trim($batchSaleReference) : null,
@@ -238,6 +261,7 @@ final class VoucherSalesService
                     'gross_amount' => $grossAmount,
                     'commission_amount' => $commissionAmount,
                     'sale_reference' => $saleReference,
+                    'external_source_reference' => $externalSourceReference,
                     'payment_reference' => $paymentReference,
                     'batch_sale_reference' => $batchSaleReference,
                 ],
@@ -296,10 +320,27 @@ final class VoucherSalesService
     }
 
     /**
-     * Refund an unactivated, unconsumed sold voucher via linked reversal journal entry (A28).
+     * Policy-gated refund for an unactivated, unconsumed sold voucher via linked reversal journal entry (ADR-011 / A30).
+     * Fails closed by default unless an explicit owner-approved commercial refund policy version is enabled.
      */
     public function approveRefund(int $salesOrderId, string $reasonCode, int $actorUserId): int
     {
+        if (! (bool) config('wifi_roam.commercial_policy.allow_customer_refunds', false)) {
+            $this->audit->record(
+                action: 'voucher.refund.denied_by_policy',
+                actorUserId: $actorUserId,
+                partnerId: null,
+                targetType: 'sales_order',
+                targetId: (string) $salesOrderId,
+                reasonCode: 'CUSTOMER_REFUND_DISABLED_BY_POLICY',
+                metadata: ['attempted_reason_code' => $reasonCode],
+            );
+
+            throw new DomainException(
+                'CUSTOMER_REFUND_DISABLED_BY_POLICY: ADR-011 prohibits ordinary customer refunds. Use authorized access-state cancellation or linked financial journal corrections.'
+            );
+        }
+
         return DB::transaction(function () use ($salesOrderId, $reasonCode, $actorUserId): int {
             $order = DB::table('sales_orders')->where('id', $salesOrderId)->lockForUpdate()->first();
             if (! $order) {

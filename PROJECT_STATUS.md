@@ -1,49 +1,54 @@
 # Wi-Fi Roam (تجوال واي فاي) — Project Status
 
-- **Repository**: `https://github.com/bingattban/WiFiRoam` (`wifi-roam`)
-- **Governance Baseline**: Technical Specification v2.3, Master Development Roadmap v2.3, Mandatory AI Development Rules v2.3, Approved Owner Decisions EN v1.2 (`OD-20261220`, `OD-20261220-HOTSPOT`), HotSpot Page Management Specification EN v1.1 (`LP-01`–`LP-07`), Execution Package EN v1.4.
-- **License Status**: Draft Owner-Controlled Source-Available (`All Rights Reserved`, NOT MIT) per ADR-008 — awaiting final owner legal sign-off before release publication.
-- **Total Canonical Scope**: 30 Phases (`00`–`29`), 91 Parts, 275 Steps (tracked in `docs/TRACEABILITY_MATRIX.md`).
+- **Repository**: `https://github.com/bingattban/WiFiRoam` (`wifi-roam`, Owner: `bingattban`, Visibility: `public`)
+- **Default Branch & Bootstrap Record (Step 00.6)**: `main` — initial repository bootstrap merged via PR #1 (`37766c10fbe0fd025273cb3e9fcbc3089bb5c493`, under bootstrap exception `05.7`). Live GitHub branch protection & required check bindings (`Linux Core CI` + `Linux Release Pipeline`) are `AWAITING VERIFICATION ON GITHUB` (sandbox has no remote GitHub write/admin credentials).
+- **Authoritative Governance Baseline (Exact Versions — Step 00.7)**:
+  - Technical Specification: `v2.3`
+  - Master Development Roadmap: `v2.3`
+  - Mandatory AI Development Rules: `v2.3`
+  - Approved Owner Decisions: `EN v1.2` (`OD-20261220`, `OD-20261220-HOTSPOT`)
+  - HotSpot Page Management Specification: `EN v1.1` (`LP-01`–`LP-07`)
+  - Execution Package & Detailed Implementation Guide: `EN v1.4`
+- **Authorized Delegation Boundary**: Phases `00`–`29` (`30` phases, `91` parts, `275` canonical steps) authorized for local audit, remediation, integration, automated verification, and safe local preparation; NO unauthorized remote GitHub mutations, paid cloud provisioning, live router changes, or commercial launch.
+- **License Status**: Draft Owner-Controlled Source-Available (`All Rights Reserved`, NOT MIT) per `ADR-008` — `LICENSE` and `NOTICE` prepared as `DRAFT`, awaiting final owner legal sign-off before qualifying release publication.
 
-## Status Breakdown (Honest Classification)
+## Status Breakdown (Honest Classification — All 275 Canonical Steps)
 | Classification | Step Count | Scope |
 |---|---:|---|
-| `COMPLETED_AND_VERIFIED_LOCALLY` | 196 | Phases 00 (governance), 01–14, 16–22 — implemented and verified locally against live MariaDB 10.11.19, PHPStan, Pint, Vitest, ESLint, Prettier, `vue-tsc`, and Vite production build |
-| `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | 42 | Phases 00.01–00.02 (GitHub/LICENSE sign-off), 15 (real `radclient` + 300s interim verified locally; physical MikroTik lab pending), 23 (HotSpot Login Page Management LP-01..LP-07 + Router-Detail integration + RouterOS templates verified locally; physical RouterOS v6/v7 pending), 24 (ADR-013 encrypted MariaDB backup, binlog shipping, Google Drive OAuth & isolated RPO/RTO drill verified locally; live Google OAuth credentials pending), 25 (updater on-disk SHA-256 verification & rollback verified locally; live VPS & GitHub CI pending) |
-| `PREPARED_LOCALLY_GATED` | 37 | Phases 26–29 — complete capacity/hardening/deployment/pilot/release runbooks and `infra/cloud/vps-preflight-check.sh` prepared under `docs/phases-26-29/`; gated on VPS provisioning, domain/TLS, physical MikroTik hardware, commercial rates, and owner release sign-off |
+| `COMPLETED_AND_VERIFIED_LOCALLY` | 196 | Phases `00` (local governance/docs/templates `00.2`, `00.4`, `00.5`, `00.7`), `01`–`14`, `16`–`22` — implemented and verified locally against live MariaDB 10.11.19, PHPStan, Pint, Vitest, ESLint, Prettier, `vue-tsc`, and Vite production build |
+| `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | 42 | Phases `00.1`/`00.3`/`00.6` (GitHub remote verification, `LICENSE`/`NOTICE` sign-off, branch protection), `15` (real `radclient` + 300s interim verified locally; physical MikroTik lab pending), `23` (HotSpot Login Page Management `LP-01`..`LP-07` + Router-Detail integration + RouterOS templates verified locally; physical RouterOS v6/v7 pending), `24` (ADR-013 encrypted MariaDB backup, binlog shipping, Google Drive OAuth & isolated RPO/RTO drill verified locally; live Google OAuth credentials pending), `25` (updater on-disk SHA-256 verification & rollback verified locally; live VPS & GitHub CI pending) |
+| `PREPARED_LOCALLY_GATED` | 37 | Phases `26`–`29` — complete capacity/hardening/deployment/pilot/release runbooks and `infra/cloud/vps-preflight-check.sh` prepared under `docs/phases-26-29/`; gated on VPS provisioning, domain/TLS, physical MikroTik hardware, commercial rates, and owner release sign-off |
+
+## Phase-by-Phase Register (`00`–`29`, Traceable to `docs/TRACEABILITY_MATRIX.md`)
+| Phase | Name | Steps | Current Status | Key Dependency / Gate |
+|---|---|---:|---|---|
+| `00` | Repository Foundation | 7 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` (`00.2/00.4/00.5/00.7` local PASS; `00.1/00.3/00.6` GitHub/LICENSE pending) | Owner `LICENSE`/`NOTICE` sign-off + GitHub push/protection |
+| `01`–`05` | Requirements, Reference Analysis, Business Rules, Architecture, Database Design | 45 | `COMPLETED_AND_VERIFIED_LOCALLY` | Governed by v2.3 / EN v1.4 |
+| `06`–`09` | Dev Environment, CI & RADIUS Proof, Shared Core, Identity & Security | 35 | `COMPLETED_AND_VERIFIED_LOCALLY` (remote GitHub Actions CI `AWAITING PUSH`) | `06.4` pinned lockfiles; MariaDB 10.11.19 live |
+| `10`–`14` | Partners/Networks, Packages/Vouchers, Quota Engine, Roaming/Sessions, Accounting | 42 | `COMPLETED_AND_VERIFIED_LOCALLY` | `12.5` InnoDB locking before `12.2`–`12.4`; 300s interim |
+| `15` | FreeRADIUS & MikroTik Integration | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Real `radclient` PASS locally; physical v6/v7 pending |
+| `16`–`19` | Financial Ledger, Billing, External Sales/Agents/Rewards, Settlement & Archive | 37 | `COMPLETED_AND_VERIFIED_LOCALLY` | `ADR-009`/`010`/`011` enforced; commercial rates pending owner |
+| `20`–`22` | Design System, Dashboards & Portals, Notifications/Reports/Exports | 28 | `COMPLETED_AND_VERIFIED_LOCALLY` | Vue 3/TS + LP-01 Router Detail + live Backup status PASS |
+| `23` | Security, Quality & Integration Review (incl. LP-01..07) | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Software PASS; physical RouterOS v6/v7 qualification pending |
+| `24` | Monitoring, Backup & Recovery (ADR-013) | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Local encrypted drill PASS; live Google Drive OAuth pending |
+| `25` | Installer, Updater & Release Packaging | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Local SHA-256 updater/rollback PASS; GitHub Release CI pending |
+| `26`–`29` | Cloud Infrastructure, Deployment, Field Testing & Pilot, Production Release | 37 | `PREPARED_LOCALLY_GATED` | VPS/TLS, physical MikroTik lab, pilot consent, owner launch sign-off |
 
 ## Pending Owner Decisions & External Blockers
-1. **Final Legal `LICENSE` & `NOTICE` Sign-Off (ADR-008)**: Review and approve the draft Owner-Controlled Source-Available `LICENSE`.
+1. **Final Legal `LICENSE` & `NOTICE` Sign-Off (ADR-008)**: Review and approve the draft Owner-Controlled Source-Available `LICENSE` and `NOTICE`.
 2. **Commercial Tariff & Commission Rates (ADR-009 / ADR-010)**: Approve initial per-GB partner tariffs, platform commission rules, and agent commission rules (none are hardcoded).
 3. **Deferred Package Models Activation (ADR-012)**: `TIME_ONLY` and `DATA_UNLIMITED` remain disabled/fail-closed by default until owner commercial approval.
 4. **Google Drive OAuth 2.0 Credentials (ADR-013)**: Provide Google Cloud OAuth Client ID, Client Secret, and Redirect URI (`drive.file` scope) to qualify live external backup uploads.
 5. **Cloud VPS, Domain & TLS Provisioning (Phase 26)**: Approve VPS provider, region, static IP, and domain name.
 6. **Physical MikroTik RouterOS v6 & v7 Hardware Lab (Phases 15, 23, 27, 28)**: Qualify WireGuard/IKEv2 tunnels, RADIUS 300s interim accounting, CoA Disconnect, and HotSpot Login Page patching on real routers.
-7. **GitHub Remote Push & CI/CD Qualification**: Push reconciled codebase to `bingattban/WiFiRoam` and verify green GitHub Actions Linux Core & Linux Release CI on the exact candidate SHA.
+7. **GitHub Remote Push, Branch Protection & CI/CD Qualification (Steps 00.3, 00.6, 25.10)**: Push reconciled codebase to `bingattban/WiFiRoam`, verify `main` branch protection, and confirm green GitHub Actions `Linux Core CI` + `Linux Release Pipeline` on the exact candidate SHA.
 
-## Latest Audit Remediation & Live Verification Evidence (2026-12-20)
-- **Fixed Backend Test & Static Analysis Regressions**:
-  - Fixed `Tests\Feature\BackupAndRecoveryGoogleDriveTest` (`role_user` pivot insert without nonexistent `created_at`/`updated_at` columns).
-  - Fixed PHPStan error in `LoginPageManagementController::partnerStatus()` (removed redundant `array_values` on `non-empty-list<int>`).
-- **Fixed Frontend TypeScript, Runtime & Formatting Regressions**:
-  - Fixed undefined `refreshStatus()` runtime crash in `BackupAndRecoveryPanel.vue` (`loadStatus()`) and added missing required `id` attributes on OAuth `UiInput` fields.
-  - Fixed `LoginPageManagementPanel.vue` release union typing (`approvedReleases` normalized with design name lookup) and added `'VERIFY'` to `handleProfileOperation`.
-  - Formatted `src/api/client.ts` and modified Vue components to pass Prettier 100%.
-- **Completed LP-01 Router-Detail Login Page Integration & Live Backup Telemetry**:
-  - Integrated the **Router Detail — Login Page Management (LP-01)** panel into `MonitorSection.vue` using `fetchRouterLoginPageDetail`, `previewLoginPageProfile`, and `executeLoginPageOperation` (all 9 operations + preview + history).
-  - Replaced hardcoded static backup status in `MonitorSection.vue` with live `fetchBackupStatus` telemetry (preserving honest `UNVERIFIED` fallback when no verified snapshot exists).
-  - Added Vitest coverage in `LoginPagesAndBackupPanels.spec.ts`.
-- **Synchronized `docs/openapi.yaml` (100% Route Parity)**:
-  - Updated `docs/openapi.yaml` from 20 operations to all **136** actual Laravel `/api/v1/*` operations across 127 paths.
-- **Freshly Executed Local Verification Gates (2026-12-20)**:
-  - **PHPUnit (live MariaDB 10.11.19)**: `123/123` tests passed (`1689` assertions, `0` errors/failures).
-  - **Larastan / PHPStan**: `0` errors (`104/104` files).
-  - **Laravel Pint**: `PASS` (`202` files).
-  - **Vitest**: `12/12` test files passed (`34/34` tests).
-  - **`vue-tsc --noEmit`**: `0` errors.
-  - **ESLint**: `0` errors.
-  - **Prettier (`format:check`)**: `PASS` (all files formatted).
-  - **Vite Production Build**: `PASS` (`dist/` built cleanly).
-  - **Shell Scripts & Templates**: `bash -n` PASS on all scripts; `infra/network/verify-templates.sh` `NETWORK_TEMPLATES_VERIFICATION_PASS`.
-  - **Live Encrypted Backup Drill**: `infra/scripts/backup-mariadb.sh` passed against live MariaDB 10.11.19 (`AES-256-CBC-PBKDF2`, SHA-256 verified, Asia/Aden + UTC naming, off-server mirror synced).
-- **Honest External Boundary**: Remote GitHub Actions CI, live Google Drive OAuth uploads, VPS provisioning/TLS, physical MikroTik RouterOS v6/v7 lab, pilot testing, and production release remain truthfully pending external resources and owner decisions.
+## Freshly Executed Local Verification Gates (2026-12-20)
+- **PHPUnit (live MariaDB 10.11.19)**: `123/123` tests passed (`1689` assertions, `0` errors/failures).
+- **Larastan / PHPStan**: `0` errors (`104/104` files).
+- **Laravel Pint**: `PASS` (`202` files).
+- **Vitest**: `12/12` test files passed (`34/34` tests).
+- **`vue-tsc --noEmit`**: `0` errors; **ESLint**: `0` errors; **Prettier**: `PASS`; **Vite Build**: `PASS`.
+- **Shell Scripts & Templates**: `bash -n` PASS on all scripts; `infra/network/verify-templates.sh` `NETWORK_TEMPLATES_VERIFICATION_PASS`.
+- **Live Encrypted Backup Drill**: `infra/scripts/backup-mariadb.sh` passed against live MariaDB 10.11.19 (`AES-256-CBC-PBKDF2`, SHA-256 verified, Asia/Aden + UTC naming, off-server mirror synced).
+- **Secret Hygiene Scan (Step 00.5)**: Zero leaked private keys, live tokens, or populated `.env` secrets in source.

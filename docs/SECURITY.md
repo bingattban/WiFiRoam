@@ -1,64 +1,97 @@
 # Wi-Fi Roam (تجوال واي فاي) — Security, RBAC & Tenant Isolation Design
 
 **Phase:** 04 — Software Architecture Design (Steps 04.4, 04.9)  
-**Version:** 1.0.0  
-**Date:** 2026-12-19  
-**Governing Invariants:** `A13`, `A40`, `A41`, `A42`, `A43`
+**Version:** 1.2.0  
+**Date:** 2026-12-20  
+**Governing Invariants:** `A13`, `A40`, `A41`, `A42`, `A43`, `ADR-011`, `ADR-013` (`Q23`–`Q29`), `ADR-014` (`LP-01`–`LP-07`)
 
 ---
 
-## 1. Eight-Role RBAC Matrix (`A41`)
+## 1. Eight-Role RBAC Matrix & Identity Sources (`A41`, Step 04.4)
 
-All endpoints and domain services enforce **deny-by-default** authorization.
+All HTTP endpoints, domain services, queued jobs, reports, exports, and storage access enforce **deny-by-default** server-side authorization.
 
-| # | Role | Scope | Primary Permissions | MFA Requirement |
+| # | Role | Identity Source | Scope | Primary Permissions | MFA Requirement |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `super_admin` | Sanctum Bearer Token + TOTP MFA | Global | Full platform governance, tariffs, statement archiving, Login Page design/approval/publish/restore, Backup & Recovery OAuth/policy/manual-run/restore, system updates, role assignment | **Mandatory TOTP** |
+| 2 | `finance_admin` | Sanctum Bearer Token + TOTP MFA | Global | Ledger inspection, tariff drafting, statement review/reconciliation, payment recording, payout holds, exceptional linked reversals/adjustments (no ordinary customer refunds per `ADR-011`) | **Mandatory TOTP** |
+| 3 | `network_ops` | Sanctum Bearer Token + TOTP MFA | Global | Partner router onboarding, VPN tunnels, NAS secrets, CoA diagnostics, health monitoring, Login Page management (`design`/`preview`/`publish`/`verify`/`restore` on consented routers), Backup & Recovery status/manual run/verify (restricted restore requires `super_admin`) | **Mandatory TOTP** |
+| 4 | `support_agent` | Sanctum Bearer Token (+ TOTP) | Global (Read + Limited Action) | Voucher lookup, session troubleshooting, access-only suspension/cancellation requests (no tariff/ledger/page/backup mutation) | Recommended / Configurable |
+| 5 | `partner_owner` | Sanctum Bearer Token (+ TOTP) | **Strict `partner_id` Tenant (Read-Only)** | Strictly read-only visibility into own networks, routers, Login Page status (`GET /partner/login-pages/status`), usage, entitlements, statements, archives, and scoped exports; **zero write/mutation authority** over routers, login pages, or backups | Recommended / Configurable |
+| 6 | `partner_operator` | Sanctum Bearer Token | **Strict `partner_id` Tenant (Read-Only)** | Strictly read-only visibility into own networks, routers, active sessions, and usage reports (no finance mutations, no page/backup mutations) | Optional |
+| 7 | `sales_agent` | Sanctum Bearer Token | **Strict `agent_id` Scope** | Record externally evidenced voucher sales for assigned batches (`ADR-010`), view own sales & commissions (ordinary customer refund flow is permanently disabled per `ADR-011`) | Optional |
+| 8 | `customer_account` | Sanctum Bearer Token (Voluntary) | **Strict `user_id` Scope** | Optional voluntary account (`A13`): bind/view own vouchers & usage history (never required for Wi-Fi login; zero admin/partner access) | Optional |
+| — | `guest_voucher` | Unauthenticated Voucher Code | Unauthenticated Public Scope | Direct router-local HotSpot login (`A13`, `LP-02`) + rate-limited public voucher balance check (`POST /api/v1/public/vouchers/status`); strictly isolated from all authenticated/admin surfaces | N/A |
+
+---
+
+## 2. Server-Side Tenant Isolation & Queued Job Re-Validation (`A41`)
+
+Tenant isolation is **never** trusted to client-supplied parameters (`partner_id`, `router_id`, `agent_id`, or `tenant_id` in request bodies/query strings are ignored or rejected for non-global roles and resolved strictly from the authenticated actor's verified `tenant_memberships` record):
+1. **HTTP Layer:** Middleware (`EnsureMfaNotPending`, `TenantContext`) resolves verified membership and role permissions; cross-tenant route bindings return `403 Forbidden` (or `404` to prevent resource enumeration).
+2. **Domain & Query Layer:** Repository and service methods for partner/agent data require an explicit `TenantScope` value object (`partner_id` or verified `GlobalScope`).
+3. **Background Jobs, Reports & Exports:** Queued jobs (`export_jobs`, `login_page_deployment_jobs`, `backup_snapshots`) persist the requesting actor ID, role, target scope, and correlation ID at enqueue time and **re-validate actor authority, target scope, and router consent at execution time** before dispatching to storage or the Network Connector.
+4. **Storage & Download Boundaries:** Export files, archived statements, encrypted router baselines, and encrypted DB snapshots are never exposed via public URLs; every download or restore request validates server-side ownership, role, and SHA-256 integrity.
+5. **Guest vs. Admin Isolation:** Public/guest endpoints (`/api/v1/public/*`, router-local HotSpot login assets) have zero access to admin session state, internal RADIUS endpoints, or privileged tokens.
+
+---
+
+## 3. Login Page Management (`LP-01`–`LP-07`, `ADR-014`) & Backup & Recovery (`Q23`–`Q29`, `ADR-013`) Action Matrices (v1.4 Step 04.4)
+
+### 3.1 Login Page Management Action & Consent Matrix
+
+| Action | Allowed Roles | Privileged MFA | Mandatory Server-Side Target & Consent Checks | Partner / Guest Access |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | `super_admin` | Global | Full platform governance, tariffs, statement archiving, system settings, role assignment | **Mandatory TOTP** |
-| 2 | `finance_admin` | Global | Ledger inspection, tariff drafting, statement review/reconciliation, payment recording, payout holds | **Mandatory TOTP** |
-| 3 | `network_ops` | Global | Partner router onboarding, VPN tunnels, NAS secrets, CoA diagnostics, health monitoring | **Mandatory TOTP** |
-| 4 | `support_agent` | Global (Read + Limited Action) | Voucher lookup, session troubleshooting, suspension requests (no tariff/ledger mutation) | Recommended / Configurable |
-| 5 | `partner_owner` | **Strict `partner_id` Tenant** | Manage own networks/routers/operators, view own usage, entitlements, statements, exports | Recommended / Configurable |
-| 6 | `partner_operator` | **Strict `partner_id` Tenant** | View own networks, active sessions, usage reports (read-only finance) | Optional |
-| 7 | `sales_agent` | **Strict `agent_id` Scope** | Sell assigned voucher batches, view own sales & commissions, request refunds | Optional |
-| 8 | `customer_account` | **Strict `user_id` Scope** | Optional voluntary account (`A13`): bind/view own vouchers & usage history | Optional |
-| — | `guest_voucher` | Unauthenticated Voucher | Direct hotspot login (`A13`) + rate-limited public voucher balance check (no account required) | N/A |
+| **View Overview / Router Detail Status** | `super_admin`, `network_ops` | Required | Global scope; never returns raw NAS credentials or arbitrary command shells | `partner_owner`/`partner_operator`: read-only own status via `GET /partner/login-pages/status`; `guest`: **Denied** |
+| **Design Draft (`saveDesignDraft`)** | `super_admin`, `network_ops` | Required | Schema-validated template fields only; zero raw executable scripts or financial/payment fields (`LP-05`) | **Denied** |
+| **Approve Release (`approveRelease`)** | `super_admin` | Required | Enforces immutable version snapshot before production publish; audited with actor + reason | **Denied** |
+| **Qualify Profile & Record Partner Consent (`qualifyProfile`)** | `super_admin`, `network_ops` | Required | Records explicit scoped partner consent (`consent_status`, `consent_recorded_at_utc`), RouterOS v6/v7 version & HotSpot profile target; fails closed without valid consent | **Denied** (partners cannot self-mutate) |
+| **Preview / Diff (`previewProfile`)** | `super_admin`, `network_ops` | Required | Server-side rendered diff against target profile's observed state; zero router mutation | **Denied** |
+| **Publish / Add / Update / Move / Hide / Show / Remove (`executeOperation`, `publishBatch`)** | `super_admin`, `network_ops` | Required | Verifies approved release, explicit partner consent, qualified RouterOS profile, immutable pre-change baseline capture (`LP-03`), and **re-checks target scope & consent inside queued jobs** before Connector execution | **Denied** |
+| **Verify Observed Version & Drift Check** | `super_admin`, `network_ops` | Required | Updates `observed_release_id` / `observed_state` strictly from verified Connector probe; never fabricates verified state | Read-only status summary only for own partner routers |
+| **Restore Original Pre-Change Baseline** | `super_admin`, `network_ops` | Required | Restores verified immutable pre-change baseline (`LP-03`) for consented target router/profile; audited | **Denied** |
+
+### 3.2 Backup & Recovery Action & External Credential Trust Boundaries
+
+| Action | Allowed Roles | Privileged MFA | Trust Boundary & Least-Privilege Controls | Partner / Guest Access |
+| :--- | :--- | :--- | :--- | :--- |
+| **View Backup Status & Verified Telemetry** | `super_admin`, `network_ops` | Required | Displays separate verified local vs. external timestamps/status and provider quota (`unknown` when unavailable); masks OAuth account identifiers | **Denied** |
+| **Link / Change / Disconnect Google Drive OAuth 2.0** | `super_admin` | Required | Narrow scope **`drive.file`** only; CSRF-bound OAuth `state` + verified `redirect_uri`; **zero password capture**; tokens encrypted at rest; disconnect/account change revokes/invalidates authorization while **protecting existing backups (no implicit deletion)** | **Denied** |
+| **Configure Policy (Schedule & Retention)** | `super_admin` | Required | Enforces default `6h` interval and hard retention cap `<= 20` verified full snapshots; binlogs tracked separately; no paid storage activation without explicit owner approval | **Denied** |
+| **Manual Backup Run / Binlog Ship / Integrity Verify** | `super_admin`, `network_ops` | Required | Automatic AES-256-CBC encryption before external transfer (no per-run password prompt); SHA-256 verification; re-validates scope in queued job; never exposes arbitrary shell or Docker APIs | **Denied** |
+| **Restricted Restore / Recovery Drill** | `super_admin` | Required | Restricted to audited disposable/authorized recovery workflows with SHA-256 + post-restore reconciliation proof; requires owner-held independent recovery key outside primary VPS & GitHub | **Denied** |
 
 ---
 
-## 2. Server-Side Tenant Isolation (`A41`)
+## 4. IDOR Threat Cases & Boundary Verification (Step 04.4)
 
-Tenant isolation is **never** trusted to frontend query parameters (`partner_id` in request bodies/query strings is ignored for non-global roles and overwritten from the authenticated user's verified `tenant_memberships` record):
-1. **HTTP Layer:** Middleware resolves `TenantContext` from authenticated user membership; cross-tenant route model bindings return `403 Forbidden` (or `404` to prevent resource enumeration).
-2. **Domain & Query Layer:** Repository methods for partner/agent data require an explicit `TenantScope` value object (`partner_id` or `GlobalScope` verified against role).
-3. **Async Jobs & Exports:** Export jobs (`export_jobs`) persist the requesting actor's `tenant_scope` at creation time and re-validate permissions before writing or serving download files.
-4. **Automated Security Tests:** Every tenant-scoped endpoint must have negative cross-tenant isolation tests proving Partner A cannot read, mutate, or export Partner B's networks, usage, or statements.
-
-### 2.1 IDOR Threat Cases & Boundary Verification (Step 04.4)
-
-| Boundary / Attack Surface | IDOR Threat Case | Server-Side Control | Verified Code Enforcement |
+| Boundary / Attack Surface | Threat / IDOR Case | Server-Side Control | Verified Code Enforcement |
 | :--- | :--- | :--- | :--- |
-| **CSV / Excel Exports** | Partner A calls `POST /api/v1/exports/statements` with `partner_id=<Partner B>` | Reject cross-tenant `partner_id` (`403 FORBIDDEN_CROSS_TENANT`) and scope query by `authorizedPartnerIds()` | `PlatformServicesController::exportStatements`, `StatementExportService::exportMonthlyStatementsCsv` |
-| **Archived Statement Links** | Partner A requests Partner B's `statement_id` or archive download URL by guessing sequential IDs | Authorize statement ownership against `tenant_memberships` before returning metadata or signed snapshot; audit every access | `FinanceSettlementController`, `MonthlySettlementService`, `statement_archives` SHA-256 verification |
-| **Voucher Batch Exports** | Sales Agent or Partner attempts to export another tenant's/agent's voucher batch or raw secrets | Restrict batch generation/export to authorized global roles (`super_admin` / `finance_admin`); hash lookup codes (`code_lookup_hash`) | `VoucherGeneratorService`, `RoleAndPermissionSeeder` |
-| **Unauthorized Writes & Mutations** | Partner operator attempts to create networks, edit tariffs, approve refunds, or trigger maintenance actions for another tenant or globally | Deny-by-default role check + `hasGlobalTenantAccess()` / `authorizedPartnerIds()` server-side guard; never trust client `partner_id` | `PartnerScopeController`, `PartnerNetworkController`, `PlatformServicesController::recordMaintenanceAction` |
+| **CSV / Excel Exports** | Partner A calls `POST /api/v1/exports/statements` or `/exports/reports/{type}` with `partner_id=<Partner B>` | Reject cross-tenant `partner_id` (`403 FORBIDDEN_CROSS_TENANT`) and scope query strictly by `authorizedPartnerIds()` | `PlatformServicesController::exportStatements`, `ExportsPrintController`, `DiscoveryAndAsyncExportsController` |
+| **Archived Statement Links** | Partner A guesses sequential `statement_id` or `archive_id` to download Partner B's immutable archive | Authorize ownership against `tenant_memberships` before returning metadata or snapshot; verify SHA-256; audit access | `FinanceSettlementController`, `MonthlySettlementService`, `statement_archives` |
+| **Voucher Batch Exports & Printing** | Sales Agent or Partner attempts to export/print another tenant's or unassigned agent's voucher batch or raw secrets | Restrict batch generation/export to authorized global roles (`super_admin`, `finance_admin`); hash lookup codes (`code_lookup_hash`) | `PackageVoucherController`, `ExportsPrintController::printVouchers`, `VoucherGeneratorService` |
+| **Unauthorized Writes & Mutations** | Partner owner/operator attempts to create/edit networks, routers, tariffs, cancel vouchers, or run maintenance actions | Deny-by-default RBAC + `hasGlobalTenantAccess()` server-side guard; partner roles strictly read-only; no ordinary refund endpoint (`ADR-011`) | `PartnerScopeController`, `PartnerNetworkController`, `SalesController::cancelVoucher`, `PlatformServicesController::recordMaintenanceAction` |
+| **Login Page Direct API & Queued Target Tampering** | Partner calls `POST /api/v1/admin/login-pages/profiles/{id}/operations`, or a queued batch targets an unconsented/unqualified router or cross-router profile | Privileged MFA + global role guard (`super_admin`/`network_ops`) on HTTP; queued job re-validates router consent, qualification, and baseline existence prior to Connector dispatch | `LoginPageManagementController`, `LoginPageDeploymentService` |
+| **Backup OAuth, Credential & Restore Abuse** | Non-privileged user or partner calls `/api/v1/admin/backups/*`, replays OAuth `state`, or attempts to inspect tokens/recovery keys via logs or UI | Strict `super_admin` (and read/run `network_ops`) MFA guard; single-use OAuth `state`; encrypted token storage; `SecretRedactor` strips tokens/keys; independent recovery key kept off-VPS & off-GitHub | `BackupAndRecoveryController`, `BackupManagerService`, `SecretRedactor` |
+| **Guest / Admin Boundary Confusion** | Unauthenticated HotSpot guest sends crafted headers or calls admin/partner routes from captive portal context | Strict Sanctum + `EnsureMfaNotPending` middleware on all non-public routes; `/api/v1/public/*` strictly rate-limited and read-only | `routes/api.php`, `GuestVoucherContractController`, `EnsureMfaNotPending` |
 
 ---
 
-## 3. Credential Storage, Transport & Secret Hygiene (`A40`, `A42`)
+## 5. Credential Storage, Transport & Secret Hygiene (`A40`, `A42`, `ADR-013`)
 
 - **User Passwords:** Argon2id (`PASSWORD_ARGON2ID`).
 - **TOTP MFA Secrets & Recovery Codes:** Encrypted at rest using Laravel authenticated encryption (`APP_KEY` / AES-256-GCM); recovery codes stored hashed.
-- **NAS RADIUS Shared Secrets & VPN Private Keys:** Encrypted at rest; never logged, never returned in list APIs after initial reveal/provisioning.
-- **Voucher Credentials (`A13`):**
-  - Stored with an indexed lookup hash (`code_lookup_hash`, HMAC-SHA256 with server pepper) for fast O(1) lookup without exposing raw codes in query logs.
-  - Password verifier storage aligns with the verified Phase 07.9 FreeRADIUS auth mode (Argon2id/bcrypt hash for PAP-only mode; authenticated encryption if CHAP compatibility is required on partner MikroTiks).
-- **Transport:** HTTPS (TLS 1.3) for all web/API traffic; WireGuard/IPsec VPN for all NAS RADIUS/CoA traffic; `Message-Authenticator` mandatory on RADIUS.
+- **NAS RADIUS Shared Secrets & VPN Private Keys:** Encrypted at rest; never logged, never returned in list APIs after initial provisioning/rotation.
+- **Google Drive OAuth 2.0 Credentials & Tokens (`ADR-013`):** Narrow scope `drive.file` only; client secret and refresh/access tokens encrypted at rest; never committed to Git, never returned in API/UI responses, and explicitly revoked/invalidated on disconnect or account change.
+- **Independent Backup Recovery Key (`Q23`–`Q28`):** Encryption key material for AES-256-CBC full snapshots is held independently by the owner **strictly outside the primary VPS and GitHub**; MariaDB stores only non-secret key identifiers/checksums.
+- **Voucher Credentials (`A13`):** Indexed HMAC-SHA256 lookup hash (`code_lookup_hash`) with server pepper; verifier mode aligned with FreeRADIUS auth requirements (no empty passwords permitted).
+- **Transport:** HTTPS (TLS 1.3) for all web/API traffic; WireGuard (v7) / IKEv2 IPsec (v6) VPN for all NAS RADIUS, CoA, and Network Connector traffic; mandatory `Message-Authenticator` on RADIUS (`A40`).
 
 ---
 
-## 4. Append-Only Redacted Audit Logging (`A42`)
+## 6. Append-Only Redacted Audit Logging (`A42`)
 
-Every sensitive action writes an immutable row to `audit_logs` within the same database transaction (or guaranteed outbox):
-- **Audited Events:** Authentication failures, MFA changes, role/tenant membership changes, NAS/VPN secret rotation, package/tariff version creation, voucher suspension/revocation/refund, manual uncertain-session reconciliation, statement state transitions (`UNDER_REVIEW` -> `RECONCILED` -> `ARCHIVED`), payment postings, fraud/payout holds, and maintenance/backup/restore events.
-- **Redaction Guarantee:** A centralized log sanitizer strips `password`, `secret`, `token`, `authorization`, `voucher_secret`, `private_key`, and `cookie` fields before writing to `audit_logs` or application log files.
+Every security-sensitive and operational mutation writes an immutable row to `audit_logs` within the same database transaction (or guaranteed outbox):
+- **Audited Events:** Authentication failures, MFA enrollment/changes, role/tenant membership changes, NAS/VPN secret rotation/revocation, package/tariff version publication, voucher suspension/access-only cancellation (`ADR-011`), manual uncertain-session reconciliation, statement transitions (`UNDER_REVIEW` -> `RECONCILED` -> `ARCHIVED`), payment postings, fraud/payout holds, **Login Page design/approval/consent/publish/verify/restore operations (`LP-01`–`LP-07`)**, **Backup & Recovery OAuth link/change/disconnect, policy updates, manual runs, verifications, and restore drills (`Q23`–`Q29`)**, and scoped system updater actions.
+- **Redaction Guarantee:** `SecretRedactor` strips `password`, `secret`, `token`, `access_token`, `refresh_token`, `client_secret`, `authorization`, `voucher_secret`, `private_key`, `recovery_key`, and `cookie` fields before persisting to `audit_logs` or application logs.
 - **Immutability:** Application DB user has `INSERT` and `SELECT` only on `audit_logs` (no `UPDATE` or `DELETE`).

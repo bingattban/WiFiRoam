@@ -30,13 +30,31 @@ jobs:
           php-version: '8.2'
           extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
           coverage: none
+      - name: Prepare MariaDB binlog and RADIUS test transport
+        env:
+          MARIADB_CONTAINER: ${{ job.services.mariadb.id }}
+        run: |
+          set -euo pipefail
+          docker exec --user root "$MARIADB_CONTAINER" sh -c 'printf "[mariadb]\nserver_id=1\nlog_bin=wifi-roam-ci-bin\nbinlog_format=ROW\n" > /etc/mysql/conf.d/zz-wifi-roam-ci-binlog.cnf'
+          docker restart "$MARIADB_CONTAINER"
+          for attempt in {1..30}; do
+            if docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized
+          docker exec -e MYSQL_PWD=root "$MARIADB_CONTAINER" mariadb --user=root --batch --skip-column-names -e 'SHOW MASTER STATUS' | grep 'wifi-roam-ci-bin'
+          sudo apt-get update
+          sudo apt-get install -y freeradius-utils
+          command -v radclient
       - name: Install Composer dependencies (pinned lockfile)
         working-directory: backend
         run: composer install --no-interaction --prefer-dist
       - name: Bootstrap test .env and key
         working-directory: backend
         run: |
-          cp ../.env.example .env
+          cp .env.example .env
           php artisan key:generate --force
       - name: Code style (Laravel Pint)
         working-directory: backend
@@ -95,6 +113,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Shell script syntax check (root + infra)
         run: |
           for f in *.sh infra/scripts/*.sh infra/freeradius/*.sh infra/network/*.sh infra/poc-radius-07-9/*.sh; do

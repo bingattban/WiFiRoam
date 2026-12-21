@@ -34,9 +34,10 @@ final class QuotaRoamingEngine
      *   reason_code: string,
      *   reply_attributes?: array{
      *     Session-Timeout: int,
+     *     Acct-Interim-Interval: int,
      *     Mikrotik-Total-Limit: int,
      *     Mikrotik-Total-Limit-Gigawords: int,
-     *     Mikrotik-Rate-Limit: string,
+     *     Mikrotik-Rate-Limit?: string,
      *     Class: string
      *   },
      *   session_id?: int
@@ -176,6 +177,7 @@ final class QuotaRoamingEngine
                             rateLimitUpKbps: (int) $version->rate_limit_up_kbps,
                             rateLimitDownKbps: (int) $version->rate_limit_down_kbps,
                             classToken: (string) $existingSession->class_token,
+                            unlimitedSpeed: (bool) ($version->unlimited_speed ?? false),
                         ),
                     ];
                 }
@@ -297,6 +299,7 @@ final class QuotaRoamingEngine
                     rateLimitUpKbps: (int) $version->rate_limit_up_kbps,
                     rateLimitDownKbps: (int) $version->rate_limit_down_kbps,
                     classToken: $classToken,
+                    unlimitedSpeed: (bool) ($version->unlimited_speed ?? false),
                 ),
             ];
         }, 3);

@@ -204,7 +204,8 @@ final class AgentManagerService
     }
 
     /**
-     * Publish a new versioned AGENT_COMMISSION rule, closing the prior active rule without mutating historical agreements.
+     * Publish a new versioned AGENT_COMMISSION rule (agent-level or agent+package-specific per ADR-010),
+     * closing only the prior active rule in the exact same scope without mutating historical agreements.
      */
     public function publishAgentCommissionRule(
         int $agentId,
@@ -213,6 +214,9 @@ final class AgentManagerService
         string $currencyCode,
         Carbon $effectiveFromUtc,
         int $actorUserId,
+        ?int $packageId = null,
+        string $commissionBasis = 'EXTERNAL_SALE',
+        string $liableParty = 'PLATFORM',
     ): int {
         $currency = strtoupper(trim($currencyCode));
         if (! in_array($currency, ChartOfAccountsService::APPROVED_CURRENCIES, true)) {
@@ -225,29 +229,51 @@ final class AgentManagerService
             throw new DomainException('Agent commission fixed_amount must be non-negative.');
         }
 
-        return DB::transaction(function () use ($agentId, $ratePercent, $fixedAmount, $currency, $effectiveFromUtc, $actorUserId): int {
+        $basis = strtoupper(trim($commissionBasis));
+        if (! in_array($basis, ['EXTERNAL_SALE', 'CONFIRMED_USAGE'], true)) {
+            throw new DomainException("Invalid commission_basis: {$basis}.");
+        }
+        $liable = strtoupper(trim($liableParty));
+        if (! in_array($liable, ['PLATFORM', 'PARTNER', 'SHARED'], true)) {
+            throw new DomainException("Invalid liable_party: {$liable}.");
+        }
+
+        return DB::transaction(function () use ($agentId, $ratePercent, $fixedAmount, $currency, $effectiveFromUtc, $actorUserId, $packageId, $basis, $liable): int {
             $agent = DB::table('agents')->where('id', $agentId)->first();
             if (! $agent) {
                 throw new DomainException("Agent #{$agentId} not found.");
+            }
+            if ($packageId !== null && ! DB::table('packages')->where('id', $packageId)->exists()) {
+                throw new DomainException("Package #{$packageId} not found.");
             }
 
             $eff = $effectiveFromUtc->copy()->utc()->format('Y-m-d H:i:s.u');
             $now = now('UTC');
 
-            DB::table('commission_rule_versions')
+            $closeQuery = DB::table('commission_rule_versions')
                 ->where('scope_type', 'AGENT_COMMISSION')
                 ->where('agent_id', $agentId)
                 ->where('currency_code', $currency)
                 ->whereNull('effective_to_utc')
-                ->where('effective_from_utc', '<', $eff)
-                ->update([
-                    'effective_to_utc' => $eff,
-                    'updated_at' => $now,
-                ]);
+                ->where('effective_from_utc', '<', $eff);
+
+            if ($packageId !== null) {
+                $closeQuery->where('package_id', $packageId);
+            } else {
+                $closeQuery->whereNull('package_id');
+            }
+
+            $closeQuery->update([
+                'effective_to_utc' => $eff,
+                'updated_at' => $now,
+            ]);
 
             $ruleId = DB::table('commission_rule_versions')->insertGetId([
                 'scope_type' => 'AGENT_COMMISSION',
+                'commission_basis' => $basis,
+                'liable_party' => $liable,
                 'agent_id' => $agentId,
+                'package_id' => $packageId,
                 'rate_percent' => bcadd($ratePercent, '0', 4),
                 'fixed_amount' => bcadd($fixedAmount, '0', 4),
                 'currency_code' => $currency,
@@ -265,6 +291,9 @@ final class AgentManagerService
                 targetId: (string) $ruleId,
                 metadata: [
                     'agent_id' => $agentId,
+                    'package_id' => $packageId,
+                    'commission_basis' => $basis,
+                    'liable_party' => $liable,
                     'rate_percent' => bcadd($ratePercent, '0', 4),
                     'fixed_amount' => bcadd($fixedAmount, '0', 4),
                     'currency_code' => $currency,

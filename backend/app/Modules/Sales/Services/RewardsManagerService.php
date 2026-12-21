@@ -70,8 +70,15 @@ final class RewardsManagerService
             if ((string) $budget->status !== 'ACTIVE') {
                 throw new DomainException("PROMO_BUDGET_INACTIVE: Promotional budget #{$promotionalBudgetId} is {$budget->status} (A24).");
             }
-            if (! DB::table('package_versions')->where('id', $packageVersionId)->exists()) {
+            $version = DB::table('package_versions')->where('id', $packageVersionId)->first();
+            if (! $version) {
                 throw new DomainException("Package version #{$packageVersionId} not found.");
+            }
+            $packageModel = strtoupper((string) ($version->package_model ?? 'DATA_ONLY'));
+            if (in_array($packageModel, ['TIME_ONLY', 'DATA_UNLIMITED'], true) && ! (bool) config('wifi_roam.commercial_policy.allow_deferred_package_models', false)) {
+                throw new DomainException(
+                    "DEFERRED_PACKAGE_MODEL_CAMPAIGN_BLOCKED: Package model {$packageModel} is deferred and disabled by default under ADR-012."
+                );
             }
 
             $now = now('UTC');

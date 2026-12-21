@@ -7,7 +7,9 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM nginx:1.27.3-alpine AS production
+FROM nginx:1.30.9-alpine AS production
+# Refresh security patches from the pinned Alpine branch.
+RUN apk upgrade --no-cache
 COPY infra/docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=frontend_builder /build/dist /var/www/frontend
 COPY backend/public /var/www/html/public

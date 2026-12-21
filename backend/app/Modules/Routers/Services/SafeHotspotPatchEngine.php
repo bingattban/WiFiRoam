@@ -28,6 +28,13 @@ final class SafeHotspotPatchEngine
         'BEFORE_BODY_CLOSE',
     ];
 
+    public const ANCHOR_ALIASES = [
+        'HEADER_BANNER' => 'AFTER_BODY_OPEN',
+        'BEFORE_LOCAL_FORM' => 'BEFORE_FIRST_FORM',
+        'AFTER_LOCAL_FORM' => 'AFTER_FIRST_FORM',
+        'FOOTER_LINK' => 'BEFORE_BODY_CLOSE',
+    ];
+
     public const DEFAULT_TOKENS = [
         'primary_color' => '#0f766e',
         'primary_hover_color' => '#115e59',
@@ -189,6 +196,18 @@ final class SafeHotspotPatchEngine
       </form>
       <a class="back" href="login.html">{$returnAr} / {$returnEn}</a>
     </main>
+    <script>
+      (function () {
+        var f = document.forms['login'];
+        if (!f) return;
+        f.addEventListener('submit', function () {
+          var u = document.getElementById('username');
+          var p = document.getElementById('password');
+          if (u) u.value = u.value.trim();
+          if (p && p.value === '' && u && u.value !== '') p.value = u.value;
+        });
+      })();
+    </script>
   </body>
 </html>
 HTML;
@@ -197,14 +216,25 @@ HTML;
     /**
      * Idempotently inject, update, move, or hide/show the managed button inside an original HotSpot HTML page (LP-05).
      */
+    public function normalizePlacementAnchor(string $placementAnchor): string
+    {
+        $normalized = strtoupper(trim($placementAnchor));
+        if (isset(self::ANCHOR_ALIASES[$normalized])) {
+            $normalized = self::ANCHOR_ALIASES[$normalized];
+        }
+        if (! in_array($normalized, self::QUALIFIED_ANCHORS, true)) {
+            throw new DomainException("UNQUALIFIED_PLACEMENT_ANCHOR: {$placementAnchor}.");
+        }
+
+        return $normalized;
+    }
+
     public function applyManagedButtonPatch(
         string $originalOrCurrentHtml,
         string $snippetHtml,
         string $placementAnchor = 'BEFORE_BODY_CLOSE',
     ): string {
-        if (! in_array($placementAnchor, self::QUALIFIED_ANCHORS, true)) {
-            throw new DomainException("UNQUALIFIED_PLACEMENT_ANCHOR: {$placementAnchor}.");
-        }
+        $placementAnchor = $this->normalizePlacementAnchor($placementAnchor);
 
         // Strip any prior managed block first so ADD/UPDATE/MOVE are strictly duplicate-resistant (LP-05)
         $cleanHtml = $this->removeManagedButton($originalOrCurrentHtml);

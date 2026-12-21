@@ -142,8 +142,9 @@ final class BillingRoundingAggregatorService
             $priorFeeStr = bcadd((string) ($priorFee ?? '0.0000'), '0', 4);
             $cumPctRaw = bcdiv(bcmul($exactCumulativeGross, (string) $commissionRule->rate_percent, 12), '100', 12);
             $cumPctRounded = $this->calculator->roundDecimal($cumPctRaw, 4, MoneyCalculatorService::ROUND_HALF_UP);
-            $commission = bcsub($cumPctRounded, $priorFeeStr, 4);
-            $commission = bcadd($commission, (string) $commissionRule->fixed_amount, 4);
+            // ADR-010: fixed_amount is part of the cumulative target (applied AT MOST ONCE per voucher/partner/tariff, never duplicated per interim)
+            $cumTargetFee = bcadd($cumPctRounded, (string) $commissionRule->fixed_amount, 4);
+            $commission = bcsub($cumTargetFee, $priorFeeStr, 4);
             if (bccomp($commission, '0.0000', 4) < 0) {
                 $commission = '0.0000';
             }

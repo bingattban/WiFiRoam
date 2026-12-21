@@ -1,9 +1,9 @@
 # Wi-Fi Roam (تجوال واي فاي) — Pinned Technical Stack & Compatibility Matrix
 
 **Phase:** 06 — Development Environment (Step 06.4)  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Date:** 2026-12-20  
-**Governing Invariant:** `A03`
+**Governing Invariants:** `A03`, `ADR-008` (`OD-20261220`)
 
 ---
 
@@ -17,7 +17,7 @@
 
 | Component | Package / Runtime | Pinned Version (Verified) | License | Role |
 | :--- | :--- | :--- | :--- | :--- |
-| **PHP Runtime** | `php` (`php:8.2.27-fpm-bookworm`) | `8.2.37` (CLI/FPM NTS) | PHP-3.01 | Backend execution runtime |
+| **PHP Runtime** | `php` (`php:8.2.37-fpm-bookworm`) | `8.2.37` (CLI/FPM NTS) | PHP-3.01 | Backend execution runtime |
 | **Composer** | `composer` | `2.5.5`+ | MIT | PHP dependency manager |
 | **Web Framework** | `laravel/framework` | `v12.77.0` | MIT | Modular monolith framework |
 | **API Auth** | `laravel/sanctum` | `v4.5.0` | MIT | Token/SPA authentication |
@@ -37,10 +37,14 @@
 | **CSS Framework** | `tailwindcss` | `3.4.19` | MIT | Utility styling & RTL logical tokens |
 | **Bundler** | `vite` | `5.4.21` | MIT | Production asset build |
 | **Unit Tests** | `vitest` | `2.1.9` | MIT | Formatter & UI unit testing |
+| **State & Routing** | `pinia` + `vue-router` | `2.3.1` + `4.6.5` | MIT | Client store & role-scoped SPA routing |
+| **Lint & Format** | `eslint` + `prettier` | `9.39.5` + `3.10.3` | MIT | Automated TypeScript/Vue linting & formatting |
 
 ---
 
-## 4. Verified Pinned Infrastructure & Container Images (`docker-compose.yml`, `infra/docker/`)
+## 4. Pinned Infrastructure & Container Images (`docker-compose.yml`, `infra/docker/`)
+
+Security-refresh candidate (2026-12-21): PHP 8.2.37 and Nginx 1.30.9 official images are version-pinned; build/scan qualification is pending on the new commit. Previous local binary evidence does not certify these images.
 
 Zero `:latest` tags are permitted in container definitions.
 
@@ -48,8 +52,8 @@ Zero `:latest` tags are permitted in container definitions.
 | :--- | :--- | :--- | :--- |
 | **MariaDB** | `mariadb:10.11.19` | `10.11.19-MariaDB` | **Authoritative** InnoDB store for quotas, sessions, usage, ledger, statements, archives |
 | **FreeRADIUS** | `freeradius/freeradius-server:3.2.6-alpine` | `3.2.1` (Phase 07.9 PoC) | Standalone GPL-2.0 AAA daemon integrated over loopback `rlm_rest` (non-authoritative) |
-| **PHP-FPM** | `php:8.2.27-fpm-bookworm` (`infra/docker/php/Dockerfile`) | `PHP 8.2.37` | Application runtime with `pdo_mysql`, `bcmath`, `intl`, `mbstring` |
-| **Nginx** | `nginx:1.27.3-alpine` | N/A (container/VPS) | Reverse proxy, TLS termination, security headers, rate limits |
+| **PHP-FPM** | `php:8.2.37-fpm-bookworm` (`infra/docker/php/Dockerfile`) | `PHP 8.2.37` | Application runtime with `pdo_mysql`, `bcmath`, `intl`, `mbstring` |
+| **Nginx** | `nginx:1.30.9-alpine` | N/A (container/VPS) | Reverse proxy, TLS termination, security headers, rate limits |
 | **Valkey (Redis-compatible)** | `valkey/valkey:8.0-alpine` | N/A (optional) | Optional non-authoritative BSD-3-Clause queue/cache broker (replaces RSALv2/SSPLv1 Redis 7.4) |
 
 ---
@@ -59,3 +63,10 @@ Zero `:latest` tags are permitted in container definitions.
 1. **Backend:** Always install from lockfile using `composer install --no-interaction --prefer-dist` (never `composer update` in CI or production).
 2. **Frontend:** Always install from lockfile using `npm ci` (never unpinned `npm install` in CI or production).
 3. **Compatibility Precedence:** Newest upstream versions are not automatically compatible; any major/minor upgrade requires updating lockfiles, verifying Pint + Larastan + PHPUnit + `vue-tsc` + Vitest + `vite build`, and recording the update in `CHANGELOG.md`.
+
+---
+
+## 6. Licensing & Provenance Governance (`ADR-008` / `Q01`–`Q03`)
+
+- **Wi-Fi Roam Owner-Owned Code (`bingattban/WiFiRoam`):** Owner-controlled source-available code, all rights reserved (`"license": "proprietary"` in `backend/composer.json`, `"private": true` in `frontend/package.json`). **Not an OSI open-source license**; no commercial use, modification, or redistribution of owner-owned code without explicit owner permission, subject to GitHub platform terms and third-party dependency licenses.
+- **Third-Party Provenance:** All third-party runtime, container, and library licenses are independently tracked in [`docs/LICENSES.md`](LICENSES.md) and [`NOTICE`](../NOTICE); final owner-approved `LICENSE` and `NOTICE` are mandatory before publishing the qualifying release.

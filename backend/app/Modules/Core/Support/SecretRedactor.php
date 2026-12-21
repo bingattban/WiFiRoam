@@ -13,12 +13,21 @@ final class SecretRedactor
         'secret',
         'token',
         'access_token',
+        'refresh_token',
+        'id_token',
         'authorization',
         'voucher_secret',
         'voucher_code',
         'pin',
         'passphrase',
         'private_key',
+        'encryption_key',
+        'recovery_key',
+        'backup_key',
+        'api_key',
+        'credential',
+        'oauth_state',
+        'client_secret',
         'mfa_secret',
         'cookie',
         'radius_secret',
@@ -29,7 +38,7 @@ final class SecretRedactor
     ];
 
     /**
-     * Recursively redact sensitive keys before writing to logs or audit trails (A38, A42).
+     * Recursively redact sensitive keys before writing to logs or audit trails (A38, A42, Q23-Q29).
      *
      * @param  array<mixed>  $payload
      * @return array<mixed>
@@ -50,6 +59,31 @@ final class SecretRedactor
         }
 
         return $redacted;
+    }
+
+    /**
+     * Redact inline credential/token patterns from free-text error summaries (Step 23.4 / LP-06).
+     */
+    public static function redactText(?string $text): ?string
+    {
+        if ($text === null || $text === '') {
+            return $text;
+        }
+
+        $patterns = [
+            '/(password|passphrase|secret|token|api_key|client_secret|authorization)\s*([=:])\s*([^\s&;,"\']+)/i' => '$1$2[REDACTED]',
+            '/Bearer\s+[A-Za-z0-9._~+\/-]+=*/i' => 'Bearer [REDACTED]',
+        ];
+
+        $sanitized = $text;
+        foreach ($patterns as $pattern => $replacement) {
+            $result = preg_replace($pattern, $replacement, $sanitized);
+            if (is_string($result)) {
+                $sanitized = $result;
+            }
+        }
+
+        return $sanitized;
     }
 
     private static function isSensitiveKey(string $key): bool

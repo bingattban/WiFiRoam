@@ -18,7 +18,14 @@ final class MikrotikAttributeMapper
      * Never strips data/time bounds or emits unsupported attributes.
      * Enforces 300-second (5-minute) Acct-Interim-Interval and distinguishes unlimited_speed from unlimited data.
      *
-     * @return array<string, int|string>
+     * @return array{
+     *     Session-Timeout: int,
+     *     Acct-Interim-Interval: int,
+     *     Mikrotik-Total-Limit: int,
+     *     Mikrotik-Total-Limit-Gigawords: int,
+     *     Mikrotik-Rate-Limit?: string,
+     *     Class: string
+     * }
      */
     public function mapGrant(
         string $routerOsGeneration,

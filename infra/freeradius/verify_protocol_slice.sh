@@ -145,7 +145,8 @@ OUT_EQ=$(printf 'User-Name = "%s"\nUser-Password = "%s"\nNAS-Identifier = "nas-l
     | /usr/bin/radclient -x "127.0.0.1:${RAD_AUTH_PORT}" auth "$NAS_SECRET")
 echo "$OUT_EQ" | grep -q "Received Access-Accept"
 echo "$OUT_EQ" | grep -q "Mikrotik-Total-Limit = 1000000000"
-echo "  [OK] EQUAL_CREDENTIALS Access-Accept received (Mikrotik-Total-Limit = 1000000000)"
+echo "$OUT_EQ" | grep -q "Acct-Interim-Interval = 300"
+echo "  [OK] EQUAL_CREDENTIALS Access-Accept received (Mikrotik-Total-Limit = 1000000000, Acct-Interim-Interval = 300)"
 
 # 5c. Competing Access-Request on nas-live-b (127.0.0.2) while nas-live-a is active -> Access-Reject
 OUT_COMPETE=$(printf 'User-Name = "%s"\nUser-Password = "%s"\nNAS-Identifier = "nas-live-b"\nAcct-Session-Id = "live-eq-compete"\n' "$EQ_USER" "$EQ_USER" \

@@ -4,6 +4,7 @@
 !.env.example
 *.pem
 *.key
+*.key.secret
 *.crt
 *.p12
 *.pfx
@@ -11,15 +12,21 @@
 wg*.conf
 *secret*
 !*secret*.example*
+*oauth*.json
+google-drive-credentials*.json
 radius/live/
 mikrotik/live/
 
-# Backups & Database Dumps
+# Backups, Binlogs & Database Dumps (ADR-013)
 *.sql
 *.sql.gz
 *.sql.zst
+*.sql.gz.enc
+*.enc
 *.dump
 *.bak
+*.binlog*
+backup_status.json
 backups/
 restic-repo/
 

@@ -3,7 +3,7 @@
 **Project**: Wi-Fi Roam | تجوال واي فاي  
 **Branch**: `feat/group-f-phases-23-25`  
 **Base Verified SHA**: `cbe4b7f` (Phase 22 complete)  
-**Review Date (UTC)**: `2026-12-19`
+**Review Date (UTC)**: `2026-12-21` (updated post-OD-20261220 & OD-20261220-HOTSPOT)
 
 ---
 
@@ -15,6 +15,7 @@
   - **Quota Ledger & Authoritative Quotas**: `voucher_quotas` mutations are strictly confined to `VoucherGeneratorService` (grant), `QuotaRoamingEngine` (reserve/release/reconcile), `UsageAccountingEngine` (accepted delta consumption), and `SalesRefundAndCancellationService` (refund reversal).
   - **Reporting & Exports**: `AuthoritativeReportService` and `ScopedReportExportService` query strictly from accepted tables (`accepted_usage_records`, `voucher_quotas`, `roaming_sessions`, `sales_orders`, `agent_commission_records`, `partner_entitlements`, `monthly_statements`). Raw accounting packets (`raw_accounting_observations`) are never summed as usage; they are read only for operational `anomaly_flag` counts in `DiscoveryAndAnomalyVisibilityService`.
   - **Anomaly Detection**: Phase 22.8 exposes Phase 17.9 `billing_anomaly_holds` directly without creating a duplicate detection or accounting engine.
+- **Post-OD-20261220 / HOTSPOT Re-Verification (2026-12-21)**: Re-confirmed `1` authoritative `journal_entries` write site (`DoubleEntryLedgerService.php`), `0` blanket suppressions across `backend/app/` and `frontend/src/`, and clean separation between `PlatformUpdaterService`/`RollbackRecoveryService` and Login Page Management.
 - **Decision**: Zero duplicate engines or conflicting state machines found; no unnecessary refactoring required.
 
 ### 23.2 Code, Static Analysis, Frontend Types, Builds & Configuration Review
@@ -32,7 +33,7 @@
   - `vite build`: `1646 modules transformed` (`dist/assets/index-*.js` built cleanly)
 
 ### 23.3 Database Integrity, Migrations, Rollbacks & Query Plans (MariaDB)
-- **Schema Integrity**: `61` tables, `125` foreign key constraints, `60` unique constraints.
+- **Schema Integrity**: `31` Laravel migrations (all `31` include `down()` and pass `php -l`; latest `2026_12_20_120000_create_backup_and_recovery_tables.php`, expanded from the initial `61`-table / `125`-FK baseline with `OD-20261220` & `OD-20261220-HOTSPOT` tables).
 - **Real Defect Found & Fixed**:
   - **Defect `DB-23.3-01`**: `php artisan migrate:rollback --step=5` failed on `2026_12_19_300000_enhance_settlement_payments_and_immutable_archives.php:66` with `SQLSTATE[HY000]: 1553 Cannot drop index 'idx_statement_archives_partner_period': needed in a foreign key constraint`.
   - **Fix**: Reordered `down()` to drop foreign keys (`partner_id`, `accounting_period_id`) before dropping `idx_statement_archives_partner_period`. Verified full `migrate:fresh` → `migrate:rollback --step=6` → `migrate` cycle passes cleanly on live MariaDB.
@@ -62,6 +63,10 @@
   - Internal RADIUS endpoints enforce constant-time `hash_equals` verification on `X-Radius-Internal-Token` (`RadiusGatewayController.php`) alongside NAS VPN source IP verification (`RadiusAccountingDisconnectVpnTest`).
   - All `DB::raw`/`selectRaw`/`whereRaw` usages verified to use parameterized bindings with zero raw user-input SQL interpolation.
   - `docker-compose.yml` binds private infrastructure services strictly to `127.0.0.1` (`3306`, `6379`, `8080`, `1812/udp`, `1813/udp`).
+- **Login Page Management Security Review (`OD-20261220-HOTSPOT` `LP-01`, `LP-03`, `LP-06`) & Fixes**:
+  - Verified `LoginPageManagementController` role checks, VPN-only management scope, `SafeHotspotPatchEngine` strict marker patching, zero generic shell/file proxy exposure, and `AuditLogger` coverage.
+  - **Fix `SEC-23.4-LP-01`**: Added `SecretRedactor::redactText()` and applied it to `failure_reason` and `last_error_summary` in `LoginPageManagementService.php` so adapter error strings can never persist inline tokens/passwords.
+  - **Fix `SEC-23.4-LP-02`**: Added a strictly sandboxed `<iframe sandbox="" referrerpolicy="no-referrer" :srcdoc="previewHtml">` preview in `LoginPageManagementPanel.vue` (zero script execution, zero same-origin/cookie access).
 - **Result**: Zero unresolved critical or high security findings in software/configuration scope. Production TLS/firewall/WireGuard live host hardening remains subject to Group G VPS deployment (`FIELD-PENDING`).
 
 ### 23.5 Roaming & Accounting Integrity Review
@@ -83,6 +88,8 @@
 - **Commissions, Refunds, Anomaly Holds & Settlement/Archives**:
   - Verified agent commission versioning, idempotent payouts, linked reversals, active-session refund guards, targeted `billing_anomaly_holds` excluding only affected payables, independent payment statuses, immutable monthly statement archives protected against later usage/rate changes, and idempotent post-archival late adjustments (`MonthlyPeriodsStatementsAndLifecycleTest`, `SettlementPaymentsEngineAndImmutableArchivesTest`, `Phase19MonthlyCycleAndCorrectionsTest`).
 
+- **OD-20261220 Commercial & Accounting Policy Alignment (`ADR-009`–`ADR-012`, `300s Interim-Update`)**: Verified `wifi_roam.php` enforces `interim_update_seconds = 300`, `DECIMAL(18,4)` / 2-decimal YER display, `allow_direct_customer_checkout = false`, `allow_customer_refunds = false`, `recognize_expired_breakage_as_revenue = false`, and `time_only_and_open_plan_enabled = false` (fail-closed by default).
+
 ### Part 02 Verification Summary (Live MariaDB `127.0.0.1:3307`)
 - Targeted 20-suite security, roaming/accounting, and financial verification run (`php artisan test`): **`66 passed (944 assertions)`** in `2.99s`.
 
@@ -96,6 +103,11 @@
 - **Frontend Portal & Component Integration**:
   - Vitest suite (`9` test files, `25` tests) verifies Vue 3 portal routing, RTL Arabic layout, design-system components, Admin/Partner/Guest/Agent/Finance views, and Western numeral formatting.
   - Production SPA bundle (`vite build`) compiles cleanly (`1646 modules transformed`).
+- **Login Page Management (`OD-20261220-HOTSPOT` `LP-01`–`LP-07`) Integrated Workflow Evidence Matrix** (reusing Phase 21.11 suites without duplication):
+  - `LP-01`–`LP-02` (Design/Preview, Unique Managed Marker, Preserved Local Form): Verified via `SafeHotspotPatchEngine.php`, `LoginPageManagementTest.php`, and `LoginPagesAndBackupPanels.spec.ts` (including `<iframe sandbox="">` preview `SEC-23.4-LP-02`).
+  - `LP-03`–`LP-05` (Scoped Approval, Immutable `ORIGINAL_BASELINE` + `PRE_OPERATION`, Rollback & Restore-Original, Drift Protection): Verified in software/MariaDB fixtures; physical RouterOS v6/v7 VPN/file transfer remains `PENDING_PHYSICAL_HARDWARE_QUALIFICATION`.
+  - `LP-06`–`LP-07` (RBAC, Secret Redaction, Per-Target Observed Status): Verified including `SecretRedactor::redactText()` (`SEC-23.4-LP-01`) and `MonitorSection.vue` badge/alert parity; live router observation remains `FIELD-PENDING`.
+- **Backup & Recovery Staged Gate (`v1.4` / `OD-20261220 [B]/[U]`)**: Backup settings, RBAC, navigation, and `BackupAndRecoveryPanel.vue` / `BackupAndRecoveryController.php` verified locally; live Google Drive OAuth 2.0 upload/download/decryption and RPO/RTO proof remain explicitly gated to Phase 24.10 external qualification (never certified prematurely).
 - **Browser Runtime Note**:
   - In the isolated container sandbox, headless Chromium times out under crashpad restrictions (documented sandbox constraint); full live browser E2E click-through against deployed Nginx + PHP-FPM + MariaDB + FreeRADIUS remains part of Group G staging verification (`FIELD-PENDING`).
 
@@ -117,6 +129,7 @@
 - **Real Defect Found & Fixed (`LIC-23.9-01`)**:
   - `docker-compose.yml` and `docs/TECHNICAL_STACK.md` pinned `redis:7.4-alpine` (RSALv2/SSPLv1 source-available license), conflicting with `docs/LICENSES.md` guidance to prefer BSD-3-Clause Valkey.
   - **Fix**: Replaced `redis:7.4-alpine` with `valkey/valkey:8.0-alpine` (BSD-3-Clause, `valkey-cli ping` healthcheck) in `docker-compose.yml` and `docs/TECHNICAL_STACK.md`, and updated `docs/LICENSES.md` to v2.0 with the complete lockfile-verified register.
+- **ADR-008 Draft Alignment (`Q01`–`Q03`)**: Root `LICENSE` and `NOTICE` drafts align with owner-controlled source-available terms (all rights reserved, not an OSI open-source license, preserving third-party notices) and remain clearly marked `DRAFT — PENDING OWNER LEGAL SIGN-OFF BEFORE QUALIFYING RELEASE PUBLICATION`.
 
 ---
 
@@ -126,6 +139,8 @@
 - **Resolved in Phase 23**:
   1. **`DB-23.3-01` (Fixed in `1d82061`)**: Fixed MariaDB FK rollback ordering defect in `2026_12_19_300000_enhance_settlement_payments_and_immutable_archives.php` and added composite high-volume reporting indexes (`2026_12_19_350000_add_phase23_high_volume_reporting_indexes.php`).
   2. **`LIC-23.9-01` (Fixed in Part 03/04)**: Replaced RSALv2/SSPLv1 `redis:7.4-alpine` with BSD-3-Clause `valkey/valkey:8.0-alpine` in `docker-compose.yml` and `docs/TECHNICAL_STACK.md`, and published lockfile-verified `docs/LICENSES.md` v2.0.
+  3. **`SEC-23.4-LP-01` (Fixed in 23.4 / `OD-20261220-HOTSPOT` `LP-06`)**: Added `SecretRedactor::redactText()` and applied it to `failure_reason` and `last_error_summary` in `LoginPageManagementService.php`.
+  4. **`SEC-23.4-LP-02` (Fixed in 23.4 / `OD-20261220-HOTSPOT` `LP-01`/`LP-06`)**: Added strictly sandboxed `<iframe sandbox="" referrerpolicy="no-referrer" :srcdoc="previewHtml">` preview in `LoginPageManagementPanel.vue`.
 - **Software Release Blockers**: **0** unresolved material software defects.
 - **Explicitly Remaining Pending / Blocked Items (Never Reported as Passed)**:
   - **Group G Field Validation (`FIELD-PENDING / BLOCKED`)**: Physical MikroTik RB/Hotspot v6 & v7 routers, real WireGuard VPN tunnel, live FreeRADIUS UDP/CoA round-trips, real VPS `k6`/`radperf` load tests, TLS/firewall hardening, and live browser E2E against staging VPS.

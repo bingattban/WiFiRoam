@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased — container security refresh] - 2026-12-21
+
+- Replaced PHP 8.2.27 with 8.2.37 FPM on Debian Bookworm in both Dockerfiles; refresh Debian packages before extension installation.
+- Replaced obsolete Nginx 1.27.3 Alpine with official stable Nginx 1.30.9 Alpine in the web image and local development stack; refresh Alpine packages. No framework, database, Node or application logic changes.
+- Force base-image pull for release builds; assert production PHP Dockerfiles match. The Trivy gate remains mandatory. New images require fresh CI build and scan qualification; no production or vulnerability-free claim is made.
+
 ## [Unreleased — Audited & Reconciled to v2.3 / EN v1.4] - 2026-12-20
 
 ### Governance & Licensing (ADR-008)

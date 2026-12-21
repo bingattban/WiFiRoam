@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Vouchers\Services;
 
 use App\Modules\Core\ValueObjects\MoneyAmount;
+use App\Modules\Packages\Services\PackageManagerService;
+use App\Modules\Settings\Services\SystemSettingsService;
 use DomainException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +15,10 @@ use Illuminate\Support\Str;
 
 final class VoucherGeneratorService
 {
+    public function __construct(
+        private readonly SystemSettingsService $settings,
+    ) {}
+
     public static function lookupHash(string $username): string
     {
         $pepper = (string) config('app.key', 'wifi-roam-pepper');
@@ -50,6 +56,25 @@ final class VoucherGeneratorService
             $version = DB::table('package_versions')->where('id', $packageVersionId)->first();
             if (! $version) {
                 throw new DomainException('Package version not found.');
+            }
+
+            // ADR-012: Fail closed at voucher issuance for deferred TIME_ONLY / DATA_UNLIMITED models
+            $packageModel = strtoupper((string) ($version->package_model ?? 'DATA_ONLY'));
+            $isDeferredModel = in_array($packageModel, PackageManagerService::DEFERRED_COMMERCIAL_MODELS, true)
+                || (bool) ($version->is_open_plan ?? false)
+                || $version->data_limit_bytes === null;
+
+            if ($isDeferredModel) {
+                $flagEnabled = $this->settings->isFeatureEnabled('time_only_and_open_plan_enabled');
+                $approved = (bool) ($version->commercial_activation_approved ?? false);
+                $hasExposureCap = $version->max_financial_exposure !== null
+                    && bccomp((string) $version->max_financial_exposure, '0.0000', MoneyAmount::SCALE) > 0;
+
+                if (! $flagEnabled || ! $approved || ! $hasExposureCap) {
+                    throw new DomainException(
+                        "DEFERRED_PACKAGE_MODEL_ISSUANCE_BLOCKED: {$packageModel} voucher issuance is disabled fail-closed by policy (ADR-012) until feature activation, explicit commercial approval, and funded max_financial_exposure are configured."
+                    );
+                }
             }
 
             // Reject unfunded promotional grants atomically (A24)

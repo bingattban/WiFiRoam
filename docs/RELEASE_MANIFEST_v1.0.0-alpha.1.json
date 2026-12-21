@@ -5,33 +5,45 @@
   "commercial_readiness": false,
   "production_vps_validated": false,
   "physical_mikrotik_validated": false,
-  "generated_at_utc": "2026-12-19T21:35:00Z",
+  "google_drive_oauth_live_validated": false,
+  "generated_at_utc": "2026-12-21T10:42:00Z",
   "provenance": {
     "repository": "https://github.com/bingattban/WiFiRoam",
-    "branch": "feat/group-f-phases-23-25",
-    "verified_source_commit": "b61a17ce284a1483c157d4dfe4255e5e4d3fc4a3",
-    "push_status": "AWAITING_OWNER_PUSH_AND_PR_MERGE"
+    "baseline_pr1_commit": "37766c10fbe0fd025273cb3e9fcbc3089bb5c493",
+    "source_status": "LOCAL_AUDITED_CANDIDATE_AWAITING_OWNER_PUSH_AND_CI_RUN",
+    "branch_protection_status": "PENDING_OWNER_GITHUB_CONFIGURATION"
   },
   "runtime_stack": {
-    "php": "8.2.37",
+    "php": "8.2.36/8.2.37",
     "mariadb": "10.11.19",
     "node": "18.20.4",
     "cache": "valkey/valkey:8.0-alpine (BSD-3-Clause)",
-    "nginx": "nginx:1.27.3-alpine"
+    "nginx": "nginx:1.27.3-alpine",
+    "freeradius": "freeradius/freeradius-server:3.2.6-alpine (unmodified 3.2.x)"
   },
   "schema_and_migrations": {
-    "migration_files_count": 28,
-    "latest_migration": "2026_12_19_360000_create_system_update_runs_table.php",
-    "tables_count": 62,
-    "foreign_keys_count": 126,
-    "unique_constraints_count": 61,
-    "compatible_upgrade_from": ["1.0.0-alpha.0", "0.9.x"]
+    "migration_files_count": 31,
+    "latest_migration": "2026_12_20_120000_create_backup_and_recovery_tables.php",
+    "compatible_upgrade_from": [
+      "1.0.0-alpha.0",
+      "0.9.x"
+    ]
   },
-  "frontend_build_artifacts": {
-    "vite_modules_transformed": 1648,
-    "index_html_sha256": "d7b9d556933e449c3c085a451740abdf6cfd74398e5d48029875ee7b83fd54e7",
-    "index_css_sha256": "041549bb23aab0305b63f2c2623e8e5483859334be497381b03a1eace719d505",
-    "index_js_sha256": "b57aedd5f6846a5a6ea316537a8bee3ec7b1fe3ec965e91d88ec5aa483396fda"
+  "hotspot_login_page_artifacts": {
+    "owner_decision": "OD-20261220-HOTSPOT (ADR-014, LP-01..LP-07)",
+    "zero_cdn_dependency_verified": true,
+    "no_partner_originals_or_credentials_in_release": true,
+    "template_files_sha256": {
+      "hotspot/v1/README.md": "4b06ce5f2e48d1deba260f3cd9fc22d055e3bbe4fa166899277fcc140c48c5e2",
+      "hotspot/v1/error.html": "e263740a9a53cfa85ec16d47757050bc0657af10c0de166ce12a6b5dbc7d3c8c",
+      "hotspot/v1/login.html": "2f07fab4fa8892b2d1bf2a4c7920746f665bdc73f7be7b98e28b5db10c5b6a8e",
+      "hotspot/v1/logout.html": "b5e1070abbe603a0c2b43913b67a964c608003f611b09a3774bc9f8c1571cdec",
+      "hotspot/v1/status.html": "7ff6ea487a3457eb0619b8223a4e5dff9f858bbbab577c58dd5a3536dfafa222",
+      "hotspot/v1/wifi-roam-login.html": "7912e60c263b63c59f842c7b8bd4058d43e64451e5ca506d37513a0b67271dfa"
+    },
+    "software_fixture_status": "IMPLEMENTED_AND_AUDITED_LOCALLY_PENDING_CI_RERUN",
+    "release_bundle_status": "PACKAGED_IN_RELEASE_WORKFLOW_PENDING_GITHUB_ACTIONS_RUN",
+    "physical_routeros_v6_v7_field_status": "PENDING_PHYSICAL_HARDWARE_QUALIFICATION"
   },
   "container_images_pinned": {
     "php_fpm_base": "php:8.2.27-fpm-bookworm",
@@ -41,35 +53,45 @@
     "valkey": "valkey/valkey:8.0-alpine"
   },
   "verification_evidence": {
-    "backend_pint": "PASS (186 files)",
-    "backend_phpstan_level_5": "PASS (97/97, 0 errors)",
-    "backend_phpunit_mariadb": "113 passed (1580 assertions) in 3.95s",
-    "frontend_eslint_prettier": "PASS (0 errors)",
-    "frontend_vue_tsc": "PASS (0 errors)",
-    "frontend_vitest": "10 test files / 27 tests passed",
-    "frontend_vite_build": "PASS (1648 modules)",
-    "shell_scripts_syntax": "ALL_SHELL_SYNTAX_OK",
-    "network_templates_check": "NETWORK_TEMPLATES_VERIFICATION_PASS",
-    "disposable_clean_install_ms": 750,
-    "disposable_encrypted_backup_ms": 689,
-    "disposable_isolated_restore_ms": 761,
-    "post_restore_reconciliation": "RECOVERY_INTEGRITY_PASS"
+    "baseline_2026_12_20_live_mariadb": {
+      "backend_pint": "PASS",
+      "backend_phpstan_level_5": "PASS (0 errors)",
+      "backend_phpunit_mariadb": "45 test files / 123 passed (1689 assertions)",
+      "frontend_eslint_prettier": "PASS (0 errors)",
+      "frontend_vue_tsc": "PASS (0 errors)",
+      "frontend_vitest": "12 test files / 34 tests passed",
+      "frontend_vite_build": "PASS",
+      "network_templates_check": "NETWORK_TEMPLATES_VERIFICATION_PASS",
+      "live_encrypted_backup_drill": "BACKUP_OK (AES-256-CBC-PBKDF2)"
+    },
+    "phase_21_to_25_post_audit_local_checks": {
+      "php_lint": "PASS (0 errors on all modified services/tests)",
+      "shell_scripts_syntax": "PASS (all 16 root + infra/scripts/*.sh + verify-templates.sh)",
+      "yaml_and_json_validation": "PASS (compose.yaml, release.yml, RELEASE_MANIFEST)",
+      "hotspot_zero_cdn_check": "PASS (all hotspot/v1/* files verified)",
+      "full_ci_rerun_status": "PENDING_GITHUB_ACTIONS_LINUX_CORE_AND_RELEASE_CI"
+    }
   },
   "safety_and_recovery_controls": {
     "admin_updater_rbac": "super_admin_only",
     "arbitrary_shell_or_docker_socket_exposed": false,
-    "provenance_and_sha256_enforced": true,
+    "provenance_and_disk_sha256_enforced": true,
     "concurrency_lock_enforced": true,
     "encrypted_backup_gate_enforced": true,
+    "implicit_login_page_auto_deploy_blocked": true,
     "image_vs_schema_rollback_distinguished": true,
+    "separate_device_page_rollback_enforced": true,
     "intervening_activity_blind_rollback_denied": true,
     "recovery_grant_hold_enforced_in_radius_authorize": true,
     "secret_redaction_in_logs_and_audit": true
   },
   "pending_before_commercial_release": [
-    "Group G (Phases 26-29): real VPS deployment, TLS cutover, nftables activation, and physical MikroTik RB/Hotspot field qualification",
-    "Owner commercial decisions ADR-008 through ADR-012",
-    "Off-server backup provider selection and final RPO/RTO tier approval",
-    "Root repository LICENSE selection"
+    "GitHub remote push, main branch protection, and live Linux Core CI + Linux Release Pipeline execution on the exact candidate commit",
+    "Owner legal sign-off on DRAFT LICENSE & NOTICE (ADR-008)",
+    "Initial commercial per-GB tariffs & platform/agent commission rates (ADR-009 / ADR-010)",
+    "Commercial activation policy for deferred TIME_ONLY & DATA_UNLIMITED packages (ADR-012, fail-closed by default)",
+    "Live Google Drive OAuth 2.0 test credentials & independent recovery key proof for RPO <=15m / RTO <=60m (ADR-013)",
+    "Group G (Phase 26): Cloud VPS provider, static IP, domain, TLS cutover, and nftables/VPN activation",
+    "Group G (Phases 27-28): Physical MikroTik RouterOS v6 & v7 hardware lab qualification (VPN, CoA, 300s Interim-Update, Login Page Connector) and pilot consent"
   ]
 }

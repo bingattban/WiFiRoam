@@ -10,8 +10,10 @@ final class RouterOsConnectorService
 {
     private const CENTRAL_VPN_RADIUS_IP = '10.250.0.1';
 
+    public const INTERIM_UPDATE_SECONDS = 300;
+
     /**
-     * Generate non-destructive RouterOS v6 or v7 onboarding and 1-command rollback scripts (A04-A09).
+     * Generate non-destructive RouterOS v6 or v7 onboarding and 1-command rollback scripts (A04-A09, OD-20261220).
      *
      * @param  array{
      *   nas_identifier: string,
@@ -27,6 +29,7 @@ final class RouterOsConnectorService
      *   routeros_generation: string,
      *   vpn_transport_type: string,
      *   coexistence_mode: string,
+     *   interim_update_seconds: int,
      *   local_egress_preserved: bool,
      *   local_vouchers_preserved_during_outage: bool,
      *   new_unified_fails_closed_during_outage: bool,
@@ -96,6 +99,8 @@ final class RouterOsConnectorService
             $radiusNote,
             $radiusAddLine,
             '/radius incoming set accept=yes port='.$coaPort,
+            '# OD-20261220: Configure RADIUS Interim-Update at 300s (00:05:00) on the target unified HotSpot profile (reporting cadence only; NOT local enforcement interval)',
+            '/ip hotspot profile set [find name="<unified-hotspot-profile>"] use-radius=yes radius-accounting=yes radius-interim-update=00:05:00',
         ]);
 
         $radiusRollback = implode("\n", [
@@ -117,6 +122,7 @@ final class RouterOsConnectorService
             'routeros_generation' => $gen,
             'vpn_transport_type' => $router['vpn_transport_type'],
             'coexistence_mode' => $coexistenceMode,
+            'interim_update_seconds' => self::INTERIM_UPDATE_SECONDS,
             'local_egress_preserved' => true,
             'local_vouchers_preserved_during_outage' => true,
             'new_unified_fails_closed_during_outage' => true,
@@ -128,7 +134,7 @@ final class RouterOsConnectorService
     }
 
     /**
-     * Return v6/v7 secure VPN transport capability matrix and explicitly unverified physical hardware items (Phase 15.6, A04, A06).
+     * Return v6/v7 secure VPN transport capability matrix and explicitly unverified physical hardware items (Phase 15.6, A04, A06, OD-20261220).
      *
      * @return array<string, array<string, mixed>>
      */
@@ -142,6 +148,7 @@ final class RouterOsConnectorService
                 'subscriber_traffic_via_server' => false,
                 'message_authenticator_supported' => true,
                 'coa_disconnect_port_default' => 3799,
+                'radius_interim_update_seconds' => self::INTERIM_UPDATE_SECONDS,
                 'physical_hardware_verified' => false,
                 'pending_verification' => 'Phase 27-28 physical RouterOS v7 field qualification',
             ],
@@ -152,6 +159,7 @@ final class RouterOsConnectorService
                 'subscriber_traffic_via_server' => false,
                 'message_authenticator_supported' => false,
                 'coa_disconnect_port_default' => 3799,
+                'radius_interim_update_seconds' => self::INTERIM_UPDATE_SECONDS,
                 'physical_hardware_verified' => false,
                 'pending_verification' => 'Phase 27-28 physical RouterOS v6.49.x field qualification',
             ],

@@ -38,3 +38,8 @@ All ledger entries, quota consumption, and payments remain intact.
    ```bash
    ./healthcheck.sh
    ```
+
+## 4. HotSpot Login Page Rollback Boundary (`OD-20261220-HOTSPOT` / `LP-04`, `LP-05`)
+
+- **Separate Application vs. Device Rollback**: Rolling back the central application image (`IMAGE_ROLLBACK`) or recovering the database (`SCHEMA_RECOVERY`) never writes to routers or overwrites original local HotSpot templates (`device_login_pages_touched: false`). Requests attempting `rollback_router_login_pages=true` or `overwrite_device_login_pages=true` are refused fail-closed (`DEVICE_PAGE_ROLLBACK_MUST_BE_SEPARATE`, HTTP `422`).
+- **Per-Router Non-Destructive Recovery**: To roll back a specific router's login page revision or restore its original local template, use the dedicated per-router Login Page Management endpoints (`POST /api/v1/admin/login-pages/profiles/{profileId}/rollback` or `POST /api/v1/admin/login-pages/profiles/{profileId}/restore-original`) with verified snapshot hashes. Isolated router page recovery never modifies financial ledger entries, voucher states, or unrelated router files.

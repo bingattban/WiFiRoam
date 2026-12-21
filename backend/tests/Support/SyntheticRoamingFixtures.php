@@ -70,12 +70,20 @@ final class SyntheticRoamingFixtures
     public static function createPackageVariant(
         string $code,
         string $credentialMode = 'CODE_ONLY',
-        int $dataLimitBytes = 2_000_000_000,
+        ?int $dataLimitBytes = 2_000_000_000,
         ?int $timeLimitSeconds = 7200,
         int $validityDurationSeconds = 86400,
         string $listPrice = '250.0000',
+        ?string $packageModel = null,
+        bool $unlimitedSpeed = false,
+        int $rateLimitUpKbps = 2048,
+        int $rateLimitDownKbps = 6144,
     ): int {
         $now = Carbon::now('UTC');
+        $resolvedModel = $packageModel ?? ($dataLimitBytes === null
+            ? ($timeLimitSeconds !== null ? 'TIME_ONLY' : 'DATA_UNLIMITED')
+            : ($timeLimitSeconds !== null && $timeLimitSeconds > 0 ? 'COMBINED' : 'DATA_ONLY'));
+
         $pkgId = DB::table('packages')->insertGetId([
             'code' => $code,
             'name_ar' => "باقة تجريبية {$code}",
@@ -88,14 +96,18 @@ final class SyntheticRoamingFixtures
         return DB::table('package_versions')->insertGetId([
             'package_id' => $pkgId,
             'version_number' => 1,
+            'package_model' => $resolvedModel,
             'data_limit_bytes' => $dataLimitBytes,
             'time_limit_seconds' => $timeLimitSeconds,
             'validity_duration_seconds' => $validityDurationSeconds,
-            'rate_limit_up_kbps' => 2048,
-            'rate_limit_down_kbps' => 6144,
+            'rate_limit_up_kbps' => $unlimitedSpeed ? 0 : $rateLimitUpKbps,
+            'rate_limit_down_kbps' => $unlimitedSpeed ? 0 : $rateLimitDownKbps,
+            'unlimited_speed' => $unlimitedSpeed,
             'credential_mode' => $credentialMode,
             'list_price' => $listPrice,
             'currency_code' => 'YER',
+            'is_open_plan' => $resolvedModel === 'DATA_UNLIMITED',
+            'commercial_activation_approved' => ! in_array($resolvedModel, ['TIME_ONLY', 'DATA_UNLIMITED'], true),
             'effective_from_utc' => $now->copy()->subDay(),
             'created_at' => $now,
             'updated_at' => $now,

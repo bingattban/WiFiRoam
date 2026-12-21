@@ -49,3 +49,10 @@ Verified by `backend/tests/Feature/Phase25Part3UpgradeAndRecoveryQualificationTe
    - Blind `SCHEMA_RECOVERY` denied (`HTTP 409 ROLLBACK_DENIED_INTERVENING_ACTIVITY`).
    - Approved `SCHEMA_RECOVERY` locked the open `ACTIVE` session to `UNCERTAIN` and blocked new RADIUS authorizations (`HTTP 401` / `RECOVERY_RECONCILIATION_REQUIRED`).
    - `POST /api/v1/admin/system/updates/reconcile-release-hold` passed `RecoveryReconciliationService`, releasing the hold only after verifying `0` imbalanced journals, `0` quota invariant violations, `0` archive SHA-256 mismatches, and `3,000,000,000` bytes spent preserved.
+
+---
+
+## 4. `OD-20261220-HOTSPOT` (`LP-03`–`LP-05`) & `v1.4` Qualification Boundaries
+
+- **Two Real On-Disk Versioned Artifacts + Login Page Management Preservation**: `Phase25Part3UpgradeAndRecoveryQualificationTest::test_two_real_versioned_artifacts_preserve_login_page_baselines_jobs_and_reject_implicit_device_mutations()` exercises two real on-disk artifacts (`1.0.0-alpha.2`, `1.0.0-alpha.3`) with `require_disk_artifact_verification=true`, asserts fail-closed rejection of `auto_deploy_login_pages=true` (`IMPLICIT_LOGIN_PAGE_DEPLOY_FORBIDDEN`) and `rollback_router_login_pages=true` (`DEVICE_PAGE_ROLLBACK_MUST_BE_SEPARATE`), and verifies exact preservation of `router_hotspot_profiles` (desired vs. observed release/hash, `button_visible`), `router_page_snapshots` (`ORIGINAL_BASELINE` + `PRE_OPERATION`), and `login_page_deployment_jobs` (`VERIFIED` + `AWAITING_VERIFICATION`). *(Fresh PHPUnit execution on live MariaDB pending GitHub `Linux Core CI` run.)*
+- **External Google Drive OAuth 2.0 Recovery Proof (`PENDING_EXTERNAL_QUALIFICATION`)**: Local encrypted backup/restore/reconciliation proof is NOT counted as live Google Drive provider certification. Full Google Drive upload/download/decryption/reconciliation qualification remains explicitly pending until an authorized test Google Drive account, OAuth 2.0 credentials, and independent recovery key are exercised in the disposable Linux lab.
