@@ -14,6 +14,7 @@ final class FundingEligibilityService
     public function __construct(
         private readonly ?SystemSettingsService $settings = null,
     ) {}
+
     /**
      * Verify voucher funding eligibility before granting a roaming quota reservation (Phase 11.8 & 16.9, A24, A29).
      * Verifies funded commercial/promotional backing atomically, checks budget cap integrity, and

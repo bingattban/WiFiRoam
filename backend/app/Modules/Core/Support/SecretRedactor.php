@@ -61,7 +61,6 @@ final class SecretRedactor
         return $redacted;
     }
 
-
     /**
      * Redact inline credential/token patterns from free-text error summaries (Step 23.4 / LP-06).
      */
