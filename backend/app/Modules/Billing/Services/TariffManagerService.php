@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Billing\Services;
 
 use App\Modules\Finance\Services\ChartOfAccountsService;
+use App\Modules\Vouchers\Services\VoucherBatchFundingService;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -67,6 +68,11 @@ final class TariffManagerService
             $pricingBasis,
             $approvalStatus
         ): int {
+            VoucherBatchFundingService::lockTariffFundingPolicy();
+            if ($approvalStatus === 'APPROVED') {
+                VoucherBatchFundingService::assertTariffCompatible($packageId, $ratePerGb, $currency, $pricingBasis);
+            }
+
             $scope = DB::table('tariff_versions');
             $partnerId === null ? $scope->whereNull('partner_id') : $scope->where('partner_id', $partnerId);
             $packageId === null ? $scope->whereNull('package_id') : $scope->where('package_id', $packageId);

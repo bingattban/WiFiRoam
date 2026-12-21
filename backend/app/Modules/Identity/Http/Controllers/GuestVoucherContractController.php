@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Identity\Http\Controllers;
 
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Vouchers\Services\VoucherBatchFundingService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,8 @@ final class GuestVoucherContractController
                 ->where('vouchers.code_lookup_hash', $hash)
                 ->select(
                     'vouchers.id',
+                    'vouchers.batch_id',
+                    'vouchers.funding_type',
                     'vouchers.status',
                     'vouchers.credential_mode',
                     'vouchers.secret_verifier',
@@ -75,6 +78,8 @@ final class GuestVoucherContractController
                     'guest_access_mode' => 'DIRECT_WITHOUT_ACCOUNT',
                     'account_required' => false,
                     'status' => $voucher->status,
+                    'stock_funding_approved' => $voucher->funding_type === 'COMMERCIAL_PREPAID'
+                        && VoucherBatchFundingService::hasValidApproval((int) $voucher->batch_id),
                     'credential_mode' => $voucher->credential_mode,
                     'activated_at_utc' => $voucher->activated_at_utc,
                     'expires_at_utc' => $voucher->expires_at_utc,

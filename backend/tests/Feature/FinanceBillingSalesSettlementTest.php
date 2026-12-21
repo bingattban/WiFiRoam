@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Billing\Services\TariffManagerService;
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Finance\Services\AccountingPeriodService;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
@@ -468,4 +469,101 @@ final class FinanceBillingSalesSettlementTest extends TestCase
         $this->assertSame([$this->partnerAId], $returnedPartnerIds);
         $this->assertNotContains($stmtBId, array_column($resp->json('data.statements'), 'id'));
     }
+    public function test_approved_stock_roams_and_settles_confirmed_usage_without_any_sale(): void
+    {
+        config(['wifi_roam.require_ledger_backed_funding' => true]);
+        $tariffs = app(TariffManagerService::class);
+        $tariffs->publishTariffVersion(null, $this->packageId, '80.0000', 'YER', Carbon::now('UTC')->subDay(), $this->financeAdmin->id);
+        $roaming = app(QuotaRoamingEngine::class);
+        $accounting = app(UsageAccountingEngine::class);
+        $billing = app(UsageBillingService::class);
+
+        $this->actingAs($this->financeAdmin, 'sanctum')->postJson('/api/v1/admin/voucher-batches', [
+            'package_version_id' => $this->packageVersionId,
+            'quantity' => 4,
+            'funding_type' => 'COMMERCIAL_PREPAID',
+            'mark_as_sold' => true,
+        ])->assertUnprocessable();
+
+        $batch = $this->postJson('/api/v1/admin/voucher-batches', [
+            'package_version_id' => $this->packageVersionId,
+            'quantity' => 4,
+            'funding_type' => 'COMMERCIAL_PREPAID',
+        ])->assertCreated()->json('data');
+        $id = $batch['batch_id'];
+        [$used, $activated, $expired, $ready] = $batch['vouchers'];
+        $endpoint = "/api/v1/admin/voucher-batches/{$id}/funding-approval";
+        $proof = [
+            'external_reference' => 'TEST-STOCK-FUNDING',
+            'verified_total_amount' => '4000.0000',
+            'funds_received_and_not_previously_recorded' => true,
+        ];
+        $this->assertSame('REJECT', $roaming->authorize('nas-fin-a', $used['username'], $used['password'], 'stock-a')['decision']);
+        $this->getJson('/api/v1/admin/voucher-stock')->assertOk()->assertJsonPath('data.counts.PENDING_APPROVAL', 4);
+        $this->postJson($endpoint, array_replace($proof, ['verified_total_amount' => '1.0000']))->assertUnprocessable();
+        $this->postJson($endpoint, $proof)->assertOk();
+        $this->postJson($endpoint, $proof)->assertOk(); // No duplicate liability on retry.
+        $this->assertDatabaseCount('voucher_batch_funding_approvals', 1);
+        $this->assertDatabaseCount('sales_orders', 0);
+        $this->assertDatabaseCount('partner_entitlements', 0);
+        $this->assertSame(1, DB::table('journal_entries')->where('event_type', 'VOUCHER_STOCK_FUNDING')->count());
+        $this->assertSame(4, DB::table('vouchers')->where('batch_id', $id)->whereNull('sold_at_utc')->whereNull('activated_at_utc')->count());
+        $this->getJson('/api/v1/admin/voucher-stock')->assertOk()->assertJsonPath('data.counts.READY_UNUSED', 4);
+
+        $another = app(VoucherGeneratorService::class)->generateBatch($this->packageVersionId, 4, 'COMMERCIAL_PREPAID');
+        $this->postJson('/api/v1/admin/voucher-batches/'.$another['batch_id'].'/funding-approval', $proof)->assertUnprocessable();
+
+        try {
+            $tariffs->publishTariffVersion(null, $this->packageId, '150.0000', 'YER', Carbon::now('UTC')->addDay(), $this->financeAdmin->id);
+            $this->fail('Tariff exceeding approved stock funding must be rejected.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('funding', $e->getMessage());
+        }
+
+        // Two different serving networks receive only the confirmed part of the allowance.
+        foreach (['nas-fin-a', 'nas-fin-b'] as $nas) {
+            $this->assertSame('ACCEPT', $roaming->authorize($nas, $used['username'], $used['password'], 'stock-'.$nas)['decision']);
+            $accounting->ingest(
+                nasIdentifier: $nas,
+                acctSessionId: 'stock-'.$nas,
+                statusType: 'Stop',
+                inputOctets: 100_000_000,
+                inputGigawords: 0,
+                outputOctets: 900_000_000,
+                outputGigawords: 0,
+                sessionTimeSeconds: 600,
+            );
+        }
+        $this->assertSame(2, $billing->processPendingOutbox());
+        $this->assertSame(0, $billing->processPendingOutbox());
+        foreach ([$this->partnerAId, $this->partnerBId] as $partnerId) {
+            $this->assertDatabaseHas('partner_entitlements', [
+                'voucher_id' => $used['id'],
+                'partner_id' => $partnerId,
+                'gross_amount' => '80.0000',
+            ]);
+        }
+
+        $this->assertSame('ACCEPT', $roaming->authorize('nas-fin-a', $activated['username'], $activated['password'], 'stock-activated')['decision']);
+        $this->assertSame('ACCEPT', $roaming->authorize('nas-fin-b', $expired['username'], $expired['password'], 'stock-expired')['decision']);
+        DB::table('vouchers')->where('id', $expired['id'])->update(['activated_at_utc' => now('UTC')->subDays(30), 'expires_at_utc' => now('UTC')->subSecond()]);
+
+        $this->getJson('/api/v1/admin/voucher-stock?batch_id='.$id)
+            ->assertOk()
+            ->assertJsonPath('data.total', 4)
+            ->assertJsonPath('data.activated', 3)
+            ->assertJsonPath('data.used', 1)
+            ->assertJsonPath('data.counts.READY_UNUSED', 1)
+            ->assertJsonPath('data.counts.ACTIVATED_UNUSED', 1)
+            ->assertJsonPath('data.counts.USED', 1)
+            ->assertJsonPath('data.counts.EXPIRED', 1);
+        $this->getJson('/api/v1/admin/voucher-stock?batch_id='.$id.'&state=EXPIRED')
+            ->assertOk()->assertJsonCount(1, 'data.vouchers')->assertJsonPath('data.vouchers.0.id', $expired['id']);
+        $this->assertNull(DB::table('vouchers')->where('id', $ready['id'])->value('sold_at_utc'));
+        $this->assertDatabaseCount('sales_orders', 0);
+
+        $this->actingAs($this->partnerAUser, 'sanctum')->getJson('/api/v1/admin/voucher-stock')->assertForbidden();
+        $this->postJson($endpoint, $proof)->assertForbidden();
+    }
+
 }

@@ -256,13 +256,13 @@ export async function createAdminVoucherBatch(
   input: {
     package_version_id: number;
     quantity: number;
-    credential_mode: 'CODE_ONLY' | 'EQUAL_CREDENTIALS' | 'DISTINCT_CREDENTIALS';
+    credential_mode?: 'CODE_ONLY' | 'EQUAL_CREDENTIALS' | 'DISTINCT_CREDENTIALS';
   },
 ): Promise<{ batch_id: number; generated_count: number }> {
   const res = await fetch('/api/v1/admin/voucher-batches', {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify(input),
+    body: JSON.stringify({ ...input, funding_type: 'COMMERCIAL_PREPAID' }),
   });
   if (!res.ok) {
     throw new Error(`HTTP_${res.status}`);
@@ -1612,4 +1612,84 @@ export async function runBackupRecoveryDrill(
     data: { status: string; measured_rpo_seconds: number; measured_rto_seconds: number };
   };
   return payload.data;
+}
+
+export type VoucherStockState =
+  | 'PENDING_APPROVAL'
+  | 'READY_UNUSED'
+  | 'ACTIVATED_UNUSED'
+  | 'USED'
+  | 'EXPIRED'
+  | 'EXHAUSTED'
+  | 'SUSPENDED'
+  | 'CANCELLED'
+  | 'FUNDING_REVIEW';
+
+export interface VoucherStock {
+  total: number;
+  activated: number;
+  used: number;
+  counts: Partial<Record<VoucherStockState, number>>;
+  batches: {
+    id: number;
+    batch_code: string;
+    package_version_id: number;
+    quantity: number;
+    currency_code: string;
+    total_amount: string | null;
+    approved_at_utc: string | null;
+    valid_approval: number | null;
+    counts: Partial<Record<VoucherStockState, number>>;
+  }[];
+  vouchers: {
+    id: number;
+    batch_id: number;
+    inventory_state: VoucherStockState;
+    activated_at_utc: string | null;
+    expires_at_utc: string | null;
+    confirmed_bytes_consumed: number | null;
+    confirmed_seconds_consumed: number | null;
+  }[];
+  page: number;
+  last_page: number;
+}
+
+export async function fetchVoucherStock(
+  token: string,
+  batchId: string,
+  state: string,
+  page: number,
+): Promise<VoucherStock> {
+  const params = new URLSearchParams({ page: String(page) });
+  if (batchId) params.set('batch_id', batchId);
+  if (state) params.set('state', state);
+  const response = await fetch(`/api/v1/admin/voucher-stock?${params}`, {
+    headers: authHeaders(token),
+  });
+  if (!response.ok) throw new Error(`HTTP_${response.status}`);
+  return ((await response.json()) as { data: VoucherStock }).data;
+}
+
+export async function approveVoucherStock(
+  token: string,
+  batchId: number,
+  externalReference: string,
+  verifiedTotal: string,
+): Promise<void> {
+  const response = await fetch(`/api/v1/admin/voucher-batches/${batchId}/funding-approval`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({
+      external_reference: externalReference,
+      verified_total_amount: verifiedTotal,
+      funds_received_and_not_previously_recorded: true,
+    }),
+  });
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as {
+      message?: string;
+      error?: { message?: string };
+    } | null;
+    throw new Error(payload?.error?.message ?? payload?.message ?? `HTTP_${response.status}`);
+  }
 }
