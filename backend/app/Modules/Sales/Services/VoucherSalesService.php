@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
+use App\Modules\Vouchers\Services\VoucherBatchFundingService;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,7 @@ final class VoucherSalesService
             $requireAllocatedInventory,
             $externalSourceReference
         ): int {
+            VoucherBatchFundingService::lockTariffFundingPolicy();
             $existing = DB::table('sales_orders')->where('idempotency_key', $idempotencyKey)->first();
             if ($existing) {
                 $existingIdentity = [
@@ -107,6 +109,12 @@ final class VoucherSalesService
             $voucher = DB::table('vouchers')->where('id', $voucherId)->lockForUpdate()->first();
             if (! $voucher) {
                 throw new DomainException('Voucher not found.');
+            }
+            if (DB::table('voucher_batch_funding_approvals')
+                ->where('batch_id', $voucher->batch_id)
+                ->orWhereIn('external_reference', array_filter([$externalSourceReference, $paymentReference, $saleReference]))
+                ->exists()) {
+                throw new DomainException('Stock funding already recorded; duplicate commercial funding is prohibited.');
             }
             if ((string) $voucher->funding_type !== 'COMMERCIAL_PREPAID') {
                 throw new DomainException("Voucher #{$voucherId} has funding_type {$voucher->funding_type} and cannot be sold commercially.");

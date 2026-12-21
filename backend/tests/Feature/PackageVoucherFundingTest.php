@@ -129,7 +129,7 @@ class PackageVoucherFundingTest extends TestCase
 
     public function test_package_manager_publishes_immutable_versions_blocks_disabled_open_plans_and_lists_customer_bound_vouchers(): void
     {
-        config(['wifi_roam.release_access.customer_accounts_enabled' => true]); // Retained future binding contract only.
+        config(['wifi_roam.release_access.customer_accounts_enabled' => true, 'wifi_roam.release_access.agent_sales_enabled' => true]); // Retained future binding and sale contract only.
         $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
         $admin = User::factory()->create(['status' => 'ACTIVE']);
         DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
@@ -259,6 +259,7 @@ class PackageVoucherFundingTest extends TestCase
 
     public function test_voucher_lifecycle_suspend_reactivate_cancel_package_disable_and_filtered_admin_views(): void
     {
+        config(['wifi_roam.release_access.agent_sales_enabled' => true]); // Retained future SOLD lifecycle contract.
         $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
         $partnerRoleId = (int) DB::table('roles')->where('slug', 'partner_owner')->value('id');
 

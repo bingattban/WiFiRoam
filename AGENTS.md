@@ -1,6 +1,7 @@
 # AGENTS.md — Wi-Fi Roam (تجوال واي فاي) Repository Engineering Rules
 
 ## Authoritative Governance (Precedence Order)
+- Latest owner decision: `docs/governance/OD-20261221-STOCK-FUNDING.md` defines administrative funded stock approval without a sale.
 - Latest owner decision: `docs/governance/OD-20261221-RELEASE-ACCESS.md` supersedes agent/customer portal availability in the prior documents.
 1. `docs/governance/Wi-Fi-Roam-Approved-Owner-Decisions-EN-v1.2.txt` (`OD-20261220`, `OD-20261220-HOTSPOT`)
 2. `docs/governance/Wi-Fi-Roam-Hotspot-Page-Management-Specification-EN-v1.1.txt` (`LP-01`–`LP-07`)

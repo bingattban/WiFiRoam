@@ -31,7 +31,16 @@ final class FundingEligibilityService
             return ['eligible' => false, 'reason_code' => 'UNSUPPORTED_FUNDING_TYPE', 'ledger_backed' => false];
         }
 
-        if (! in_array((string) $voucher->status, ['SOLD', 'ACTIVE'], true)) {
+        $batchApproved = $fundingType === 'COMMERCIAL_PREPAID'
+            && VoucherBatchFundingService::hasValidApproval((int) $voucher->batch_id);
+        $hasStockApproval = $fundingType === 'COMMERCIAL_PREPAID'
+            && DB::table('voucher_batch_funding_approvals')->where('batch_id', $voucher->batch_id)->exists();
+        if ($hasStockApproval && ! $batchApproved) {
+            return ['eligible' => false, 'reason_code' => 'STOCK_FUNDING_RECONCILIATION_REQUIRED', 'ledger_backed' => false];
+        }
+
+        if (! in_array((string) $voucher->status, ['SOLD', 'ACTIVE'], true)
+            && ! ($voucher->status === 'GENERATED' && $batchApproved)) {
             return ['eligible' => false, 'reason_code' => 'VOUCHER_NOT_ELIGIBLE_'.$voucher->status, 'ledger_backed' => false];
         }
 
@@ -89,7 +98,7 @@ final class FundingEligibilityService
             }
         }
 
-        $ledgerBacked = $this->hasPostedFundingLedgerEntry((int) $voucher->id, $fundingType);
+        $ledgerBacked = $batchApproved || $this->hasPostedFundingLedgerEntry((int) $voucher->id, $fundingType);
         if ($mustHaveLedger && ! $ledgerBacked) {
             return ['eligible' => false, 'reason_code' => 'UNFUNDED_MISSING_LEDGER_ENTRY', 'ledger_backed' => false];
         }

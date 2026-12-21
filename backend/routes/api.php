@@ -25,6 +25,7 @@ use App\Modules\Sales\Http\Controllers\SalesController;
 use App\Modules\Settlement\Http\Controllers\FinanceSettlementController;
 use App\Modules\UsageAccounting\Http\Controllers\AccountingMetricsController;
 use App\Modules\Vouchers\Http\Controllers\PackageVoucherController;
+use App\Modules\Vouchers\Http\Controllers\VoucherStockController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -154,6 +155,9 @@ Route::prefix('v1')->group(function (): void {
             ->whereNumber('packageId');
         Route::get('/admin/voucher-batches', [PackageVoucherController::class, 'indexVoucherBatches']);
         Route::post('/admin/voucher-batches', [PackageVoucherController::class, 'storeVoucherBatch']);
+        Route::get('/admin/voucher-stock', [VoucherStockController::class, 'index']);
+        Route::post('/admin/voucher-batches/{batchId}/funding-approval', [VoucherStockController::class, 'approve'])
+            ->whereNumber('batchId');
         Route::get('/admin/vouchers', [PackageVoucherController::class, 'indexVouchers']);
         Route::patch('/admin/vouchers/{voucherId}/status', [PackageVoucherController::class, 'transitionVoucherStatus'])
             ->whereNumber('voucherId');

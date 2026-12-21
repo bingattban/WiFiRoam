@@ -186,6 +186,11 @@ final class PackageVoucherController extends Controller
             'funding_reference' => ['nullable', 'string', 'max:128'],
         ]);
 
+        if (($validated['mark_as_sold'] ?? false) && $validated['funding_type'] === 'COMMERCIAL_PREPAID'
+            && ! config('wifi_roam.release_access.agent_sales_enabled', false)) {
+            return ApiResponse::error('STOCK_APPROVAL_REQUIRED', 'Generate stock, then approve verified batch funding without recording a sale.', 422, [], $request);
+        }
+
         try {
             $batch = $this->vouchers->generateBatch(
                 packageVersionId: (int) $validated['package_version_id'],

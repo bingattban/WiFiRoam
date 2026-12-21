@@ -60,10 +60,52 @@ describe('Phase 21 Part 04 (Steps 21.10–21.11)', () => {
   });
 
   it('21.11: exercises end-to-end Admin -> Voucher Batch -> Guest Balance -> Partner Statement -> Finance Trial Balance journey', async () => {
+    let fundingApproved = false;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
       const method = init?.method ?? 'GET';
 
+      if (url.includes('/funding-approval') && method === 'POST') {
+        expect(JSON.parse(String(init?.body))).toEqual({
+          external_reference: 'TEST-FUNDING',
+          verified_total_amount: '5000',
+          funds_received_and_not_previously_recorded: true,
+        });
+        fundingApproved = true;
+        return new Response(JSON.stringify({ data: { approval: { batch_id: 99 } } }), {
+          status: 200,
+        });
+      }
+      if (url.includes('/admin/voucher-stock')) {
+        const counts = fundingApproved ? { READY_UNUSED: 5 } : { PENDING_APPROVAL: 5 };
+        return new Response(
+          JSON.stringify({
+            data: {
+              total: 5,
+              activated: 0,
+              used: 0,
+              counts,
+              page: 1,
+              last_page: 1,
+              vouchers: [],
+              batches: [
+                {
+                  id: 99,
+                  batch_code: 'WFR-TEST',
+                  package_version_id: 1,
+                  quantity: 5,
+                  currency_code: 'YER',
+                  counts,
+                  valid_approval: fundingApproved ? 99 : null,
+                  approved_at_utc: fundingApproved ? '2026-12-21' : null,
+                  total_amount: fundingApproved ? '5000.0000' : null,
+                },
+              ],
+            },
+          }),
+          { status: 200 },
+        );
+      }
       if (url.includes('/admin/voucher-batches') && method === 'POST') {
         return new Response(JSON.stringify({ data: { batch_id: 99, generated_count: 5 } }), {
           status: 201,
@@ -164,6 +206,13 @@ describe('Phase 21 Part 04 (Steps 21.10–21.11)', () => {
     await app.find('[data-testid="admin-create-batch-form"]').trigger('submit');
     await flushPromises();
     expect(app.text()).toContain('تم إصدار دفعة الكروت بنجاح.');
+    await app.find('[data-testid="stock-select-batch"]').trigger('click');
+    await app.find('#stock-proof-reference').setValue('TEST-FUNDING');
+    await app.find('#stock-funding-total').setValue('5000');
+    await app.find('#stock-confirm-funding').setValue(true);
+    await app.find('[data-testid="stock-approval-form"]').trigger('submit');
+    await flushPromises();
+    expect(fundingApproved).toBe(true);
 
     // Step 2: Logout -> Guest checks voucher without any account
     session.logout();

@@ -23,6 +23,7 @@ import {
   type SessionStats,
 } from '../api/client';
 import BaseCard from '../components/BaseCard.vue';
+import VoucherStockPanel from '../components/admin/VoucherStockPanel.vue';
 import SystemUpdaterPanel from '../components/admin/SystemUpdaterPanel.vue';
 import LoginPageManagementPanel from '../components/admin/LoginPageManagementPanel.vue';
 import BackupAndRecoveryPanel from '../components/admin/BackupAndRecoveryPanel.vue';
@@ -118,7 +119,7 @@ const newNetworkName = ref('');
 // Voucher batch issuance form
 const newBatchPackageVersionId = ref('');
 const newBatchQuantity = ref('10');
-const newBatchMode = ref<'CODE_ONLY' | 'EQUAL_CREDENTIALS' | 'DISTINCT_CREDENTIALS'>('CODE_ONLY');
+const stockRefresh = ref(0);
 
 // Authorized session disconnect confirmation
 const disconnectTargetSessionId = ref<number | null>(null);
@@ -180,12 +181,6 @@ const isPartnerAccount = computed(() =>
 const feedback = ref<string | null>(null);
 const error = ref<string | null>(null);
 const busy = ref(false);
-
-const credentialModeOptions: SelectOption[] = [
-  { value: 'CODE_ONLY', label: 'CODE_ONLY' },
-  { value: 'EQUAL_CREDENTIALS', label: 'EQUAL_CREDENTIALS' },
-  { value: 'DISTINCT_CREDENTIALS', label: 'DISTINCT_CREDENTIALS' },
-];
 
 const roleOptions = computed<SelectOption[]>(() =>
   roles.value.map((r) => ({
@@ -282,9 +277,9 @@ async function submitCreateBatch() {
     await createAdminVoucherBatch(props.authToken, {
       package_version_id: Number.parseInt(newBatchPackageVersionId.value, 10),
       quantity: Number.parseInt(newBatchQuantity.value, 10),
-      credential_mode: newBatchMode.value,
     });
     opsFeedback.value = props.messages.batchCreatedSuccess;
+    stockRefresh.value += 1;
   } catch {
     opsError.value = props.messages.accountActionError;
   } finally {
@@ -529,16 +524,6 @@ async function submitCreateAccount() {
                   :label="messages.quantityLabel"
                   required
                 />
-                <UiSelect
-                  id="admin-batch-mode"
-                  :model-value="newBatchMode"
-                  :label="messages.credentialModeLabel"
-                  :options="credentialModeOptions"
-                  @update:model-value="
-                    newBatchMode = $event as
-                      'CODE_ONLY' | 'EQUAL_CREDENTIALS' | 'DISTINCT_CREDENTIALS'
-                  "
-                />
               </div>
               <UiButton type="submit" variant="primary" size="sm" :loading="opsBusy">
                 {{ messages.createBatchButton }}
@@ -726,6 +711,14 @@ async function submitCreateAccount() {
           </div>
         </template>
       </BaseCard>
+
+      <VoucherStockPanel
+        v-if="authToken && showSection('operations')"
+        :auth-token="authToken"
+        :locale="locale"
+        :can-approve="canAccessFinance"
+        :refresh-version="stockRefresh"
+      />
 
       <Phase22ServicesPanel
         v-if="showSection('operations')"
