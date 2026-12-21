@@ -499,11 +499,14 @@ final class BackupAndRecoveryService
                         $filename,
                         $connection->folder_id !== null ? (string) $connection->folder_id : null
                     );
-                    if ($uploaded['sha256'] !== null && ! hash_equals($localSha256, $uploaded['sha256'])) {
+                    if ($uploaded['sha256'] === null) {
+                        throw new RuntimeException('GOOGLE_DRIVE_CHECKSUM_MISSING');
+                    }
+                    if (! hash_equals($localSha256, $uploaded['sha256'])) {
                         throw new RuntimeException('GOOGLE_DRIVE_CHECKSUM_MISMATCH');
                     }
                     $externalFileId = $uploaded['file_id'];
-                    $externalSha256 = $uploaded['sha256'] ?? $localSha256;
+                    $externalSha256 = $uploaded['sha256'];
                     $externalStatus = 'VERIFIED';
                     $externalVerifiedAt = CarbonImmutable::now('UTC');
                 } catch (\Throwable $e) {

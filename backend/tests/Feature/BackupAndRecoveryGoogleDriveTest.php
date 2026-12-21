@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
@@ -99,6 +100,7 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
         config()->set('wifi_roam.backup_policy.google_oauth.client_secret', 'test-client-secret');
         config()->set('wifi_roam.backup_policy.google_oauth.redirect_uri', 'https://app.wifi-roam.test/oauth/google/callback');
 
+        $checksumMode = 'valid';
         Http::fake([
             'https://oauth2.googleapis.com/token' => Http::response([
                 'access_token' => 'ya29.test-access-token',
@@ -106,11 +108,22 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
                 'expires_in' => 3600,
             ], 200),
             'https://www.googleapis.com/drive/v3/about*' => Http::response([], 503), // simulate unavailable quota -> must report unknown!
-            'https://www.googleapis.com/upload/drive/v3/files*' => Http::response([
-                'id' => 'gdrive-file-001',
-                'name' => 'backup.sql.gz.enc',
-                'size' => '1024',
-            ], 200),
+            'https://www.googleapis.com/upload/drive/v3/files*' => function (Request $request) use (&$checksumMode) {
+                // Simulate a provider checksum over the actual received encrypted bytes, not local metadata.
+                $this->assertSame(1, preg_match('/\\r\\nContent-Type: application\\/octet-stream\\r\\n\\r\\n(.*)\\r\\n--wifi_roam_[a-f0-9]+--$/sD', $request->body(), $matches));
+                $payload = [
+                    'id' => $checksumMode === 'valid' ? 'gdrive-file-001' : 'gdrive-file-'.$checksumMode,
+                    'name' => 'backup.sql.gz.enc',
+                    'size' => (string) strlen($matches[1]),
+                ];
+                if ($checksumMode === 'valid') {
+                    $payload['sha256Checksum'] = hash('sha256', $matches[1]);
+                } elseif ($checksumMode === 'mismatch') {
+                    $payload['sha256Checksum'] = str_repeat('0', 64);
+                }
+
+                return Http::response($payload, 200);
+            },
             'https://oauth2.googleapis.com/revoke' => Http::response([], 200),
         ]);
 
@@ -133,6 +146,23 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
             ->assertJsonPath('data.local_status', 'VERIFIED')
             ->assertJsonPath('data.external_status', 'VERIFIED')
             ->assertJsonPath('data.external_file_id', 'gdrive-file-001');
+        $this->assertSame($snap2->json('data.local_sha256'), $snap2->json('data.external_sha256'));
+
+        // Missing or incorrect provider evidence must never count as VERIFIED or prune remote backups.
+        foreach (['missing' => 'GOOGLE_DRIVE_CHECKSUM_MISSING', 'mismatch' => 'GOOGLE_DRIVE_CHECKSUM_MISMATCH'] as $mode => $reason) {
+            $checksumMode = $mode;
+            $this->travel(2)->seconds();
+            $failed = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/snapshots');
+            $failed->assertStatus(201)
+                ->assertJsonPath('data.local_status', 'VERIFIED')
+                ->assertJsonPath('data.external_status', 'FAILED')
+                ->assertJsonPath('data.external_sha256', null)
+                ->assertJsonPath('data.external_verified_at_utc', null)
+                ->assertJsonPath('data.failure_reason', $reason);
+        }
+        Http::assertNotSent(static fn (Request $request): bool => $request->method() === 'DELETE');
+
+        $this->travelBack();
 
         // 6. Disconnect Google Drive MUST NOT delete existing backups
         $disc = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/google-drive/disconnect');
