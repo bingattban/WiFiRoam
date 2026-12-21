@@ -19,26 +19,7 @@ final class PartnerOnboardingAndApprovalTest extends TestCase
     public function test_network_owner_registration_requires_password_policy_email_otp_and_admin_approval_before_login(): void
     {
         $capturedOtp = null;
-        $this->app->instance(EmailOtpGatewayInterface::class, new class($capturedOtp) implements EmailOtpGatewayInterface {
-            public function __construct(private ?string &$otpRef) {}
-
-            public function isLiveDeliveryConfigured(): bool
-            {
-                return true;
-            }
-
-            public function sendOtp(string $email, string $otpCode, string $locale = 'ar'): array
-            {
-                $this->otpRef = $otpCode;
-
-                return ['delivered' => true, 'channel' => 'email_smtp', 'provider_reference' => 'mail-test-1'];
-            }
-
-            public function sendStatusNotification(string $email, string $networkName, string $status, ?string $reason = null, string $locale = 'ar'): bool
-            {
-                return true;
-            }
-        });
+        $this->bindOtpGateway($capturedOtp, 'mail-test-1');
 
         // 1. Weak password (<3 English letters) MUST be rejected
         $this->postJson('/api/v1/public/partner-registrations', [
@@ -149,26 +130,7 @@ final class PartnerOnboardingAndApprovalTest extends TestCase
     public function test_invalid_email_otp_attempts_persist_across_failures_and_lock_after_five_tries(): void
     {
         $capturedOtp = null;
-        $this->app->instance(EmailOtpGatewayInterface::class, new class($capturedOtp) implements EmailOtpGatewayInterface {
-            public function __construct(private ?string &$otpRef) {}
-
-            public function isLiveDeliveryConfigured(): bool
-            {
-                return true;
-            }
-
-            public function sendOtp(string $email, string $otpCode, string $locale = 'ar'): array
-            {
-                $this->otpRef = $otpCode;
-
-                return ['delivered' => true, 'channel' => 'email_smtp', 'provider_reference' => 'mail-test-lockout'];
-            }
-
-            public function sendStatusNotification(string $email, string $networkName, string $status, ?string $reason = null, string $locale = 'ar'): bool
-            {
-                return true;
-            }
-        });
+        $this->bindOtpGateway($capturedOtp, 'mail-test-lockout');
 
         $regRes = $this->postJson('/api/v1/public/partner-registrations', [
             'owner_name' => 'سالم باحميد',
@@ -202,5 +164,20 @@ final class PartnerOnboardingAndApprovalTest extends TestCase
             'otp_code' => (string) $capturedOtp,
         ])->assertStatus(422)
             ->assertJsonPath('error.code', 'OTP_MAX_ATTEMPTS_EXCEEDED');
+    }
+
+    private function bindOtpGateway(?string &$capturedOtp, string $providerReference): void
+    {
+        $gateway = $this->createStub(EmailOtpGatewayInterface::class);
+        $gateway->method('isLiveDeliveryConfigured')->willReturn(true);
+        $gateway->method('sendOtp')->willReturnCallback(
+            static function (string $email, string $otpCode, string $locale = 'ar') use (&$capturedOtp, $providerReference): array {
+                $capturedOtp = $otpCode;
+
+                return ['delivered' => true, 'channel' => 'email_smtp', 'provider_reference' => $providerReference];
+            },
+        );
+        $gateway->method('sendStatusNotification')->willReturn(true);
+        $this->app->instance(EmailOtpGatewayInterface::class, $gateway);
     }
 }
