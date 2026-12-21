@@ -521,6 +521,7 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             voucherId: $voucherId,
             idempotencyKey: 'sale-19p3-'.$ref,
             actorUserId: (int) $this->financeAdmin->id,
+            externalSourceReference: 'EXT-19P3-'.$ref,
         );
 
         return $voucherId;

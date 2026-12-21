@@ -35,6 +35,19 @@ final class VoucherSalesService
         bool $requireAllocatedInventory = false,
         ?string $externalSourceReference = null,
     ): int {
+        // This operation records an already completed external event; it never collects payment.
+        $externalSourceReference = trim($externalSourceReference ?? '');
+        if ($externalSourceReference === '' || mb_strlen($externalSourceReference) > 128) {
+            throw new DomainException('EXTERNAL_SALE_EVIDENCE_REQUIRED: A real external sale source reference is required.');
+        }
+        $paymentMethod = strtoupper(trim($paymentMethod));
+        if (! in_array($paymentMethod, ['CASH', 'BANK_TRANSFER', 'MOBILE_MONEY', 'WALLET'], true)) {
+            throw new DomainException('INVALID_EXTERNAL_PAYMENT_METHOD: Select the method used outside the platform.');
+        }
+        if ($paymentMethod !== 'CASH' && trim($paymentReference ?? '') === '') {
+            throw new DomainException('EXTERNAL_PAYMENT_REFERENCE_REQUIRED: Non-cash external payments require their payment reference.');
+        }
+
         return DB::transaction(function () use (
             $voucherId,
             $agentId,
@@ -49,6 +62,16 @@ final class VoucherSalesService
         ): int {
             $existing = DB::table('sales_orders')->where('idempotency_key', $idempotencyKey)->first();
             if ($existing) {
+                if ((int) $existing->voucher_id !== $voucherId
+                    || ($existing->agent_id !== null ? (int) $existing->agent_id : null) !== $agentId
+                    || (string) $existing->external_source_reference !== $externalSourceReference
+                    || (string) $existing->payment_method !== $paymentMethod
+                    || trim((string) $existing->payment_reference) !== trim($paymentReference ?? '')
+                    || trim((string) $existing->sale_reference) !== trim($saleReference ?? '')
+                ) {
+                    throw new DomainException('SALE_IDEMPOTENCY_CONFLICT: This key belongs to a different external sale event.');
+                }
+
                 return (int) $existing->id;
             }
 
@@ -66,12 +89,9 @@ final class VoucherSalesService
                 }
             }
 
-            if ($externalSourceReference !== null && trim($externalSourceReference) !== '') {
-                $extRef = trim($externalSourceReference);
-                $dupExt = DB::table('sales_orders')->where('external_source_reference', $extRef)->first();
-                if ($dupExt) {
-                    throw new DomainException("DUPLICATE_EXTERNAL_SOURCE_REFERENCE: External source reference '{$extRef}' is already recorded on sales order #{$dupExt->id}.");
-                }
+            $dupExt = DB::table('sales_orders')->where('external_source_reference', $externalSourceReference)->first();
+            if ($dupExt) {
+                throw new DomainException("DUPLICATE_EXTERNAL_SOURCE_REFERENCE: External source reference '{$externalSourceReference}' is already recorded on sales order #{$dupExt->id}.");
             }
 
             $voucher = DB::table('vouchers')->where('id', $voucherId)->lockForUpdate()->first();
@@ -227,7 +247,7 @@ final class VoucherSalesService
             $orderId = DB::table('sales_orders')->insertGetId([
                 'idempotency_key' => $idempotencyKey,
                 'sale_reference' => $saleReference !== null && trim($saleReference) !== '' ? trim($saleReference) : null,
-                'external_source_reference' => $externalSourceReference !== null && trim($externalSourceReference) !== '' ? trim($externalSourceReference) : null,
+                'external_source_reference' => $externalSourceReference,
                 'payment_reference' => $paymentReference !== null && trim($paymentReference) !== '' ? trim($paymentReference) : null,
                 'payment_method' => strtoupper(trim($paymentMethod)) !== '' ? strtoupper(trim($paymentMethod)) : 'CASH',
                 'batch_sale_reference' => $batchSaleReference !== null && trim($batchSaleReference) !== '' ? trim($batchSaleReference) : null,
@@ -281,6 +301,7 @@ final class VoucherSalesService
      * Atomically sell a batch of vouchers through the single funded sellVoucher() path (Phase 18.2-18.3).
      *
      * @param  list<int>  $voucherIds
+     * @param  array<int, string>  $externalSourceReferences Genuine external source reference for each voucher ID.
      * @return array{batch_sale_reference: string, sales_order_ids: list<int>, voucher_count: int}
      */
     public function sellVoucherBatch(
@@ -290,17 +311,17 @@ final class VoucherSalesService
         int $actorUserId,
         ?string $batchPaymentReference = null,
         string $paymentMethod = 'CASH',
+        array $externalSourceReferences = [],
     ): array {
         $uniqueIds = array_values(array_unique(array_map(static fn (int $id): int => $id, $voucherIds)));
         if ($uniqueIds === []) {
             throw new DomainException('Batch sale requires at least one voucher ID.');
         }
 
-        return DB::transaction(function () use ($uniqueIds, $agentId, $batchIdempotencyKey, $actorUserId, $batchPaymentReference, $paymentMethod): array {
+        return DB::transaction(function () use ($uniqueIds, $agentId, $batchIdempotencyKey, $actorUserId, $batchPaymentReference, $paymentMethod, $externalSourceReferences): array {
             $orderIds = [];
             foreach ($uniqueIds as $index => $voucherId) {
                 $itemKey = "{$batchIdempotencyKey}:v:{$voucherId}";
-                $itemSaleRef = "{$batchIdempotencyKey}-".($index + 1);
                 $itemPayRef = $batchPaymentReference !== null && trim($batchPaymentReference) !== ''
                     ? trim($batchPaymentReference).'-'.($index + 1)
                     : null;
@@ -310,10 +331,10 @@ final class VoucherSalesService
                     agentId: $agentId,
                     idempotencyKey: $itemKey,
                     actorUserId: $actorUserId,
-                    saleReference: $itemSaleRef,
                     paymentReference: $itemPayRef,
                     paymentMethod: $paymentMethod,
                     batchSaleReference: $batchIdempotencyKey,
+                    externalSourceReference: $externalSourceReferences[$voucherId] ?? null,
                 );
             }
 

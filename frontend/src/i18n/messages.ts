@@ -78,6 +78,23 @@ export interface Messages {
     title: string;
     subtitle: string;
     posHint: string;
+    externalRecordTitle: string;
+    externalRecordHint: string;
+    externalReference: string;
+    externalPaymentMethod: string;
+    externalChooseMethod: string;
+    externalCash: string;
+    externalBank: string;
+    externalMobileMoney: string;
+    externalWallet: string;
+    externalPaymentReference: string;
+    externalConfirmation: string;
+    externalCancel: string;
+    externalRecords: string;
+    externalEmpty: string;
+    externalLegacy: string;
+    externalRecordSuccess: string;
+    externalRecordError: string;
     modesTitle: string;
     modeCodeOnly: string;
     modeEqual: string;
@@ -287,9 +304,27 @@ export const MESSAGES: Record<Locale, Messages> = {
       emptyArchives: 'لا توجد نسخ أرشيف مقفلة معروضة حالياً.',
     },
     agent: {
-      title: 'بوابة الوكيل ونقاط البيع',
-      subtitle: 'إصدار وبيع الكروت الموحدة بأنماط الاعتماد الثلاثة ومتابعة العمولات المؤرخة.',
-      posHint: 'تُحسب عمولة الوكيل تلقائياً حسب نسخة قاعدة العمولة السارية وقت البيع.',
+      title: 'بوابة الوكيل والمخزون',
+      subtitle: 'إدارة الكروت المخصصة وتوثيق المبيعات الخارجية ومتابعة العمولات.',
+      posHint: 'الشراء والدفع داخل المنصة غير متاحين؛ توثيق المبيعات الخارجية الفعلية فقط.',
+      externalRecordTitle: 'توثيق بيع خارجي',
+      externalRecordHint:
+        'أدخل معلومات عملية بيع تمت وسُددت خارج المنصة. لا تُجرى أي عملية شراء أو دفع هنا.',
+      externalReference: 'مرجع عملية البيع الخارجية',
+      externalPaymentMethod: 'طريقة الدفع الخارجية',
+      externalChooseMethod: 'اختر طريقة الدفع',
+      externalCash: 'نقداً',
+      externalBank: 'تحويل بنكي',
+      externalMobileMoney: 'أموال عبر الجوال',
+      externalWallet: 'محفظة إلكترونية',
+      externalPaymentReference: 'مرجع الدفع (إلزامي لغير النقدي)',
+      externalConfirmation: 'أؤكد أن عملية البيع والدفع تمت فعلياً خارج المنصة وأن المرجع حقيقي.',
+      externalCancel: 'إلغاء',
+      externalRecords: 'سجلات المبيعات الخارجية',
+      externalEmpty: 'لا توجد سجلات بيع خارجي بعد',
+      externalLegacy: 'مرجع قديم غير موثق',
+      externalRecordSuccess: 'تم تسجيل البيع الخارجي',
+      externalRecordError: 'تعذر تسجيل البيع الخارجي؛ تحقق من المرجع والصلاحيات وعدم التكرار.',
       modesTitle: 'أنماط اعتماد الكروت المدعومة',
       modeCodeOnly: 'رمز كرت فقط (CODE_ONLY)',
       modeEqual: 'اسم مستخدم مطابق لكلمة المرور (EQUAL_CREDENTIALS)',
@@ -416,7 +451,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       agentSaleRefCol: 'مرجع البيع',
       agentGrossCol: 'الإجمالي',
       agentEmptyInventory: 'لا توجد كروت مخصصة حالياً',
-      agentSellButton: 'بيع الكرت',
+      agentSellButton: 'توثيق بيع خارجي',
     },
   },
   en: {
@@ -505,11 +540,30 @@ export const MESSAGES: Record<Locale, Messages> = {
       emptyArchives: 'No archived statement snapshots loaded yet.',
     },
     agent: {
-      title: 'Agent Point-of-Sale Portal',
-      subtitle:
-        'Sell unified vouchers across all three credential modes with versioned commission accounting.',
+      title: 'Agent Inventory Portal',
+      subtitle: 'Manage assigned vouchers, record external sales and track commissions.',
       posHint:
-        'Agent commissions are calculated from the immutable commission rule version active at sale time.',
+        'In-platform purchase and payment are unavailable; record completed external sales only.',
+      externalRecordTitle: 'Record external sale',
+      externalRecordHint:
+        'Enter details of a completed sale paid outside the platform. No purchase or payment is performed here.',
+      externalReference: 'External sale reference',
+      externalPaymentMethod: 'External payment method',
+      externalChooseMethod: 'Select payment method',
+      externalCash: 'Cash',
+      externalBank: 'Bank transfer',
+      externalMobileMoney: 'Mobile money',
+      externalWallet: 'Wallet',
+      externalPaymentReference: 'Payment reference (required for non-cash)',
+      externalConfirmation:
+        'I confirm that the sale and payment occurred outside the platform and this reference is genuine.',
+      externalCancel: 'Cancel',
+      externalRecords: 'External sale records',
+      externalEmpty: 'No external sale records yet',
+      externalLegacy: 'Legacy unverified reference',
+      externalRecordSuccess: 'External sale recorded',
+      externalRecordError:
+        'Could not record the external sale; check the reference, authorization and duplicates.',
       modesTitle: 'Supported Voucher Credential Modes',
       modeCodeOnly: 'Code-Only Voucher (CODE_ONLY)',
       modeEqual: 'Matching Username & Password (EQUAL_CREDENTIALS)',
@@ -639,7 +693,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       agentSaleRefCol: 'Sale Ref',
       agentGrossCol: 'Gross',
       agentEmptyInventory: 'No assigned vouchers',
-      agentSellButton: 'Sell',
+      agentSellButton: 'Record external sale',
     },
   },
 };

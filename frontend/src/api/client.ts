@@ -435,6 +435,7 @@ export interface AgentSalesOrderItem {
   id: number;
   voucher_id: number;
   sale_reference: string | null;
+  external_source_reference: string | null;
   payment_reference: string | null;
   payment_method: string;
   batch_sale_reference: string | null;
@@ -791,8 +792,10 @@ export async function recordAgentVoucherSale(
     voucher_id: number;
     idempotency_key: string;
     sale_reference?: string;
+    external_source_reference: string;
+    external_sale_confirmed: true;
     payment_reference?: string;
-    payment_method?: 'CASH' | 'BANK_TRANSFER' | 'MOBILE_MONEY' | 'WALLET';
+    payment_method: 'CASH' | 'BANK_TRANSFER' | 'MOBILE_MONEY' | 'WALLET';
   },
 ): Promise<{ sales_order_id: number; order: AgentSalesOrderItem }> {
   const res = await fetch('/api/v1/agent/sales/orders', {

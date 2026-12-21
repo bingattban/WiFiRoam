@@ -76,9 +76,10 @@ final class SalesController extends Controller
             'voucher_id' => ['required', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'max:128'],
             'sale_reference' => ['nullable', 'string', 'max:64'],
-            'payment_reference' => ['nullable', 'string', 'max:64'],
-            'external_source_reference' => ['nullable', 'string', 'max:128'],
-            'payment_method' => ['sometimes', 'in:CASH,BANK_TRANSFER,MOBILE_MONEY,WALLET'],
+            'payment_reference' => ['required_unless:payment_method,CASH', 'nullable', 'string', 'max:64'],
+            'external_source_reference' => ['required', 'string', 'max:128'],
+            'external_sale_confirmed' => ['required', 'accepted'],
+            'payment_method' => ['required', 'in:CASH,BANK_TRANSFER,MOBILE_MONEY,WALLET'],
         ]);
 
         try {
@@ -89,9 +90,9 @@ final class SalesController extends Controller
                 actorUserId: (int) $user->id,
                 saleReference: isset($validated['sale_reference']) ? (string) $validated['sale_reference'] : null,
                 paymentReference: isset($validated['payment_reference']) ? (string) $validated['payment_reference'] : null,
-                paymentMethod: (string) ($validated['payment_method'] ?? 'CASH'),
+                paymentMethod: (string) $validated['payment_method'],
                 requireAllocatedInventory: true,
-                externalSourceReference: isset($validated['external_source_reference']) ? (string) $validated['external_source_reference'] : null,
+                externalSourceReference: (string) $validated['external_source_reference'],
             );
         } catch (DomainException $e) {
             return ApiResponse::error('SALE_REJECTED', $e->getMessage(), 422, [], $request);

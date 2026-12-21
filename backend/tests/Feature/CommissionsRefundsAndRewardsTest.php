@@ -54,11 +54,11 @@ final class CommissionsRefundsAndRewardsTest extends TestCase
         $vouchers = $gen->generateBatch($variantId, 4, 'COMMERCIAL_PREPAID', markAsSold: false)['vouchers'];
 
         $agents->publishAgentCommissionRule($agentId, '10.0000', '0.0000', 'YER', Carbon::now('UTC')->subDays(2), (int) $admin->id);
-        $order1 = $sales->sellVoucher($vouchers[0]['id'], $agentId, 'sale:1804:1', (int) $agentUser->id);
+        $order1 = $sales->sellVoucher($vouchers[0]['id'], $agentId, 'sale:1804:1', (int) $agentUser->id, externalSourceReference: 'EXT-sale:1804:1');
 
         $agents->publishAgentCommissionRule($agentId, '15.0000', '0.0000', 'YER', Carbon::now('UTC')->subSecond(), (int) $admin->id);
-        $order2 = $sales->sellVoucher($vouchers[1]['id'], $agentId, 'sale:1804:2', (int) $agentUser->id);
-        $order3 = $sales->sellVoucher($vouchers[2]['id'], $agentId, 'sale:1804:3', (int) $agentUser->id);
+        $order2 = $sales->sellVoucher($vouchers[1]['id'], $agentId, 'sale:1804:2', (int) $agentUser->id, externalSourceReference: 'EXT-sale:1804:2');
+        $order3 = $sales->sellVoucher($vouchers[2]['id'], $agentId, 'sale:1804:3', (int) $agentUser->id, externalSourceReference: 'EXT-sale:1804:3');
 
         $this->assertSame('100.0000', (string) DB::table('agent_commission_records')->where('sales_order_id', $order1)->value('commission_amount'));
         $this->assertSame('150.0000', (string) DB::table('agent_commission_records')->where('sales_order_id', $order2)->value('commission_amount'));
@@ -125,7 +125,7 @@ final class CommissionsRefundsAndRewardsTest extends TestCase
         $variantId = SyntheticRoamingFixtures::createPackageVariant('PKG-1805', 'CODE_ONLY', 10000000000, 3600, 86400, '1000.0000');
         $vouchers = $gen->generateBatch($variantId, 2, 'COMMERCIAL_PREPAID', markAsSold: false)['vouchers'];
 
-        $orderUnused = $sales->sellVoucher($vouchers[0]['id'], null, 'sale:1805:unused', (int) $admin->id);
+        $orderUnused = $sales->sellVoucher($vouchers[0]['id'], null, 'sale:1805:unused', (int) $admin->id, externalSourceReference: 'EXT-sale:1805:unused');
         try {
             $refunds->approveFullRefund($orderUnused, 'UNUSED_RETURN', 'ref:1805:full:1', (int) $admin->id);
             $this->fail('Expected CUSTOMER_REFUND_DISABLED_BY_POLICY.');
@@ -137,7 +137,7 @@ final class CommissionsRefundsAndRewardsTest extends TestCase
         $refunds->cancelVoucherSafely($vouchers[0]['id'], 'ADMIN_ACCESS_CANCEL', (int) $admin->id);
         $this->assertSame('CANCELLED', (string) DB::table('vouchers')->where('id', $vouchers[0]['id'])->value('status'));
 
-        $orderPartial = $sales->sellVoucher($vouchers[1]['id'], null, 'sale:1805:partial', (int) $admin->id);
+        $orderPartial = $sales->sellVoucher($vouchers[1]['id'], null, 'sale:1805:partial', (int) $admin->id, externalSourceReference: 'EXT-sale:1805:partial');
         $roaming->authorize('nas-1805', $vouchers[1]['username'], '', 'sess-1805-p', 'DD:18:05:00:00:01', '10.200.18.95');
         $acct->ingest('nas-1805', 'sess-1805-p', 'Start', 0, 0, 0, 0, 0, null, null, null, '10.200.18.95');
         $acct->ingest('nas-1805', 'sess-1805-p', 'Stop', 1000000000, 0, 2000000000, 0, 600, null, 'User-Request', null, '10.200.18.95');

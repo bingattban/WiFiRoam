@@ -160,11 +160,11 @@ final class SalesPromotionsViewsAndQualificationTest extends TestCase
         $allocA = $inventory->allocateBatchToAgent((int) $batch['batch_id'], $agentA, 'ALLOC-A-1809', (int) $financeAdmin->id, 3);
         $allocB = $inventory->allocateBatchToAgent((int) $batch['batch_id'], $agentB, 'ALLOC-B-1809', (int) $financeAdmin->id, 1);
 
-        $sales->sellVoucher($allocA['allocated_voucher_ids'][0], $agentA, 'sale:1809:a1', (int) $userA->id, 'SR-A1', 'PR-A1');
-        $saleA2 = $sales->sellVoucher($allocA['allocated_voucher_ids'][1], $agentA, 'sale:1809:a2', (int) $userA->id, 'SR-A2', 'PR-A2');
+        $sales->sellVoucher($allocA['allocated_voucher_ids'][0], $agentA, 'sale:1809:a1', (int) $userA->id, 'SR-A1', 'PR-A1', externalSourceReference: 'EXT-sale:1809:a1');
+        $saleA2 = $sales->sellVoucher($allocA['allocated_voucher_ids'][1], $agentA, 'sale:1809:a2', (int) $userA->id, 'SR-A2', 'PR-A2', externalSourceReference: 'EXT-sale:1809:a2');
         $refunds->cancelVoucherSafely($allocA['allocated_voucher_ids'][1], 'ADMIN_ACCESS_CANCEL', (int) $financeAdmin->id);
 
-        $sales->sellVoucher($allocB['allocated_voucher_ids'][0], $agentB, 'sale:1809:b1', (int) $userB->id, 'SR-B1', 'PR-B1');
+        $sales->sellVoucher($allocB['allocated_voucher_ids'][0], $agentB, 'sale:1809:b1', (int) $userB->id, 'SR-B1', 'PR-B1', externalSourceReference: 'EXT-sale:1809:b1');
         $commissions->settleEarnedCommissions($agentB, 'YER', 'payout:1809:b1', (int) $financeAdmin->id);
 
         $vA1Username = (string) DB::table('vouchers')->where('id', $allocA['allocated_voucher_ids'][0])->value('username_display');
