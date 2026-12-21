@@ -30,7 +30,16 @@ sql -e "CREATE DATABASE \`${source_db}\`;"
 source_created=true
 sql -e "CREATE DATABASE \`${target_db}\`;"
 target_created=true
-sql -e "CREATE TABLE \`${source_db}\`.restore_probe (id INT PRIMARY KEY, amount DECIMAL(18,4) NOT NULL); INSERT INTO \`${source_db}\`.restore_probe VALUES (1, 125.4321);"
+export APP_ENV=testing DB_CONNECTION=mariadb DB_USERNAME="$DB_USER" DB_PASSWORD="$DB_PASS"
+export DB_URL='' DB_SOCKET='' CACHE_STORE=array QUEUE_CONNECTION=sync SESSION_DRIVER=array
+export WIFI_ROAM_REQUIRE_LEDGER_BACKED_FUNDING=true
+export WR_RESTORE_FIXTURE_PATH="$TMP/application-fixture.json"
+fixture() {
+  local database="$1"
+  shift
+  DB_DATABASE="$database" php "$ROOT/infra/tests/backup-restore-application.php" "$@"
+}
+fixture "$source_db" prepare
 export DB_NAME="$source_db" BACKUP_DIR="$TMP/local" OFF_SERVER_BACKUP_DIR="$TMP/mirror"
 export BACKUP_STATUS_FILE="$TMP/status.json" LOCK_FILE="$TMP/lock"
 export BACKUP_ENCRYPTION_KEY_FILE="$TMP/key" BACKUP_ENCRYPTION_PASSPHRASE=''
@@ -44,10 +53,10 @@ backup="$(find "$OFF_SERVER_BACKUP_DIR" -maxdepth 1 -name '*.sql.gz.enc' -print 
 VERIFY_STATUS_PATH="$TMP/verify.json" bash "$ROOT/infra/scripts/verify-backup.sh" "$backup"
 
 # Change the live test fixture after snapshot to distinguish source from restore.
-sql "$source_db" -e 'UPDATE restore_probe SET amount=999.9999 WHERE id=1;'
+fixture "$source_db" advance
 DB_NAME="$target_db" bash "$ROOT/infra/scripts/restore-mariadb.sh" "$backup"
-[[ "$(sql "$target_db" -e 'SELECT amount FROM restore_probe WHERE id=1;')" == '125.4321' ]]
-[[ "$(sql "$source_db" -e 'SELECT amount FROM restore_probe WHERE id=1;')" == '999.9999' ]]
+fixture "$target_db" verify
+fixture "$source_db" source-check
 
 # A checksum/HMAC failure must not modify the existing target database.
 cp "$backup" "$TMP/tampered.sql.gz.enc"
@@ -59,5 +68,5 @@ if DB_NAME="$target_db" bash "$ROOT/infra/scripts/restore-mariadb.sh" "$TMP/tamp
   echo 'FAIL: tampered ciphertext restored' >&2
   exit 1
 fi
-[[ "$(sql "$target_db" -e 'SELECT amount FROM restore_probe WHERE id=1;')" == '125.4321' ]]
-echo 'MARIADB_ISOLATED_RESTORE_PASS (disposable CI fixture; not full application recovery)'
+fixture "$target_db" held
+echo 'MARIADB_ISOLATED_APPLICATION_RESTORE_PASS (separate disposable CI schemas; post-snapshot replay and external recovery pending)'
