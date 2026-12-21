@@ -26,6 +26,7 @@ class Phase18SalesApiEndpointsTest extends TestCase
 
     public function test_finance_admin_registers_agent_allocates_batch_and_agent_records_sale_and_refund(): void
     {
+        config(['wifi_roam.release_access.agent_sales_enabled' => true]); // Retained deferred agent implementation.
         $financeUser = $this->createUserWithRole('finance@wifi-roam.test', 'finance_admin');
         $agentUser = $this->createUserWithRole('agent@wifi-roam.test', 'sales_agent');
         $supportUser = $this->createUserWithRole('support@wifi-roam.test', 'support_agent');
@@ -110,22 +111,71 @@ class Phase18SalesApiEndpointsTest extends TestCase
             ->postJson('/api/v1/agent/sales/orders', [
                 'voucher_id' => $unallocatedVoucherId,
                 'idempotency_key' => 'sale-api-unallocated-reject',
+                'external_source_reference' => 'EXT-UNALLOCATED-001',
+                'external_sale_confirmed' => true,
                 'payment_method' => 'CASH',
             ])
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'SALE_REJECTED');
 
-        // 4. Agent records POS sale (Step 18.3)
+        // 4. The former one-click POS payload cannot create a sale or journal entry.
+        $this->withHeader('Authorization', 'Bearer '.$agentToken)
+            ->postJson('/api/v1/agent/sales/orders', [
+                'voucher_id' => $voucherId,
+                'idempotency_key' => 'sale-api-no-evidence',
+                'sale_reference' => 'POS-'.$voucherId,
+                'payment_method' => 'CASH',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR')
+            ->assertJsonStructure(['error' => ['details' => ['fields' => ['external_source_reference', 'external_sale_confirmed']]]]);
+
+        $this->withHeader('Authorization', 'Bearer '.$agentToken)
+            ->postJson('/api/v1/agent/sales/orders', [
+                'voucher_id' => $voucherId,
+                'idempotency_key' => 'sale-api-no-payment-ref',
+                'external_source_reference' => 'EXT-NONCASH-001',
+                'external_sale_confirmed' => true,
+                'payment_method' => 'BANK_TRANSFER',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR')
+            ->assertJsonStructure(['error' => ['details' => ['fields' => ['payment_reference']]]]);
+
+        $this->assertDatabaseCount('sales_orders', 0);
+        $this->assertSame(0, DB::table('journal_entries')->where('event_type', 'VOUCHER_SALE')->count());
+        $this->assertDatabaseHas('vouchers', ['id' => $voucherId, 'status' => 'GENERATED']);
+
+        // Record a genuine synthetic external event (Step 18.3).
         $sale = $this->withHeader('Authorization', 'Bearer '.$agentToken)
             ->postJson('/api/v1/agent/sales/orders', [
                 'voucher_id' => $voucherId,
                 'idempotency_key' => 'sale-api-test-001',
-                'sale_reference' => 'POS-REF-001',
+                'external_source_reference' => 'EXT-REF-001',
+                'external_sale_confirmed' => true,
                 'payment_method' => 'CASH',
             ]);
         $sale->assertStatus(201);
         $salesOrderId = (int) $sale->json('data.sales_order_id');
         $this->assertGreaterThan(0, $salesOrderId);
+        $this->assertDatabaseHas('sales_orders', [
+            'id' => $salesOrderId,
+            'external_source_reference' => 'EXT-REF-001',
+        ]);
+        $this->assertNull(DB::table('vouchers')->where('id', $voucherId)->value('activated_at_utc'));
+
+        $this->withHeader('Authorization', 'Bearer '.$agentToken)
+            ->postJson('/api/v1/agent/sales/orders', [
+                'voucher_id' => $voucherId,
+                'idempotency_key' => 'sale-api-duplicate-evidence',
+                'external_source_reference' => 'EXT-REF-001',
+                'external_sale_confirmed' => true,
+                'payment_method' => 'CASH',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('error.code', 'SALE_REJECTED');
+        $this->assertDatabaseCount('sales_orders', 1);
+        $this->assertSame(1, DB::table('journal_entries')->where('event_type', 'VOUCHER_SALE')->count());
 
         Auth::forgetGuards();
 

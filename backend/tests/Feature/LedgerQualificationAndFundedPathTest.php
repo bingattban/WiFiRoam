@@ -144,8 +144,8 @@ final class LedgerQualificationAndFundedPathTest extends TestCase
         $this->assertSame('REJECT', $denyBeforeSale['decision']);
 
         // 2. Funded commercial sale posts ONCE, does NOT start validity, and enables first-use authorization
-        $sale1 = $funded->issueFundedCommercialSale($commVoucher['id'], 'sale-key-16-9', $actor->id);
-        $sale2 = $funded->issueFundedCommercialSale($commVoucher['id'], 'sale-key-16-9', $actor->id);
+        $sale1 = $funded->issueFundedCommercialSale($commVoucher['id'], 'sale-key-16-9', $actor->id, externalSourceReference: 'EXT-sale-key-16-9');
+        $sale2 = $funded->issueFundedCommercialSale($commVoucher['id'], 'sale-key-16-9', $actor->id, externalSourceReference: 'EXT-sale-key-16-9');
         $this->assertSame($sale1['journal_entry_id'], $sale2['journal_entry_id']);
 
         $vRow = DB::table('vouchers')->where('id', $commVoucher['id'])->first();

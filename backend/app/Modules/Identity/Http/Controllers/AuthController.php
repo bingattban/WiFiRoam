@@ -47,7 +47,7 @@ final class AuthController
             return ApiResponse::error('INVALID_CREDENTIALS', 'Invalid email or password.', 401, [], $request);
         }
 
-        if ($user->status !== 'ACTIVE') {
+        if (! $user->isActiveAccount()) {
             $this->audit->record(
                 action: 'auth.login_blocked_inactive',
                 actorUserId: $user->id,
@@ -57,6 +57,10 @@ final class AuthController
             );
 
             return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
+        }
+
+        if ($user->portalLayer() === null) {
+            return ApiResponse::error('PORTAL_ACCESS_DISABLED', 'Account access is disabled in this release.', 403, [], $request);
         }
 
         if ($user->mfa_enabled && is_string($user->mfa_secret_encrypted) && $user->mfa_secret_encrypted !== '') {
@@ -115,6 +119,7 @@ final class AuthController
                 'name' => $user->name,
                 'email' => $user->email,
                 'roles' => $user->roleSlugs(),
+                'portal_layer' => $user->portalLayer(),
                 'partner_ids' => $user->authorizedPartnerIds(),
                 'mfa_enabled' => $user->mfa_enabled,
                 'requires_mfa' => $requiresMfa,
@@ -135,7 +140,7 @@ final class AuthController
         /** @var User|null $user */
         $user = User::query()->where('email', $email)->first();
 
-        if ($user && $user->status === 'ACTIVE') {
+        if ($user && $user->isActiveAccount() && $user->portalLayer() !== null) {
             $plainToken = bin2hex(random_bytes(32));
             $hashedToken = hash('sha256', $plainToken);
 
@@ -207,7 +212,7 @@ final class AuthController
 
         /** @var User|null $user */
         $user = User::query()->where('email', $email)->first();
-        if (! $user || $user->status !== 'ACTIVE') {
+        if (! $user || ! $user->isActiveAccount() || $user->portalLayer() === null) {
             return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
         }
 
@@ -339,6 +344,7 @@ final class AuthController
             'name' => $user->name,
             'email' => $user->email,
             'roles' => $user->roleSlugs(),
+            'portal_layer' => $user->portalLayer(),
             'partner_ids' => $user->authorizedPartnerIds(),
             'mfa_enabled' => $user->mfa_enabled,
             'requires_mfa' => $requiresMfa,

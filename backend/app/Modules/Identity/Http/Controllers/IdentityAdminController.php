@@ -27,6 +27,7 @@ final class IdentityAdminController extends Controller
 
         $roles = DB::table('roles')
             ->select('id', 'slug', 'name_en', 'name_ar', 'requires_mfa')
+            ->whereIn('slug', User::availablePortalRoles())
             ->orderBy('id')
             ->get()
             ->all();
@@ -82,11 +83,16 @@ final class IdentityAdminController extends Controller
             'name' => ['required', 'string', 'max:160'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'password' => ['required', 'string', 'min:10', 'max:128'],
-            'role_slug' => ['required', 'string', 'exists:roles,slug'],
+            'role_slug' => ['required', 'string', 'exists:roles,slug', 'in:'.implode(',', User::availablePortalRoles())],
             'status' => ['sometimes', 'in:ACTIVE,SUSPENDED'],
+            'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
         ]);
 
         $role = DB::table('roles')->where('slug', $validated['role_slug'])->first();
+        $isPartner = in_array($validated['role_slug'], User::PARTNER_ROLES, true);
+        if ($isPartner !== isset($validated['partner_id'])) {
+            return ApiResponse::error('VALIDATION_ERROR', 'A partner account requires a partner ID; administration accounts must not specify one.', 422, [], $request);
+        }
 
         $created = DB::transaction(function () use ($validated, $role): User {
             $user = User::query()->create([
@@ -100,6 +106,17 @@ final class IdentityAdminController extends Controller
                 'user_id' => $user->id,
                 'role_id' => $role->id,
             ]);
+
+            if (isset($validated['partner_id'])) {
+                DB::table('tenant_memberships')->insert([
+                    'user_id' => $user->id,
+                    'partner_id' => $validated['partner_id'],
+                    'role_id' => $role->id,
+                    'status' => 'ACTIVE',
+                    'created_at' => now('UTC'),
+                    'updated_at' => now('UTC'),
+                ]);
+            }
 
             return $user;
         });
@@ -115,6 +132,7 @@ final class IdentityAdminController extends Controller
             metadata: [
                 'email' => $created->email,
                 'role_slug' => $validated['role_slug'],
+                'partner_id' => $validated['partner_id'] ?? null,
                 'password' => $validated['password'], // Automatically redacted by SecretRedactor
             ],
             request: $request,
@@ -143,7 +161,7 @@ final class IdentityAdminController extends Controller
         }
 
         $validated = $request->validate([
-            'role_slug' => ['sometimes', 'string', 'exists:roles,slug'],
+            'role_slug' => ['sometimes', 'string', 'exists:roles,slug', 'in:'.implode(',', User::availablePortalRoles())],
             'status' => ['sometimes', 'in:ACTIVE,SUSPENDED'],
         ]);
 
@@ -165,6 +183,7 @@ final class IdentityAdminController extends Controller
                     'role_id' => $roleId,
                 ]);
             }
+            $target->tokens()->delete();
         });
 
         $this->audit->record(

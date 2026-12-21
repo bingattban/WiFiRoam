@@ -22,6 +22,7 @@ final class PlatformServicesTest extends TestCase
 
     public function test_optional_customer_voucher_binding_notifications_tenant_scoped_exports_and_maintenance_audit(): void
     {
+        config(['wifi_roam.release_access.customer_accounts_enabled' => true]); // Retained future binding contract only.
         $this->seed(RoleAndPermissionSeeder::class);
         $now = Carbon::now('UTC');
 
@@ -30,6 +31,7 @@ final class PlatformServicesTest extends TestCase
         DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
 
         $customer = User::factory()->create(['status' => 'ACTIVE']);
+        DB::table('role_user')->insert(['user_id' => $customer->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
         $partnerAUser = User::factory()->create(['status' => 'ACTIVE']);
 
         $partnerAId = DB::table('partners')->insertGetId([
@@ -106,8 +108,7 @@ final class PlatformServicesTest extends TestCase
 
         $this->actingAs($partnerAUser, 'sanctum')
             ->postJson("/api/v1/notifications/{$notifId}/read")
-            ->assertOk()
-            ->assertJsonPath('data.read', true);
+            ->assertForbidden();
 
         // 3. Tenant-scoped CSV export with SHA-256 verification (blocks cross-tenant export)
         $period = app(AccountingPeriodService::class)->resolveOrCreateForUtc($now);

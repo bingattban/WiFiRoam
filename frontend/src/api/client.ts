@@ -195,7 +195,7 @@ export async function fetchAdminUsers(token: string): Promise<AdminUser[]> {
 
 export async function createAdminUser(
   token: string,
-  input: { name: string; email: string; password: string; role_slug: string },
+  input: { name: string; email: string; password: string; role_slug: string; partner_id?: number },
 ): Promise<AdminUser> {
   const res = await fetch('/api/v1/admin/users', {
     method: 'POST',
@@ -435,6 +435,7 @@ export interface AgentSalesOrderItem {
   id: number;
   voucher_id: number;
   sale_reference: string | null;
+  external_source_reference: string | null;
   payment_reference: string | null;
   payment_method: string;
   batch_sale_reference: string | null;
@@ -704,6 +705,7 @@ export interface AuthUserProfile {
   name: string;
   email: string;
   roles: string[];
+  portal_layer?: 'ADMINISTRATION' | 'PARTNER_READ_ONLY' | 'DEFERRED_AGENT' | 'DEFERRED_CUSTOMER';
   partner_ids?: number[];
   mfa_enabled?: boolean;
   requires_mfa?: boolean;
@@ -731,6 +733,30 @@ export async function loginWithCredentials(
     data: { token: string; mfa_enrollment_required?: boolean; user: AuthUserProfile };
   };
   return payload.data;
+}
+
+export async function logoutPortal(token: string): Promise<void> {
+  const res = await fetch('/api/v1/auth/logout', { method: 'POST', headers: authHeaders(token) });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+}
+
+export async function enrollPortalMfa(token: string): Promise<string> {
+  const res = await fetch('/api/v1/auth/mfa/enroll', {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data: { provisioning_secret: string } };
+  return payload.data.provisioning_secret;
+}
+
+export async function confirmPortalMfa(token: string, code: string): Promise<void> {
+  const res = await fetch('/api/v1/auth/mfa/confirm', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ totp_code: code }),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
 }
 
 export async function requestPasswordRecovery(
@@ -791,8 +817,10 @@ export async function recordAgentVoucherSale(
     voucher_id: number;
     idempotency_key: string;
     sale_reference?: string;
+    external_source_reference: string;
+    external_sale_confirmed: true;
     payment_reference?: string;
-    payment_method?: 'CASH' | 'BANK_TRANSFER' | 'MOBILE_MONEY' | 'WALLET';
+    payment_method: 'CASH' | 'BANK_TRANSFER' | 'MOBILE_MONEY' | 'WALLET';
   },
 ): Promise<{ sales_order_id: number; order: AgentSalesOrderItem }> {
   const res = await fetch('/api/v1/agent/sales/orders', {

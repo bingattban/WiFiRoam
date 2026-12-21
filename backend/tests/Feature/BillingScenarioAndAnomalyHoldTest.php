@@ -97,6 +97,7 @@ final class BillingScenarioAndAnomalyHoldTest extends TestCase
             voucherId: $voucher['id'],
             idempotencyKey: 'sale:illustrative-10gb',
             actorUserId: (int) $financeUser->id,
+            externalSourceReference: 'EXT-ILLUSTRATIVE-10GB',
         );
 
         $effectiveFrom = now('UTC')->subHour();

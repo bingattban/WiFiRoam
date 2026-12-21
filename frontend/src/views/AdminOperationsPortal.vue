@@ -162,9 +162,9 @@ const roles = ref<AdminRole[]>([
   },
   {
     id: 6,
-    slug: 'sales_agent',
-    name_en: 'Sales Agent',
-    name_ar: 'وكيل المبيعات',
+    slug: 'partner_operator',
+    name_en: 'Partner Operator',
+    name_ar: 'مشغل الشبكة الشريكة',
     requires_mfa: false,
   },
 ]);
@@ -173,6 +173,10 @@ const name = ref('');
 const email = ref('');
 const password = ref('');
 const roleSlug = ref('support_agent');
+const accountPartnerId = ref('');
+const isPartnerAccount = computed(() =>
+  ['partner_owner', 'partner_operator'].includes(roleSlug.value),
+);
 const feedback = ref<string | null>(null);
 const error = ref<string | null>(null);
 const busy = ref(false);
@@ -346,11 +350,13 @@ async function submitCreateAccount() {
       email: email.value.trim(),
       password: password.value,
       role_slug: roleSlug.value,
+      ...(isPartnerAccount.value ? { partner_id: Number(accountPartnerId.value) } : {}),
     });
     users.value = [...users.value, created];
     name.value = '';
     email.value = '';
     password.value = '';
+    accountPartnerId.value = '';
     feedback.value = props.messages.accountCreatedSuccess;
   } catch {
     error.value = props.messages.accountActionError;
@@ -672,6 +678,14 @@ async function submitCreateAccount() {
                 v-model="roleSlug"
                 :label="messages.roleLabel"
                 :options="roleOptions"
+              />
+              <UiInput
+                v-if="isPartnerAccount"
+                id="admin-account-partner-id"
+                v-model="accountPartnerId"
+                type="number"
+                :label="locale === 'ar' ? 'معرف الشبكة الشريكة' : 'Partner ID'"
+                required
               />
             </div>
 

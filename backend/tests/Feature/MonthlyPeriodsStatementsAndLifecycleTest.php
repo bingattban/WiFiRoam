@@ -463,6 +463,7 @@ final class MonthlyPeriodsStatementsAndLifecycleTest extends TestCase
             voucherId: $voucherId,
             idempotencyKey: 'sale-19-'.$batchCode,
             actorUserId: (int) $this->financeAdmin->id,
+            externalSourceReference: 'EXT-19-'.$batchCode,
         );
 
         return $voucherId;

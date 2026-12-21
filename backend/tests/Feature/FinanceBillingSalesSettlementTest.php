@@ -251,8 +251,8 @@ final class FinanceBillingSalesSettlementTest extends TestCase
         $v1 = $batch['vouchers'][0];
         $v2 = $batch['vouchers'][1];
 
-        $order1Id = $sales->sellVoucher($v1['id'], $agentId, 'sale-v1', $this->financeAdmin->id);
-        $order2Id = $sales->sellVoucher($v2['id'], $agentId, 'sale-v2', $this->financeAdmin->id);
+        $order1Id = $sales->sellVoucher($v1['id'], $agentId, 'sale-v1', $this->financeAdmin->id, externalSourceReference: 'EXT-sale-v1');
+        $order2Id = $sales->sellVoucher($v2['id'], $agentId, 'sale-v2', $this->financeAdmin->id, externalSourceReference: 'EXT-sale-v2');
 
         $order1 = DB::table('sales_orders')->where('id', $order1Id)->first();
         $this->assertSame('1000.0000', (string) $order1->gross_amount);

@@ -30,6 +30,8 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
             'status' => 'ACTIVE',
         ]);
 
+        DB::table('role_user')->insert(['user_id' => $user->id, 'role_id' => DB::table('roles')->where('slug', 'network_ops')->value('id')]);
+
         // Issue an active session token first
         $activeToken = $user->createToken('existing-session', ['network_ops'])->plainTextToken;
         $this->assertSame(1, $user->tokens()->count());
@@ -90,6 +92,7 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
             'status' => 'ACTIVE',
         ]);
 
+        DB::table('role_user')->insert(['user_id' => $user->id, 'role_id' => DB::table('roles')->where('slug', 'finance_admin')->value('id')]);
         $otherToken = $user->createToken('other-device', ['finance_admin'])->plainTextToken;
         $currentToken = $user->createToken('current-device', ['finance_admin'])->plainTextToken;
         $this->assertSame(2, $user->tokens()->count());

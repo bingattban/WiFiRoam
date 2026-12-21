@@ -41,6 +41,8 @@ class IdentityAndTenantIsolationTest extends TestCase
             'status' => 'ACTIVE',
         ]);
 
+        DB::table('role_user')->insert(['user_id' => $user->id, 'role_id' => DB::table('roles')->where('slug', 'super_admin')->value('id')]);
+
         // Failed login must fail 401 and record redacted audit log (zero plaintext password)
         $bad = $this->postJson('/api/v1/auth/login', [
             'email' => 'admin@wifi-roam.test',
@@ -161,6 +163,7 @@ class IdentityAndTenantIsolationTest extends TestCase
             'password' => Hash::make('StrongPass#2026'),
             'status' => 'ACTIVE',
         ]);
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => DB::table('roles')->where('slug', 'super_admin')->value('id')]);
         $enroll = $this->actingAs($admin, 'sanctum')
             ->postJson('/api/v1/auth/mfa/enroll')
             ->assertOk();
@@ -363,11 +366,11 @@ class IdentityAndTenantIsolationTest extends TestCase
             'role_slug' => 'finance_admin',
         ])->assertStatus(403);
 
-        // Super admin lists all 8 roles
+        // Super admin lists only the six current-release roles
         $this->actingAs($superAdmin, 'sanctum')
             ->getJson('/api/v1/admin/roles')
             ->assertOk()
-            ->assertJsonCount(8, 'data.roles');
+            ->assertJsonCount(6, 'data.roles');
 
         // Super admin creates a new finance account (password redacted in audit log)
         $created = $this->actingAs($superAdmin, 'sanctum')
@@ -406,10 +409,13 @@ class IdentityAndTenantIsolationTest extends TestCase
 
     public function test_guest_voucher_contract_enforces_proof_across_all_three_credential_modes_and_prevents_takeover(): void
     {
+        config(['wifi_roam.release_access.customer_accounts_enabled' => true]); // Retained future binding contract only.
         $now = now('UTC');
         $admin = User::factory()->create(['status' => 'ACTIVE']);
         $customerA = User::factory()->create(['status' => 'ACTIVE']);
+        DB::table('role_user')->insert(['user_id' => $customerA->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
         $customerB = User::factory()->create(['status' => 'ACTIVE']);
+        DB::table('role_user')->insert(['user_id' => $customerB->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
 
         $pkgId = DB::table('packages')->insertGetId([
             'code' => 'ROAM-3MODES',

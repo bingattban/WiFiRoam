@@ -38,6 +38,7 @@ final class FundedIssuanceService
         ?string $saleReference = null,
         ?string $paymentReference = null,
         string $paymentMethod = 'CASH',
+        ?string $externalSourceReference = null,
     ): array {
         $voucher = DB::table('vouchers')->where('id', $voucherId)->first();
         if (! $voucher) {
@@ -55,6 +56,7 @@ final class FundedIssuanceService
             saleReference: $saleReference,
             paymentReference: $paymentReference,
             paymentMethod: $paymentMethod,
+            externalSourceReference: $externalSourceReference,
         );
 
         $order = DB::table('sales_orders')->where('id', $salesOrderId)->first();

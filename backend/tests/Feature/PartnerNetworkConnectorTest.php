@@ -30,6 +30,7 @@ class PartnerNetworkConnectorTest extends TestCase
             'name' => 'Net Admin',
             'email' => 'netadmin@wifi-roam.test',
             'password' => Hash::make('AdminPass!'),
+            'status' => 'ACTIVE',
         ]);
         DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
 
@@ -106,6 +107,7 @@ class PartnerNetworkConnectorTest extends TestCase
             'name' => 'Partner A Owner',
             'email' => 'owner-a@wifi-roam.test',
             'password' => Hash::make('OwnerPass!'),
+            'status' => 'ACTIVE',
         ]);
         DB::table('role_user')->insert(['user_id' => $partnerUser->id, 'role_id' => $partnerRoleId]);
         DB::table('tenant_memberships')->insert([
@@ -131,6 +133,7 @@ class PartnerNetworkConnectorTest extends TestCase
             'name' => 'Inventory Admin',
             'email' => 'inv-admin@wifi-roam.test',
             'password' => Hash::make('AdminPass!'),
+            'status' => 'ACTIVE',
         ]);
         DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
 
@@ -242,6 +245,7 @@ class PartnerNetworkConnectorTest extends TestCase
             'name' => 'Ops Admin',
             'email' => 'ops-cred@wifi-roam.test',
             'password' => Hash::make('AdminPass!'),
+            'status' => 'ACTIVE',
         ]);
         DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
 
@@ -356,6 +360,7 @@ class PartnerNetworkConnectorTest extends TestCase
             'name' => 'Scope Admin',
             'email' => 'scope-admin@wifi-roam.test',
             'password' => Hash::make('AdminPass!'),
+            'status' => 'ACTIVE',
         ]);
         DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
 
@@ -393,6 +398,7 @@ class PartnerNetworkConnectorTest extends TestCase
             'name' => 'Alpha Owner',
             'email' => 'alpha@wifi-roam.test',
             'password' => Hash::make('AlphaPass!'),
+            'status' => 'ACTIVE',
         ]);
         DB::table('role_user')->insert(['user_id' => $partnerA->id, 'role_id' => $partnerRoleId]);
         DB::table('tenant_memberships')->insert([

@@ -14,7 +14,8 @@ describe('Phase 21 Part 02 (Steps 21.4–21.6)', () => {
   it('21.4: Agent portal loads own stock/sales/commissions, prints customer receipt reference, and denies unauthorized agent access', async () => {
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
 
-    vi.spyOn(globalThis, 'fetch')
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -65,6 +66,9 @@ describe('Phase 21 Part 02 (Steps 21.4–21.6)', () => {
         ),
       )
       .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: 'SALE_REJECTED' } }), { status: 422 }),
+      )
+      .mockResolvedValueOnce(
         new Response(JSON.stringify({ error: { code: 'FORBIDDEN_AGENT_SCOPE' } }), { status: 403 }),
       );
 
@@ -72,6 +76,7 @@ describe('Phase 21 Part 02 (Steps 21.4–21.6)', () => {
       props: {
         messages: MESSAGES.ar.agent,
         common: MESSAGES.ar.common,
+        services: MESSAGES.ar.services,
         authToken: 'agent-14-token',
       },
     });
@@ -89,6 +94,34 @@ describe('Phase 21 Part 02 (Steps 21.4–21.6)', () => {
       'SALE-REF-701',
     );
     expect(printSpy).toHaveBeenCalledTimes(1);
+
+    // Selecting stock or submitting an incomplete record never posts a sale.
+    await wrapper.find('[data-testid="sell-voucher-901"]').trigger('click');
+    const form = wrapper.find('[data-testid="external-sale-form"]');
+    await form.trigger('submit');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await form.find('[data-testid="external-source-reference"]').setValue('EXT-RECEIPT-901');
+    await form.find('[data-testid="external-payment-method"]').setValue('BANK_TRANSFER');
+    await form.find('[data-testid="external-sale-confirmation"]').setValue(true);
+    await form.trigger('submit');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await form.find('[data-testid="external-payment-reference"]').setValue('BANK-901');
+    await form.trigger('submit');
+    await flushPromises();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toMatchObject({
+      voucher_id: 901,
+      external_source_reference: 'EXT-RECEIPT-901',
+      external_sale_confirmed: true,
+      payment_reference: 'BANK-901',
+      payment_method: 'BANK_TRANSFER',
+    });
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).not.toHaveProperty(
+      'sale_reference',
+    );
+    expect(
+      (form.find('[data-testid="external-source-reference"]').element as HTMLInputElement).value,
+    ).toBe('EXT-RECEIPT-901');
 
     // Second sync returns 403 -> clean denial alert
     await wrapper.find('[data-testid="agent-sync-btn"]').trigger('click');

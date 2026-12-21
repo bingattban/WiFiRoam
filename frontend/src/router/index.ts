@@ -39,9 +39,7 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: '/agent',
-    name: 'agent',
-    component: PortalPlaceholder,
-    meta: { portalId: 'agent' as PortalId },
+    redirect: '/guest',
   },
   {
     path: '/admin',

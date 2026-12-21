@@ -36,6 +36,11 @@ return [
         'lock_ttl_seconds' => (int) env('WIFI_ROAM_UPDATER_LOCK_TTL_SECONDS', 900),
         'require_encrypted_backup' => true,
     ],
+    // OD-20261221: deliberately source-controlled; not an environment or UI toggle.
+    'release_access' => [
+        'agent_sales_enabled' => false,
+        'customer_accounts_enabled' => false,
+    ],
     'commercial_policy' => [
         'rounding_scale' => 4, // ADR-009: DECIMAL(18,4) internal precision
         'yer_display_decimals' => 2, // ADR-009: exactly 2 decimal places in YER display with English digits

@@ -143,7 +143,7 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
         );
 
         // Owner Decision: network_ops is authorized alongside super_admin
-        $netOps = User::factory()->create(['email' => 'backup-netops@wifi-roam.test', 'mfa_enabled' => false]);
+        $netOps = User::factory()->create(['email' => 'backup-netops@wifi-roam.test', 'mfa_enabled' => false, 'status' => 'ACTIVE']);
         $netOpsRoleId = (int) DB::table('roles')->where('slug', 'network_ops')->value('id');
         DB::table('role_user')->insert([
             'user_id' => $netOps->id,

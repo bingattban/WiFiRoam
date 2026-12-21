@@ -32,9 +32,36 @@ const props = withDefaults(
 const overview = ref<AgentOverviewResponse | null>(null);
 const loading = ref(false);
 const sellingVoucherId = ref<number | null>(null);
+const selectedVoucherId = ref<number | null>(null);
+const externalReference = ref('');
+const paymentReference = ref('');
+type ExternalPaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'MOBILE_MONEY' | 'WALLET';
+const paymentMethod = ref<ExternalPaymentMethod | ''>('');
+const confirmedExternalSale = ref(false);
+const recordKey = ref('');
+const canRecordExternalSale = computed(
+  () =>
+    selectedVoucherId.value !== null &&
+    externalReference.value.trim() !== '' &&
+    paymentMethod.value !== '' &&
+    (paymentMethod.value === 'CASH' || paymentReference.value.trim() !== '') &&
+    confirmedExternalSale.value &&
+    sellingVoucherId.value === null,
+);
 const saleNotice = ref<string | null>(null);
 const error = ref<string | null>(null);
 const printableOrder = ref<AgentSalesOrderItem | null>(null);
+const printableReferenceLabel = computed(() =>
+  printableOrder.value?.external_source_reference
+    ? props.messages.externalReference
+    : props.messages.externalLegacy,
+);
+const printableReference = computed(
+  () =>
+    printableOrder.value?.external_source_reference ??
+    printableOrder.value?.sale_reference ??
+    printableOrder.value?.id,
+);
 
 const inventoryColumns = computed<TableColumn[]>(() => [
   { key: 'allocation_reference', label: props.services.agentBatchCol, numeric: true },
@@ -44,7 +71,7 @@ const inventoryColumns = computed<TableColumn[]>(() => [
 ]);
 
 const salesColumns = computed<TableColumn[]>(() => [
-  { key: 'sale_reference', label: props.services.agentSaleRefCol, numeric: true },
+  { key: 'external_source_reference', label: props.messages.externalReference, numeric: true },
   { key: 'gross_amount', label: props.services.agentGrossCol, numeric: true },
   {
     key: 'commission_amount',
@@ -101,25 +128,43 @@ async function refreshAgentPortal() {
   }
 }
 
-async function sellAllocatedVoucher(item: AgentInventoryItem) {
-  if (!props.authToken || item.status !== 'ALLOCATED') {
+function selectExternalSale(item: AgentInventoryItem) {
+  if (!props.authToken || item.status !== 'ALLOCATED' || sellingVoucherId.value !== null) {
     return;
   }
-  sellingVoucherId.value = item.voucher_id;
+  selectedVoucherId.value = item.voucher_id;
+  externalReference.value = '';
+  paymentReference.value = '';
+  paymentMethod.value = '';
+  confirmedExternalSale.value = false;
+  recordKey.value = `external-sale-v${item.voucher_id}-${Date.now()}`;
+  error.value = null;
+  saleNotice.value = null;
+}
+
+async function recordExternalSale() {
+  const voucherId = selectedVoucherId.value;
+  const method = paymentMethod.value;
+  if (!props.authToken || voucherId === null || method === '' || !canRecordExternalSale.value) {
+    return;
+  }
+  sellingVoucherId.value = voucherId;
   error.value = null;
   saleNotice.value = null;
   try {
-    const idempotencyKey = `pos-sale-v${item.voucher_id}-${Date.now()}`;
     const result = await recordAgentVoucherSale(props.authToken, {
-      voucher_id: item.voucher_id,
-      idempotency_key: idempotencyKey,
-      sale_reference: `POS-${item.voucher_id}`,
-      payment_method: 'CASH',
+      voucher_id: voucherId,
+      idempotency_key: recordKey.value,
+      external_source_reference: externalReference.value.trim(),
+      external_sale_confirmed: true,
+      payment_reference: paymentReference.value.trim() || undefined,
+      payment_method: method,
     });
-    saleNotice.value = `Order #${result.sales_order_id} recorded.`;
+    saleNotice.value = `${props.messages.externalRecordSuccess} #${result.sales_order_id}`;
+    selectedVoucherId.value = null;
     await refreshAgentPortal();
   } catch {
-    error.value = props.messages.posHint;
+    error.value = props.messages.externalRecordError;
   } finally {
     sellingVoucherId.value = null;
   }
@@ -204,16 +249,93 @@ function selectPrintableReceipt(order: AgentSalesOrderItem) {
               variant="primary"
               size="sm"
               :loading="sellingVoucherId === Number(row.voucher_id)"
-              @click="sellAllocatedVoucher(row as unknown as AgentInventoryItem)"
+              :disabled="sellingVoucherId !== null"
+              @click="selectExternalSale(row as unknown as AgentInventoryItem)"
             >
               {{ services.agentSellButton }}
             </UiButton>
           </template>
         </UiTable>
+        <form
+          v-if="selectedVoucherId !== null"
+          data-testid="external-sale-form"
+          class="space-y-3 rounded-xl border border-slate-300 p-3"
+          @submit.prevent="recordExternalSale"
+        >
+          <h3 class="text-sm font-semibold">
+            {{ messages.externalRecordTitle }} #{{ formatNumber(selectedVoucherId) }}
+          </h3>
+          <UiAlert tone="info" :message="messages.externalRecordHint" />
+          <label class="block space-y-1 text-sm">
+            <span>{{ messages.externalReference }}</span>
+            <input
+              v-model.trim="externalReference"
+              data-testid="external-source-reference"
+              class="w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900"
+              maxlength="128"
+              required
+              :disabled="sellingVoucherId !== null"
+            />
+          </label>
+          <label class="block space-y-1 text-sm">
+            <span>{{ messages.externalPaymentMethod }}</span>
+            <select
+              v-model="paymentMethod"
+              data-testid="external-payment-method"
+              class="w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900"
+              required
+              :disabled="sellingVoucherId !== null"
+            >
+              <option disabled value="">{{ messages.externalChooseMethod }}</option>
+              <option value="CASH">{{ messages.externalCash }}</option>
+              <option value="BANK_TRANSFER">{{ messages.externalBank }}</option>
+              <option value="MOBILE_MONEY">{{ messages.externalMobileMoney }}</option>
+              <option value="WALLET">{{ messages.externalWallet }}</option>
+            </select>
+          </label>
+          <label class="block space-y-1 text-sm">
+            <span>{{ messages.externalPaymentReference }}</span>
+            <input
+              v-model.trim="paymentReference"
+              data-testid="external-payment-reference"
+              class="w-full rounded-lg border border-slate-300 bg-white p-2 text-slate-900"
+              maxlength="64"
+              :required="paymentMethod !== '' && paymentMethod !== 'CASH'"
+              :disabled="sellingVoucherId !== null"
+            />
+          </label>
+          <label class="flex items-start gap-2 text-sm">
+            <input
+              v-model="confirmedExternalSale"
+              data-testid="external-sale-confirmation"
+              type="checkbox"
+              required
+              :disabled="sellingVoucherId !== null"
+            />
+            <span>{{ messages.externalConfirmation }}</span>
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <UiButton
+              type="submit"
+              data-testid="record-external-sale"
+              :disabled="!canRecordExternalSale"
+              :loading="sellingVoucherId !== null"
+            >
+              {{ messages.externalRecordTitle }}
+            </UiButton>
+            <UiButton
+              variant="secondary"
+              :disabled="sellingVoucherId !== null"
+              @click="selectedVoucherId = null"
+            >
+              {{ messages.externalCancel }}
+            </UiButton>
+          </div>
+        </form>
       </div>
 
       <div class="space-y-2">
-        <h3 class="text-sm font-semibold text-slate-900">Sales & Customer References</h3>
+        <h3 class="text-sm font-semibold text-slate-900">{{ messages.externalRecords }}</h3>
         <UiTable
           data-testid="agent-sales-table"
           :columns="salesColumns"
@@ -221,8 +343,11 @@ function selectPrintableReceipt(order: AgentSalesOrderItem) {
           row-key="id"
           :loading="loading"
           :loading-label="common.loading"
-          empty-title="No sales orders yet"
+          :empty-title="messages.externalEmpty"
         >
+          <template #cell-external_source_reference="{ row }">
+            {{ row.external_source_reference || messages.externalLegacy }}
+          </template>
           <template #cell-gross_amount="{ row }">
             {{ formatMoney(String(row.gross_amount), String(row.currency_code ?? 'YER')) }}
           </template>
@@ -250,13 +375,11 @@ function selectPrintableReceipt(order: AgentSalesOrderItem) {
       class="mb-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-xs"
     >
       <p class="font-semibold text-slate-900">
-        Customer Sales Reference:
-        <span class="wr-num font-mono">{{
-          printableOrder.sale_reference ?? printableOrder.id
-        }}</span>
+        {{ printableReferenceLabel }}:
+        <span class="wr-num font-mono">{{ printableReference }}</span>
       </p>
       <p class="wr-num text-slate-700">
-        Amount:
+        {{ services.agentGrossCol }}:
         {{ formatMoney(printableOrder.gross_amount, printableOrder.currency_code) }}
       </p>
     </div>

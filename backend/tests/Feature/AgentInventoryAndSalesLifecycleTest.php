@@ -84,21 +84,21 @@ final class AgentInventoryAndSalesLifecycleTest extends TestCase
 
         $deniedVoucher = $gen->generateBatch($variantDenied, 1, 'COMMERCIAL_PREPAID', markAsSold: false)['vouchers'][0];
         try {
-            $sales->sellVoucher($deniedVoucher['id'], $agentId, 'sale:out-of-scope', (int) $agentUser->id);
+            $sales->sellVoucher($deniedVoucher['id'], $agentId, 'sale:out-of-scope', (int) $agentUser->id, externalSourceReference: 'EXT-sale:out-of-scope');
             $this->fail('Expected AGENT_OUT_OF_SCOPE exception.');
         } catch (DomainException $e) {
             $this->assertStringContainsString('AGENT_OUT_OF_SCOPE', $e->getMessage());
         }
 
         $allowedVouchers = $gen->generateBatch($variantAllowed, 2, 'COMMERCIAL_PREPAID', markAsSold: false)['vouchers'];
-        $orderId = $sales->sellVoucher($allowedVouchers[0]['id'], $agentId, 'sale:in-scope-1', (int) $agentUser->id);
+        $orderId = $sales->sellVoucher($allowedVouchers[0]['id'], $agentId, 'sale:in-scope-1', (int) $agentUser->id, externalSourceReference: 'EXT-sale:in-scope-1');
         $order = DB::table('sales_orders')->where('id', $orderId)->first();
         $this->assertSame('26.0000', (string) $order->commission_amount);
         $this->assertSame($rule2, (int) $order->commission_rule_version_id);
 
         $agents->updateAgentStatus($agentId, 'SUSPENDED', 'Routine compliance hold', (int) $admin->id);
         try {
-            $sales->sellVoucher($allowedVouchers[1]['id'], $agentId, 'sale:suspended-attempt', (int) $agentUser->id);
+            $sales->sellVoucher($allowedVouchers[1]['id'], $agentId, 'sale:suspended-attempt', (int) $agentUser->id, externalSourceReference: 'EXT-sale:suspended-attempt');
             $this->fail('Expected AGENT_SUSPENDED exception.');
         } catch (DomainException $e) {
             $this->assertStringContainsString('AGENT_SUSPENDED', $e->getMessage());
@@ -130,11 +130,19 @@ final class AgentInventoryAndSalesLifecycleTest extends TestCase
         $this->assertCount(1, $alloc2['allocated_voucher_ids']);
 
         try {
-            $sales->sellVoucher($alloc1['allocated_voucher_ids'][0], $agent2, 'sale:steal-attempt', (int) $u2->id);
+            $sales->sellVoucher($alloc1['allocated_voucher_ids'][0], $agent2, 'sale:steal-attempt', (int) $u2->id, externalSourceReference: 'EXT-sale:steal-attempt');
             $this->fail('Expected VOUCHER_ALLOCATED_TO_ANOTHER_AGENT exception.');
         } catch (DomainException $e) {
             $this->assertStringContainsString('VOUCHER_ALLOCATED_TO_ANOTHER_AGENT', $e->getMessage());
         }
+
+        try {
+            $sales->sellVoucher($alloc1['allocated_voucher_ids'][0], $agent1, 'sale:missing-evidence', (int) $u1->id);
+            $this->fail('Expected EXTERNAL_SALE_EVIDENCE_REQUIRED exception.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('EXTERNAL_SALE_EVIDENCE_REQUIRED', $e->getMessage());
+        }
+        $this->assertDatabaseCount('sales_orders', 0);
 
         $batchSale = $sales->sellVoucherBatch(
             voucherIds: $alloc1['allocated_voucher_ids'],
@@ -143,6 +151,10 @@ final class AgentInventoryAndSalesLifecycleTest extends TestCase
             actorUserId: (int) $u1->id,
             batchPaymentReference: 'PAY-1802-A',
             paymentMethod: 'CASH',
+            externalSourceReferences: [
+                $alloc1['allocated_voucher_ids'][0] => 'EXT-BATCH-1802-A-1',
+                $alloc1['allocated_voucher_ids'][1] => 'EXT-BATCH-1802-A-2',
+            ],
         );
         $this->assertSame(2, $batchSale['voucher_count']);
 
@@ -153,6 +165,10 @@ final class AgentInventoryAndSalesLifecycleTest extends TestCase
             actorUserId: (int) $u1->id,
             batchPaymentReference: 'PAY-1802-A',
             paymentMethod: 'CASH',
+            externalSourceReferences: [
+                $alloc1['allocated_voucher_ids'][0] => 'EXT-BATCH-1802-A-1',
+                $alloc1['allocated_voucher_ids'][1] => 'EXT-BATCH-1802-A-2',
+            ],
         );
         $this->assertSame($batchSale['sales_order_ids'], $batchReplay['sales_order_ids']);
         $this->assertSame(2, DB::table('sales_orders')->count());
@@ -165,6 +181,7 @@ final class AgentInventoryAndSalesLifecycleTest extends TestCase
                 idempotencyKey: 'sale:dup-pay-ref',
                 actorUserId: (int) $u2->id,
                 paymentReference: 'PAY-1802-A-1',
+                externalSourceReference: 'EXT-1802-DUP-PAY',
             );
             $this->fail('Expected DUPLICATE_PAYMENT_REFERENCE exception.');
         } catch (DomainException $e) {
@@ -192,7 +209,7 @@ final class AgentInventoryAndSalesLifecycleTest extends TestCase
         DB::table('accounting_periods')->where('id', $period->id)->update(['status' => 'CLOSED']);
 
         try {
-            $funded->issueFundedCommercialSale($vouchers[0]['id'], 'sale:closed-period-fail', (int) $admin->id, null, 'SREF-FAIL', 'PREF-FAIL');
+            $funded->issueFundedCommercialSale($vouchers[0]['id'], 'sale:closed-period-fail', (int) $admin->id, null, 'SREF-FAIL', 'PREF-FAIL', externalSourceReference: 'EXT-sale:closed-period-fail');
             $this->fail('Expected ledger posting failure on CLOSED accounting period.');
         } catch (DomainException $e) {
             $this->assertStringContainsString('CLOSED', $e->getMessage());
@@ -205,7 +222,7 @@ final class AgentInventoryAndSalesLifecycleTest extends TestCase
         $this->assertSame(0, DB::table('sales_orders')->count());
 
         DB::table('accounting_periods')->where('id', $period->id)->update(['status' => 'OPEN']);
-        $saleRes = $funded->issueFundedCommercialSale($vouchers[0]['id'], 'sale:valid-1803', (int) $admin->id, null, 'SREF-1803', 'PREF-1803');
+        $saleRes = $funded->issueFundedCommercialSale($vouchers[0]['id'], 'sale:valid-1803', (int) $admin->id, null, 'SREF-1803', 'PREF-1803', externalSourceReference: 'EXT-sale:valid-1803');
         $this->assertSame('SOLD', $saleRes['status']);
 
         $soldVoucher = DB::table('vouchers')->where('id', $vouchers[0]['id'])->first();

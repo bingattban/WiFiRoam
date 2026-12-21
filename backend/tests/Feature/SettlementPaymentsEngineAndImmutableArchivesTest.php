@@ -481,6 +481,7 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
             voucherId: $voucherId,
             idempotencyKey: 'sale-19p2-'.$ref,
             actorUserId: (int) $this->financeAdmin->id,
+            externalSourceReference: 'EXT-19P2-'.$ref,
         );
 
         return $voucherId;
