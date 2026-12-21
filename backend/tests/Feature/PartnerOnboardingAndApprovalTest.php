@@ -104,24 +104,34 @@ final class PartnerOnboardingAndApprovalTest extends TestCase
         ])->assertStatus(200)
             ->assertJsonPath('data.user.portal_layer', 'PARTNER_READ_ONLY');
 
+        // Clear the cached administrator guard so subsequent requests authenticate the real partner token.
+        app('auth')->forgetGuards();
+        $this->getJson('/api/v1/auth/me')->assertStatus(401);
+
         // 6. Approved partner token has scoped read-only access and is blocked from admin & deferred agent routes
+        app('auth')->forgetGuards();
         $this->withHeader('Authorization', 'Bearer '.$partnerToken)
             ->getJson('/api/v1/auth/me')
             ->assertStatus(200)
-            ->assertJsonPath('data.portal_layer', 'PARTNER_READ_ONLY');
+            ->assertJsonPath('data.portal_layer', 'PARTNER_READ_ONLY')
+            ->assertJsonPath('data.email', 'owner@mukalla-net.example');
 
+        app('auth')->forgetGuards();
         $this->withHeader('Authorization', 'Bearer '.$partnerToken)
             ->getJson('/api/v1/partner/networks')
             ->assertStatus(200);
 
+        app('auth')->forgetGuards();
         $this->withHeader('Authorization', 'Bearer '.$partnerToken)
             ->getJson('/api/v1/admin/partner-registrations')
             ->assertStatus(403);
 
+        app('auth')->forgetGuards();
         $this->withHeader('Authorization', 'Bearer '.$partnerToken)
             ->getJson('/api/v1/admin/voucher-stock')
             ->assertStatus(403);
 
+        app('auth')->forgetGuards();
         $this->withHeader('Authorization', 'Bearer '.$partnerToken)
             ->getJson('/api/v1/agent/sales/overview')
             ->assertStatus(403);
