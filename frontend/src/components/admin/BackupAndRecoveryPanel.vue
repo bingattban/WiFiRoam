@@ -224,10 +224,16 @@ async function handleRecoveryDrill(snapshotId: number): Promise<void> {
   successMessage.value = '';
   try {
     const drill = await runBackupRecoveryDrill(props.authToken, snapshotId);
-    successMessage.value = isAr.value
-      ? `نتيجة تمرين الاستعادة المعزول: ${drill.status} (RTO: ${drill.measured_rto_seconds}s | RPO: ${drill.measured_rpo_seconds}s).`
-      : `Isolated recovery drill ${drill.status} (RTO: ${drill.measured_rto_seconds}s | RPO: ${drill.measured_rpo_seconds}s).`;
     await loadStatus();
+    if (drill.status === 'BLOCKED') {
+      errorMessage.value = isAr.value
+        ? 'تم التحقق من سلامة النسخة، لكن تمرين الاستعادة الفعلي يتطلب بيئة معزولة. لم يتم قياس RPO أو RTO.'
+        : 'Snapshot integrity verified, but actual recovery requires an isolated environment. RPO and RTO were not measured.';
+    } else {
+      errorMessage.value = isAr.value
+        ? 'لا توجد نتيجة استعادة معزولة مثبتة.'
+        : 'No verified isolated recovery result is available.';
+    }
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : 'DRILL_FAILED';
   } finally {
@@ -494,7 +500,7 @@ const formattedQuota = computed(() => {
                 :disabled="loading"
                 @click="handleRecoveryDrill(snap.id)"
               >
-                {{ isAr ? 'تمرين استعادة' : 'Recovery Drill' }}
+                {{ isAr ? 'فحص جاهزية الاستعادة' : 'Recovery Preflight' }}
               </UiButton>
             </td>
           </tr>

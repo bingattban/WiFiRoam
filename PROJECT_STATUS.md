@@ -16,7 +16,7 @@
 | Classification | Step Count | Scope |
 |---|---:|---|
 | `COMPLETED_AND_VERIFIED_LOCALLY` | 196 | Phases `00` (local governance/docs/templates `00.2`, `00.4`, `00.5`, `00.7`), `01`–`14`, `16`–`22` — implemented and verified locally against live MariaDB 10.11.19, PHPStan, Pint, Vitest, ESLint, Prettier, `vue-tsc`, and Vite production build |
-| `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | 42 | Phases `00.1`/`00.3`/`00.6` (GitHub remote verification, `LICENSE`/`NOTICE` sign-off, branch protection), `15` (real `radclient` + 300s interim verified locally; physical MikroTik lab pending), `23` (HotSpot Login Page Management `LP-01`..`LP-07` + Router-Detail integration + RouterOS templates verified locally; physical RouterOS v6/v7 pending), `24` (ADR-013 encrypted MariaDB backup, binlog shipping, Google Drive OAuth & isolated RPO/RTO drill verified locally; live Google OAuth credentials pending), `25` (updater on-disk SHA-256 verification & rollback verified locally; live VPS & GitHub CI pending) |
+| `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | 42 | Phases `00.1`/`00.3`/`00.6` (GitHub remote verification, `LICENSE`/`NOTICE` sign-off, branch protection), `15` (real `radclient` + 300s interim verified locally; physical MikroTik lab pending), `23` (HotSpot Login Page Management `LP-01`..`LP-07` + Router-Detail integration + RouterOS templates verified locally; physical RouterOS v6/v7 pending), `24` (ADR-013 encrypted MariaDB backup, binlog shipping, Google Drive OAuth adapter with simulated HTTP checks; full isolated application restore and measured RPO/RTO pending, live OAuth credentials pending), `25` (updater on-disk SHA-256 verification & rollback verified locally; live VPS & GitHub CI pending) |
 | `PREPARED_LOCALLY_GATED` | 37 | Phases `26`–`29` — complete capacity/hardening/deployment/pilot/release runbooks and `infra/cloud/vps-preflight-check.sh` prepared under `docs/phases-26-29/`; gated on VPS provisioning, domain/TLS, physical MikroTik hardware, commercial rates, and owner release sign-off |
 
 ## Phase-by-Phase Register (`00`–`29`, Traceable to `docs/TRACEABILITY_MATRIX.md`)
@@ -30,7 +30,7 @@
 | `16`–`19` | Financial Ledger, Billing, External Sales/Agents/Rewards, Settlement & Archive | 37 | `COMPLETED_AND_VERIFIED_LOCALLY` | `ADR-009`/`010`/`011` enforced; commercial rates pending owner |
 | `20`–`22` | Design System, Dashboards & Portals, Notifications/Reports/Exports | 28 | `COMPLETED_AND_VERIFIED_LOCALLY` | Vue 3/TS + LP-01 Router Detail + live Backup status PASS |
 | `23` | Security, Quality & Integration Review (incl. LP-01..07) | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Software PASS; physical RouterOS v6/v7 qualification pending |
-| `24` | Monitoring, Backup & Recovery (ADR-013) | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Local encrypted drill PASS; live Google Drive OAuth pending |
+| `24` | Monitoring, Backup & Recovery (ADR-013) | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Disposable CI database fixture restore passed; full isolated application restore, off-host replay and live Google Drive OAuth pending |
 | `25` | Installer, Updater & Release Packaging | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Local SHA-256 updater/rollback PASS; GitHub Release CI pending |
 | `26`–`29` | Cloud Infrastructure, Deployment, Field Testing & Pilot, Production Release | 37 | `PREPARED_LOCALLY_GATED` | VPS/TLS, physical MikroTik lab, pilot consent, owner launch sign-off |
 
@@ -53,13 +53,13 @@
 - **Live Encrypted Backup Drill**: `infra/scripts/backup-mariadb.sh` passed against live MariaDB 10.11.19 (`AES-256-CBC-PBKDF2`, SHA-256 verified, Asia/Aden + UTC naming, off-server mirror synced).
 - **Secret Hygiene Scan (Step 00.5)**: Zero leaked private keys, live tokens, or populated `.env` secrets in source.
 
-## Merged GitHub Release Candidate Inventory & Hardening (2026-12-21)
+## Draft PR #19 Candidate Inventory & Hardening (2026-12-21; not merged)
 - **Backend**: `19` modules, `36` migrations (incl. `voucher_batch_funding_approvals`, partner Email-OTP onboarding, `screen_design_uploads`, and `portal_content_settings`), `51` PHPUnit test files, `157` routes across `148` paths (`100%` matched in `docs/openapi.yaml` via `infra/scripts/verify-openapi-sync.py`).
 - **Frontend**: `7` views (root `/` routed to themed `PublicWebsiteView.vue`, unified `PortalSignIn.vue`, `PartnerRegisterView.vue`), `27` components (incl. `VoucherStockPanel`, `PartnerRegistrationsPanel`, `ScreenDesignUploaderPanel` with `OD-20261221` deferred badge on `agent_portal`, and `PortalSettingsAndTermsPanel`), `14` Vitest spec files.
 - **Security & Operations Hardening**: Encrypt-then-MAC backups (`infra/scripts/lib-backup-crypto.sh`), zero-CLI-secret `healthcheck.sh` & `RadiusDisconnectAdapter.php`, Fail-Closed production defaults in `config/wifi_roam.php`, proactive `BackupAndRecoveryService` notifications (Google Drive failure / OAuth token / binlog RPO > 15m), SMTP readiness check in `infra/cloud/vps-preflight-check.sh`, and container security refresh (`php:8.2.37-fpm-bookworm`, `nginx:1.30.9-alpine`).
 
-## 2026-12-21 — 9-Track Comprehensive Platform Hardening Complete
-All 9 post-merge engineering improvement tracks have been implemented and verified while preserving `OD-20261221-RELEASE-ACCESS`, `OD-20261221-STOCK-FUNDING`, `ADR-009`, `ADR-013`, `ADR-014`, and `ADR-015`:
+## 2026-12-21 — 9-Track Comprehensive Platform Hardening (implementation under qualification)
+The draft imports 9 engineering improvement tracks; remaining qualification is tracked in PR #19. Preserve `OD-20261221-RELEASE-ACCESS`, `OD-20261221-STOCK-FUNDING`, `ADR-009`, `ADR-013`, `ADR-014`, and `ADR-015`:
 1. **UI/UX**: Mobile card-stack & skeleton loader in `UiTable.vue`, `Asia/Aden` timestamps, WCAG 2.1 contrast calculator + live hero gradient preview in `PortalSettingsAndTermsPanel.vue`.
 2. **MikroTik Integration**: Read-only v6/v7 Terminal diagnostics snippet, 5-point `pre_activation_readiness` checklist, and fleet login-page drift audit.
 3. **Server & Infrastructure**: Dual-key `RADIUS_REST_INTERNAL_TOKEN_PREVIOUS` zero-downtime rotation, prioritized `queue` + dedicated `queue-reports` worker (`compose.yaml` === `docker-compose.prod.yml`), and Nginx edge rate limits (`429`).
@@ -69,3 +69,9 @@ All 9 post-merge engineering improvement tracks have been implemented and verifi
 7. **Security Hardening**: Weekly Encrypt-then-MAC backup verifier (`infra/scripts/verify-backup.sh`), strengthened Nginx CSP + COOP/CORP headers, HTML tag allowlist in `ScreenDesignUploadService.php`, and tightened IP-based anti-SMTP-bombing throttles.
 8. **Auth & Captive Portal**: Persistent `localStorage` locale (`ar`/`en`) across all routes, 2-step Forgot Password recovery in `PortalSignIn.vue`, and Arabic/English RADIUS reject-code translation in Zero-CDN `hotspot/v1/wifi-roam-login.html`.
 9. **Monitoring & Field Readiness**: 5-indicator `LaunchReadinessCard.vue` (`/api/v1/admin/monitoring/launch-readiness`) and `docs/phases-26-29/PILOT_FIELD_CHECKLIST.md`.
+
+## 2026-12-22 — Recovery evidence correction (Phase 24 / A40 / ADR-013)
+- Last prior tested branch head `ed4996d25e22dfb9a78c1e1bd4f69b3b28e83133`: Linux Core PR run 50909262135 and Linux Release PR run 50909262017 passed; disposable MariaDB fixture restored, not the representative full application. Main remains `8648b6aac4b9dc05c932f7e732610ed26dca5842` (PR #18); main branch protection not enabled.
+- Recovery preflight now checks authenticated snapshot integrity only, records BLOCKED without RPO/RTO or reconciliation claims, and never reconciles the live DB. Historical PASSED records are unverified; raw history is preserved. Local checkpoint capture is not off-host binlog chain verification. Required actual restore/replay/reconciliation remains open.
+- Local snapshot creation writes both SHA-256 and HMAC sidecars; verification requires both. Google Drive upload verifies ciphertext plus both recovery companions independently, records their file IDs in the audit event; unknown historical remote ownership blocks automatic remote deletion, pending a scoped retention implementation. Local retention still runs after verified replacement.
+- Focused regressions extended; new exact candidate CI required. No actual Google Drive, VPS, RouterOS or production qualification, and no canonical phase acceptance claimed.

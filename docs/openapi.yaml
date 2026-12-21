@@ -327,7 +327,8 @@ paths:
     post:
       tags:
       - Backup & Recovery (ADR-013)
-      summary: runRecoveryDrill (POST /api/v1/admin/backups/snapshots/{snapshotId}/recovery-drill)
+      summary: Check authenticated snapshot integrity and record blocked recovery preflight
+      description: No database restore or binlog replay is performed by this endpoint. Recovery objectives remain unmeasured until a separate isolated recovery lab proves them.
       security:
       - bearerAuth: []
       parameters:
@@ -343,8 +344,8 @@ paths:
             schema:
               type: object
       responses:
-        '200':
-          description: Success envelope (ApiResponse::ok)
+        '201':
+          description: Preflight recorded; status BLOCKED, measured RPO/RTO null, reconciliation_passed false
           content:
             application/json:
               schema:

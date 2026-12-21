@@ -21,8 +21,10 @@ final class RecoveryReconciliationService
     public function verifyAndReconcile(bool $lockOpenSessions = false): array
     {
         $lockedSessionsCount = 0;
+        $requiredTables = ['users', 'vouchers', 'voucher_quotas', 'quota_reservations', 'quota_ledger_entries', 'roaming_sessions', 'journal_entries', 'journal_lines', 'statement_archives'];
+        $missingTables = array_values(array_filter($requiredTables, static fn (string $table): bool => ! Schema::hasTable($table)));
 
-        if ($lockOpenSessions && Schema::hasTable('roaming_sessions')) {
+        if ($lockOpenSessions && $missingTables === []) {
             $lockedSessionsCount = $this->lockPreRestoreActiveSessions();
         }
 
@@ -81,12 +83,14 @@ final class RecoveryReconciliationService
             ? (int) DB::table('roaming_sessions')->where('state', 'UNCERTAIN')->count()
             : 0;
 
-        $passed = $imbalancedEntries === 0
+        $passed = $missingTables === []
+            && $imbalancedEntries === 0
             && $quotaViolations === 0
             && $corruptedArchives === 0;
 
         return [
             'passed' => $passed,
+            'missing_tables' => $missingTables,
             'verified_at_utc' => now('UTC')->toIso8601String(),
             'locked_pre_restore_active_sessions' => $lockedSessionsCount,
             'ledger' => [
@@ -119,7 +123,7 @@ final class RecoveryReconciliationService
             $activeSessions = DB::table('roaming_sessions')
                 ->where('state', 'ACTIVE')
                 ->lockForUpdate()
-                ->get(['id', 'voucher_id']);
+                ->get(['id', 'voucher_id', 'reservation_id']);
 
             if ($activeSessions->isEmpty()) {
                 return 0;

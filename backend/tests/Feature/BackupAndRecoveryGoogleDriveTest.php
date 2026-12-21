@@ -76,7 +76,7 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
         $this->assertStringContainsString('Asia-Aden__UTC-', $snap1Filename);
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9._-]+$/', $snap1Filename);
 
-        // 3. Independent SHA-256 + AES-256-CBC decrypt verification & isolated recovery drill
+        // 3. Verify authenticated snapshot integrity; a preflight cannot certify an actual restore.
         $snap1Id = (int) $snap1->json('data.id');
         $this->actingAs($admin, 'sanctum')
             ->postJson("/api/v1/admin/backups/snapshots/{$snap1Id}/verify")
@@ -87,13 +87,41 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
         $drill = $this->actingAs($admin, 'sanctum')
             ->postJson("/api/v1/admin/backups/snapshots/{$snap1Id}/recovery-drill");
         $drill->assertStatus(201)
-            ->assertJsonPath('data.status', 'PASSED')
-            ->assertJsonPath('data.reconciliation_passed', true);
+            ->assertJsonPath('data.status', 'BLOCKED')
+            ->assertJsonPath('data.reconciliation_passed', false)
+            ->assertJsonPath('data.measured_rpo_seconds', null)
+            ->assertJsonPath('data.measured_rto_seconds', null)
+            ->assertJsonPath('data.evidence.database_restored', false)
+            ->assertJsonPath('data.evidence.binlogs_replayed', false);
+
+        $localPath = $this->tmpBackupDir.'/'.$snap1Filename;
+        $this->assertFileExists($localPath.'.sha256');
+        $hmac = File::get($localPath.'.hmac');
+        File::delete($localPath.'.hmac');
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/backups/snapshots/{$snap1Id}/recovery-drill")
+            ->assertStatus(422);
+        File::put($localPath.'.hmac', $hmac);
+        $checksum = File::get($localPath.'.sha256');
+        File::delete($localPath.'.sha256');
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/backups/snapshots/{$snap1Id}/verify")
+            ->assertStatus(422);
+        File::put($localPath.'.sha256', $checksum);
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/backups/snapshots/{$snap1Id}/verify")
+            ->assertOk()
+            ->assertJsonPath('data.sha256_verified', true);
 
         // 4. MariaDB binary log checkpoint shipping (excluded from 20 full-snapshot cap)
         $binlogRes = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/binlogs/ship');
         $binlogRes->assertStatus(201)
             ->assertJsonPath('data.external_status', 'LOCAL_ONLY');
+        $this->assertFalse((bool) $binlogRes->json('data.chain_valid'));
+        $this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/backups/status')
+            ->assertOk()
+            ->assertJsonPath('data.binlog_rpo_status.state', 'OFF_HOST_CHAIN_UNVERIFIED')
+            ->assertJsonPath('data.binlog_rpo_status.latest_age_minutes', null);
 
         // 5. Google Drive OAuth 2.0 flow (faked HTTP transport, narrow drive.file scope, encrypted tokens, unknown quota)
         config()->set('wifi_roam.backup_policy.google_oauth.client_id', 'test-client-id');
@@ -111,12 +139,15 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
             'https://www.googleapis.com/upload/drive/v3/files*' => function (Request $request) use (&$checksumMode) {
                 // Simulate a provider checksum over the actual received encrypted bytes, not local metadata.
                 $this->assertSame(1, preg_match('/\\r\\nContent-Type: application\\/octet-stream\\r\\n\\r\\n(.*)\\r\\n--wifi_roam_[a-f0-9]+--$/sD', $request->body(), $matches));
+                $this->assertSame(1, preg_match('/"name":"([^"]+)"/', $request->body(), $nameMatch));
+                $filename = $nameMatch[1];
+                $suffix = str_ends_with($filename, '.hmac') ? 'hmac' : (str_ends_with($filename, '.sha256') ? 'sha256' : '001');
                 $payload = [
-                    'id' => $checksumMode === 'valid' ? 'gdrive-file-001' : 'gdrive-file-'.$checksumMode,
-                    'name' => 'backup.sql.gz.enc',
+                    'id' => in_array($checksumMode, ['valid', 'companion'], true) ? 'gdrive-file-'.$suffix : 'gdrive-file-'.$checksumMode,
+                    'name' => $filename,
                     'size' => (string) strlen($matches[1]),
                 ];
-                if ($checksumMode === 'valid') {
+                if ($checksumMode === 'valid' || ($checksumMode === 'companion' && $suffix !== 'hmac')) {
                     $payload['sha256Checksum'] = hash('sha256', $matches[1]);
                 } elseif ($checksumMode === 'mismatch') {
                     $payload['sha256Checksum'] = str_repeat('0', 64);
@@ -148,8 +179,16 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
             ->assertJsonPath('data.external_file_id', 'gdrive-file-001');
         $this->assertSame($snap2->json('data.local_sha256'), $snap2->json('data.external_sha256'));
 
+        // Each recovery companion must be uploaded and independently checksummed.
+        Http::assertSent(static fn (Request $request): bool => str_contains($request->body(), '.enc.sha256"'));
+        Http::assertSent(static fn (Request $request): bool => str_contains($request->body(), '.enc.hmac"'));
+
         // Missing or incorrect provider evidence must never count as VERIFIED or prune remote backups.
-        foreach (['missing' => 'GOOGLE_DRIVE_CHECKSUM_MISSING', 'mismatch' => 'GOOGLE_DRIVE_CHECKSUM_MISMATCH'] as $mode => $reason) {
+        foreach ([
+            'missing' => 'GOOGLE_DRIVE_CHECKSUM_MISSING',
+            'mismatch' => 'GOOGLE_DRIVE_CHECKSUM_MISMATCH',
+            'companion' => 'GOOGLE_DRIVE_RECOVERY_COMPANION_CHECKSUM_FAILED',
+        ] as $mode => $reason) {
             $checksumMode = $mode;
             $this->travel(2)->seconds();
             $failed = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/snapshots');
