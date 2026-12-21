@@ -95,9 +95,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate Production PHP-FPM Docker image build (root Dockerfile)
-        run: docker build -f Dockerfile -t wifi-roam-php:candidate .
+        run: |
+          cmp Dockerfile infra/docker/php/Dockerfile
+          docker build --pull -f Dockerfile -t wifi-roam-php:candidate .
       - name: Validate Production Nginx + Frontend Docker image build
-        run: docker build -f infra/docker/nginx/Dockerfile -t wifi-roam-nginx:candidate .
+        run: docker build --pull -f infra/docker/nginx/Dockerfile -t wifi-roam-nginx:candidate .
       - name: Trivy vulnerability scan on built PHP-FPM image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

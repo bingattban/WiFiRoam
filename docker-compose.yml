@@ -1,5 +1,5 @@
 # Wi-Fi Roam | تجوال واي فاي — Isolated Local Development Stack (Phase 06.3)
-# - Zero :latest tags; all images pinned to verified compatible versions (Step 06.4)
+# - Zero :latest tags; all images use exact version tags (Step 06.4)
 # - Loopback-only host port bindings (127.0.0.1); isolated dev network & persistent volume
 # - Uses synthetic local-only defaults; never connect development services to production DB
 
@@ -61,7 +61,7 @@ services:
       retries: 3
 
   nginx:
-    image: nginx:1.27.3-alpine
+    image: nginx:1.30.9-alpine
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:80"

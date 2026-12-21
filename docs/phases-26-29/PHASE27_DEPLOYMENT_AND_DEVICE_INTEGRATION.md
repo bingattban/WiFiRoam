@@ -15,7 +15,7 @@
      ```
 2. **Validate Environment & Run Approved Installer**:
    - Validate `.env` with `bash infra/scripts/validate-env.sh .env` (ensuring `WIFI_ROAM_UPDATER_REQUIRE_DISK_ARTIFACT=true`, strong secrets, zero default passwords).
-   - Deploy via `./install.sh` using pinned `compose.yaml` images (`mariadb:10.11.19`, `valkey/valkey:8.0-alpine`, `nginx:1.27.3-alpine`, `php:8.2.27-fpm-bookworm`).
+   - After release CI and external deployment gates pass, deploy via `./install.sh` using pinned `compose.yaml` images (`mariadb:10.11.19`, `valkey/valkey:8.0-alpine`, `nginx:1.30.9-alpine`, `php:8.2.37-fpm-bookworm`).
    - Verify `./healthcheck.sh --url http://127.0.0.1:8080` returns healthy status and record deployed version tag, commit SHA, and image digests in the installation record.
 
 ---

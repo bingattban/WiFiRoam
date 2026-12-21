@@ -10,6 +10,8 @@
 
 ## 1. Candidate Identity & Verified Artifact Digests
 
+> Historical alpha evidence below relates to the earlier image pins. The 2026-12-21 security refresh changes PHP/Nginx base images; this document and its original manifest do not certify the new images. Fresh successful Linux CI and release scans are required.
+
 - **Release Tag:** `v1.0.0-alpha.1`
 - **Database Schema:** `31` Laravel migrations (latest: `2026_12_20_120000_create_backup_and_recovery_tables.php`).
 - **Pinned Container Base Images:** `php:8.2.27-fpm-bookworm`, `node:18.20.4-alpine`, `nginx:1.27.3-alpine`, `mariadb:10.11.19`, `valkey/valkey:8.0-alpine` (BSD-3-Clause), `freeradius/freeradius-server:3.2.6-alpine`.

@@ -17,7 +17,7 @@
 
 | Component | Package / Runtime | Pinned Version (Verified) | License | Role |
 | :--- | :--- | :--- | :--- | :--- |
-| **PHP Runtime** | `php` (`php:8.2.27-fpm-bookworm`) | `8.2.37` (CLI/FPM NTS) | PHP-3.01 | Backend execution runtime |
+| **PHP Runtime** | `php` (`php:8.2.37-fpm-bookworm`) | `8.2.37` (CLI/FPM NTS) | PHP-3.01 | Backend execution runtime |
 | **Composer** | `composer` | `2.5.5`+ | MIT | PHP dependency manager |
 | **Web Framework** | `laravel/framework` | `v12.77.0` | MIT | Modular monolith framework |
 | **API Auth** | `laravel/sanctum` | `v4.5.0` | MIT | Token/SPA authentication |
@@ -42,7 +42,9 @@
 
 ---
 
-## 4. Verified Pinned Infrastructure & Container Images (`docker-compose.yml`, `infra/docker/`)
+## 4. Pinned Infrastructure & Container Images (`docker-compose.yml`, `infra/docker/`)
+
+Security-refresh candidate (2026-12-21): PHP 8.2.37 and Nginx 1.30.9 official images are version-pinned; build/scan qualification is pending on the new commit. Previous local binary evidence does not certify these images.
 
 Zero `:latest` tags are permitted in container definitions.
 
@@ -50,8 +52,8 @@ Zero `:latest` tags are permitted in container definitions.
 | :--- | :--- | :--- | :--- |
 | **MariaDB** | `mariadb:10.11.19` | `10.11.19-MariaDB` | **Authoritative** InnoDB store for quotas, sessions, usage, ledger, statements, archives |
 | **FreeRADIUS** | `freeradius/freeradius-server:3.2.6-alpine` | `3.2.1` (Phase 07.9 PoC) | Standalone GPL-2.0 AAA daemon integrated over loopback `rlm_rest` (non-authoritative) |
-| **PHP-FPM** | `php:8.2.27-fpm-bookworm` (`infra/docker/php/Dockerfile`) | `PHP 8.2.37` | Application runtime with `pdo_mysql`, `bcmath`, `intl`, `mbstring` |
-| **Nginx** | `nginx:1.27.3-alpine` | N/A (container/VPS) | Reverse proxy, TLS termination, security headers, rate limits |
+| **PHP-FPM** | `php:8.2.37-fpm-bookworm` (`infra/docker/php/Dockerfile`) | `PHP 8.2.37` | Application runtime with `pdo_mysql`, `bcmath`, `intl`, `mbstring` |
+| **Nginx** | `nginx:1.30.9-alpine` | N/A (container/VPS) | Reverse proxy, TLS termination, security headers, rate limits |
 | **Valkey (Redis-compatible)** | `valkey/valkey:8.0-alpine` | N/A (optional) | Optional non-authoritative BSD-3-Clause queue/cache broker (replaces RSALv2/SSPLv1 Redis 7.4) |
 
 ---

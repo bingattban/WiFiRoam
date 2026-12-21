@@ -24,7 +24,7 @@
 
 | Component | Production Container Pin | Notes |
 | :--- | :--- | :--- |
-| **PHP-FPM Runtime** | `php:8.2.27-fpm-bookworm` | Pinned in `Dockerfile` and `infra/docker/php/Dockerfile` (PHP 8.2.x LTS line) |
+| **PHP-FPM Runtime** | `php:8.2.37-fpm-bookworm` | Pinned in `Dockerfile` and `infra/docker/php/Dockerfile` (PHP 8.2 security patch line; refreshed image pending CI qualification) |
 | **FreeRADIUS** | `freeradius/freeradius-server:3.2.6-alpine` | Pinned in `compose.yaml`, `docker-compose.yml`, and `docker-compose.prod.yml` (3.2.x line) |
 | **Frontend Build / CI** | `node:18.20.4-alpine` | Pinned across `infra/docker/nginx/Dockerfile`, `.devcontainer/devcontainer.json`, `.github/workflows/{ci,release}.yml` (`frontend/package.json` uses Vite 5 + Tailwind 3) |
 
