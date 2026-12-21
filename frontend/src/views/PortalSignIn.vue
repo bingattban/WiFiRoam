@@ -172,9 +172,7 @@ function localizeError(raw: string): string {
       : 'A 6-digit TOTP verification code is required.';
   }
   if (raw.includes('INVALID_MFA_CODE')) {
-    return ar.value
-      ? 'رمز التحقق الثنائي غير صحيح.'
-      : 'Invalid TOTP verification code.';
+    return ar.value ? 'رمز التحقق الثنائي غير صحيح.' : 'Invalid TOTP verification code.';
   }
   if (raw.includes('INVALID_CREDENTIALS') || raw.includes('HTTP_401')) {
     return ar.value
@@ -387,7 +385,9 @@ async function submit() {
           />
         </label>
         <label class="block space-y-1 text-sm">
-          <span>{{ ar ? 'كلمة المرور الجديدة (12 حرفاً على الأقل)' : 'New Password (min 12 chars)' }}</span>
+          <span>{{
+            ar ? 'كلمة المرور الجديدة (12 حرفاً على الأقل)' : 'New Password (min 12 chars)'
+          }}</span>
           <input
             v-model="newPassword"
             type="password"

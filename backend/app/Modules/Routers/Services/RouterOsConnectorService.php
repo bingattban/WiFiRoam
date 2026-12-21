@@ -133,7 +133,6 @@ final class RouterOsConnectorService
         ];
     }
 
-
     /**
      * Generate a strictly read-only RouterOS Terminal diagnostic snippet (zero config mutation).
      */

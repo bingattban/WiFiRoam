@@ -78,7 +78,9 @@ const formattedAdenTimestamp = computed<string | null>(() => {
           v-for="n in skeletonRows"
           :key="n"
           class="grid gap-3 rounded-lg border border-slate-100 bg-slate-50/70 p-3"
-          :style="{ gridTemplateColumns: `repeat(${Math.min(columns.length || 3, 5)}, minmax(0, 1fr))` }"
+          :style="{
+            gridTemplateColumns: `repeat(${Math.min(columns.length || 3, 5)}, minmax(0, 1fr))`,
+          }"
         >
           <div
             v-for="c in Math.min(columns.length || 3, 5)"
@@ -102,16 +104,9 @@ const formattedAdenTimestamp = computed<string | null>(() => {
           :key="`card-${String(row[rowKey] ?? index)}`"
           class="space-y-2 p-3.5 text-xs"
         >
-          <div
-            v-for="col in columns"
-            :key="col.key"
-            class="flex items-start justify-between gap-3"
-          >
+          <div v-for="col in columns" :key="col.key" class="flex items-start justify-between gap-3">
             <span class="shrink-0 font-semibold text-slate-500">{{ col.label }}</span>
-            <span
-              class="text-end text-slate-800"
-              :class="col.numeric ? 'wr-num font-medium' : ''"
-            >
+            <span class="text-end text-slate-800" :class="col.numeric ? 'wr-num font-medium' : ''">
               <slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]">
                 {{ row[col.key] ?? '-' }}
               </slot>

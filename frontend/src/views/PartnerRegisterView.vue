@@ -68,25 +68,37 @@ const passwordsMatch = computed(
 function localizeRegError(err: unknown, fallback: string): string {
   const raw = err instanceof Error ? err.message : fallback;
   if (raw.includes('USERNAME_ALREADY_TAKEN')) {
-    return isAr.value ? 'اسم المستخدم مسجّل مسبقاً، يرجى اختيار اسم مستخدم آخر.' : 'This username is already taken.';
+    return isAr.value
+      ? 'اسم المستخدم مسجّل مسبقاً، يرجى اختيار اسم مستخدم آخر.'
+      : 'This username is already taken.';
   }
   if (raw.includes('EMAIL_ALREADY_TAKEN')) {
-    return isAr.value ? 'البريد الإلكتروني مسجّل مسبقاً.' : 'This email address is already registered.';
+    return isAr.value
+      ? 'البريد الإلكتروني مسجّل مسبقاً.'
+      : 'This email address is already registered.';
   }
   if (raw.includes('INVALID_EMAIL_ADDRESS')) {
     return isAr.value ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.';
   }
   if (raw.includes('INVALID_OTP_CODE')) {
-    return isAr.value ? 'رمز التحقق غير صحيح، يرجى المحاولة مرة أخرى.' : 'Incorrect verification code.';
+    return isAr.value
+      ? 'رمز التحقق غير صحيح، يرجى المحاولة مرة أخرى.'
+      : 'Incorrect verification code.';
   }
   if (raw.includes('OTP_EXPIRED')) {
-    return isAr.value ? 'انتهت صلاحية رمز التحقق، يرجى طلب رمز جديد.' : 'Verification code expired. Please request a new one.';
+    return isAr.value
+      ? 'انتهت صلاحية رمز التحقق، يرجى طلب رمز جديد.'
+      : 'Verification code expired. Please request a new one.';
   }
   if (raw.includes('OTP_MAX_ATTEMPTS_EXCEEDED')) {
-    return isAr.value ? 'تم تجاوز الحد الأقصى لمحاولات التحقق، يرجى طلب رمز جديد.' : 'Maximum attempts exceeded. Please request a new code.';
+    return isAr.value
+      ? 'تم تجاوز الحد الأقصى لمحاولات التحقق، يرجى طلب رمز جديد.'
+      : 'Maximum attempts exceeded. Please request a new code.';
   }
   if (raw.includes('OTP_RESEND_COOLDOWN')) {
-    return isAr.value ? 'يرجى الانتظار 60 ثانية قبل إعادة إرسال رمز جديد.' : 'Please wait 60 seconds before requesting another code.';
+    return isAr.value
+      ? 'يرجى الانتظار 60 ثانية قبل إعادة إرسال رمز جديد.'
+      : 'Please wait 60 seconds before requesting another code.';
   }
   return raw;
 }
@@ -179,14 +191,13 @@ async function handleResendOtp() {
         <ArrowRight class="h-4 w-4" aria-hidden="true" />
         <span>{{ isAr ? 'العودة للصفحة الرئيسية' : 'Back to Home' }}</span>
       </UiButton>
-      <StatusBadge
-        tone="info"
-        :label="isAr ? 'مخصص لملاك الشبكات فقط' : 'Network Owners Only'"
-      />
+      <StatusBadge tone="info" :label="isAr ? 'مخصص لملاك الشبكات فقط' : 'Network Owners Only'" />
     </div>
 
     <BaseCard
-      :title="isAr ? 'إنشاء حساب جديد — انضمام مالك شبكة' : 'Create Partner Account — Network Owners Only'"
+      :title="
+        isAr ? 'إنشاء حساب جديد — انضمام مالك شبكة' : 'Create Partner Account — Network Owners Only'
+      "
       :subtitle="
         isAr
           ? 'املأ بيانات شبكتك بدقة؛ بعد التحقق من البريد الإلكتروني سيُحال طلبك للإدارة لتأكيد انضمام الشبكة وتفعيل الدخول.'
@@ -229,9 +240,7 @@ async function handleResendOtp() {
             required
             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-wr-primary focus:outline-none"
             :placeholder="
-              isAr
-                ? 'مثال: المكلا - الديس - فوه - الشرج...'
-                : 'Example: Mukalla, Al-Dis, Fuwah...'
+              isAr ? 'مثال: المكلا - الديس - فوه - الشرج...' : 'Example: Mukalla, Al-Dis, Fuwah...'
             "
           />
         </div>
@@ -251,7 +260,11 @@ async function handleResendOtp() {
               id="reg-email"
               v-model="email"
               type="email"
-              :label="isAr ? 'البريد الإلكتروني (للتحقق برمز التفعيل)' : 'Email Address (OTP Verification)'"
+              :label="
+                isAr
+                  ? 'البريد الإلكتروني (للتحقق برمز التفعيل)'
+                  : 'Email Address (OTP Verification)'
+              "
               placeholder="owner@example.com"
               dir="ltr"
               required
@@ -300,7 +313,9 @@ async function handleResendOtp() {
           />
         </div>
 
-        <label class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+        <label
+          class="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700"
+        >
           <input
             id="reg-accept-terms"
             v-model="acceptedTerms"
@@ -322,7 +337,11 @@ async function handleResendOtp() {
               class="font-bold text-wr-primary underline"
               @click.prevent="showTermsModal = true"
             >
-              {{ isAr ? `قراءة الشروط (v${termsDoc?.version ?? 1})` : `Read Terms (v${termsDoc?.version ?? 1})` }}
+              {{
+                isAr
+                  ? `قراءة الشروط (v${termsDoc?.version ?? 1})`
+                  : `Read Terms (v${termsDoc?.version ?? 1})`
+              }}
             </button>
           </span>
         </label>
@@ -367,7 +386,10 @@ async function handleResendOtp() {
                 : `A 6-digit verification code was sent to your registered email (${maskedEmail}). Enter it below to submit your request for admin approval.`
             }}
           </p>
-          <p v-if="!emailProviderConfigured" class="mt-2 rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900">
+          <p
+            v-if="!emailProviderConfigured"
+            class="mt-2 rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900"
+          >
             {{
               isAr
                 ? 'ملاحظة تشغيلية: إعدادات خادم البريد الإلكتروني (SMTP في ملف .env) غير مضبوطة بعد. بمجرد ضبط بيانات MAIL_HOST وMAIL_USERNAME وMAIL_PASSWORD سيصل الرمز مباشرة إلى بريد مالك الشبكة.'
@@ -415,7 +437,9 @@ async function handleResendOtp() {
         data-testid="partner-pending-approval-notice"
         class="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/80 p-5 text-center"
       >
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white">
+        <div
+          class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white"
+        >
           <CheckCircle2 class="h-6 w-6" aria-hidden="true" />
         </div>
         <h3 class="text-lg font-extrabold text-emerald-950">
@@ -424,9 +448,9 @@ async function handleResendOtp() {
         <p class="text-sm leading-relaxed text-emerald-900">
           {{
             pendingNotice ||
-              (isAr
-                ? 'تم التحقق من بريدك الإلكتروني بنجاح واستلام طلب انضمام شبكتك. سيتم تفعيل تسجيل الدخول فور تأكيد الإدارة.'
-                : 'Your email has been verified and your network application has been received. Login will be enabled once approved by administration.')
+            (isAr
+              ? 'تم التحقق من بريدك الإلكتروني بنجاح واستلام طلب انضمام شبكتك. سيتم تفعيل تسجيل الدخول فور تأكيد الإدارة.'
+              : 'Your email has been verified and your network application has been received. Login will be enabled once approved by administration.')
           }}
         </p>
         <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -449,10 +473,16 @@ async function handleResendOtp() {
       role="dialog"
       aria-modal="true"
     >
-      <div class="max-h-[80vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
+      <div
+        class="max-h-[80vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+      >
         <div class="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <h3 class="text-base font-bold text-slate-900">
-            {{ isAr ? `الشروط والأحكام (الإصدار v${termsDoc?.version ?? 1})` : `Terms & Conditions (v${termsDoc?.version ?? 1})` }}
+            {{
+              isAr
+                ? `الشروط والأحكام (الإصدار v${termsDoc?.version ?? 1})`
+                : `Terms & Conditions (v${termsDoc?.version ?? 1})`
+            }}
           </h3>
           <button
             type="button"
@@ -466,7 +496,8 @@ async function handleResendOtp() {
           {{
             isAr
               ? termsDoc?.content_ar || 'الشروط والأحكام المبدئية قيد التحديث من قبل الإدارة.'
-              : termsDoc?.content_en || 'Initial terms and conditions are being updated by administration.'
+              : termsDoc?.content_en ||
+                'Initial terms and conditions are being updated by administration.'
           }}
         </div>
         <div class="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-3">

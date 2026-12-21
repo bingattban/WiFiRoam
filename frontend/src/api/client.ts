@@ -1697,11 +1697,7 @@ export async function fetchVoucherStock(
 }
 
 export type VoucherPrintTemplate =
-  | 'A4_10_PER_PAGE'
-  | 'A4_20_PER_PAGE'
-  | 'STANDARD_GRID_A4'
-  | 'THERMAL_80MM'
-  | 'COMPACT_CARD';
+  'A4_10_PER_PAGE' | 'A4_20_PER_PAGE' | 'STANDARD_GRID_A4' | 'THERMAL_80MM' | 'COMPACT_CARD';
 
 export interface VoucherBatchPrintPayload {
   batch_id: number;
@@ -1927,7 +1923,6 @@ export async function rejectPartnerRegistration(
   return payload.data;
 }
 
-
 export interface ScreenDesignUploadItem {
   id: number;
   upload_uuid: string;
@@ -1946,7 +1941,15 @@ export async function fetchAdminScreenDesigns(
   token: string,
   screenKey?: string,
 ): Promise<{
-  catalog: Record<string, { label_ar: string; label_en: string; allowed_types: string[]; require_hotspot_markers: boolean }>;
+  catalog: Record<
+    string,
+    {
+      label_ar: string;
+      label_en: string;
+      allowed_types: string[];
+      require_hotspot_markers: boolean;
+    }
+  >;
   uploads: ScreenDesignUploadItem[];
 }> {
   const q = screenKey ? `?screen_key=${encodeURIComponent(screenKey)}` : '';
@@ -1957,7 +1960,15 @@ export async function fetchAdminScreenDesigns(
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as {
     data: {
-      catalog: Record<string, { label_ar: string; label_en: string; allowed_types: string[]; require_hotspot_markers: boolean }>;
+      catalog: Record<
+        string,
+        {
+          label_ar: string;
+          label_en: string;
+          allowed_types: string[];
+          require_hotspot_markers: boolean;
+        }
+      >;
       uploads: ScreenDesignUploadItem[];
     };
   };
@@ -1989,14 +2000,24 @@ export async function uploadAdminScreenDesign(
 export async function activateAdminScreenDesign(
   token: string,
   uploadId: number,
-): Promise<{ id: number; screen_key: string; status: string; requires_separate_router_deploy: boolean }> {
+): Promise<{
+  id: number;
+  screen_key: string;
+  status: string;
+  requires_separate_router_deploy: boolean;
+}> {
   const res = await fetch(`/api/v1/admin/screen-designs/${uploadId}/activate`, {
     method: 'POST',
     headers: authHeaders(token),
   });
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as {
-    data: { id: number; screen_key: string; status: string; requires_separate_router_deploy: boolean };
+    data: {
+      id: number;
+      screen_key: string;
+      status: string;
+      requires_separate_router_deploy: boolean;
+    };
   };
   return payload.data;
 }
@@ -2005,10 +2026,13 @@ export async function resetAdminScreenDesignDefault(
   token: string,
   screenKey: string,
 ): Promise<{ screen_key: string; status: string }> {
-  const res = await fetch(`/api/v1/admin/screen-designs/${encodeURIComponent(screenKey)}/reset-default`, {
-    method: 'POST',
-    headers: authHeaders(token),
-  });
+  const res = await fetch(
+    `/api/v1/admin/screen-designs/${encodeURIComponent(screenKey)}/reset-default`,
+    {
+      method: 'POST',
+      headers: authHeaders(token),
+    },
+  );
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as { data: { screen_key: string; status: string } };
   return payload.data;
@@ -2160,10 +2184,13 @@ export async function resendPartnerRegistrationNotification(
   token: string,
   registrationId: number,
 ): Promise<{ registration_id: number; status: string; notification_sent: boolean }> {
-  const res = await fetch(`/api/v1/admin/partner-registrations/${registrationId}/resend-notification`, {
-    method: 'POST',
-    headers: authHeaders(token),
-  });
+  const res = await fetch(
+    `/api/v1/admin/partner-registrations/${registrationId}/resend-notification`,
+    {
+      method: 'POST',
+      headers: authHeaders(token),
+    },
+  );
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as {
     data: { registration_id: number; status: string; notification_sent: boolean };

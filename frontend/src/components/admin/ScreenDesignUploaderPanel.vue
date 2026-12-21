@@ -24,13 +24,30 @@ const props = defineProps<{
 const isAr = computed(() => props.locale === 'ar');
 
 const SCREEN_OPTIONS = [
-  { key: 'landing_website', ar: 'الصفحة الرئيسية / صفحة الهبوط (رابط الدومين)', en: 'Main Landing Page (Root Domain)' },
+  {
+    key: 'landing_website',
+    ar: 'الصفحة الرئيسية / صفحة الهبوط (رابط الدومين)',
+    en: 'Main Landing Page (Root Domain)',
+  },
   { key: 'login_screen', ar: 'شاشة تسجيل الدخول', en: 'Sign-In Screen' },
-  { key: 'partner_register', ar: 'شاشة إنشاء حساب مالك شبكة', en: 'Network Owner Registration Screen' },
+  {
+    key: 'partner_register',
+    ar: 'شاشة إنشاء حساب مالك شبكة',
+    en: 'Network Owner Registration Screen',
+  },
   { key: 'guest_voucher', ar: 'بوابة فحص رصيد الكرت (الزائر)', en: 'Guest Voucher Balance Screen' },
   { key: 'partner_portal', ar: 'بوابة مالك الشبكة (الشريك)', en: 'Partner Portal Screen' },
-  { key: 'agent_portal', ar: 'بوابة الوكيل ونقاط البيع (مؤجّلة في الإصدار الحالي — للتفعيل المستقبلي)', en: 'Agent Portal Screen (Deferred in current release — future activation)', deferred: true },
-  { key: 'hotspot_unified_login', ar: 'شاشة الدخول الموحد للكرت (MikroTik Hotspot)', en: 'Unified Voucher Login Screen (MikroTik Hotspot)' },
+  {
+    key: 'agent_portal',
+    ar: 'بوابة الوكيل ونقاط البيع (مؤجّلة في الإصدار الحالي — للتفعيل المستقبلي)',
+    en: 'Agent Portal Screen (Deferred in current release — future activation)',
+    deferred: true,
+  },
+  {
+    key: 'hotspot_unified_login',
+    ar: 'شاشة الدخول الموحد للكرت (MikroTik Hotspot)',
+    en: 'Unified Voucher Login Screen (MikroTik Hotspot)',
+  },
 ];
 
 const selectedScreen = ref('hotspot_unified_login');
@@ -57,7 +74,9 @@ async function loadUploads() {
 
 async function processDroppedFile(file: File) {
   if (!props.authToken) {
-    errorMsg.value = isAr.value ? 'يرجى تسجيل الدخول بحساب إداري أولاً.' : 'Admin authentication required.';
+    errorMsg.value = isAr.value
+      ? 'يرجى تسجيل الدخول بحساب إداري أولاً.'
+      : 'Admin authentication required.';
     return;
   }
   errorMsg.value = null;
@@ -65,7 +84,12 @@ async function processDroppedFile(file: File) {
   busy.value = true;
   try {
     const text = await file.text();
-    const res = await uploadAdminScreenDesign(props.authToken, selectedScreen.value, file.name, text);
+    const res = await uploadAdminScreenDesign(
+      props.authToken,
+      selectedScreen.value,
+      file.name,
+      text,
+    );
     previewHtml.value = res.preview_html || null;
     statusMsg.value = isAr.value
       ? `تم رفع وفحص ملف التصميم (${res.file_name}) بنجاح كمسودة. يمكنك معاينته وتفعيله أدناه.`
@@ -160,7 +184,11 @@ async function handleResetDefault() {
   <BaseCard
     v-if="authorized !== false"
     data-testid="admin-screen-design-uploader"
-    :title="isAr ? 'رفع وتخصيص تصاميم الشاشات (سحب وإفلات ملف جاهز)' : 'Screen Design File Uploader (Drag & Drop)'"
+    :title="
+      isAr
+        ? 'رفع وتخصيص تصاميم الشاشات (سحب وإفلات ملف جاهز)'
+        : 'Screen Design File Uploader (Drag & Drop)'
+    "
     :subtitle="
       isAr
         ? 'اختر أي شاشة في التطبيق — بما فيها شاشة الدخول الموحد للكرت على MikroTik — واسحب ملف التصميم الجاهز (.html / .css / .json) لفحصه أمنياً ومعاينته وتفعيله.'
@@ -188,7 +216,12 @@ async function handleResetDefault() {
           <RefreshCw class="h-4 w-4" aria-hidden="true" />
           <span>{{ isAr ? 'تحديث الإصدارات' : 'Refresh Versions' }}</span>
         </UiButton>
-        <UiButton variant="secondary" size="sm" :disabled="busy || !authToken" @click="handleResetDefault">
+        <UiButton
+          variant="secondary"
+          size="sm"
+          :disabled="busy || !authToken"
+          @click="handleResetDefault"
+        >
           <RotateCcw class="h-4 w-4" aria-hidden="true" />
           <span>{{ isAr ? 'استعادة الافتراضي' : 'Reset Default' }}</span>
         </UiButton>
@@ -244,7 +277,9 @@ async function handleResetDefault() {
               : 'Max 512 KB — automatically security-scanned and applied automatically once activated.'
         }}
       </p>
-      <label class="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50">
+      <label
+        class="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+      >
         <FileCode2 class="h-4 w-4 text-wr-primary" aria-hidden="true" />
         <span>{{ isAr ? 'أو اختر ملفاً من جهازك' : 'Or browse file from device' }}</span>
         <input
@@ -281,13 +316,19 @@ async function handleResetDefault() {
         <div>
           <p class="font-bold text-slate-900">
             {{ item.file_name }}
-            <span class="font-normal text-slate-500">({{ item.file_type.toUpperCase() }} • {{ item.size_bytes }} B)</span>
+            <span class="font-normal text-slate-500"
+              >({{ item.file_type.toUpperCase() }} • {{ item.size_bytes }} B)</span
+            >
           </p>
-          <p dir="ltr" class="font-mono text-[11px] text-slate-500">SHA-256: {{ item.content_sha256.slice(0, 20) }}…</p>
+          <p dir="ltr" class="font-mono text-[11px] text-slate-500">
+            SHA-256: {{ item.content_sha256.slice(0, 20) }}…
+          </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <StatusBadge
-            :tone="item.status === 'ACTIVE' ? 'success' : item.status === 'DRAFT' ? 'warning' : 'neutral'"
+            :tone="
+              item.status === 'ACTIVE' ? 'success' : item.status === 'DRAFT' ? 'warning' : 'neutral'
+            "
             :label="item.status"
           />
           <UiButton
@@ -308,7 +349,9 @@ async function handleResetDefault() {
             @click="handlePromoteHotspotRelease(item.id)"
           >
             <Send class="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{{ isAr ? 'إرسال لاعتماد النشر على الراوترات' : 'Promote to Router Release' }}</span>
+            <span>{{
+              isAr ? 'إرسال لاعتماد النشر على الراوترات' : 'Promote to Router Release'
+            }}</span>
           </UiButton>
         </div>
       </div>

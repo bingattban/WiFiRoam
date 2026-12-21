@@ -109,6 +109,7 @@ final class SettlementAnalyticsAndPayoutService
             if ($reasons !== []) {
                 $entry['exclusion_reasons'] = $reasons;
                 $excluded[] = $entry;
+
                 continue;
             }
 

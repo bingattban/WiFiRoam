@@ -56,7 +56,6 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('throttle:30,1')
         ->name('api.v1.public.discovery');
 
-
     Route::get('/public/partner-terms', [PortalContentSettingsController::class, 'publicPartnerTerms'])
         ->middleware('throttle:60,1');
     Route::get('/public/landing-theme', [PartnerRegistrationController::class, 'landingTheme'])
@@ -117,7 +116,6 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/admin/screen-designs/{screenKey}/reset-default', [ScreenDesignUploadController::class, 'adminResetDefault']);
         Route::put('/admin/portal-settings/partner-terms', [PortalContentSettingsController::class, 'adminUpdatePartnerTerms']);
         Route::put('/admin/portal-settings/landing-theme', [PortalContentSettingsController::class, 'adminUpdateLandingTheme']);
-
 
         Route::get('/partners/{partnerId}/summary', [PartnerScopeController::class, 'summary'])
             ->whereNumber('partnerId')

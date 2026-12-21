@@ -1,8 +1,21 @@
 <script setup lang="ts">
-import { Building2, HelpCircle, LogIn, Search, ShieldCheck, Ticket, TrendingUp, UserPlus } from 'lucide-vue-next';
+import {
+  Building2,
+  HelpCircle,
+  LogIn,
+  Search,
+  ShieldCheck,
+  Ticket,
+  TrendingUp,
+  UserPlus,
+} from 'lucide-vue-next';
 import { computed, onMounted, ref } from 'vue';
 import { DEFAULT_LANDING_THEME, type LandingThemeConfig } from '../design/landingTheme';
-import { fetchLandingTheme, fetchPublicDiscovery, type PublicDiscoveryNetwork } from '../api/client';
+import {
+  fetchLandingTheme,
+  fetchPublicDiscovery,
+  type PublicDiscoveryNetwork,
+} from '../api/client';
 import BaseCard from '../components/BaseCard.vue';
 import StatusBadge from '../components/StatusBadge.vue';
 import { UiAlert, UiButton, UiInput } from '../components/ui';
@@ -50,9 +63,15 @@ const heroAccentBarStyle = computed(() => ({
   background: `linear-gradient(90deg, ${safeHex(theme.value.heroFrom, DEFAULT_LANDING_THEME.heroFrom)}, ${safeHex(theme.value.heroTo, DEFAULT_LANDING_THEME.heroTo)})`,
 }));
 const heroTitleAr = ref('كرت واحد يجمع شبكات الواي فاي المستقلة — ودخل إضافي لكل صاحب شبكة');
-const heroTitleEn = ref('One Unified Voucher Across Independent Wi-Fi Networks — Extra Revenue for Every Owner');
-const heroSubtitleAr = ref('فكرة المشروع: توحيد الكروت المستخدمة لشبكات الواي فاي عبر كرت موحد يعمل في جميع الشبكات المشاركة، مع بقاء كروتك المحلية مستقلة تماماً.');
-const heroSubtitleEn = ref('Unifying Wi-Fi network vouchers into one roaming card across participating networks while keeping local cards 100% independent.');
+const heroTitleEn = ref(
+  'One Unified Voucher Across Independent Wi-Fi Networks — Extra Revenue for Every Owner',
+);
+const heroSubtitleAr = ref(
+  'فكرة المشروع: توحيد الكروت المستخدمة لشبكات الواي فاي عبر كرت موحد يعمل في جميع الشبكات المشاركة، مع بقاء كروتك المحلية مستقلة تماماً.',
+);
+const heroSubtitleEn = ref(
+  'Unifying Wi-Fi network vouchers into one roaming card across participating networks while keeping local cards 100% independent.',
+);
 
 onMounted(async () => {
   try {
@@ -108,7 +127,11 @@ const emit = defineEmits<{
           />
           <StatusBadge
             tone="neutral"
-            :label="locale === 'ar' ? 'تحقق عبر البريد الإلكتروني + موافقة الإدارة' : 'Email OTP + Admin Approval'"
+            :label="
+              locale === 'ar'
+                ? 'تحقق عبر البريد الإلكتروني + موافقة الإدارة'
+                : 'Email OTP + Admin Approval'
+            "
           />
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
@@ -141,7 +164,9 @@ const emit = defineEmits<{
         <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <h3 class="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
             <TrendingUp class="h-4 w-4 text-wr-primary" aria-hidden="true" />
-            <span>{{ locale === 'ar' ? 'كيف يربح صاحب الشبكة؟' : 'How Network Owners Profit' }}</span>
+            <span>{{
+              locale === 'ar' ? 'كيف يربح صاحب الشبكة؟' : 'How Network Owners Profit'
+            }}</span>
           </h3>
           <p class="text-xs leading-relaxed text-slate-600">
             {{
@@ -154,7 +179,9 @@ const emit = defineEmits<{
         <article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <h3 class="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
             <ShieldCheck class="h-4 w-4 text-wr-primary" aria-hidden="true" />
-            <span>{{ locale === 'ar' ? 'استقلالية كاملة لكروتك المحلية' : 'Full Local Card Independence' }}</span>
+            <span>{{
+              locale === 'ar' ? 'استقلالية كاملة لكروتك المحلية' : 'Full Local Card Independence'
+            }}</span>
           </h3>
           <p class="text-xs leading-relaxed text-slate-600">
             {{

@@ -128,7 +128,11 @@ onMounted(() => {
   <BaseCard
     v-if="authorized !== false"
     data-testid="admin-portal-settings-and-terms"
-    :title="isAr ? 'إدارة الشروط والأحكام وطابع الصفحة التعريفية' : 'Partner Terms & Landing Page Branding'"
+    :title="
+      isAr
+        ? 'إدارة الشروط والأحكام وطابع الصفحة التعريفية'
+        : 'Partner Terms & Landing Page Branding'
+    "
     :subtitle="
       isAr
         ? 'حدّث نص الشروط والأحكام (مع حفظ رقم الإصدار لكل موافقة مالك شبكة) أو عدّل ألوان وعناوين الصفحة الرئيسية مباشرةً بدون إعادة نشر.'
@@ -151,7 +155,9 @@ onMounted(() => {
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 font-bold text-slate-900">
             <ScrollText class="h-4 w-4 text-wr-primary" aria-hidden="true" />
-            <span>{{ isAr ? 'الشروط والأحكام (لملاك الشبكات)' : 'Network Owner Terms & Conditions' }}</span>
+            <span>{{
+              isAr ? 'الشروط والأحكام (لملاك الشبكات)' : 'Network Owner Terms & Conditions'
+            }}</span>
           </div>
           <StatusBadge tone="info" :label="`v${termsVersion}`" />
         </div>
@@ -170,7 +176,9 @@ onMounted(() => {
 
         <div>
           <label for="admin-terms-en" class="mb-1 block text-xs font-semibold text-slate-700">
-            {{ isAr ? 'نص الشروط والأحكام (الإنجليزية - اختياري)' : 'Terms Text (English - Optional)' }}
+            {{
+              isAr ? 'نص الشروط والأحكام (الإنجليزية - اختياري)' : 'Terms Text (English - Optional)'
+            }}
           </label>
           <textarea
             id="admin-terms-en"
@@ -181,7 +189,12 @@ onMounted(() => {
           />
         </div>
 
-        <UiButton variant="primary" size="sm" :disabled="busy || !authToken" @click="handleSaveTerms">
+        <UiButton
+          variant="primary"
+          size="sm"
+          :disabled="busy || !authToken"
+          @click="handleSaveTerms"
+        >
           <Save class="h-4 w-4" aria-hidden="true" />
           <span>{{ isAr ? 'حفظ الشروط وإصدار نسخة جديدة' : 'Save Terms (New Version)' }}</span>
         </UiButton>
@@ -209,8 +222,18 @@ onMounted(() => {
               {{ isAr ? 'اللون الأساسي (Accent)' : 'Accent Color' }}
             </label>
             <div class="flex items-center gap-2">
-              <input id="admin-accent-color" v-model="accentColor" type="color" class="h-9 w-12 cursor-pointer rounded border border-slate-300" />
-              <input v-model="accentColor" type="text" dir="ltr" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs" />
+              <input
+                id="admin-accent-color"
+                v-model="accentColor"
+                type="color"
+                class="h-9 w-12 cursor-pointer rounded border border-slate-300"
+              />
+              <input
+                v-model="accentColor"
+                type="text"
+                dir="ltr"
+                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs"
+              />
             </div>
           </div>
         </div>
@@ -221,8 +244,18 @@ onMounted(() => {
               {{ isAr ? 'لون بداية التدرج' : 'Hero Gradient Start' }}
             </label>
             <div class="flex items-center gap-2">
-              <input id="admin-hero-from" v-model="heroFrom" type="color" class="h-9 w-12 cursor-pointer rounded border border-slate-300" />
-              <input v-model="heroFrom" type="text" dir="ltr" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs" />
+              <input
+                id="admin-hero-from"
+                v-model="heroFrom"
+                type="color"
+                class="h-9 w-12 cursor-pointer rounded border border-slate-300"
+              />
+              <input
+                v-model="heroFrom"
+                type="text"
+                dir="ltr"
+                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs"
+              />
             </div>
           </div>
           <div>
@@ -230,8 +263,18 @@ onMounted(() => {
               {{ isAr ? 'لون نهاية التدرج' : 'Hero Gradient End' }}
             </label>
             <div class="flex items-center gap-2">
-              <input id="admin-hero-to" v-model="heroTo" type="color" class="h-9 w-12 cursor-pointer rounded border border-slate-300" />
-              <input v-model="heroTo" type="text" dir="ltr" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs" />
+              <input
+                id="admin-hero-to"
+                v-model="heroTo"
+                type="color"
+                class="h-9 w-12 cursor-pointer rounded border border-slate-300"
+              />
+              <input
+                v-model="heroTo"
+                type="text"
+                dir="ltr"
+                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs"
+              />
             </div>
           </div>
         </div>
@@ -247,7 +290,6 @@ onMounted(() => {
           :label="isAr ? 'الوصف المختصر للفكرة (العربية)' : 'Hero Subtitle (Arabic)'"
         />
 
-
         <!-- Live Theme Preview & WCAG 2.1 Contrast Check -->
         <div
           data-testid="landing-theme-wcag-preview"
@@ -258,15 +300,29 @@ onMounted(() => {
             :style="{ background: `linear-gradient(135deg, ${heroFrom}, ${heroTo})` }"
           >
             <p class="text-xs font-bold">
-              {{ heroTitleAr || (isAr ? 'معاينة التدرج اللوني للصفحة الرئيسية' : 'Landing Hero Gradient Preview') }}
+              {{
+                heroTitleAr ||
+                (isAr ? 'معاينة التدرج اللوني للصفحة الرئيسية' : 'Landing Hero Gradient Preview')
+              }}
             </p>
             <p class="mt-0.5 text-[11px] opacity-90">
-              {{ heroSubtitleAr || (isAr ? 'نص تجريبي لفحص وضوح القراءة فوق الألوان المختارة' : 'Sample white text to verify contrast readability') }}
+              {{
+                heroSubtitleAr ||
+                (isAr
+                  ? 'نص تجريبي لفحص وضوح القراءة فوق الألوان المختارة'
+                  : 'Sample white text to verify contrast readability')
+              }}
             </p>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <StatusBadge
-              :tone="contrastCheck.passesAA ? 'success' : contrastCheck.passesLargeAA ? 'warning' : 'danger'"
+              :tone="
+                contrastCheck.passesAA
+                  ? 'success'
+                  : contrastCheck.passesLargeAA
+                    ? 'warning'
+                    : 'danger'
+              "
               :label="
                 contrastCheck.passesAA
                   ? isAr
@@ -278,12 +334,18 @@ onMounted(() => {
               "
             />
             <span class="font-mono text-slate-500" dir="ltr">
-              From {{ contrastCheck.heroFromRatio }}:1 | To {{ contrastCheck.heroToRatio }}:1 | Accent {{ contrastCheck.accentRatio }}:1
+              From {{ contrastCheck.heroFromRatio }}:1 | To {{ contrastCheck.heroToRatio }}:1 |
+              Accent {{ contrastCheck.accentRatio }}:1
             </span>
           </div>
         </div>
 
-        <UiButton variant="primary" size="sm" :disabled="busy || !authToken" @click="handleSaveTheme">
+        <UiButton
+          variant="primary"
+          size="sm"
+          :disabled="busy || !authToken"
+          @click="handleSaveTheme"
+        >
           <Save class="h-4 w-4" aria-hidden="true" />
           <span>{{ isAr ? 'حفظ طابع الصفحة الرئيسية' : 'Save Landing Theme' }}</span>
         </UiButton>

@@ -18,20 +18,19 @@ describe('Admin onboarding approval, screen design uploader, portal settings, an
 
   it('loads pending partner registrations and approves or rejects them', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
 
       if (url.includes('/approve')) {
-        return new Response(
-          JSON.stringify({ data: { id: 101, status: 'APPROVED' } }),
-          { status: 200 },
-        );
+        return new Response(JSON.stringify({ data: { id: 101, status: 'APPROVED' } }), {
+          status: 200,
+        });
       }
 
       if (url.includes('/reject')) {
-        return new Response(
-          JSON.stringify({ data: { id: 101, status: 'REJECTED' } }),
-          { status: 200 },
-        );
+        return new Response(JSON.stringify({ data: { id: 101, status: 'REJECTED' } }), {
+          status: 200,
+        });
       }
 
       return new Response(
@@ -62,7 +61,9 @@ describe('Admin onboarding approval, screen design uploader, portal settings, an
     });
     await flushPromises();
 
-    expect(wrapper.get('[data-testid="admin-partner-registrations-panel"]').text()).toContain('Seiyun Wi-Fi');
+    expect(wrapper.get('[data-testid="admin-partner-registrations-panel"]').text()).toContain(
+      'Seiyun Wi-Fi',
+    );
     expect(wrapper.text()).toContain('ali@seiyun.ye');
 
     const approveBtn = wrapper.findAll('button').find((b) => b.text().includes('Approve'));
@@ -78,7 +79,8 @@ describe('Admin onboarding approval, screen design uploader, portal settings, an
 
   it('lists, activates, promotes hotspot login designs, and resets screen defaults', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
 
       if (url.includes('/activate')) {
         return new Response(
@@ -160,7 +162,9 @@ describe('Admin onboarding approval, screen design uploader, portal settings, an
     });
     await flushPromises();
 
-    expect(wrapper.get('[data-testid="admin-screen-design-uploader"]').text()).toContain('unified-login.html');
+    expect(wrapper.get('[data-testid="admin-screen-design-uploader"]').text()).toContain(
+      'unified-login.html',
+    );
 
     const promoteBtn = wrapper.findAll('button').find((b) => b.text().includes('Promote'));
     expect(promoteBtn).toBeDefined();
@@ -175,7 +179,8 @@ describe('Admin onboarding approval, screen design uploader, portal settings, an
 
   it('loads and saves partner terms and landing theme settings', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
 
       if (url.includes('/admin/portal-settings/partner-terms')) {
         return new Response(

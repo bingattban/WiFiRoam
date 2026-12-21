@@ -17,12 +17,17 @@ use Illuminate\Support\Str;
 final class PartnerRegistrationService
 {
     public const STATUS_PENDING_EMAIL = 'PENDING_EMAIL_VERIFICATION';
+
     public const STATUS_PENDING_ADMIN = 'PENDING_ADMIN_APPROVAL';
+
     public const STATUS_APPROVED = 'APPROVED';
+
     public const STATUS_REJECTED = 'REJECTED';
 
     public const OTP_TTL_SECONDS = 300;
+
     public const OTP_MAX_ATTEMPTS = 5;
+
     public const OTP_RESEND_COOLDOWN_SECONDS = 60;
 
     public function __construct(

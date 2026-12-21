@@ -206,7 +206,8 @@ describe('Phase 22 Frontend Integration (Notifications, Exports, Print/QR, Anoma
 
   it('queries public discovery networks on PublicWebsiteView', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       if (url.includes('/public/landing-theme')) {
         return new Response(
           JSON.stringify({

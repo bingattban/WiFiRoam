@@ -1,8 +1,5 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
-import {
-  fetchPublicActiveScreenDesign,
-  type ActivePublicScreenDesign,
-} from '../api/client';
+import { fetchPublicActiveScreenDesign, type ActivePublicScreenDesign } from '../api/client';
 
 const STYLE_ELEMENT_ID = 'wr-active-screen-design-css';
 

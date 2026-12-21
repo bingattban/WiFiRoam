@@ -33,7 +33,10 @@ async function loadRegistrations() {
   busy.value = true;
   errorMsg.value = null;
   try {
-    items.value = await fetchAdminPartnerRegistrations(props.authToken, statusFilter.value || undefined);
+    items.value = await fetchAdminPartnerRegistrations(
+      props.authToken,
+      statusFilter.value || undefined,
+    );
   } catch (err) {
     errorMsg.value = err instanceof Error ? err.message : 'LOAD_FAILED';
   } finally {
@@ -47,7 +50,11 @@ async function handleApprove(id: number) {
   errorMsg.value = null;
   statusMsg.value = null;
   try {
-    await approvePartnerRegistration(props.authToken, id, (internalNotes.value[id] || '').trim() || undefined);
+    await approvePartnerRegistration(
+      props.authToken,
+      id,
+      (internalNotes.value[id] || '').trim() || undefined,
+    );
     statusMsg.value = isAr.value
       ? 'تم تأكيد انضمام الشبكة وتفعيل حساب مالك الشبكة وإرسال إشعار بريدي له بنجاح.'
       : 'Network approved, partner owner account activated, and email notification queued.';
@@ -69,10 +76,13 @@ async function handleReject(id: number) {
     await rejectPartnerRegistration(
       props.authToken,
       id,
-      customReason || (isAr.value ? 'تم الرفض أثناء مراجعة الإدارة' : 'Declined during admin review'),
+      customReason ||
+        (isAr.value ? 'تم الرفض أثناء مراجعة الإدارة' : 'Declined during admin review'),
       (internalNotes.value[id] || '').trim() || undefined,
     );
-    statusMsg.value = isAr.value ? 'تم رفض الطلب وإشعار مقدم الطلب.' : 'Registration request rejected.';
+    statusMsg.value = isAr.value
+      ? 'تم رفض الطلب وإشعار مقدم الطلب.'
+      : 'Registration request rejected.';
     await loadRegistrations();
   } catch (err) {
     errorMsg.value = err instanceof Error ? err.message : 'REJECT_FAILED';
@@ -80,7 +90,6 @@ async function handleReject(id: number) {
     busy.value = false;
   }
 }
-
 
 async function handleResendNotification(id: number) {
   if (!props.authToken) return;
@@ -142,7 +151,12 @@ onMounted(() => {
           <span>{{ isAr ? tab.ar : tab.en }}</span>
         </UiButton>
       </div>
-      <UiButton variant="secondary" size="sm" :disabled="busy || !authToken" @click="loadRegistrations">
+      <UiButton
+        variant="secondary"
+        size="sm"
+        :disabled="busy || !authToken"
+        @click="loadRegistrations"
+      >
         <RefreshCw class="h-4 w-4" aria-hidden="true" />
         <span>{{ isAr ? 'تحديث الطلبات' : 'Refresh Requests' }}</span>
       </UiButton>
@@ -163,7 +177,9 @@ onMounted(() => {
       >
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p class="text-sm font-bold text-slate-900">{{ req.network_name }} — {{ req.owner_name }}</p>
+            <p class="text-sm font-bold text-slate-900">
+              {{ req.network_name }} — {{ req.owner_name }}
+            </p>
             <p class="text-slate-600">{{ req.coverage_areas }}</p>
           </div>
           <StatusBadge
@@ -178,22 +194,36 @@ onMounted(() => {
           />
         </div>
         <div class="mb-3 flex flex-wrap gap-4 text-slate-700">
-          <span>{{ isAr ? 'المستخدم:' : 'User:' }} <strong dir="ltr">{{ req.username }}</strong></span>
-          <span>{{ isAr ? 'البريد الإلكتروني:' : 'Email:' }} <strong dir="ltr">{{ req.email }}</strong></span>
-          <span>{{ isAr ? 'حساب العمقي:' : 'Al-Omqi:' }} <strong dir="ltr">{{ req.alomqi_account_number }}</strong></span>
+          <span
+            >{{ isAr ? 'المستخدم:' : 'User:' }} <strong dir="ltr">{{ req.username }}</strong></span
+          >
+          <span
+            >{{ isAr ? 'البريد الإلكتروني:' : 'Email:' }}
+            <strong dir="ltr">{{ req.email }}</strong></span
+          >
+          <span
+            >{{ isAr ? 'حساب العمقي:' : 'Al-Omqi:' }}
+            <strong dir="ltr">{{ req.alomqi_account_number }}</strong></span
+          >
         </div>
         <p v-if="req.rejection_reason" class="mb-2 text-rose-700">
           {{ isAr ? 'سبب الرفض:' : 'Rejection reason:' }} {{ req.rejection_reason }}
         </p>
-        <p v-if="req.internal_review_notes" class="mb-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-slate-700">
-          <strong>{{ isAr ? 'ملاحظة إدارية داخلية:' : 'Internal review note:' }}</strong> {{ req.internal_review_notes }}
+        <p
+          v-if="req.internal_review_notes"
+          class="mb-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-slate-700"
+        >
+          <strong>{{ isAr ? 'ملاحظة إدارية داخلية:' : 'Internal review note:' }}</strong>
+          {{ req.internal_review_notes }}
         </p>
         <div v-if="req.status === 'PENDING_ADMIN_APPROVAL'" class="space-y-2">
           <input
             v-model="rejectionReasons[req.id]"
             type="text"
             class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-wr-primary focus:outline-none"
-            :placeholder="isAr ? 'سبب الرفض (اختياري عند الضغط على رفض)...' : 'Rejection reason (optional)...'"
+            :placeholder="
+              isAr ? 'سبب الرفض (اختياري عند الضغط على رفض)...' : 'Rejection reason (optional)...'
+            "
           />
           <div class="flex flex-wrap gap-2">
             <UiButton variant="primary" size="sm" :disabled="busy" @click="handleApprove(req.id)">
@@ -207,7 +237,12 @@ onMounted(() => {
           </div>
         </div>
         <div v-else-if="req.status === 'APPROVED' || req.status === 'REJECTED'" class="mt-2">
-          <UiButton variant="secondary" size="sm" :disabled="busy" @click="handleResendNotification(req.id)">
+          <UiButton
+            variant="secondary"
+            size="sm"
+            :disabled="busy"
+            @click="handleResendNotification(req.id)"
+          >
             <Mail class="h-4 w-4" aria-hidden="true" />
             <span>{{ isAr ? 'إعادة إرسال إشعار البريد' : 'Resend Status Email' }}</span>
           </UiButton>

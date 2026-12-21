@@ -43,7 +43,8 @@ const activeScreenKey = computed<string | null>(() => {
   return null;
 });
 
-const { activeDesign, customHtmlBody, isFullPageLandingHtml } = useActiveScreenDesign(activeScreenKey);
+const { activeDesign, customHtmlBody, isFullPageLandingHtml } =
+  useActiveScreenDesign(activeScreenKey);
 
 const activeAdminSection = computed<AdminSectionId>(() => {
   const section = route.meta?.adminSection as AdminSectionId | undefined;
@@ -119,7 +120,11 @@ function navigateAdminSection(section: AdminSectionId) {
     />
 
     <!-- Full-page custom HTML design for landing_website with safe navigation bar preserved -->
-    <div v-if="isFullPageLandingHtml && customHtmlBody" data-testid="active-custom-landing-html" class="space-y-4">
+    <div
+      v-if="isFullPageLandingHtml && customHtmlBody"
+      data-testid="active-custom-landing-html"
+      class="space-y-4"
+    >
       <div class="flex flex-wrap justify-end gap-2">
         <UiButton variant="primary" size="sm" @click="router.push({ name: 'login' })">
           {{ isAr ? 'تسجيل الدخول' : 'Sign In' }}

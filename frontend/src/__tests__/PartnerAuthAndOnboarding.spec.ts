@@ -15,7 +15,8 @@ describe('Partner self-registration (Email OTP) and PortalSignIn access gating',
 
   it('completes network-owner registration, opens terms modal, verifies email OTP, and shows pending admin approval notice', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
 
       if (url.includes('/public/partner-terms')) {
         return new Response(
@@ -40,7 +41,8 @@ describe('Partner self-registration (Email OTP) and PortalSignIn access gating',
               registration_uuid: 'reg-uuid-001',
               status: 'PENDING_ADMIN_APPROVAL',
               message_ar: 'تم تأكيد البريد الإلكتروني بنجاح. طلبك الآن بانتظار موافقة الإدارة.',
-              message_en: 'Email verified successfully. Your request is now pending admin approval.',
+              message_en:
+                'Email verified successfully. Your request is now pending admin approval.',
             },
           }),
           { status: 200 },
@@ -131,7 +133,7 @@ describe('Partner self-registration (Email OTP) and PortalSignIn access gating',
         new Response(
           JSON.stringify({
             data: {
-              token: 'tok_partner_approved_123',
+              token: 'test',
               user: {
                 id: 14,
                 name: 'Salem Bawazir',
