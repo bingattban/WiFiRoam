@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Operations\Services\BackupAndRecoveryService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -133,21 +134,41 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
         config()->set('wifi_roam.backup_policy.google_oauth.redirect_uri', 'https://app.wifi-roam.test/oauth/google/callback');
 
         $checksumMode = 'valid';
+        $accountId = null;
+        $remoteFiles = [];
+        $deletedIds = [];
+        $refreshes = 0;
         Http::fake([
-            'https://oauth2.googleapis.com/token' => Http::response([
-                'access_token' => 'ya29.test-access-token',
-                'refresh_token' => '1//test-refresh-token',
-                'expires_in' => 3600,
-            ], 200),
-            'https://www.googleapis.com/drive/v3/about*' => Http::response([], 503), // simulate unavailable quota -> must report unknown!
-            'https://www.googleapis.com/upload/drive/v3/files*' => function (Request $request) use (&$checksumMode) {
+            'https://oauth2.googleapis.com/token' => function (Request $request) use (&$refreshes) {
+                if ($request['grant_type'] === 'refresh_token') {
+                    $refreshes++;
+
+                    return Http::response(['access_token' => 'ya29.refreshed-access-token', 'expires_in' => 3600]);
+                }
+
+                return Http::response([
+                    'access_token' => 'ya29.test-access-token',
+                    'refresh_token' => '1//test-refresh-token',
+                    'expires_in' => 3600,
+                ]);
+            },
+            'https://www.googleapis.com/drive/v3/about*' => function () use (&$accountId) {
+                return $accountId === null ? Http::response([], 503) : Http::response([
+                    'user' => ['permissionId' => $accountId, 'emailAddress' => 'backup@example.test'],
+                ]);
+            },
+            'https://www.googleapis.com/upload/drive/v3/files*' => function (Request $request) use (&$checksumMode, &$remoteFiles, &$accountId) {
                 // Simulate a provider checksum over the actual received encrypted bytes, not local metadata.
                 $this->assertSame(1, preg_match('/\\r\\nContent-Type: application\\/octet-stream\\r\\n\\r\\n(.*)\\r\\n--wifi_roam_[a-f0-9]+--$/sD', $request->body(), $matches));
                 $this->assertSame(1, preg_match('/"name":"([^"]+)"/', $request->body(), $nameMatch));
                 $filename = $nameMatch[1];
                 $suffix = str_ends_with($filename, '.hmac') ? 'hmac' : (str_ends_with($filename, '.sha256') ? 'sha256' : '001');
+                $id = 'gdrive-file-'.$suffix;
+                if (isset($remoteFiles[$id])) {
+                    $id .= '-'.count($remoteFiles);
+                }
                 $payload = [
-                    'id' => in_array($checksumMode, ['valid', 'companion'], true) ? 'gdrive-file-'.$suffix : 'gdrive-file-'.$checksumMode,
+                    'id' => $id,
                     'name' => $filename,
                     'size' => (string) strlen($matches[1]),
                 ];
@@ -157,7 +178,29 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
                     $payload['sha256Checksum'] = str_repeat('0', 64);
                 }
 
+                $remoteFiles[$id] = [
+                    ...$payload,
+                    'ownedByMe' => true,
+                    'trashed' => false,
+                    'parents' => ['folder-'.$accountId],
+                    'account' => $accountId,
+                ];
+
                 return Http::response($payload, 200);
+            },
+            'https://www.googleapis.com/drive/v3/files/*' => function (Request $request) use (&$remoteFiles, &$deletedIds, &$accountId) {
+                $id = basename((string) parse_url($request->url(), PHP_URL_PATH));
+                if (! isset($remoteFiles[$id]) || $remoteFiles[$id]['account'] !== $accountId) {
+                    return Http::response([], 404);
+                }
+                if ($request->method() === 'DELETE') {
+                    $deletedIds[] = $id;
+                    unset($remoteFiles[$id]);
+
+                    return Http::response('', 204);
+                }
+
+                return Http::response($remoteFiles[$id]);
             },
             'https://oauth2.googleapis.com/revoke' => Http::response([], 200),
         ]);
@@ -175,7 +218,8 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
             ->assertJsonPath('data.status', 'CONNECTED')
             ->assertJsonPath('data.quota_unknown', true);
 
-        // Trigger external verified backup
+        // Trigger external verified backup after identity becomes available (quota is still unknown).
+        $accountId = 'account-a';
         $snap2 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/snapshots');
         $snap2->assertStatus(201)
             ->assertJsonPath('data.local_status', 'VERIFIED')
@@ -205,11 +249,39 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
         }
         Http::assertNotSent(static fn (Request $request): bool => $request->method() === 'DELETE');
 
+        // Single integrated scenario: scheduled backup refreshes an expired grant and rotates only its own verified triplet.
+        $checksumMode = 'valid';
+        $this->actingAs($admin, 'sanctum')->putJson('/api/v1/admin/backups/policy', [
+            'max_retained_snapshots' => 1,
+        ])->assertOk();
+        $service = app(BackupAndRecoveryService::class);
+        $this->assertSame('NOT_DUE', $service->runScheduledBackup());
+        $this->travel(7)->hours();
+        $this->assertSame('LOCAL_VERIFIED', $service->runScheduledBackup());
+        $this->assertSame(1, $refreshes);
+        $this->assertCount(3, $deletedIds);
+        $this->assertContains('gdrive-file-001', $deletedIds);
+        $this->assertSame('PRUNED', DB::table('backup_snapshots')->where('id', (int) $snap2->json('data.id'))->value('external_status'));
+        $this->assertNull(DB::table('backup_snapshots')->where('trigger_source', 'SCHEDULED')->latest('id')->value('initiated_by_user_id'));
+        $this->assertSame('NOT_DUE', $service->runScheduledBackup());
+
+        // Re-authorize another account: a new valid replacement must not rotate the previous account's objects.
+        $accountId = 'account-b';
+        $state = (string) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/google-drive/oauth/initiate')->json('data.state');
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/google-drive/oauth/complete', [
+            'code' => 'another-test-auth-code',
+            'state' => $state,
+        ])->assertOk();
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/snapshots')
+            ->assertCreated()->assertJsonPath('data.external_status', 'VERIFIED');
+        $this->assertCount(3, $deletedIds);
+
         $this->travelBack();
 
         // 6. Disconnect Google Drive MUST NOT delete existing backups
         $disc = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/google-drive/disconnect');
         $disc->assertStatus(200)->assertJsonPath('data.status', 'DISCONNECTED');
+        $this->assertCount(3, $deletedIds);
         $this->assertSame(
             'gdrive-file-001',
             (string) DB::table('backup_snapshots')->where('id', (int) $snap2->json('data.id'))->value('external_file_id')

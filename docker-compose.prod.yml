@@ -118,6 +118,7 @@ services:
       - app_storage_data:/var/www/html/storage
     networks:
       - wifi_roam_internal
+      - wifi_roam_edge
     depends_on:
       mariadb:
         condition: service_healthy

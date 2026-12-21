@@ -96,11 +96,45 @@ final class GoogleDriveOAuthAdapter
         ];
     }
 
+    /** @return array{access_token: string, expires_in: int} */
+    public function refreshAccessToken(string $refreshToken): array
+    {
+        if (! $this->isConfigured()) {
+            throw new RuntimeException('GOOGLE_DRIVE_OAUTH_NOT_CONFIGURED');
+        }
+
+        $response = Http::asForm()->timeout(15)->post((string) config('wifi_roam.backup_policy.google_oauth.token_endpoint'), [
+            'client_id' => (string) config('wifi_roam.backup_policy.google_oauth.client_id'),
+            'client_secret' => (string) config('wifi_roam.backup_policy.google_oauth.client_secret'),
+            'refresh_token' => $refreshToken,
+            'grant_type' => 'refresh_token',
+        ]);
+        $token = $response->json('access_token');
+        if (! $response->successful() || ! is_string($token) || $token === '') {
+            throw new RuntimeException('GOOGLE_DRIVE_OAUTH_REFRESH_FAILED');
+        }
+
+        return ['access_token' => $token, 'expires_in' => max(60, (int) $response->json('expires_in', 3600))];
+    }
+
+    /** Return independently observed metadata, never a guessed object identity. */
+    public function getOwnedFile(string $accessToken, string $fileId): ?array
+    {
+        $base = rtrim((string) config('wifi_roam.backup_policy.google_oauth.drive_api_base'), '/');
+        $response = Http::withToken($accessToken)->timeout(15)->get($base.'/files/'.rawurlencode($fileId), [
+            'fields' => 'id,name,parents,ownedByMe,trashed,sha256Checksum',
+        ]);
+        $data = $response->json();
+
+        return $response->successful() && is_array($data) && ($data['ownedByMe'] ?? false) === true
+            && ($data['trashed'] ?? true) === false ? $data : null;
+    }
+
     /**
      * Query Google Drive storage quota & account identity.
      * Returns null when unavailable so callers display "unknown" rather than fabricating space.
      *
-     * @return array{used_bytes: ?int, available_bytes: ?int, account_email: ?string}|null
+     * @return array{used_bytes: ?int, available_bytes: ?int, account_email: ?string, account_id: ?string}|null
      */
     public function fetchQuotaAndAccount(string $accessToken): ?array
     {
@@ -135,6 +169,7 @@ final class GoogleDriveOAuthAdapter
             'used_bytes' => $usage,
             'available_bytes' => $available,
             'account_email' => $email,
+            'account_id' => is_string($json['user']['permissionId'] ?? null) ? $json['user']['permissionId'] : null,
         ];
     }
 
@@ -212,7 +247,7 @@ final class GoogleDriveOAuthAdapter
         try {
             $response = Http::withToken($accessToken)->timeout(15)->delete($base.'/files/'.rawurlencode($fileId));
 
-            return $response->successful() || $response->status() === 404;
+            return $response->successful();
         } catch (\Throwable) {
             return false;
         }

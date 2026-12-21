@@ -9,6 +9,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Support\SecretRedactor;
 use App\Modules\Notifications\Services\NotificationService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -60,7 +61,7 @@ final class BackupAndRecoveryService
                 'snapshot_uuid' => (string) $row->snapshot_uuid,
                 'scope' => (string) $row->scope,
                 'filename' => (string) $row->filename,
-                'local_status' => (string) $row->local_status,
+                'local_status' => ! $row->is_retained && $row->pruned_at_utc !== null ? 'PRUNED' : (string) $row->local_status,
                 'local_sha256' => $row->local_sha256 !== null ? (string) $row->local_sha256 : null,
                 'local_verified_at_utc' => $row->local_verified_at_utc !== null ? (string) $row->local_verified_at_utc : null,
                 'external_provider' => $row->external_provider !== null ? (string) $row->external_provider : null,
@@ -116,6 +117,7 @@ final class BackupAndRecoveryService
 
         $retainedVerifiedCount = (int) DB::table('backup_snapshots')
             ->where('is_retained', true)
+            ->where('scope', 'FULL_DATABASE')
             ->where('local_status', 'VERIFIED')
             ->count();
 
@@ -161,6 +163,12 @@ final class BackupAndRecoveryService
      * @return array<string, mixed>
      */
     public function updatePolicy(array $input, User $actor): array
+    {
+        return Cache::lock('wifi-roam:backup-operation', 7200)->get(fn (): array => $this->updatePolicyLocked($input, $actor))
+            ?: throw new RuntimeException('BACKUP_OPERATION_IN_PROGRESS');
+    }
+
+    private function updatePolicyLocked(array $input, User $actor): array
     {
         $policy = $this->ensurePolicy();
 
@@ -213,6 +221,12 @@ final class BackupAndRecoveryService
      */
     public function initiateGoogleDriveOAuth(User $actor): array
     {
+        return Cache::lock('wifi-roam:backup-operation', 7200)->get(fn (): array => $this->initiateGoogleDriveOAuthLocked($actor))
+            ?: throw new RuntimeException('BACKUP_OPERATION_IN_PROGRESS');
+    }
+
+    private function initiateGoogleDriveOAuthLocked(User $actor): array
+    {
         $connection = $this->ensureGoogleDriveConnection();
         $state = bin2hex(random_bytes(24));
         $authData = $this->googleDrive->buildAuthorizationUrl($state);
@@ -242,6 +256,12 @@ final class BackupAndRecoveryService
      */
     public function completeGoogleDriveOAuth(string $code, string $state, User $actor, ?string $folderId = null): array
     {
+        return Cache::lock('wifi-roam:backup-operation', 7200)->get(fn (): array => $this->completeGoogleDriveOAuthLocked($code, $state, $actor, $folderId))
+            ?: throw new RuntimeException('BACKUP_OPERATION_IN_PROGRESS');
+    }
+
+    private function completeGoogleDriveOAuthLocked(string $code, string $state, User $actor, ?string $folderId = null): array
+    {
         $connection = $this->ensureGoogleDriveConnection();
         if (
             $connection->oauth_state_hash === null
@@ -252,6 +272,11 @@ final class BackupAndRecoveryService
             throw new InvalidArgumentException('INVALID_OR_EXPIRED_OAUTH_STATE');
         }
 
+        // Consume the one-time state before the network exchange.
+        DB::table('backup_provider_connections')->where('id', $connection->id)->update([
+            'oauth_state_hash' => null,
+            'oauth_state_expires_at_utc' => null,
+        ]);
         $tokens = $this->googleDrive->exchangeCode($code);
         $quota = $this->googleDrive->fetchQuotaAndAccount($tokens['access_token']);
         $maskedEmail = $quota !== null ? $this->googleDrive->maskEmail($quota['account_email']) : null;
@@ -261,7 +286,7 @@ final class BackupAndRecoveryService
             'oauth_state_hash' => null,
             'oauth_state_expires_at_utc' => null,
             'account_email_masked' => $maskedEmail,
-            'folder_id' => $folderId !== null && trim($folderId) !== '' ? trim($folderId) : $connection->folder_id,
+            'folder_id' => $folderId !== null && trim($folderId) !== '' ? trim($folderId) : null,
             'encrypted_access_token' => Crypt::encryptString($tokens['access_token']),
             'encrypted_refresh_token' => $tokens['refresh_token'] !== null ? Crypt::encryptString($tokens['refresh_token']) : null,
             'token_expires_at_utc' => now()->addSeconds($tokens['expires_in']),
@@ -290,11 +315,17 @@ final class BackupAndRecoveryService
      */
     public function disconnectGoogleDrive(User $actor): array
     {
+        return Cache::lock('wifi-roam:backup-operation', 7200)->get(fn (): array => $this->disconnectGoogleDriveLocked($actor))
+            ?: throw new RuntimeException('BACKUP_OPERATION_IN_PROGRESS');
+    }
+
+    private function disconnectGoogleDriveLocked(User $actor): array
+    {
         $connection = $this->ensureGoogleDriveConnection();
 
         if ($connection->encrypted_access_token !== null) {
             try {
-                $plainToken = Crypt::decryptString((string) $connection->encrypted_access_token);
+                $plainToken = Crypt::decryptString((string) ($connection->encrypted_refresh_token ?? $connection->encrypted_access_token));
                 $this->googleDrive->revokeToken($plainToken);
             } catch (\Throwable $e) {
                 Log::warning('Google Drive remote token revoke failed during disconnect', [
@@ -330,13 +361,23 @@ final class BackupAndRecoveryService
      */
     public function refreshGoogleDriveQuota(User $actor): array
     {
+        return Cache::lock('wifi-roam:backup-operation', 7200)->get(fn (): array => $this->refreshGoogleDriveQuotaLocked($actor))
+            ?: throw new RuntimeException('BACKUP_OPERATION_IN_PROGRESS');
+    }
+
+    private function refreshGoogleDriveQuotaLocked(User $actor): array
+    {
         $connection = $this->ensureGoogleDriveConnection();
         if ($connection->status !== 'CONNECTED' || $connection->encrypted_access_token === null) {
             return $this->getStatus()['google_drive'];
         }
 
-        $accessToken = Crypt::decryptString((string) $connection->encrypted_access_token);
-        $quota = $this->googleDrive->fetchQuotaAndAccount($accessToken);
+        try {
+            $accessToken = $this->getAccessToken($connection);
+            $quota = $this->googleDrive->fetchQuotaAndAccount($accessToken);
+        } catch (\Throwable) {
+            $quota = null;
+        }
 
         DB::table('backup_provider_connections')->where('id', $connection->id)->update([
             'quota_used_bytes' => $quota['used_bytes'] ?? null,
@@ -392,6 +433,42 @@ final class BackupAndRecoveryService
         string $triggerSource = 'MANUAL',
         ?string $encryptionKeyOverride = null
     ): array {
+        return Cache::lock('wifi-roam:backup-operation', 7200)->get(
+            fn (): array => $this->createBackupSnapshotLocked($actor, $triggerSource, $encryptionKeyOverride)
+        ) ?: throw new RuntimeException('BACKUP_OPERATION_IN_PROGRESS');
+    }
+
+    /** Run only when due, with the same exclusion as a manual snapshot. */
+    public function runScheduledBackup(): string
+    {
+        $result = Cache::lock('wifi-roam:backup-operation', 7200)->get(function (): string {
+            $policy = $this->ensurePolicy();
+            if (! $policy->auto_enabled) {
+                return 'DISABLED';
+            }
+            $latest = DB::table('backup_snapshots')->where('scope', 'FULL_DATABASE')
+                ->where('local_status', 'VERIFIED')->max('completed_at_utc');
+            if ($latest !== null && CarbonImmutable::parse((string) $latest, 'UTC')->addHours((int) $policy->interval_hours)->isFuture()) {
+                return 'NOT_DUE';
+            }
+            // Bound failed-attempt frequency; do not hammer a failed disk or provider each minute.
+            $attempt = DB::table('backup_snapshots')->where('trigger_source', 'SCHEDULED')->max('started_at_utc');
+            if ($attempt !== null && CarbonImmutable::parse((string) $attempt, 'UTC')->addMinutes(15)->isFuture()) {
+                return 'RETRY_NOT_DUE';
+            }
+            $snapshot = $this->createBackupSnapshotLocked(null, 'SCHEDULED');
+
+            return $snapshot['external_status'] === 'FAILED' ? 'EXTERNAL_FAILED' : 'LOCAL_VERIFIED';
+        });
+
+        return is_string($result) ? $result : 'BUSY';
+    }
+
+    private function createBackupSnapshotLocked(
+        ?User $actor,
+        string $triggerSource,
+        ?string $encryptionKeyOverride = null,
+    ): array {
         $policy = $this->ensurePolicy();
         $connection = $this->ensureGoogleDriveConnection();
         $startedAt = CarbonImmutable::now('UTC');
@@ -415,7 +492,7 @@ final class BackupAndRecoveryService
             'size_bytes' => 0,
             'is_retained' => true,
             'trigger_source' => strtoupper($triggerSource) === 'SCHEDULED' ? 'SCHEDULED' : 'MANUAL',
-            'initiated_by_user_id' => $actor->id,
+            'initiated_by_user_id' => $actor?->id,
             'started_at_utc' => $startedAt,
             'created_at' => now(),
             'updated_at' => now(),
@@ -499,11 +576,14 @@ final class BackupAndRecoveryService
             $externalSha256 = null;
             $externalVerifiedAt = null;
             $externalRecoveryFiles = [];
+            $externalCatalog = [];
+            $externalScope = null;
+            $accessToken = null;
             $failureReason = null;
 
             if ($connection->status === 'CONNECTED' && $connection->encrypted_access_token !== null) {
                 try {
-                    $accessToken = Crypt::decryptString((string) $connection->encrypted_access_token);
+                    $accessToken = $this->getAccessToken($connection);
                     $uploaded = $this->googleDrive->uploadEncryptedBackup(
                         $accessToken,
                         $localPath,
@@ -517,6 +597,7 @@ final class BackupAndRecoveryService
                         throw new RuntimeException('GOOGLE_DRIVE_CHECKSUM_MISMATCH');
                     }
                     $externalRecoveryFiles['ciphertext'] = $uploaded['file_id'];
+                    $externalCatalog['ciphertext'] = ['id' => $uploaded['file_id'], 'name' => $filename, 'sha256' => $localSha256];
                     foreach (['sha256', 'hmac'] as $suffix) {
                         $companionPath = $localPath.'.'.$suffix;
                         $companionDigest = hash_file('sha256', $companionPath);
@@ -530,12 +611,18 @@ final class BackupAndRecoveryService
                             $connection->folder_id !== null ? (string) $connection->folder_id : null
                         );
                         $externalRecoveryFiles[$suffix] = $companion['file_id'];
+                        $externalCatalog[$suffix] = ['id' => $companion['file_id'], 'name' => $filename.'.'.$suffix, 'sha256' => $companionDigest];
                         if ($companion['sha256'] === null || ! hash_equals($companionDigest, $companion['sha256'])) {
                             throw new RuntimeException('GOOGLE_DRIVE_RECOVERY_COMPANION_CHECKSUM_FAILED');
                         }
                     }
                     if (count(array_unique($externalRecoveryFiles)) !== 3) {
                         throw new RuntimeException('GOOGLE_DRIVE_RECOVERY_COMPANION_ID_CONFLICT');
+                    }
+                    try {
+                        $externalScope = $this->scopeVerifiedCatalog($accessToken, $externalCatalog);
+                    } catch (\Throwable) {
+                        // A transport error during catalog lookup prevents retention, not checksum evidence.
                     }
                     $externalFileId = $uploaded['file_id'];
                     $externalSha256 = $uploaded['sha256'];
@@ -544,7 +631,7 @@ final class BackupAndRecoveryService
                 } catch (\Throwable $e) {
                     // Local backup succeeded, external failed — NEVER report local-only as external success!
                     $externalStatus = 'FAILED';
-                    $failureReason = substr($e->getMessage(), 0, 500);
+                    $failureReason = substr(SecretRedactor::redactText($e->getMessage()), 0, 500);
                     $this->notifyBackupOperators(
                         eventType: 'BACKUP_EXTERNAL_UPLOAD_FAILED',
                         titleAr: 'تنبيه: فشل رفع النسخة الاحتياطية إلى Google Drive',
@@ -561,6 +648,8 @@ final class BackupAndRecoveryService
                 'local_status' => 'VERIFIED',
                 'local_verified_at_utc' => $localVerifiedAt,
                 'external_file_id' => $externalFileId,
+                'external_scope_hash' => $externalScope,
+                'external_catalog' => $externalScope !== null && $externalStatus === 'VERIFIED' ? json_encode($externalCatalog, JSON_THROW_ON_ERROR) : null,
                 'external_sha256' => $externalSha256,
                 'external_status' => $externalStatus,
                 'external_verified_at_utc' => $externalVerifiedAt,
@@ -575,6 +664,23 @@ final class BackupAndRecoveryService
                 (int) $policy->max_retained_snapshots
             );
 
+            $remotePruned = 0;
+            if ($externalStatus === 'VERIFIED' && $externalScope === null) {
+                DB::table('backup_provider_connections')->where('id', $connection->id)->update([
+                    'last_error' => 'GOOGLE_DRIVE_RETENTION_SCOPE_UNVERIFIED',
+                ]);
+            }
+            if ($externalStatus === 'VERIFIED' && $externalScope !== null && $accessToken !== null) {
+                try {
+                    $remotePruned = $this->pruneExternalSnapshots($accessToken, $externalScope, (int) $policy->max_retained_snapshots);
+                    DB::table('backup_provider_connections')->where('id', $connection->id)->update(['last_error' => null]);
+                } catch (\Throwable) {
+                    // Retention failure must not misclassify a verified snapshot or trigger unsafe deletion.
+                    DB::table('backup_provider_connections')->where('id', $connection->id)->update([
+                        'last_error' => 'GOOGLE_DRIVE_RETENTION_UNVERIFIED',
+                    ]);
+                }
+            }
             $this->writeHealthStatusMarker($filename, $localSha256, $externalStatus);
 
             $this->recordAudit('BACKUP_SNAPSHOT_CREATED', $actor, 'backup_snapshot', (int) $snapshotId, [
@@ -583,6 +689,7 @@ final class BackupAndRecoveryService
                 'external_status' => $externalStatus,
                 'size_bytes' => $sizeBytes,
                 'pruned_old_count' => $prunedCount,
+                'external_pruned_count' => $remotePruned,
                 'external_recovery_file_ids' => $externalRecoveryFiles,
                 'snapshot_binlog_checkpoint' => $snapshotCheckpoint,
             ]);
@@ -603,7 +710,10 @@ final class BackupAndRecoveryService
 
         $row = DB::table('backup_snapshots')->where('id', $snapshotId)->first();
 
-        return [...(array) $row, 'snapshot_binlog_checkpoint' => $snapshotCheckpoint];
+        $publicRow = (array) $row;
+        unset($publicRow['external_catalog'], $publicRow['external_scope_hash']);
+
+        return [...$publicRow, 'snapshot_binlog_checkpoint' => $snapshotCheckpoint];
     }
 
     /**
@@ -792,7 +902,7 @@ final class BackupAndRecoveryService
 
         $id = DB::table('backup_policies')->insertGetId([
             'auto_enabled' => true,
-            'interval_hours' => (int) config('wifi_roam.backup_policy.interval_hours', 6),
+            'interval_hours' => max(1, min(24, (int) config('wifi_roam.backup_policy.interval_hours', 6))),
             'max_retained_snapshots' => min(self::MAX_RETAINED_CAP, (int) config('wifi_roam.backup_policy.max_retained_copies', 20)),
             'naming_timezone' => (string) config('wifi_roam.backup_policy.naming_timezone', 'Asia/Aden'),
             'binlog_shipping_interval_minutes' => min(self::MAX_BINLOG_INTERVAL_MINUTES, (int) config('wifi_roam.backup_policy.binlog_shipping_interval_minutes', 15)),
@@ -1000,10 +1110,98 @@ final class BackupAndRecoveryService
         }
     }
 
+    private function getAccessToken(object $connection): string
+    {
+        if ($connection->token_expires_at_utc !== null
+            && CarbonImmutable::parse((string) $connection->token_expires_at_utc, 'UTC')->isAfter(CarbonImmutable::now('UTC')->addMinutes(5))) {
+            return Crypt::decryptString((string) $connection->encrypted_access_token);
+        }
+        if ($connection->encrypted_refresh_token === null) {
+            throw new RuntimeException('GOOGLE_DRIVE_OAUTH_RECONNECT_REQUIRED');
+        }
+        $refreshed = $this->googleDrive->refreshAccessToken(Crypt::decryptString((string) $connection->encrypted_refresh_token));
+        DB::table('backup_provider_connections')->where('id', $connection->id)->update([
+            'encrypted_access_token' => Crypt::encryptString($refreshed['access_token']),
+            'token_expires_at_utc' => now()->addSeconds($refreshed['expires_in']),
+            'last_error' => null,
+            'updated_at' => now(),
+        ]);
+
+        return $refreshed['access_token'];
+    }
+
+    /** Scope a complete triplet to the provider's stable user ID and actual parent folder. */
+    private function scopeVerifiedCatalog(string $token, array $catalog): ?string
+    {
+        if (count($catalog) !== 3) {
+            return null;
+        }
+        $account = $this->googleDrive->fetchQuotaAndAccount($token)['account_id'] ?? null;
+        if (! is_string($account) || $account === '') {
+            return null;
+        }
+        $parent = null;
+        foreach ($catalog as $entry) {
+            $file = $this->googleDrive->getOwnedFile($token, $entry['id']);
+            if ($file === null || ($file['id'] ?? null) !== $entry['id']
+                || ($file['name'] ?? null) !== $entry['name']
+                || ($file['sha256Checksum'] ?? null) !== $entry['sha256']
+                || ! is_array($file['parents'] ?? null) || count($file['parents']) !== 1
+                || ! is_string($file['parents'][0]) || $file['parents'][0] === ''
+                || ($parent !== null && $parent !== $file['parents'][0])) {
+                return null;
+            }
+            $parent = $file['parents'][0];
+        }
+
+        return hash('sha256', json_encode([$account, $parent], JSON_THROW_ON_ERROR));
+    }
+
+    /** Never prune unknown legacy copies or copies belonging to a different account/folder. */
+    private function pruneExternalSnapshots(string $token, string $scope, int $cap): int
+    {
+        $rows = DB::table('backup_snapshots')->where('scope', 'FULL_DATABASE')
+            ->where('external_scope_hash', $scope)->where('external_status', 'VERIFIED')
+            ->whereNull('external_pruned_at_utc')->orderByDesc('id')->get();
+        if ($rows->count() <= $cap) {
+            return 0;
+        }
+        // Re-read every replacement from the provider before deleting anything.
+        foreach ($rows->take($cap) as $keep) {
+            $catalog = json_decode((string) $keep->external_catalog, true, 512, JSON_THROW_ON_ERROR);
+            if ($this->scopeVerifiedCatalog($token, $catalog) !== $scope) {
+                throw new RuntimeException('GOOGLE_DRIVE_RETENTION_REPLACEMENT_UNVERIFIED');
+            }
+        }
+        $pruned = 0;
+        foreach ($rows->slice($cap) as $old) {
+            $catalog = json_decode((string) $old->external_catalog, true, 512, JSON_THROW_ON_ERROR);
+            if ($this->scopeVerifiedCatalog($token, $catalog) !== $scope) {
+                throw new RuntimeException('GOOGLE_DRIVE_RETENTION_OLD_SCOPE_UNVERIFIED');
+            }
+            // Mark degraded before deletion so partial removal cannot remain reported as verified.
+            DB::table('backup_snapshots')->where('id', $old->id)->update(['external_status' => 'DEGRADED']);
+            foreach ($catalog as $entry) {
+                if (! $this->googleDrive->deleteFile($token, $entry['id'])) {
+                    throw new RuntimeException('GOOGLE_DRIVE_RETENTION_DELETE_FAILED');
+                }
+            }
+            DB::table('backup_snapshots')->where('id', $old->id)->update([
+                'external_status' => 'PRUNED',
+                'external_pruned_at_utc' => now('UTC'),
+                'updated_at' => now(),
+            ]);
+            $pruned++;
+        }
+
+        return $pruned;
+    }
+
     private function pruneExcessSnapshots(int $maxRetained): int
     {
         $retained = DB::table('backup_snapshots')
             ->where('is_retained', true)
+            ->where('scope', 'FULL_DATABASE')
             ->where('local_status', 'VERIFIED')
             ->orderByDesc('id')
             ->get();
@@ -1056,12 +1254,12 @@ final class BackupAndRecoveryService
     /**
      * @param  array<string, mixed>  $metadata
      */
-    private function recordAudit(string $action, User $actor, string $targetType, int $targetId, array $metadata = []): void
+    private function recordAudit(string $action, ?User $actor, string $targetType, int $targetId, array $metadata = []): void
     {
         $this->auditLogger->record(
             action: $action,
-            actorUserId: (int) $actor->id,
-            actorRole: $actor->roleSlugs()[0] ?? 'admin',
+            actorUserId: $actor === null ? null : (int) $actor->id,
+            actorRole: $actor === null ? 'system' : ($actor->roleSlugs()[0] ?? 'admin'),
             targetType: $targetType,
             targetId: (string) $targetId,
             metadata: $metadata,
@@ -1096,7 +1294,7 @@ final class BackupAndRecoveryService
         $connection = $this->ensureGoogleDriveConnection();
         if ($connection->status === 'CONNECTED' && $connection->token_expires_at_utc !== null) {
             $expiresAt = CarbonImmutable::parse((string) $connection->token_expires_at_utc, 'UTC');
-            if ($expiresAt->lessThanOrEqualTo(CarbonImmutable::now('UTC')->addHours(24))) {
+            if ($connection->encrypted_refresh_token === null && $expiresAt->lessThanOrEqualTo(CarbonImmutable::now('UTC')->addHours(24))) {
                 $this->notifyBackupOperators(
                     eventType: 'BACKUP_GOOGLE_DRIVE_TOKEN_EXPIRING',
                     titleAr: 'تنبيه: قرب انتهاء صلاحية ربط Google Drive للنسخ الاحتياطي',

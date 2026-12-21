@@ -46,7 +46,7 @@ final class BackupAndRecoveryController extends Controller
             $policy = $this->service->updatePolicy($validated, $actor);
 
             return ApiResponse::ok($policy, 200, $request);
-        } catch (InvalidArgumentException $e) {
+        } catch (InvalidArgumentException|RuntimeException $e) {
             return ApiResponse::error('BACKUP_POLICY_INVALID', $e->getMessage(), 422, [], $request);
         }
     }
@@ -99,7 +99,11 @@ final class BackupAndRecoveryController extends Controller
             return $actor;
         }
 
-        return ApiResponse::ok($this->service->disconnectGoogleDrive($actor), 200, $request);
+        try {
+            return ApiResponse::ok($this->service->disconnectGoogleDrive($actor), 200, $request);
+        } catch (RuntimeException $e) {
+            return ApiResponse::error('GDRIVE_DISCONNECT_FAILED', $e->getMessage(), 422, [], $request);
+        }
     }
 
     public function refreshGoogleDriveQuota(Request $request): JsonResponse
@@ -109,7 +113,11 @@ final class BackupAndRecoveryController extends Controller
             return $actor;
         }
 
-        return ApiResponse::ok($this->service->refreshGoogleDriveQuota($actor), 200, $request);
+        try {
+            return ApiResponse::ok($this->service->refreshGoogleDriveQuota($actor), 200, $request);
+        } catch (RuntimeException $e) {
+            return ApiResponse::error('GDRIVE_QUOTA_FAILED', $e->getMessage(), 422, [], $request);
+        }
     }
 
     public function triggerBackup(Request $request): JsonResponse
