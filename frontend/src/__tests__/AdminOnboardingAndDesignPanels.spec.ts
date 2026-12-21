@@ -68,7 +68,7 @@ describe('Admin onboarding approval, screen design uploader, portal settings, an
     );
     expect(wrapper.text()).toContain('ali@seiyun.ye');
 
-    const approveBtn = wrapper.findAll('button').find((b) => b.text().includes('Approve'));
+    const approveBtn = wrapper.findAll('button').find((b) => b.text() === 'Approve Network');
     expect(approveBtn).toBeDefined();
     await approveBtn!.trigger('click');
     await flushPromises();

@@ -81,6 +81,14 @@ describe('Partner self-registration (Email OTP) and PortalSignIn access gating',
       'شروط وأحكام الانضمام المحدثة لشبكات الواي فاي.',
     );
 
+    const termsModal = wrapper.get('[data-testid="partner-terms-modal"]');
+    const acceptTerms = termsModal
+      .findAll('button')
+      .find((button) => button.text() === 'أوافق وإغلاق');
+    expect(acceptTerms).toBeDefined();
+    await acceptTerms!.trigger('click');
+    expect(wrapper.find('[data-testid="partner-terms-modal"]').exists()).toBe(false);
+
     // Fill all 9 required network-owner fields (email-based verification)
     await wrapper.get('#reg-owner-name').setValue('سالم باوزير');
     await wrapper.get('#reg-network-name').setValue('شبكة المكلا نت');
@@ -90,7 +98,7 @@ describe('Partner self-registration (Email OTP) and PortalSignIn access gating',
     await wrapper.get('#reg-password').setValue('Net12345');
     await wrapper.get('#reg-password-confirm').setValue('Net12345');
     await wrapper.get('#reg-alomqi-account').setValue('ALQ-998877');
-    await wrapper.get('#reg-accept-terms').setValue(true);
+    expect((wrapper.get('#reg-accept-terms').element as HTMLInputElement).checked).toBe(true);
 
     await wrapper.get('[data-testid="partner-register-form"]').trigger('submit.prevent');
     await flushPromises();

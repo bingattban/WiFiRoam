@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
-use Database\Seeders\RoleAndPermissionSeeder;
 use App\Modules\Identity\Contracts\EmailOtpGatewayInterface;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -19,8 +19,7 @@ final class PartnerOnboardingAndApprovalTest extends TestCase
     public function test_network_owner_registration_requires_password_policy_email_otp_and_admin_approval_before_login(): void
     {
         $capturedOtp = null;
-        $this->app->instance(EmailOtpGatewayInterface::class, new class($capturedOtp) implements EmailOtpGatewayInterface
-        {
+        $this->app->instance(EmailOtpGatewayInterface::class, new class($capturedOtp) implements EmailOtpGatewayInterface {
             public function __construct(private ?string &$otpRef) {}
 
             public function isLiveDeliveryConfigured(): bool
@@ -150,8 +149,7 @@ final class PartnerOnboardingAndApprovalTest extends TestCase
     public function test_invalid_email_otp_attempts_persist_across_failures_and_lock_after_five_tries(): void
     {
         $capturedOtp = null;
-        $this->app->instance(EmailOtpGatewayInterface::class, new class($capturedOtp) implements EmailOtpGatewayInterface
-        {
+        $this->app->instance(EmailOtpGatewayInterface::class, new class($capturedOtp) implements EmailOtpGatewayInterface {
             public function __construct(private ?string &$otpRef) {}
 
             public function isLiveDeliveryConfigured(): bool

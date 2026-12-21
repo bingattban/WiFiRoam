@@ -369,7 +369,7 @@ async function handleResendOtp() {
 
       <!-- STEP 2: Email OTP Verification -->
       <form
-        v-else-if="step === 'otp'"
+        v-if="step === 'otp'"
         data-testid="partner-otp-form"
         class="space-y-4"
         @submit.prevent="handleVerifyOtp"
@@ -433,7 +433,7 @@ async function handleResendOtp() {
 
       <!-- STEP 3: Pending Admin Approval Notice -->
       <div
-        v-else
+        v-if="step === 'pending_approval'"
         data-testid="partner-pending-approval-notice"
         class="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/80 p-5 text-center"
       >
