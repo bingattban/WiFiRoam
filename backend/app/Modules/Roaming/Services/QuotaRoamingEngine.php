@@ -34,9 +34,10 @@ final class QuotaRoamingEngine
      *   reason_code: string,
      *   reply_attributes?: array{
      *     Session-Timeout: int,
+     *     Acct-Interim-Interval: int,
      *     Mikrotik-Total-Limit: int,
      *     Mikrotik-Total-Limit-Gigawords: int,
-     *     Mikrotik-Rate-Limit: string,
+     *     Mikrotik-Rate-Limit?: string,
      *     Class: string
      *   },
      *   session_id?: int
