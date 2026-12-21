@@ -33,7 +33,7 @@ class ReleasePortalAccessTest extends TestCase
         $this->assertFalse(config('wifi_roam.release_access.agent_sales_enabled'));
         $this->assertFalse(config('wifi_roam.release_access.customer_accounts_enabled'));
 
-        foreach (['sales_agent', 'customer'] as $role) {
+        foreach (['sales_agent', 'customer_account'] as $role) {
             $user = $this->account($role);
             $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'TestReleasePass#2026'])
                 ->assertForbidden()

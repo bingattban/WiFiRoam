@@ -16,7 +16,7 @@ final class EnsureReleasePortalAccess
     {
         $user = $request->user();
         $path = $request->path();
-        $layer = $user instanceof User && $user->status === 'ACTIVE' ? $user->portalLayer() : null;
+        $layer = $user instanceof User && $user->isActiveAccount() ? $user->portalLayer() : null;
 
         if ($path === 'api/v1/auth/logout') {
             return $next($request);

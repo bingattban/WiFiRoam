@@ -126,12 +126,13 @@ async function refreshPartnerInventory() {
     currentPage.value = 1;
 
     // Fetch scoped read-only sessions stats, monthly statements, and immutable archives
-    const [statsResult, statementsResult, archivesResult, loginPagesResult] = await Promise.allSettled([
-      fetchPartnerSessionStats(props.authToken),
-      fetchPartnerStatements(props.authToken),
-      fetchPartnerArchives(props.authToken),
-      fetchPartnerLoginPagesStatus(props.authToken),
-    ]);
+    const [statsResult, statementsResult, archivesResult, loginPagesResult] =
+      await Promise.allSettled([
+        fetchPartnerSessionStats(props.authToken),
+        fetchPartnerStatements(props.authToken),
+        fetchPartnerArchives(props.authToken),
+        fetchPartnerLoginPagesStatus(props.authToken),
+      ]);
 
     if (statsResult.status === 'fulfilled' && statsResult.value) {
       sessionStats.value = statsResult.value;

@@ -40,16 +40,12 @@ export const useSessionStore = defineStore('session', () => {
     () => isAuthenticated.value && hasAnyRole(['super_admin', 'finance_admin']),
   );
   const canAccessSupport = computed(
-    () =>
-      isAuthenticated.value && hasAnyRole(['super_admin', 'support_agent', 'network_ops']),
+    () => isAuthenticated.value && hasAnyRole(['super_admin', 'support_agent', 'network_ops']),
   );
   const canAccessMonitor = computed(
-    () =>
-      isAuthenticated.value && hasAnyRole(['super_admin', 'network_ops', 'support_agent']),
+    () => isAuthenticated.value && hasAnyRole(['super_admin', 'network_ops', 'support_agent']),
   );
-  const canManageIdentity = computed(
-    () => isAuthenticated.value && hasAnyRole(['super_admin']),
-  );
+  const canManageIdentity = computed(() => isAuthenticated.value && hasAnyRole(['super_admin']));
 
   function syncDocumentDirection(nextLocale: Locale) {
     if (typeof document !== 'undefined') {

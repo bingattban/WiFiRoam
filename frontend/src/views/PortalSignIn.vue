@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue';
-import { confirmPortalMfa, enrollPortalMfa, loginWithCredentials, logoutPortal } from '../api/client';
+import {
+  confirmPortalMfa,
+  enrollPortalMfa,
+  loginWithCredentials,
+  logoutPortal,
+} from '../api/client';
 import BaseCard from '../components/BaseCard.vue';
 import type { Locale } from '../i18n/messages';
 import { useSessionStore } from '../stores/sessionStore';
@@ -43,7 +48,11 @@ async function submit() {
       await confirmPortalMfa(pendingToken.value, code.value);
       await discardPending();
     }
-    const result = await loginWithCredentials(email.value.trim(), password.value, code.value || undefined);
+    const result = await loginWithCredentials(
+      email.value.trim(),
+      password.value,
+      code.value || undefined,
+    );
     if (disposed || result.user.portal_layer !== props.layer) {
       await logoutPortal(result.token).catch(() => undefined);
       if (!disposed) {

@@ -31,7 +31,7 @@ final class PlatformServicesTest extends TestCase
         DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
 
         $customer = User::factory()->create(['status' => 'ACTIVE']);
-        DB::table('role_user')->insert(['user_id' => $customer->id, 'role_id' => DB::table('roles')->where('slug', 'customer')->value('id')]);
+        DB::table('role_user')->insert(['user_id' => $customer->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
         $partnerAUser = User::factory()->create(['status' => 'ACTIVE']);
 
         $partnerAId = DB::table('partners')->insertGetId([

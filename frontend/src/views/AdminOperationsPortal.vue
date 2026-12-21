@@ -174,7 +174,9 @@ const email = ref('');
 const password = ref('');
 const roleSlug = ref('support_agent');
 const accountPartnerId = ref('');
-const isPartnerAccount = computed(() => ['partner_owner', 'partner_operator'].includes(roleSlug.value));
+const isPartnerAccount = computed(() =>
+  ['partner_owner', 'partner_operator'].includes(roleSlug.value),
+);
 const feedback = ref<string | null>(null);
 const error = ref<string | null>(null);
 const busy = ref(false);

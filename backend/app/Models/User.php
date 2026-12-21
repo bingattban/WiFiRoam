@@ -51,10 +51,15 @@ class User extends Authenticatable
             $roles[] = 'sales_agent';
         }
         if (config('wifi_roam.release_access.customer_accounts_enabled', false) === true) {
-            $roles[] = 'customer';
+            $roles[] = 'customer_account';
         }
 
         return $roles;
+    }
+
+    public function isActiveAccount(): bool
+    {
+        return strtoupper((string) $this->status) === 'ACTIVE';
     }
 
     public function portalLayer(): ?string
@@ -78,7 +83,7 @@ class User extends Authenticatable
         if (config('wifi_roam.release_access.agent_sales_enabled', false) === true && in_array('sales_agent', $roles, true)) {
             return 'DEFERRED_AGENT';
         }
-        if (config('wifi_roam.release_access.customer_accounts_enabled', false) === true && in_array('customer', $roles, true)) {
+        if (config('wifi_roam.release_access.customer_accounts_enabled', false) === true && array_intersect($roles, ['customer_account', 'customer']) !== []) {
             return 'DEFERRED_CUSTOMER';
         }
 

@@ -741,7 +741,10 @@ export async function logoutPortal(token: string): Promise<void> {
 }
 
 export async function enrollPortalMfa(token: string): Promise<string> {
-  const res = await fetch('/api/v1/auth/mfa/enroll', { method: 'POST', headers: authHeaders(token) });
+  const res = await fetch('/api/v1/auth/mfa/enroll', {
+    method: 'POST',
+    headers: authHeaders(token),
+  });
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as { data: { provisioning_secret: string } };
   return payload.data.provisioning_secret;

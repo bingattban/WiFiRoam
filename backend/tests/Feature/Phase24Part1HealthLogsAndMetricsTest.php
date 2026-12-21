@@ -178,7 +178,7 @@ final class Phase24Part1HealthLogsAndMetricsTest extends TestCase
             'name' => "User {$roleSlug}",
             'email' => $email,
             'password' => 'StrongPass!2026',
-            'status' => 'active',
+            'status' => 'ACTIVE',
         ]);
         DB::table('role_user')->insert([
             'user_id' => $user->id,

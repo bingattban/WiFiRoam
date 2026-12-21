@@ -87,7 +87,7 @@ final class ProductionBootstrapService
                 'name' => trim($name) !== '' ? trim($name) : 'Wi-Fi Roam Administrator',
                 'email' => $normalizedEmail,
                 'password' => $password,
-                'status' => 'active',
+                'status' => 'ACTIVE',
             ]);
 
             DB::table('role_user')->insert([

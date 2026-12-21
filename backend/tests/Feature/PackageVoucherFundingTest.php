@@ -135,7 +135,7 @@ class PackageVoucherFundingTest extends TestCase
         DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
 
         $customer = User::factory()->create(['status' => 'ACTIVE']);
-        DB::table('role_user')->insert(['user_id' => $customer->id, 'role_id' => DB::table('roles')->where('slug', 'customer')->value('id')]);
+        DB::table('role_user')->insert(['user_id' => $customer->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
 
         // Open plan rejected by default policy (ADR-011)
         $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/packages', [

@@ -81,7 +81,9 @@ function navigateAdminSection(section: AdminSectionId) {
       :messages="t.guest"
     />
     <PortalSignIn
-      v-else-if="!session.isAuthenticated && (activePortal === 'admin' || activePortal === 'partner')"
+      v-else-if="
+        !session.isAuthenticated && (activePortal === 'admin' || activePortal === 'partner')
+      "
       :key="activePortal"
       :layer="activePortal === 'admin' ? 'ADMINISTRATION' : 'PARTNER_READ_ONLY'"
       :locale="session.locale"

@@ -413,9 +413,9 @@ class IdentityAndTenantIsolationTest extends TestCase
         $now = now('UTC');
         $admin = User::factory()->create(['status' => 'ACTIVE']);
         $customerA = User::factory()->create(['status' => 'ACTIVE']);
-        DB::table('role_user')->insert(['user_id' => $customerA->id, 'role_id' => DB::table('roles')->where('slug', 'customer')->value('id')]);
+        DB::table('role_user')->insert(['user_id' => $customerA->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
         $customerB = User::factory()->create(['status' => 'ACTIVE']);
-        DB::table('role_user')->insert(['user_id' => $customerB->id, 'role_id' => DB::table('roles')->where('slug', 'customer')->value('id')]);
+        DB::table('role_user')->insert(['user_id' => $customerB->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
 
         $pkgId = DB::table('packages')->insertGetId([
             'code' => 'ROAM-3MODES',

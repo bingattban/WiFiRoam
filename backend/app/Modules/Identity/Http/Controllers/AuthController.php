@@ -47,7 +47,7 @@ final class AuthController
             return ApiResponse::error('INVALID_CREDENTIALS', 'Invalid email or password.', 401, [], $request);
         }
 
-        if ($user->status !== 'ACTIVE') {
+        if (! $user->isActiveAccount()) {
             $this->audit->record(
                 action: 'auth.login_blocked_inactive',
                 actorUserId: $user->id,
@@ -140,7 +140,7 @@ final class AuthController
         /** @var User|null $user */
         $user = User::query()->where('email', $email)->first();
 
-        if ($user && $user->status === 'ACTIVE' && $user->portalLayer() !== null) {
+        if ($user && $user->isActiveAccount() && $user->portalLayer() !== null) {
             $plainToken = bin2hex(random_bytes(32));
             $hashedToken = hash('sha256', $plainToken);
 
@@ -212,7 +212,7 @@ final class AuthController
 
         /** @var User|null $user */
         $user = User::query()->where('email', $email)->first();
-        if (! $user || $user->status !== 'ACTIVE' || $user->portalLayer() === null) {
+        if (! $user || ! $user->isActiveAccount() || $user->portalLayer() === null) {
             return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
         }
 
