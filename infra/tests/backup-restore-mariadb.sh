@@ -1,50 +1,68 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# This test is deliberately restricted to the disposable CI MariaDB service.
-# The two randomly named databases are owned only by this test.
+# Disposable CI only: use separate MariaDB containers and data volumes.
 [[ "${GITHUB_ACTIONS:-}" == 'true' && "${WR_RUN_DISPOSABLE_RESTORE_TEST:-}" == 'true' ]] || {
   echo 'Refusing restore test without explicit disposable-CI opt-in.' >&2
   exit 1
 }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+umask 077
 TMP="$(mktemp -d)"
 suffix="$(openssl rand -hex 6)"
-source_db="wr_restore_src_${suffix}"
-target_db="wr_restore_dst_${suffix}"
-export DB_HOST=127.0.0.1 DB_PORT=3307 DB_USER=root DB_PASS=root
-MYSQL_BIN="$(command -v mariadb || command -v mysql)"
-sql() {
-  MYSQL_PWD="$DB_PASS" "$MYSQL_BIN" --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" -N -B "$@"
-}
-source_created=false
-target_created=false
+database="wr_restore_${suffix}"
+source_name="wr-restore-source-${suffix}"
+target_name="wr-restore-target-${suffix}"
+source_id='' target_id=''
+image='mariadb:10.11.19'
 cleanup() {
-  if [[ "$source_created" == 'true' ]]; then sql -e "DROP DATABASE \`${source_db}\`;" >/dev/null || true; fi
-  if [[ "$target_created" == 'true' ]]; then sql -e "DROP DATABASE \`${target_db}\`;" >/dev/null || true; fi
+  [[ -z "$source_id" ]] || docker rm -fv "$source_id" >/dev/null 2>&1 || true
+  [[ -z "$target_id" ]] || docker rm -fv "$target_id" >/dev/null 2>&1 || true
   rm -rf "$TMP"
 }
 trap cleanup EXIT
 
-sql -e "CREATE DATABASE \`${source_db}\`;"
-source_created=true
-sql -e "CREATE DATABASE \`${target_db}\`;"
-target_created=true
+export DB_HOST=127.0.0.1 DB_USER=root
+DB_PASS="$(openssl rand -hex 24)"
+export DB_PASS MARIADB_ROOT_PASSWORD="$DB_PASS"
 export APP_ENV=testing DB_CONNECTION=mariadb DB_USERNAME="$DB_USER" DB_PASSWORD="$DB_PASS"
 export DB_URL='' DB_SOCKET='' CACHE_STORE=array QUEUE_CONNECTION=sync SESSION_DRIVER=array
 export WIFI_ROAM_REQUIRE_LEDGER_BACKED_FUNDING=true
 export WR_RESTORE_FIXTURE_PATH="$TMP/application-fixture.json"
+MYSQL_BIN="$(command -v mariadb || command -v mysql)"
+sql() {
+  MYSQL_PWD="$DB_PASS" "$MYSQL_BIN" --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" -N -B "$@"
+}
+connect_container() {
+  local id="$1" server_id="$2"
+  DB_PORT="$(docker port "$id" 3306/tcp | awk -F: 'NR == 1 {print $NF}')"
+  [[ "$DB_PORT" =~ ^[1-9][0-9]{3,4}$ && "$DB_PORT" != '3307' ]]
+  export DB_PORT
+  local tries
+  for tries in {1..60}; do
+    if [[ "$(sql -e 'SELECT @@server_id;' 2>/dev/null || true)" == "$server_id" ]]; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo 'Disposable MariaDB did not become ready.' >&2
+  return 1
+}
 fixture() {
-  local database="$1"
-  shift
   DB_DATABASE="$database" php "$ROOT/infra/tests/backup-restore-application.php" "$@"
 }
-fixture "$source_db" prepare
-export DB_NAME="$source_db" BACKUP_DIR="$TMP/local" OFF_SERVER_BACKUP_DIR="$TMP/mirror"
+
+# Use the same pinned MariaDB image already used by CI. A separate volume prevents
+# the recovery container from reading any database or log file from the source.
+source_id="$(docker run -d --name "$source_name" -p 127.0.0.1::3306 -e MARIADB_ROOT_PASSWORD "$image"   --server-id=90241 --log-bin=wr-ci-bin --binlog-format=ROW --binlog-row-image=FULL)"
+connect_container "$source_id" 90241
+sql -e "CREATE DATABASE \`$database\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+fixture prepare
+export DB_NAME="$database" BACKUP_DIR="$TMP/local" OFF_SERVER_BACKUP_DIR="$TMP/mirror/snapshots"
 export BACKUP_STATUS_FILE="$TMP/status.json" LOCK_FILE="$TMP/lock"
-export BACKUP_ENCRYPTION_KEY_FILE="$TMP/key" BACKUP_ENCRYPTION_PASSPHRASE=''
+export BACKUP_ENCRYPTION_KEY_FILE="$TMP/independent.key" BACKUP_ENCRYPTION_PASSPHRASE=''
 export RESTIC_REPOSITORY='' GDRIVE_RCLONE_REMOTE='' MAX_RETAIN_COUNT=1
-export ALLOW_LEGACY_UNAUTHENTICATED_BACKUP=false
+export ALLOW_LEGACY_UNAUTHENTICATED_BACKUP=false BACKUP_REQUIRE_BINLOG_COORDINATES=true
 openssl rand -hex 32 > "$BACKUP_ENCRYPTION_KEY_FILE"
 chmod 600 "$BACKUP_ENCRYPTION_KEY_FILE"
 bash "$ROOT/infra/scripts/backup-mariadb.sh"
@@ -52,21 +70,81 @@ backup="$(find "$OFF_SERVER_BACKUP_DIR" -maxdepth 1 -name '*.sql.gz.enc' -print 
 [[ -n "$backup" && -f "$backup.sha256" && -f "$backup.hmac" ]]
 VERIFY_STATUS_PATH="$TMP/verify.json" bash "$ROOT/infra/scripts/verify-backup.sh" "$backup"
 
-# Change the live test fixture after snapshot to distinguish source from restore.
-fixture "$source_db" advance
-DB_NAME="$target_db" bash "$ROOT/infra/scripts/restore-mariadb.sh" "$backup"
-fixture "$target_db" verify
-fixture "$source_db" source-check
+# Extract the position recorded atomically in the authenticated encrypted dump.
+# Never infer it from a later SHOW MASTER STATUS.
+checkpoint="$(openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$BACKUP_ENCRYPTION_KEY_FILE" -in "$backup" | gzip -dc |
+  python3 -c 'import re,sys
+matches = []
+for line in sys.stdin:
+    m = re.match(r"^-- CHANGE (?:MASTER TO MASTER_LOG_FILE|REPLICATION SOURCE TO SOURCE_LOG_FILE)\s*=\s*\x27(wr-ci-bin\.[0-9]+)\x27,\s*(?:MASTER_LOG_POS|SOURCE_LOG_POS)\s*=\s*([0-9]+);", line)
+    if m: matches.append(m.groups())
+if len(matches) != 1: sys.exit("Missing or ambiguous authenticated snapshot coordinate")
+print(*matches[0])')"
+read -r first position <<< "$checkpoint"
+[[ "$first" =~ ^wr-ci-bin\.[0-9]{6}$ && "$position" =~ ^[0-9]+$ && "$position" -ge 4 ]]
 
-# A checksum/HMAC failure must not modify the existing target database.
+# Rotate once before the late accounting event so replay crosses a segment boundary.
+sql -e 'FLUSH BINARY LOGS;'
+fixture advance
+fixture source-check
+terminal="$(sql -e 'SHOW MASTER STATUS;' | awk 'NR == 1 {print $1}')"
+[[ "$terminal" =~ ^wr-ci-bin\.[0-9]{6}$ ]]
+sql -e 'FLUSH BINARY LOGS;'
+# Snapshot and raw binlogs are stored outside the database container.
+export BINLOG_SOURCE_DIR="$TMP/raw" BINLOG_ARCHIVE_DIR="$TMP/mirror/binlogs" GDRIVE_BINLOG_REMOTE=''
+mkdir -p "$BINLOG_SOURCE_DIR" "$BINLOG_ARCHIVE_DIR"
+first_seq=$((10#${first##*.}))
+last_seq=$((10#${terminal##*.}))
+(( last_seq > first_seq && last_seq - first_seq < 20 ))
+segments=()
+for ((i=first_seq; i<=last_seq; i++)); do
+  printf -v name 'wr-ci-bin.%06d' "$i"
+  docker cp "$source_id:/var/lib/mysql/$name" "$BINLOG_SOURCE_DIR/$name"
+  segments+=("$name")
+done
+LOCK_FILE="$TMP/binlog.lock" bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh"
+# Retain only the encrypted snapshot/log mirror and independent key; remove
+# the original server and its data volume before recovery starts.
+docker rm -fv "$source_id" >/dev/null
+source_id=''
+rm -rf "$BACKUP_DIR" "$BINLOG_SOURCE_DIR"
+
+start_seconds=$SECONDS
+target_id="$(docker run -d --name "$target_name" -p 127.0.0.1::3306 -e MARIADB_ROOT_PASSWORD "$image" --server-id=90242)"
+connect_container "$target_id" 90242
+bash "$ROOT/infra/scripts/restore-mariadb.sh" "$backup"
+fixture snapshot
+
+# Validate the entire expected contiguous sequence before importing any event.
+# HMAC authenticates the ciphertext, SHA-256 detects damage, and MariaDB checks
+# event-level checksums. Plaintext exists only in protected disposable storage.
+source "$ROOT/infra/scripts/lib-backup-crypto.sh"
+replay="$TMP/replay"
+mkdir -p "$replay"
+binlog_args=()
+for name in "${segments[@]}"; do
+  archive="$BINLOG_ARCHIVE_DIR/$name.gz.enc"
+  [[ -f "$archive" && -f "$archive.sha256" && -f "$archive.hmac" ]]
+  [[ "$(sha256sum "$archive" | cut -d' ' -f1)" == "$(awk 'NR == 1 {print $1}' "$archive.sha256")" ]]
+  wifi_roam_verify_hmac_file "$archive" "$archive.hmac" "$BACKUP_ENCRYPTION_KEY_FILE"
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$BACKUP_ENCRYPTION_KEY_FILE" -in "$archive" |
+    gzip -dc > "$replay/$name"
+  binlog_args+=("/replay/$name")
+done
+# Use the matching MariaDB binlog reader, not mysqlbinlog from a different vendor.
+docker run --rm --network none --mount "type=bind,src=$replay,dst=/replay,readonly" "$image" \
+  mariadb-binlog --verify-binlog-checksum --database="$database" --start-position="$position" "${binlog_args[@]}" > "$TMP/replay.sql"
+sql "$database" < "$TMP/replay.sql"
+fixture verify
+
+# A checksum/HMAC failure must not modify the existing recovered database.
 cp "$backup" "$TMP/tampered.sql.gz.enc"
 cp "$backup.hmac" "$TMP/tampered.sql.gz.enc.hmac"
 printf 'tampered' >> "$TMP/tampered.sql.gz.enc"
-# Recompute the unkeyed digest to show HMAC independently rejects tampering.
 sha256sum "$TMP/tampered.sql.gz.enc" > "$TMP/tampered.sql.gz.enc.sha256"
-if DB_NAME="$target_db" bash "$ROOT/infra/scripts/restore-mariadb.sh" "$TMP/tampered.sql.gz.enc"; then
+if bash "$ROOT/infra/scripts/restore-mariadb.sh" "$TMP/tampered.sql.gz.enc"; then
   echo 'FAIL: tampered ciphertext restored' >&2
   exit 1
 fi
-fixture "$target_db" held
-echo 'MARIADB_ISOLATED_APPLICATION_RESTORE_PASS (separate disposable CI schemas; post-snapshot replay and external recovery pending)'
+fixture held
+echo "MARIADB_ISOLATED_APPLICATION_RESTORE_PASS segments=${#segments[@]} recovery_lab_seconds=$((SECONDS-start_seconds)) (separate disposable containers; external provider, host-loss RPO/RTO qualification pending)"

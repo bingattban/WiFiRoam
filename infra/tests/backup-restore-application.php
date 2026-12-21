@@ -26,11 +26,13 @@ function check(bool $condition, string $message): void
 $mode = $argv[1] ?? '';
 $database = getenv('DB_DATABASE') ?: '';
 $fixturePath = getenv('WR_RESTORE_FIXTURE_PATH') ?: '';
-$prefix = in_array($mode, ['prepare', 'advance', 'source-check'], true) ? 'src' : 'dst';
+$source = in_array($mode, ['prepare', 'advance', 'source-check'], true);
+$expectedServer = $source ? 90241 : 90242;
 check(getenv('GITHUB_ACTIONS') === 'true' && getenv('WR_RUN_DISPOSABLE_RESTORE_TEST') === 'true'
     && getenv('APP_ENV') === 'testing' && getenv('DB_HOST') === '127.0.0.1'
-    && getenv('DB_PORT') === '3307' && preg_match('/^wr_restore_'.$prefix.'_[a-f0-9]{12}$/D', $database) === 1
-    && in_array($mode, ['prepare', 'advance', 'source-check', 'verify', 'held'], true)
+    && preg_match('/^[1-9][0-9]{3,4}$/D', (string) getenv('DB_PORT')) === 1
+    && preg_match('/^wr_restore_[a-f0-9]{12}$/D', $database) === 1
+    && in_array($mode, ['prepare', 'advance', 'source-check', 'snapshot', 'verify', 'held'], true)
     && $fixturePath !== '', 'Refusing non-disposable application restore test.');
 
 $backend = dirname(__DIR__, 2).'/backend';
@@ -39,8 +41,9 @@ $app = require $backend.'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 check($app->environment('testing') && config('database.default') === 'mariadb'
     && config('database.connections.mariadb.host') === '127.0.0.1'
-    && (string) config('database.connections.mariadb.port') === '3307'
-    && DB::selectOne('SELECT DATABASE() AS db')->db === $database, 'Unexpected database connection.');
+    && (string) config('database.connections.mariadb.port') === getenv('DB_PORT')
+    && DB::selectOne('SELECT DATABASE() AS db')->db === $database
+    && (int) DB::selectOne('SELECT @@server_id AS id')->id === $expectedServer, 'Unexpected database connection.');
 
 function financialFingerprint(): string
 {
@@ -113,11 +116,29 @@ if ($mode === 'advance') {
 if (in_array($mode, ['advance', 'source-check'], true)) {
     checkUsage($fixture, 4_000_000_000, '320.0000');
     check(financialFingerprint() !== $fixture['finance'], 'Source did not advance after snapshot.');
+    if ($mode === 'advance') {
+        $fixture['later_finance'] = financialFingerprint();
+        $fixture['later_bytes'] = (int) quota($fixture)->active_bytes_reserved;
+        $fixture['later_seconds'] = (int) quota($fixture)->active_seconds_reserved;
+        $fixture['later_usage_count'] = DB::table('accepted_usage_records')->where('voucher_id', $fixture['id'])->count();
+        check(file_put_contents($fixturePath, json_encode($fixture, JSON_THROW_ON_ERROR)) !== false, 'Unable to update fixture manifest.');
+    } else {
+        check(financialFingerprint() === $fixture['later_finance'], 'Source financial records changed unexpectedly.');
+    }
     exit(0);
 }
 
-checkUsage($fixture, 3_000_000_000, '240.0000');
-check(financialFingerprint() === $fixture['finance'], 'Restored financial records differ from snapshot.');
+if ($mode === 'snapshot') {
+    checkUsage($fixture, 3_000_000_000, '240.0000');
+    check(financialFingerprint() === $fixture['finance'], 'Restored financial records differ from snapshot.');
+    check(DB::table('roaming_sessions')->where('voucher_id', $fixture['id'])->value('state') === 'ACTIVE', 'Snapshot session missing.');
+    exit(0);
+}
+
+checkUsage($fixture, 4_000_000_000, '320.0000');
+check(financialFingerprint() === $fixture['later_finance'], 'Replayed financial records differ from source.');
+check(DB::table('accepted_usage_records')->where('voucher_id', $fixture['id'])->count() === $fixture['later_usage_count'],
+    'Replayed usage history is incomplete or duplicated.');
 if ($mode === 'verify') {
     check(DB::table('roaming_sessions')->where('voucher_id', $fixture['id'])->value('state') === 'ACTIVE', 'Snapshot session missing.');
     check(Artisan::call('wifi-roam:verify-recovery-state', ['--lock-open-sessions' => true]) === 0, 'Recovery reconciliation failed.');
@@ -127,13 +148,13 @@ check($audit['passed'] && $audit['sessions']['active_remaining'] === 0
     && $audit['sessions']['uncertain_pending_reconciliation'] === 1, 'Restored state integrity failed.');
 $q = quota($fixture);
 check((int) $q->active_bytes_reserved === 0 && (int) $q->active_seconds_reserved === 0
-    && (int) $q->uncertain_bytes_locked === $fixture['reserved_bytes']
-    && (int) $q->uncertain_seconds_locked === $fixture['reserved_seconds'], 'Restored quota was released instead of locked.');
+    && (int) $q->uncertain_bytes_locked === $fixture['later_bytes']
+    && (int) $q->uncertain_seconds_locked === $fixture['later_seconds'], 'Restored quota was released instead of locked.');
 check(DB::table('quota_reservations')->where('id', $fixture['reservation'])->value('state') === 'UNCERTAIN', 'Reservation was not locked.');
 check(Artisan::call('wifi-roam:verify-recovery-state', ['--lock-open-sessions' => true]) === 0, 'Repeated reconciliation failed.');
 check(DB::table('quota_ledger_entries')->where('voucher_id', $fixture['id'])->where('reservation_id', $fixture['reservation'])
     ->where('entry_type', 'LOCK_UNCERTAIN')->where('reason', 'POST_RESTORE_RECONCILIATION_LOCK')->count() === 1, 'Lock journal was missing or duplicated.');
 $denied = app(QuotaRoamingEngine::class)->authorize('nas-restore-ci', $fixture['username'], '', 'restore-ci-revival', nasSourceIp: '10.240.0.1');
 check($denied['decision'] === 'REJECT' && app(UsageBillingService::class)->processPendingOutbox() === 0, 'Restoration permitted a new grant or duplicate billing.');
-checkUsage($fixture, 3_000_000_000, '240.0000');
-check(financialFingerprint() === $fixture['finance'], 'Reconciliation modified immutable financial records.');
+checkUsage($fixture, 4_000_000_000, '320.0000');
+check(financialFingerprint() === $fixture['later_finance'], 'Reconciliation modified immutable financial records.');

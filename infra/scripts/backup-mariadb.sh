@@ -31,6 +31,9 @@ LOCK_FILE="${LOCK_FILE:-/tmp/wifi_roam_backup.lock}"
 MAX_RETAIN_COUNT="${MAX_RETAIN_COUNT:-20}"
 BACKUP_ENCRYPTION_KEY_FILE="${BACKUP_ENCRYPTION_KEY_FILE:-}"
 BACKUP_ENCRYPTION_PASSPHRASE="${BACKUP_ENCRYPTION_PASSPHRASE:-}"
+# Opt in on binlog-enabled servers with backup-user replication/flush privileges.
+# The coordinates must be captured by the dump itself, never queried later.
+BACKUP_REQUIRE_BINLOG_COORDINATES="${BACKUP_REQUIRE_BINLOG_COORDINATES:-false}"
 
 # Enforce ADR-013 hard cap of 20 retained full snapshots
 if ! [[ "${MAX_RETAIN_COUNT}" =~ ^[0-9]+$ ]] || (( MAX_RETAIN_COUNT < 1 )); then
@@ -135,8 +138,13 @@ DUMP_ARGS=(
   "--triggers"
   "--events"
   "--hex-blob"
-  "${DB_NAME}"
 )
+case "${BACKUP_REQUIRE_BINLOG_COORDINATES}" in
+  true) DUMP_ARGS+=("--master-data=2") ;;
+  false) ;;
+  *) write_status "failed" "false" "" 0 "false" "invalid_binlog_coordinate_policy"; exit 1 ;;
+esac
+DUMP_ARGS+=("${DB_NAME}")
 
 # 3. Stream transactional dump -> gzip -> AES-256 encrypted file
 if ! MYSQL_PWD="${DB_PASS}" "${DUMP_BIN}" "${DUMP_ARGS[@]}" \
@@ -178,6 +186,17 @@ fi
 if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 "${PASS_ARG[@]}" -in "${OUT_FILE}" | gzip -t; then
   write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "decrypt_gzip_integrity_failed"
   echo "ERROR: Decryption/gzip integrity test failed for ${OUT_FILE}." >&2
+  exit 1
+fi
+
+# A replay-capable snapshot must contain a unique commented coordinate.
+# Check before mirroring or retention; a successful dump alone is insufficient.
+if [[ "${BACKUP_REQUIRE_BINLOG_COORDINATES}" == "true" ]] &&
+  ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 "${PASS_ARG[@]}" -in "${OUT_FILE}" |
+    gzip -dc |
+    awk '/^-- CHANGE (MASTER TO MASTER_LOG_FILE|REPLICATION SOURCE TO SOURCE_LOG_FILE)[[:space:]]*=/ { n++ } END { exit n != 1 }'; then
+  write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "missing_or_ambiguous_dump_coordinate"
+  echo "ERROR: Replay-capable snapshot lacks an unambiguous binary log coordinate." >&2
   exit 1
 fi
 

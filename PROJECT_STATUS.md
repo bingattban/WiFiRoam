@@ -30,7 +30,7 @@
 | `16`–`19` | Financial Ledger, Billing, External Sales/Agents/Rewards, Settlement & Archive | 37 | `COMPLETED_AND_VERIFIED_LOCALLY` | `ADR-009`/`010`/`011` enforced; commercial rates pending owner |
 | `20`–`22` | Design System, Dashboards & Portals, Notifications/Reports/Exports | 28 | `COMPLETED_AND_VERIFIED_LOCALLY` | Vue 3/TS + LP-01 Router Detail + live Backup status PASS |
 | `23` | Security, Quality & Integration Review (incl. LP-01..07) | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Software PASS; physical RouterOS v6/v7 qualification pending |
-| `24` | Monitoring, Backup & Recovery (ADR-013) | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Disposable CI database fixture restore passed; full isolated application restore, off-host replay and live Google Drive OAuth pending |
+| `24` | Monitoring, Backup & Recovery (ADR-013) | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Application snapshot restore in two CI schemas passed; separate-container binlog replay under qualification; independent host and live Google Drive OAuth pending |
 | `25` | Installer, Updater & Release Packaging | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Local SHA-256 updater/rollback PASS; GitHub Release CI pending |
 | `26`–`29` | Cloud Infrastructure, Deployment, Field Testing & Pilot, Production Release | 37 | `PREPARED_LOCALLY_GATED` | VPS/TLS, physical MikroTik lab, pilot consent, owner launch sign-off |
 
@@ -75,3 +75,9 @@ The draft imports 9 engineering improvement tracks; remaining qualification is t
 - Recovery preflight now checks authenticated snapshot integrity only, records BLOCKED without RPO/RTO or reconciliation claims, and never reconciles the live DB. Historical PASSED records are unverified; raw history is preserved. Local checkpoint capture is not off-host binlog chain verification. Required actual restore/replay/reconciliation remains open.
 - Local snapshot creation writes both SHA-256 and HMAC sidecars; verification requires both. Google Drive upload verifies ciphertext plus both recovery companions independently, records their file IDs in the audit event; unknown historical remote ownership blocks automatic remote deletion, pending a scoped retention implementation. Local retention still runs after verified replacement.
 - Focused regressions extended; new exact candidate CI required. No actual Google Drive, VPS, RouterOS or production qualification, and no canonical phase acceptance claimed.
+
+
+## 2026-12-22 — Step 24.8 application recovery and binlog replay (A40)
+- Prior candidate `33d0d98846d23cfee490afdac69c5716a72fccbd`: GitHub Core 50916028018 and Release 50916028068 passed, including 135 PHP tests / 1,982 assertions, actual funded-voucher snapshot restore in two CI schemas, HMAC tamper rejection, and Linux artifact 17487978362. Main remains unchanged.
+- This candidate extends the existing CI restore gate with two disposable MariaDB containers/volumes. The shell backup supports opt-in dump-embedded coordinates (`BACKUP_REQUIRE_BINLOG_COORDINATES=true`); the lab captures an ordered encrypted log sequence, removes the source container/volume, restores the snapshot and replays later accounting before recovery locks and financial verification. Exact-candidate CI evidence is required; local source inspection alone does not qualify this test.
+- A runner-local mirror outside the database containers is not proof of independent physical host loss, Google Drive transfer, production backup configuration, app-triggered snapshot checkpoint parity, or RPO/RTO. Those gates remain pending; no phase acceptance or merge is claimed.
