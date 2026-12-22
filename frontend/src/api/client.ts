@@ -863,8 +863,20 @@ export interface SystemUpdateRunSummary {
   completed_at_utc: string | null;
 }
 
+export interface HostRelease {
+  version: string;
+  source_sha: string;
+  artifact_sha256: string;
+}
+
 export interface SystemUpdaterStatus {
   current_version: string;
+  host_execution_available: boolean;
+  host_releases?: {
+    active?: HostRelease;
+    candidate?: HostRelease | null;
+    previous?: HostRelease | null;
+  };
   trusted_provenance_issuers: string[];
   update_in_progress: boolean;
   recovery_grant_hold_active: boolean;

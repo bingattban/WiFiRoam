@@ -10,7 +10,6 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Core\Support\SecretRedactor;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -36,10 +35,18 @@ final class PlatformUpdaterService
         private readonly RecoveryReconciliationService $reconciler,
         private readonly UsageBillingService $billingService,
         private readonly AuditLogger $audit,
+        private readonly HostUpdateCoordinator $host,
     ) {}
 
     public function currentVersion(): string
     {
+        // The legacy cached value is a test-double only, never evidence of deployed code.
+        if (! app()->runningUnitTests()) {
+            $active = $this->host->catalog()['active'] ?? null;
+
+            return is_array($active) ? (string) $active['version'] : (string) config('wifi_roam.updater.current_version', '1.0.0-alpha.1');
+        }
+
         $cached = Cache::get(self::VERSION_CACHE_KEY);
         if (is_string($cached) && $cached !== '') {
             return $cached;
@@ -56,7 +63,7 @@ final class PlatformUpdaterService
     public function status(): array
     {
         $activeRunning = SystemUpdateRun::query()
-            ->where('status', 'RUNNING')
+            ->whereIn('status', ['PENDING', 'RUNNING'])
             ->exists();
 
         $recentRuns = [];
@@ -84,6 +91,8 @@ final class PlatformUpdaterService
 
         return [
             'current_version' => $this->currentVersion(),
+            'host_execution_available' => $this->host->catalog() !== [],
+            'host_releases' => $this->host->catalog(),
             'trusted_provenance_issuers' => config('wifi_roam.updater.trusted_provenance_issuers', []),
             'require_disk_artifact_verification' => (bool) config('wifi_roam.updater.require_disk_artifact_verification', false),
             'update_in_progress' => $activeRunning,
@@ -145,6 +154,23 @@ final class PlatformUpdaterService
                 failureSummary: 'Application updater cannot implicitly publish or deploy router login pages (OD-20261220-HOTSPOT). Use Login Page Management with separate per-target approval.',
                 httpStatus: 422,
                 auditPayload: $sanitizedInput,
+                request: $request,
+            );
+        }
+
+        // The legacy coordinator only exercises policy/migration simulations in tests.
+        // A browser-supplied digest or version cache cannot authorize host changes.
+        if (! app()->runningUnitTests()) {
+            return $this->failBeforeLock(
+                actor: $actor,
+                fromVersion: $fromVersion,
+                targetVersion: $targetVersion !== '' ? $targetVersion : 'unknown',
+                releaseTag: $releaseTag !== '' ? $releaseTag : 'unknown',
+                status: 'PREFLIGHT_FAILED',
+                failureCode: 'HOST_UPDATER_NOT_QUALIFIED',
+                failureSummary: 'Actual host execution is not yet qualified; no application update was applied.',
+                httpStatus: 503,
+                auditPayload: ['dry_run' => $dryRun],
                 request: $request,
             );
         }
@@ -406,16 +432,11 @@ final class PlatformUpdaterService
                 ];
             }
 
-            // Coordinate real Laravel migration check when not dry_run
-            $migrationExitCode = 0;
-            if (! $dryRun && ! app()->runningUnitTests()) {
-                $migrationExitCode = Artisan::call('migrate', ['--force' => true]);
-            }
-
-            // 9. Post-update readiness & financial/quota integrity verification
+            // 9. Test-only readiness and financial/quota integrity verification.
+            // Actual migrations must be performed by the qualified host executor.
             $postHealth = $this->healthService->readiness();
             $reconciliation = $this->reconciler->verifyAndReconcile(false);
-            $healthPassed = $migrationExitCode === 0 && $postHealth['http_status'] === 200 && (bool) ($reconciliation['passed'] ?? false);
+            $healthPassed = $postHealth['http_status'] === 200 && (bool) ($reconciliation['passed'] ?? false);
 
             if (! $healthPassed) {
                 $run->update([

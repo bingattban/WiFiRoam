@@ -1,40 +1,43 @@
 # Wi-Fi Roam | تجوال واي فاي — Upgrade Guide (`UPGRADE.md`)
 
-This guide covers versioned platform upgrades via the **Administration-Panel Updater** and the CLI coordinator `./update.sh` (Step 25.4; A38, A41, A42).
+## Current status: host execution candidate, pending qualification (Step 25.4)
 
-## 1. Security Model
+The administration-panel updater and host rollback execution require a fresh verified catalog from the independently provisioned host executor; without it, the HTTP API fails closed and the UI hides unqualified actions. Qualification remains pending actual CI evidence. No production update, migration, or image switch may be inferred from cached version values, test-only coordinator results, caller-supplied checksum pairs, or artifact staging.
 
-- The administration-panel updater (`POST /api/v1/admin/system/updates/apply`) is restricted strictly to `super_admin`.
-- **No arbitrary shell execution or unrestricted Docker daemon access** is exposed to web requests.
-- Every update request must supply:
-  1. Valid semantic `target_version` and `release_tag` (downgrades are rejected; use `RECOVERY.md`).
-  2. Matching 64-hex `artifact_sha256` and `expected_sha256`.
-  3. A `provenance_issuer` present in `WIFI_ROAM_UPDATER_TRUSTED_ISSUERS`.
-  4. A verified, AES-256 encrypted pre-update backup manifest (`encrypted=true`, `verified=true`, valid `sha256`).
+The host operator can verify and privately stage an authenticated release package. The trusted owner-controlled signing key is provisioned independently of the package, repository and web UI; signing keys and provider credentials are never shipped. Follow [Step 25.4 authenticated artifact staging](docs/STEP25_4_ARTIFACT_STAGING.md) for the exact manifest and CLI arguments. Use only the approved source SHA, independently verified required CI results and a genuinely authenticated artifact.
 
-## 2. Pre-Update & Execution Sequence
+- `--dry-run` verifies signature, exact artifact bytes and safe archive layout without publishing staged files or deploying.
+- `--stage` creates a private, non-overwriting staged release. The result explicitly states `STAGED_NOT_APPLIED`.
+- No arbitrary shell or unrestricted Docker access is exposed through web requests.
+- Existing backup and recovery procedures remain independently available for authorized isolated drills.
 
-1. **Concurrency Lock**: Overlapping updates are blocked immediately (`CONCURRENT_UPDATE_LOCKED`, HTTP `409` / CLI exit `3`).
-2. **Encrypted Backup Gate**: Run `./backup.sh` and confirm `backup_status.json` reports `"status": "ok"` and `"encrypted": true`.
-3. **Durable Pending Accounting**: Pending `outbox_events` are drained via `php artisan wifi-roam:outbox-relay` prior to migration.
-4. **Apply Release**:
-   ```bash
-   ./update.sh --release-tag v1.0.0-alpha.2 --expected-sha256 <64-hex> --dry-run
-   ./update.sh --release-tag v1.0.0-alpha.2 --expected-sha256 <64-hex>
-   ```
-5. **Post-Update Verification**: `./healthcheck.sh` and `RecoveryReconciliationService` confirm database readiness, balanced double-entry ledger, quota invariants, and archive SHA-256 integrity.
-6. **Redacted Audit**: Every accepted or rejected run is recorded in `system_update_runs` and `audit_logs` with all secrets redacted via `SecretRedactor`.
+## Required upgrade acceptance gates
 
-## 3. Failure Handling
+1. Narrow authenticated admin-to-host handoff, supported upgrade path, independently trusted artifact and exclusive update lock.
+2. Fresh encrypted backup with independent verification, durable accounting coordination and a new-grant hold that survives interruption.
+3. Build and activate the actual approved versioned application images without changing persistent volume identity or exposing the Docker socket to the web app.
+4. Execute supported migrations and validate actual deployed identity, service readiness, financial and quota invariants and archive integrity.
+5. Record redacted audit and observed results; on failure keep grants held and use the qualified rollback/recovery procedure, not an assumed success.
 
-If a migration or post-update health check fails:
-- Persistent financial and quota records are **never** dropped or truncated.
-- A **Recovery Grant Hold** is engaged automatically on migration failure, blocking new roaming quota grants (`RECOVERY_RECONCILIATION_REQUIRED`) until reconciliation passes.
-- Follow `RECOVERY.md` before resuming traffic.
+Use a disposable Linux environment with two actual versioned artifacts, representative persistent data, invalid-artifact and concurrent request rejection, and injected execution failures. No production operation or release acceptance is authorized by a staging result.
 
-## 4. HotSpot Login Page Management Separation (`OD-20261220-HOTSPOT` / `LP-03`, `LP-04`)
+## HotSpot Login Page Management separation (OD-20261220-HOTSPOT / LP-03, LP-04)
 
-- **Independent Lifecycle**: Application updates and MikroTik router HotSpot login page deployments are strictly separated.
-- **No Implicit Device Writes**: `PlatformUpdaterService` and `./update.sh` never push or mutate router login page files automatically; requests containing `auto_deploy_login_pages=true` or `publish_device_pages=true` are rejected fail-closed (`IMPLICIT_LOGIN_PAGE_DEPLOY_FORBIDDEN`, HTTP `422`).
-- **Preserved Per-Target Metadata**: Active `hotspot_login_page_profiles` (desired vs. observed revisions) and pending `hotspot_page_deployment_jobs` are preserved unchanged across application updates.
-- **Production Artifact Verification**: Set `WIFI_ROAM_UPDATER_REQUIRE_DISK_ARTIFACT=true` in production `.env` so the updater independently computes SHA-256 over the actual release artifact bytes inside `WIFI_ROAM_UPDATER_RELEASE_DIR`.
+Application updates never implicitly publish or modify router login pages. Preserve desired and verified observed revisions and deployment history. Any router file change remains separately authorized through the Network Connector.
+
+## Host execution candidate — operator provisioning and acceptance boundary
+
+The new, opt-in Linux executor consumes the existing authenticated staging format. The eligible release is selected by the super administrator from a fresh verified host catalog; the web application has no Docker socket, keys, or arbitrary command interface. Host state and immutable local image identities are persisted outside the application. Steps below are for a separately authorized host operator; do not execute on production based on this development change.
+
+1. Independently verify and sign the installed and candidate releases as documented in the staging guide. Put their `release.tar.gz`, `manifest.json`, and `manifest.sig` in private `initial/` and `candidate/` subdirectories of the inbox. Keep the trust public key and existing backup encryption key separately protected. Use mode 0700 for directories and 0600 for regular files. The installed root must be the exact verified extracted initial release, not a mutable checkout.
+2. Install the two reviewed scripts `infra/scripts/host-updater.py` and `infra/scripts/verify-release-artifact.py` at `/opt/wifi-roam-host-updater/` owned by root. Create `/etc/wifi-roam/updater.json` (0600), with absolute paths to existing private directories and files, e.g.:
+
+```json
+{"state_dir":"/var/lib/wifi-roam-updater","inbox":"/var/lib/wifi-roam-release-inbox","app_env":"/etc/wifi-roam/app.env","db_env":"/etc/wifi-roam/mariadb.env","backup_key":"/etc/wifi-roam/backup.key","trust_key":"/etc/wifi-roam/owner-release.pub","installed_root":"/opt/wifi-roam-installed","compose_project":"wifi-roam"}
+```
+
+3. Run `/usr/bin/python3 /opt/wifi-roam-host-updater/host-updater.py --config /etc/wifi-roam/updater.json --enroll` once after a verified installation. Check actual image identity, source bytes, volume identity and readiness. Install the reviewed service/timer units in `infra/systemd/`; only an authorized operator may enable the timer. A stale or absent catalog disables the panel actions.
+4. Select the authenticated candidate in System Updates, then confirm. The panel queues a request, not a success. The executor holds new grants, refuses unresolved sessions, drains accounting, verifies the encrypted backup, switches actual images, executes forward migrations and verifies health/reconciliation before recording a result. Existing persistent volumes are reused. Do not use `down -v`, flush quotas, or restore a snapshot over the active database.
+5. A compatible previous image set is exposed for rollback only when the migration tree is identical. A schema-changing failure or interrupted process keeps the durable hold and protected execution state for reviewed recovery/replay; no automatic database rewind, blind `migrate:rollback` or hold release is permitted. Neither the legacy staging CLI nor the legacy rollback script is a live executor. Router pages remain untouched.
+
+The release job contains one disposable end-to-end signed-artifact upgrade/rollback/failure-preservation scenario. Qualification is pending its real result on the exact candidate; production, physical NAS and off-host recovery acceptance remain independent.

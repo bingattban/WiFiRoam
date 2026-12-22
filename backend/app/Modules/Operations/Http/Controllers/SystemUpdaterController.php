@@ -6,6 +6,7 @@ namespace App\Modules\Operations\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Operations\Services\HostUpdateCoordinator;
 use App\Modules\Operations\Services\PlatformUpdaterService;
 use App\Modules\Operations\Services\RollbackRecoveryService;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +17,7 @@ final class SystemUpdaterController extends Controller
     public function __construct(
         private readonly PlatformUpdaterService $updater,
         private readonly RollbackRecoveryService $rollbackRecovery,
+        private readonly HostUpdateCoordinator $host,
     ) {}
 
     public function status(Request $request): JsonResponse
@@ -40,7 +42,9 @@ final class SystemUpdaterController extends Controller
             return $this->forbiddenResponse();
         }
 
-        $result = $this->updater->executeUpdate($user, $request->all(), $request);
+        $result = ! app()->runningUnitTests() && $this->host->catalog() !== []
+            ? $this->host->request($user, $request->all(), false, $request)
+            : $this->updater->executeUpdate($user, $request->all(), $request);
 
         return response()->json([
             'data' => $result['data'],
@@ -57,7 +61,9 @@ final class SystemUpdaterController extends Controller
             return $this->forbiddenResponse();
         }
 
-        $result = $this->rollbackRecovery->executeRollbackOrRecovery($user, $request->all(), $request);
+        $result = app()->runningUnitTests()
+            ? $this->rollbackRecovery->executeRollbackOrRecovery($user, $request->all(), $request)
+            : $this->host->request($user, $request->all(), true, $request);
 
         return response()->json([
             'data' => $result['data'],

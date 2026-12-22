@@ -154,6 +154,29 @@ final class Phase25Part2UpdaterAndRollbackTest extends TestCase
         );
     }
 
+    public function test_unqualified_production_host_never_reports_cached_version_as_deployed_or_applies_update(): void
+    {
+        Cache::forever(PlatformUpdaterService::VERSION_CACHE_KEY, '9.9.9');
+        $updater = app(PlatformUpdaterService::class);
+        $environment = app()->environment();
+        app()->instance('env', 'production');
+
+        try {
+            $this->assertSame('1.0.0-alpha.1', $updater->currentVersion());
+            $this->assertFalse($updater->status()['host_execution_available']);
+            foreach ([false, true] as $dryRun) {
+                $response = $updater->executeUpdate($this->superAdmin, $this->validUpdatePayload(['dry_run' => $dryRun]));
+                $this->assertSame(503, $response['http_status']);
+                $this->assertSame('HOST_UPDATER_NOT_QUALIFIED', $response['data']['failure_code']);
+                $this->assertSame('PREFLIGHT_FAILED', $response['run']->status);
+                $this->assertFalse((bool) $response['run']->post_update_health_passed);
+            }
+            $this->assertSame('9.9.9', Cache::get(PlatformUpdaterService::VERSION_CACHE_KEY));
+        } finally {
+            app()->instance('env', $environment);
+        }
+    }
+
     public function test_concurrent_update_lock_blocks_overlapping_update(): void
     {
         $this->actingAs($this->superAdmin, 'sanctum');

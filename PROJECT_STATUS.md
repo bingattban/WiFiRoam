@@ -65,3 +65,21 @@
 - PR #20 merged as `4764b03cf6ca2d9df23c19cdc83df6e2bf0dd826`; five configured required checks passed, main Core 50958834358 and Release 50958834361 succeeded. Phase 24 software recovery and Step 25.1 Compose integrated; external provider, representative off-host RPO/RTO and device qualification pending.
 - PR #21 merged as `98991dfa0258051b544b82095fcdd0b41af2afa0`; exact candidate `2652eb115f4d844c277976fbeb3f650bf4b37dbf`, repeated Core 50959665969 and Release 50959665966 passed, no protection bypass. Main post-merge workflows 50960724477/50960724451 started. Step 25.2 integrated; installation acceptance remains separate.
 - PR #22 initial candidate `3617fcf4eba2e2b39117f7a95b75e6dc3e30f8c7`, Core 50959705190 passed (135 tests/1961 assertions); Release 50959705300 demonstrated real clean install and deterministic repeat, but failed interruption diagnostic assertion. The installer now explicitly reports service startup failure and test checks the stage and recovery; fresh exact-candidate qualification required. Do not claim full Step 25.3 completion. Broad draft #19 remains unmerged.
+
+## 2026-12-22 installer integration and updater development
+
+- PR #22 merged as `b0fb3bb4cb4f93488f3bb49227180d70bd63c70b`, exact candidate `5533fae06dceeac6cc264e6e427c8e85ef2d70ef`; Linux Core 50961022020 and Release 50961022003 passed. Actual clean install, repeat, HTTP port collision rejection and explicit resume passed. Main workflows 50962645844/50962645797 started. No external provider qualification.
+- Step 25.4 development: independently signed artifact verification and private staging only, fail-closed old live updater/rollback path. Real host executor, fresh verified backup, actual image switch/migrations/recovery acceptance pending. No Phase 25 completion.
+
+## 2026-12-22 Step 25.4 candidate CI correction
+
+- PR #23 candidate `f56214a6e160ba07f1b52273a4de4f8ee0594a55`: PR Core 50963454165 and Release 50963454160 failed before packaging. Core script/template/secret checks, including signed staging, passed; Larastan found an unreachable migration branch after the unit-test-only guard, and Prettier rejected the updater panel formatting.
+- Remove the unreachable production migration path from the test-only coordinator and its redundant zero exit-code comparison; preserve the fail-closed host qualification guard and reconciliation. Normalize the shortened status badge to the existing Prettier format. Require fresh Core and Release on the corrected exact candidate. Step 25.4 stays in development until actual narrow host execution and upgrade qualification are evidenced.
+
+- Correction candidate `9a7d4d0827dfecdfccb945a71d74e3a43f10fb7a`: all three PR Core jobs (50965406519) passed, including Larastan, PHPUnit, Prettier, frontend build and signed artifact staging; Release 50965406550 was still verifying before packaging at review. Those results are not transferable to the next commit.
+- Safety review: the old host rollback CLI could report a Compose restart as image rollback or call snapshot restore without qualified replay/recovery. Blocked all CLI execution until Step 25.5 qualification (exit 78), leaving the independent isolated recovery runner intact; corrected UPGRADE.md, RECOVERY.md and staging instructions. One existing-suite boundary test exercised image/schema requests including dry-run; local PASS. Fresh required CI remains mandatory.
+
+## Step 25.4 host execution candidate (2026-12-22)
+- New host queue, signed release catalog, actual Compose activation and encrypted pre-update backup; compatible image rollback without rewinding MariaDB. Durable hold on unresolved/unsafe state.
+- Release qualification: one disposable signed-package HTTP-to-host upgrade/rollback/failed-readiness scenario with real persistent quota and ledger checks. Pending candidate CI; no claimed production or phase acceptance.
+- Sources: Docker Compose `up` and `run` official CLI references (https://docs.docker.com/reference/cli/docker/compose/up/ and https://docs.docker.com/reference/cli/docker/compose/run/), approved Step 25.4 and existing backup/recovery contracts.
