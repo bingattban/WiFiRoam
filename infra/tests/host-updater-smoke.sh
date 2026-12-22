@@ -79,7 +79,15 @@ fingerprint() {
   "${1:-php_app}" 'use Illuminate\Support\Facades\DB; echo hash("sha256",json_encode([DB::table("voucher_quotas")->orderBy("voucher_id")->get(),DB::table("journal_entries")->orderBy("id")->get(),DB::table("journal_lines")->orderBy("id")->get()]));'
 }
 before="$(fingerprint)"
-runner() { python3 "$checkout/infra/scripts/host-updater.py" --config "$lab/config.json" "$@"; }
+runner() {
+  if [[ $# -eq 0 ]]; then
+    bash "$checkout/update.sh" --host-execute --config "$lab/config.json"
+  elif [[ $# -eq 1 && "$1" == --recovery-status ]]; then
+    bash "$checkout/rollback.sh" --recovery-status --config "$lab/config.json"
+  else
+    python3 "$checkout/infra/scripts/host-updater.py" --config "$lab/config.json" "$@"
+  fi
+}
 runner --enroll
 # Build an actual distinct signed lab artifact from the release bytes. Its source SHA is a real isolated Git commit.
 make_candidate() {
@@ -173,7 +181,7 @@ dc exec -T app test -f /var/www/html/app/host-upgrade-lab.txt
 [[ "$(page_fingerprint)" == "$pages_before" ]]
 payload="$(selection previous "$(http GET status)")"
 assert_status "$(http POST rollback "$payload")" PENDING
-runner
+bash "$checkout/rollback.sh" --process-approved-queue --config "$lab/config.json"
 runner
 ! dc exec -T app test -f /var/www/html/app/host-upgrade-lab.txt
 [[ "$(fingerprint)" == "$before" ]]
@@ -328,7 +336,7 @@ recovery_app_pass="$(openssl rand -hex 32)"
   printf "CREATE USER 'wifi_roam_app'@'%%' IDENTIFIED BY '%s';\n" "$recovery_app_pass"
   printf "%s\n" "GRANT ALL PRIVILEGES ON wifi_roam.* TO 'wifi_roam_app'@'%';"
 } | MYSQL_PWD="$DB_PASS" mariadb --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" >/dev/null 2>&1
-WR_ISOLATED_RECOVERY_TARGET=true WR_RECOVERY_TARGET_SERVER_ID=90243 bash "$checkout/infra/scripts/restore-mariadb-pitr.sh" "$snapshot" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_sha"
+WR_ISOLATED_RECOVERY_TARGET=true WR_RECOVERY_TARGET_SERVER_ID=90243 bash "$checkout/restore.sh" --isolated-pitr "$snapshot" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_sha"
 # Boot only the old application code in a transient process, never an edge service.
 # Its network namespace is the isolated target's, not the production lab's.
 recovered_php() {

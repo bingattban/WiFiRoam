@@ -3,7 +3,7 @@
 # Step 25.6 — Non-Destructive Service Health Diagnostics
 # Supports:
 #   --url <base_url>  : Probe live /api/v1/health/live and /api/v1/health/ready endpoints
-#   --local-lab       : Verify local PHP, MariaDB connectivity, and backup manifest without side effects
+#   --local-lab       : Verify local PHP and authenticated MariaDB connectivity without side effects
 
 set -euo pipefail
 
@@ -33,17 +33,14 @@ if [[ "${LOCAL_LAB}" == "true" ]]; then
   command -v php >/dev/null 2>&1 || { echo "FAIL: php binary not found" >&2; exit 1; }
   echo "OK: php $(php -r 'echo PHP_VERSION;')"
 
-  if command -v mariadb-admin >/dev/null 2>&1; then
-    if [[ -z "${DB_PASS}" ]]; then
-      echo "FAIL: DB_PASSWORD must be set in environment for MariaDB healthcheck." >&2
-      exit 1
-    fi
-    MYSQL_PWD="${DB_PASS}" mariadb-admin -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" ping >/dev/null 2>&1 \
-      || { echo "FAIL: MariaDB not reachable at ${DB_HOST}:${DB_PORT}" >&2; exit 1; }
-    echo "OK: MariaDB reachable at ${DB_HOST}:${DB_PORT}"
-  else
-    echo "WARN: mariadb-admin not installed; skipping direct DB ping."
-  fi
+  MYSQL_BIN="$(command -v mariadb || command -v mysql || true)"
+  [[ -n "$MYSQL_BIN" ]] || { echo "FAIL: MariaDB client not installed." >&2; exit 1; }
+  [[ -n "$DB_PASS" ]] || { echo "FAIL: DB_PASSWORD must be set for MariaDB healthcheck." >&2; exit 1; }
+  result="$(MYSQL_PWD="$DB_PASS" "$MYSQL_BIN" --protocol=TCP --connect-timeout=5 \
+    --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" --database="$DB_NAME" -N -B -e 'SELECT 1;' 2>/dev/null)" \
+    || { echo "FAIL: Authenticated MariaDB query failed." >&2; exit 1; }
+  [[ "$result" == 1 ]] || { echo "FAIL: Unexpected MariaDB response." >&2; exit 1; }
+  echo "OK: authenticated MariaDB query"
 
   echo "HEALTHCHECK_LOCAL_LAB_PASS"
   exit 0

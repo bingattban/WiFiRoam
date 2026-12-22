@@ -33,12 +33,12 @@ All secret recovery material is stored **outside** the Git repository and **sepa
 5. **Independent Off-Server Sync**: Pushes encrypted archive + checksum to `RESTIC_REPOSITORY` (S3/B2/SFTP) or `OFF_SERVER_BACKUP_DIR`. Any transfer or verification failure writes `"status": "failed"` to `storage/app/backup_status.json` and exits non-zero — triggering a `critical` alert in `OperationsMetricsService`.
 
 ```bash
-DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=wifi_roam DB_USER=wifi_roam \
+DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=wifi_roam DB_USER=wifi_roam_backup \
 BACKUP_DIR=/var/backups/wifi-roam/db \
 OFF_SERVER_BACKUP_DIR=/mnt/offsite-backups/wifi-roam \
 BACKUP_ENCRYPTION_KEY_FILE=/etc/wifi-roam/backup.key \
 BACKUP_STATUS_FILE=/var/www/wifi-roam/backend/storage/app/backup_status.json \
-./infra/scripts/backup-mariadb.sh
+./backup.sh
 ```
 
 ---
@@ -55,14 +55,9 @@ BACKUP_STATUS_FILE=/var/www/wifi-roam/backend/storage/app/backup_status.json \
 
 ---
 
-## 4. Legacy restore command — not an end-to-end Drive recovery proof
+## 4. Authenticated isolated recovery command
 
-```bash
-DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=wifi_roam_restore DB_USER=root \
-BACKUP_ENCRYPTION_KEY_FILE=/etc/wifi-roam/backup.key \
-./infra/scripts/restore-mariadb.sh /mnt/offsite-backups/wifi-roam/wifi_roam_YYYYMMDDTHHMMSSZ.sql.gz.enc
-```
-
+Only use the root `restore.sh --isolated-pitr SNAPSHOT ARCHIVE_DIR NEXT_ACTIVE MANIFEST EXPECTED_SHA256` with the independently verified snapshot and log chain, explicit fresh isolated target, and independent recovery checkpoint described in [Operations Runbook](OPERATIONS_RUNBOOK.md). The direct snapshot-overwrite entry point is not supported. Recovery must include reconciliation and retain the grant hold; no automatic live cutover or Google Drive recovery is claimed.
 
 ## OD-20261220-HOTSPOT — Login Page Management (ADR-014 organizational label)
 

@@ -65,6 +65,21 @@ export RESTIC_REPOSITORY='' GDRIVE_RCLONE_REMOTE='' MAX_RETAIN_COUNT=1
 export ALLOW_LEGACY_UNAUTHENTICATED_BACKUP=false BACKUP_REQUIRE_BINLOG_COORDINATES=true
 openssl rand -hex 32 > "$BACKUP_ENCRYPTION_KEY_FILE"
 chmod 600 "$BACKUP_ENCRYPTION_KEY_FILE"
+# Exercise the canonical CLI independently from the Laravel-managed snapshot.
+DB_DATABASE="$database" DB_PASSWORD="$DB_PASS" bash "$ROOT/healthcheck.sh" --local-lab
+if DB_DATABASE="$database" DB_PASSWORD="wrong-$DB_PASS" bash "$ROOT/healthcheck.sh" --local-lab; then
+  echo 'FAIL: healthcheck accepted invalid database credentials' >&2; exit 1
+fi
+BACKUP_DIR="$TMP/cli" OFF_SERVER_BACKUP_DIR="" BACKUP_STATUS_FILE="$TMP/cli-status.json" \
+  LOCK_FILE="$TMP/cli.lock" bash "$ROOT/backup.sh"
+cli_backup="$(find "$TMP/cli" -maxdepth 1 -name '*.sql.gz.enc' -print -quit)"
+[[ -n "$cli_backup" && -f "$cli_backup.sha256" && -f "$cli_backup.hmac" ]]
+VERIFY_STATUS_PATH="$TMP/cli-verify.json" bash "$ROOT/infra/scripts/verify-backup.sh" "$cli_backup"
+python3 - "$TMP/cli-status.json" <<'VERIFY_CLI'
+import json, sys
+d=json.load(open(sys.argv[1]))
+assert d["status"]=="success" and d["encrypted"] and d["authenticated"] and not d["off_server_synced"]
+VERIFY_CLI
 # Use the same Laravel service used by manual and scheduled administration backups.
 fixture backup
 local_backup="$(find "$BACKUP_DIR" -maxdepth 1 -name '*.sql.gz.enc' -print -quit)"
@@ -148,28 +163,32 @@ connect_container "$target_id" 90242
 
 # The public operator runner must reject missing authorization and untrusted
 # terminal evidence without creating the target database.
-runner="$ROOT/infra/scripts/restore-mariadb-pitr.sh"
-if WR_ISOLATED_RECOVERY_TARGET=false bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest" > "$TMP/rejected.log" 2>&1; then
+runner="$ROOT/restore.sh"
+if WR_ISOLATED_RECOVERY_TARGET=false bash "$runner" --isolated-pitr "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest" > "$TMP/rejected.log" 2>&1; then
   echo 'FAIL: unapproved recovery attempted' >&2
   exit 1
 fi
 grep -q 'isolated target only' "$TMP/rejected.log"
+if bash "$runner" "$backup" > "$TMP/rejected.log" 2>&1; then
+  echo 'FAIL: direct snapshot overwrite entry point accepted' >&2; exit 1
+fi
+grep -q RESTORE_REFUSED "$TMP/rejected.log"
 export WR_ISOLATED_RECOVERY_TARGET=true WR_RECOVERY_TARGET_SERVER_ID=90242
-if bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$(printf '%064d' 0)" > "$TMP/rejected.log" 2>&1; then
+if bash "$runner" --isolated-pitr "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$(printf '%064d' 0)" > "$TMP/rejected.log" 2>&1; then
   echo 'FAIL: untrusted manifest accepted' >&2
   exit 1
 fi
 grep -q 'Recovery manifest digest mismatch' "$TMP/rejected.log"
-if WR_RECOVERY_TARGET_SERVER_ID=90243 bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest" > "$TMP/rejected.log" 2>&1; then
+if WR_RECOVERY_TARGET_SERVER_ID=90243 bash "$runner" --isolated-pitr "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest" > "$TMP/rejected.log" 2>&1; then
   echo 'FAIL: wrong target identity accepted' >&2
   exit 1
 fi
 grep -q 'Isolated recovery target identity/version mismatch' "$TMP/rejected.log"
 [[ "$(sql -e "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='$database';")" == 0 ]]
-bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest"
+bash "$runner" --isolated-pitr "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest"
 fixture verify
 # The runner must refuse an existing recovery target, not replay twice.
-if bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest" > "$TMP/rejected.log" 2>&1; then
+if bash "$runner" --isolated-pitr "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest" > "$TMP/rejected.log" 2>&1; then
   echo 'FAIL: duplicate replay into existing database accepted' >&2
   exit 1
 fi
