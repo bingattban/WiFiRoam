@@ -132,6 +132,10 @@ jobs:
         env:
           WR_RUN_DISPOSABLE_COMPOSE_TEST: 'true'
         run: bash infra/tests/production-compose-smoke.sh
+      - name: Verify real clean install, repeat and interrupted installer resume (Step 25.3)
+        env:
+          WR_RUN_DISPOSABLE_INSTALLER_TEST: 'true'
+        run: bash infra/tests/production-installer-smoke.sh
       - name: Build Frontend dist for Linux release bundle
         uses: actions/setup-node@v4
         with:
