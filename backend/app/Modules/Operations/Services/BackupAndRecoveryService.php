@@ -323,7 +323,7 @@ final class BackupAndRecoveryService
     {
         $connection = $this->ensureGoogleDriveConnection();
 
-        if ($connection->encrypted_access_token !== null) {
+        if ($connection->encrypted_refresh_token !== null || $connection->encrypted_access_token !== null) {
             try {
                 $plainToken = Crypt::decryptString((string) ($connection->encrypted_refresh_token ?? $connection->encrypted_access_token));
                 $this->googleDrive->revokeToken($plainToken);
@@ -368,7 +368,7 @@ final class BackupAndRecoveryService
     private function refreshGoogleDriveQuotaLocked(User $actor): array
     {
         $connection = $this->ensureGoogleDriveConnection();
-        if ($connection->status !== 'CONNECTED' || $connection->encrypted_access_token === null) {
+        if ($connection->status !== 'CONNECTED') {
             return $this->getStatus()['google_drive'];
         }
 
@@ -581,7 +581,7 @@ final class BackupAndRecoveryService
             $accessToken = null;
             $failureReason = null;
 
-            if ($connection->status === 'CONNECTED' && $connection->encrypted_access_token !== null) {
+            if ($connection->status === 'CONNECTED') {
                 try {
                     $accessToken = $this->getAccessToken($connection);
                     $uploaded = $this->googleDrive->uploadEncryptedBackup(
@@ -1112,7 +1112,7 @@ final class BackupAndRecoveryService
 
     private function getAccessToken(object $connection): string
     {
-        if ($connection->token_expires_at_utc !== null
+        if ($connection->encrypted_access_token !== null && $connection->token_expires_at_utc !== null
             && CarbonImmutable::parse((string) $connection->token_expires_at_utc, 'UTC')->isAfter(CarbonImmutable::now('UTC')->addMinutes(5))) {
             return Crypt::decryptString((string) $connection->encrypted_access_token);
         }

@@ -272,15 +272,33 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
             'code' => 'another-test-auth-code',
             'state' => $state,
         ])->assertOk();
+        // A missing cached access token must not hide a valid refresh grant.
+        $connectionQuery = DB::table('backup_provider_connections')->where('provider', 'google_drive');
+        $refreshToken = $connectionQuery->value('encrypted_refresh_token');
+        $connectionQuery->update(['encrypted_access_token' => null]);
         $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/snapshots')
             ->assertCreated()->assertJsonPath('data.external_status', 'VERIFIED');
+        $this->assertSame(2, $refreshes);
         $this->assertCount(3, $deletedIds);
+
+        // An incomplete connected grant is a failed external backup, never NOT_CONFIGURED.
+        $connectionQuery->update(['encrypted_access_token' => null, 'encrypted_refresh_token' => null]);
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/snapshots')
+            ->assertCreated()
+            ->assertJsonPath('data.local_status', 'VERIFIED')
+            ->assertJsonPath('data.external_status', 'FAILED')
+            ->assertJsonPath('data.failure_reason', 'GOOGLE_DRIVE_OAUTH_RECONNECT_REQUIRED');
+        $this->assertCount(3, $deletedIds);
+
+        // Disconnect must also revoke a remaining refresh-only grant.
+        $connectionQuery->update(['encrypted_refresh_token' => $refreshToken]);
 
         $this->travelBack();
 
         // 6. Disconnect Google Drive MUST NOT delete existing backups
         $disc = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/google-drive/disconnect');
         $disc->assertStatus(200)->assertJsonPath('data.status', 'DISCONNECTED');
+        Http::assertSent(static fn (Request $request): bool => $request->url() === 'https://oauth2.googleapis.com/revoke');
         $this->assertCount(3, $deletedIds);
         $this->assertSame(
             'gdrive-file-001',

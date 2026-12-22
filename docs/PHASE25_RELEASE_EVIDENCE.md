@@ -1,6 +1,6 @@
 # Wi-Fi Roam | تجوال واي فاي — Alpha Release Candidate Evidence (`v1.0.0-alpha.1`)
 
-**Milestone:** Phase 25 Complete (`25.1`–`25.10`) — **Pre-Release Alpha Candidate**  
+**Milestone:** Historical pre-release alpha candidate for Steps `25.1`–`25.10`; canonical Phase 25 acceptance is still gated by Phase 24 and current exact-candidate evidence.  
 **Commercial Readiness:** `NO` (explicitly pre-release — does **not** certify production VPS deployment, live Google Drive OAuth recovery, or physical MikroTik field performance).  
 **Baseline Repository Commit (PR #1):** `37766c10fbe0fd025273cb3e9fcbc3089bb5c493` (`https://github.com/bingattban/WiFiRoam`)  
 **Candidate Status:** `LOCAL_AUDITED_CANDIDATE_AWAITING_OWNER_PUSH_AND_CI_RUN`  
@@ -10,7 +10,7 @@
 
 ## 1. Candidate Identity & Verified Artifact Digests
 
-> Historical alpha evidence below relates to the earlier image pins. The 2026-12-21 security refresh changes PHP/Nginx base images; this document and its original manifest do not certify the new images. Fresh successful Linux CI and release scans are required.
+> Historical alpha evidence below relates to the earlier image pins and is not evidence of current Phase 25 completion. The 2026-12-21 security refresh changes PHP/Nginx base images; this document and its original manifest do not certify the new images. Fresh successful Linux CI and release scans are required.
 
 - **Release Tag:** `v1.0.0-alpha.1`
 - **Database Schema:** `31` Laravel migrations (latest: `2026_12_20_120000_create_backup_and_recovery_tables.php`).
