@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=infra/scripts/lib-backup-crypto.sh
+source "${SCRIPT_DIR}/lib-backup-crypto.sh"
+
 # Wi-Fi Roam | تجوال واي فاي — Encrypted Transactional MariaDB Backup (Phase 24.5 & 24.7 / ADR-013)
 # - Overlap lock via flock
 # - Transactional consistency via mariadb-dump --single-transaction --routines --triggers --events --hex-blob
@@ -27,6 +31,9 @@ LOCK_FILE="${LOCK_FILE:-/tmp/wifi_roam_backup.lock}"
 MAX_RETAIN_COUNT="${MAX_RETAIN_COUNT:-20}"
 BACKUP_ENCRYPTION_KEY_FILE="${BACKUP_ENCRYPTION_KEY_FILE:-}"
 BACKUP_ENCRYPTION_PASSPHRASE="${BACKUP_ENCRYPTION_PASSPHRASE:-}"
+# Opt in on binlog-enabled servers with backup-user replication/flush privileges.
+# The coordinates must be captured by the dump itself, never queried later.
+BACKUP_REQUIRE_BINLOG_COORDINATES="${BACKUP_REQUIRE_BINLOG_COORDINATES:-false}"
 
 # Enforce ADR-013 hard cap of 20 retained full snapshots
 if ! [[ "${MAX_RETAIN_COUNT}" =~ ^[0-9]+$ ]] || (( MAX_RETAIN_COUNT < 1 )); then
@@ -49,18 +56,36 @@ write_status() {
   completed_utc="$(LC_ALL=C date -u +%Y-%m-%dT%H:%M:%SZ)"
   local tmp_status="${BACKUP_STATUS_FILE}.tmp.$$"
 
-  cat > "${tmp_status}" <<JSON
-{
-  "status": "${st}",
-  "encrypted": ${enc},
-  "cipher": "aes-256-cbc-pbkdf2",
-  "sha256": "${sha}",
-  "size_bytes": ${size_b},
-  "off_server_synced": ${synced},
-  "completed_at_utc": "${completed_utc}",
-  "error": "${err_msg}"
-}
-JSON
+  if command -v php >/dev/null 2>&1; then
+    WR_ST="${st}" WR_ENC="${enc}" WR_SHA="${sha}" WR_SIZE="${size_b}" WR_SYNC="${synced}" WR_UTC="${completed_utc}" WR_ERR="${err_msg}" php -r '
+      echo json_encode([
+        "status" => getenv("WR_ST"),
+        "encrypted" => getenv("WR_ENC") === "true",
+        "authenticated" => true,
+        "cipher" => "aes-256-cbc-pbkdf2-hmac-sha256",
+        "sha256" => getenv("WR_SHA"),
+        "size_bytes" => (int) getenv("WR_SIZE"),
+        "off_server_synced" => getenv("WR_SYNC") === "true",
+        "completed_at_utc" => getenv("WR_UTC"),
+        "error" => getenv("WR_ERR"),
+      ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+    ' > "${tmp_status}"
+  else
+    WR_ST="${st}" WR_ENC="${enc}" WR_SHA="${sha}" WR_SIZE="${size_b}" WR_SYNC="${synced}" WR_UTC="${completed_utc}" WR_ERR="${err_msg}" python3 -c '
+import json, os
+print(json.dumps({
+  "status": os.environ["WR_ST"],
+  "encrypted": os.environ["WR_ENC"] == "true",
+  "authenticated": True,
+  "cipher": "aes-256-cbc-pbkdf2-hmac-sha256",
+  "sha256": os.environ["WR_SHA"],
+  "size_bytes": int(os.environ["WR_SIZE"]),
+  "off_server_synced": os.environ["WR_SYNC"] == "true",
+  "completed_at_utc": os.environ["WR_UTC"],
+  "error": os.environ["WR_ERR"],
+}, indent=2))
+' > "${tmp_status}"
+  fi
   mv -f "${tmp_status}" "${BACKUP_STATUS_FILE}"
 }
 
@@ -101,6 +126,7 @@ UTC_STAMP="$(LC_ALL=C date -u +%Y%m%dT%H%M%SZ)"
 TZ_SLUG="${BACKUP_TZ//\//-}"
 OUT_FILE="${BACKUP_DIR}/${DB_NAME}_${LOCAL_STAMP}_${TZ_SLUG}__UTC-${UTC_STAMP}.sql.gz.enc"
 SHA_FILE="${OUT_FILE}.sha256"
+HMAC_FILE="${OUT_FILE}.hmac"
 
 DUMP_ARGS=(
   "--host=${DB_HOST}"
@@ -112,8 +138,13 @@ DUMP_ARGS=(
   "--triggers"
   "--events"
   "--hex-blob"
-  "${DB_NAME}"
 )
+case "${BACKUP_REQUIRE_BINLOG_COORDINATES}" in
+  true) DUMP_ARGS+=("--master-data=2") ;;
+  false) ;;
+  *) write_status "failed" "false" "" 0 "false" "invalid_binlog_coordinate_policy"; exit 1 ;;
+esac
+DUMP_ARGS+=("${DB_NAME}")
 
 # 3. Stream transactional dump -> gzip -> AES-256 encrypted file
 if ! MYSQL_PWD="${DB_PASS}" "${DUMP_BIN}" "${DUMP_ARGS[@]}" \
@@ -131,16 +162,41 @@ chmod 0600 "${SHA_FILE}"
 SHA_VAL="$(cut -d' ' -f1 "${SHA_FILE}")"
 SIZE_BYTES="$(stat -c%s "${OUT_FILE}")"
 
-# 4. Integrity & decrypt-readability verification (corrupted archive can never be green)
+# 3b. Compute domain-separated HMAC-SHA256 authentication tag (Encrypt-then-MAC)
+if ! wifi_roam_compute_hmac_file "${OUT_FILE}" "${HMAC_FILE}" "${BACKUP_ENCRYPTION_KEY_FILE}" "BACKUP_ENCRYPTION_PASSPHRASE"; then
+  rm -f "${OUT_FILE}" "${SHA_FILE}" "${HMAC_FILE}"
+  write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "hmac_generation_failed"
+  echo "ERROR: HMAC-SHA256 tag generation failed for ${OUT_FILE}." >&2
+  exit 1
+fi
+
+# 4. Integrity, authenticity & decrypt-readability verification (corrupted/tampered archive can never be green)
 if ! sha256sum -c --status "${SHA_FILE}"; then
   write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "sha256_verification_failed"
   echo "ERROR: SHA-256 verification failed for ${OUT_FILE}." >&2
   exit 1
 fi
 
+if ! wifi_roam_verify_hmac_file "${OUT_FILE}" "${HMAC_FILE}" "${BACKUP_ENCRYPTION_KEY_FILE}" "BACKUP_ENCRYPTION_PASSPHRASE"; then
+  write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "hmac_verification_failed"
+  echo "ERROR: HMAC-SHA256 verification failed for ${OUT_FILE}." >&2
+  exit 1
+fi
+
 if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 "${PASS_ARG[@]}" -in "${OUT_FILE}" | gzip -t; then
   write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "decrypt_gzip_integrity_failed"
   echo "ERROR: Decryption/gzip integrity test failed for ${OUT_FILE}." >&2
+  exit 1
+fi
+
+# A replay-capable snapshot must contain a unique commented coordinate.
+# Check before mirroring or retention; a successful dump alone is insufficient.
+if [[ "${BACKUP_REQUIRE_BINLOG_COORDINATES}" == "true" ]] &&
+  ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 "${PASS_ARG[@]}" -in "${OUT_FILE}" |
+    gzip -dc |
+    awk '/^-- CHANGE (MASTER TO MASTER_LOG_FILE|REPLICATION SOURCE TO SOURCE_LOG_FILE)[[:space:]]*=/ { n++ } END { exit n != 1 }'; then
+  write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "missing_or_ambiguous_dump_coordinate"
+  echo "ERROR: Replay-capable snapshot lacks an unambiguous binary log coordinate." >&2
   exit 1
 fi
 
@@ -152,10 +208,23 @@ if [[ -n "${GDRIVE_RCLONE_REMOTE}" ]]; then
     echo "ERROR: GDRIVE_RCLONE_REMOTE set but rclone binary is not installed." >&2
     exit 1
   fi
-  if ! rclone copyto "${OUT_FILE}" "${GDRIVE_RCLONE_REMOTE}/$(basename "${OUT_FILE}")" \
-    || ! rclone copyto "${SHA_FILE}" "${GDRIVE_RCLONE_REMOTE}/$(basename "${SHA_FILE}")"; then
+  REMOTE_ENC="${GDRIVE_RCLONE_REMOTE}/$(basename "${OUT_FILE}")"
+  REMOTE_SHA="${GDRIVE_RCLONE_REMOTE}/$(basename "${SHA_FILE}")"
+  REMOTE_HMAC="${GDRIVE_RCLONE_REMOTE}/$(basename "${HMAC_FILE}")"
+  if ! rclone copyto "${OUT_FILE}" "${REMOTE_ENC}" \
+    || ! rclone copyto "${SHA_FILE}" "${REMOTE_SHA}" \
+    || ! rclone copyto "${HMAC_FILE}" "${REMOTE_HMAC}"; then
     write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "gdrive_off_server_transfer_failed"
     echo "ERROR: Google Drive off-server transfer failed." >&2
+    exit 1
+  fi
+  # Verify independently read-back ciphertext and both integrity sidecars before pruning.
+  if ! REMOTE_HASH="$(rclone cat "${REMOTE_ENC}" | sha256sum | cut -d' ' -f1)" \
+    || [[ "${REMOTE_HASH}" != "${SHA_VAL}" ]] \
+    || ! rclone cat "${REMOTE_SHA}" | cmp -s "${SHA_FILE}" - \
+    || ! rclone cat "${REMOTE_HMAC}" | cmp -s "${HMAC_FILE}" -; then
+    write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "gdrive_remote_verification_failed"
+    echo "ERROR: Remote ciphertext or integrity sidecar verification failed." >&2
     exit 1
   fi
   # ADR-013: Prune oldest ONLY AFTER new replacement is uploaded and verified
@@ -169,6 +238,7 @@ if [[ -n "${GDRIVE_RCLONE_REMOTE}" ]]; then
       old_remote="${REMOTE_ARCHIVES[$idx]}"
       rclone deletefile "${GDRIVE_RCLONE_REMOTE}/${old_remote}" || true
       rclone deletefile "${GDRIVE_RCLONE_REMOTE}/${old_remote}.sha256" || true
+      rclone deletefile "${GDRIVE_RCLONE_REMOTE}/${old_remote}.hmac" || true
     done
   fi
   OFF_SERVER_SYNCED="true"
@@ -178,16 +248,47 @@ elif [[ -n "${RESTIC_REPOSITORY}" ]]; then
     echo "ERROR: RESTIC_REPOSITORY set but restic binary is not installed." >&2
     exit 1
   fi
-  if ! restic backup "${OUT_FILE}" "${SHA_FILE}" --tag wifi-roam-db; then
+  # Bind verification to the exact newly created snapshot, never to "latest".
+  # Absolute paths give restic dump an unambiguous path inside the snapshot.
+  RESTIC_OUT="$(realpath "${OUT_FILE}")"
+  RESTIC_SHA="$(realpath "${SHA_FILE}")"
+  RESTIC_HMAC="$(realpath "${HMAC_FILE}")"
+  if ! RESTIC_RESULT="$(restic backup --json "${RESTIC_OUT}" "${RESTIC_SHA}" "${RESTIC_HMAC}" --tag wifi-roam-db)"; then
     write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "restic_off_server_transfer_failed"
     echo "ERROR: Restic off-server transfer failed." >&2
     exit 1
   fi
+  if ! RESTIC_SNAPSHOT="$(printf '%s\n' "${RESTIC_RESULT}" | python3 -c '
+import json, re, sys
+ids = [obj.get("snapshot_id", "") for obj in map(json.loads, sys.stdin)
+       if obj.get("message_type") == "summary"]
+if len(ids) != 1 or not re.fullmatch(r"[0-9a-f]{8,64}", ids[0]):
+    sys.exit(1)
+print(ids[0])
+')"; then
+    write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "restic_snapshot_identity_missing"
+    echo "ERROR: Restic did not return a valid snapshot identity." >&2
+    exit 1
+  fi
+  if ! RESTIC_HASH="$(restic dump "${RESTIC_SNAPSHOT}" "${RESTIC_OUT}" | sha256sum | cut -d' ' -f1)" \
+    || [[ "${RESTIC_HASH}" != "${SHA_VAL}" ]] \
+    || ! restic dump "${RESTIC_SNAPSHOT}" "${RESTIC_SHA}" | cmp -s "${SHA_FILE}" - \
+    || ! restic dump "${RESTIC_SNAPSHOT}" "${RESTIC_HMAC}" | cmp -s "${HMAC_FILE}" -; then
+    write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "restic_remote_verification_failed"
+    echo "ERROR: Restic ciphertext or integrity sidecar readback failed." >&2
+    exit 1
+  fi
+  # Do not forget snapshots in a possibly shared repository. Retention requires
+  # separately scoped ownership and verified replacement evidence.
   OFF_SERVER_SYNCED="true"
 elif [[ -n "${OFF_SERVER_BACKUP_DIR}" ]]; then
   if ! mkdir -p "${OFF_SERVER_BACKUP_DIR}" \
-    || ! cp -p "${OUT_FILE}" "${SHA_FILE}" "${OFF_SERVER_BACKUP_DIR}/" \
-    || ! (cd "${OFF_SERVER_BACKUP_DIR}" && sha256sum -c --status <(sed "s|${BACKUP_DIR}/||" "${SHA_FILE}")); then
+    || ! cp -p "${OUT_FILE}" "${SHA_FILE}" "${HMAC_FILE}" "${OFF_SERVER_BACKUP_DIR}/" \
+    || ! cmp -s "${SHA_FILE}" "${OFF_SERVER_BACKUP_DIR}/$(basename "${SHA_FILE}")" \
+    || ! cmp -s "${HMAC_FILE}" "${OFF_SERVER_BACKUP_DIR}/$(basename "${HMAC_FILE}")" \
+    || ! MIRROR_HASH="$(sha256sum "${OFF_SERVER_BACKUP_DIR}/$(basename "${OUT_FILE}")" | cut -d' ' -f1)" \
+    || [[ "${MIRROR_HASH}" != "${SHA_VAL}" ]] \
+    || ! wifi_roam_verify_hmac_file "${OFF_SERVER_BACKUP_DIR}/$(basename "${OUT_FILE}")" "${OFF_SERVER_BACKUP_DIR}/$(basename "${HMAC_FILE}")" "${BACKUP_ENCRYPTION_KEY_FILE}" "BACKUP_ENCRYPTION_PASSPHRASE"; then
     write_status "failed" "true" "${SHA_VAL}" "${SIZE_BYTES}" "false" "off_server_dir_sync_failed"
     echo "ERROR: Off-server directory sync/verification failed." >&2
     exit 1
@@ -195,7 +296,7 @@ elif [[ -n "${OFF_SERVER_BACKUP_DIR}" ]]; then
   mapfile -t MIRROR_ARCHIVES < <(ls -1t "${OFF_SERVER_BACKUP_DIR}/${DB_NAME}_"*.sql.gz.enc 2>/dev/null || true)
   if (( ${#MIRROR_ARCHIVES[@]} > MAX_RETAIN_COUNT )); then
     for (( idx=MAX_RETAIN_COUNT; idx<${#MIRROR_ARCHIVES[@]}; idx++ )); do
-      rm -f "${MIRROR_ARCHIVES[$idx]}" "${MIRROR_ARCHIVES[$idx]}.sha256"
+      rm -f "${MIRROR_ARCHIVES[$idx]}" "${MIRROR_ARCHIVES[$idx]}.sha256" "${MIRROR_ARCHIVES[$idx]}.hmac"
     done
   fi
   OFF_SERVER_SYNCED="true"
@@ -206,7 +307,7 @@ mapfile -t ALL_ARCHIVES < <(ls -1t "${BACKUP_DIR}/${DB_NAME}_"*.sql.gz.enc 2>/de
 if (( ${#ALL_ARCHIVES[@]} > MAX_RETAIN_COUNT )); then
   for (( idx=MAX_RETAIN_COUNT; idx<${#ALL_ARCHIVES[@]}; idx++ )); do
     candidate="${ALL_ARCHIVES[$idx]}"
-    rm -f "${candidate}" "${candidate}.sha256"
+    rm -f "${candidate}" "${candidate}.sha256" "${candidate}.hmac"
   done
 fi
 

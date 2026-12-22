@@ -35,6 +35,8 @@ final class SecretRedactor
         'code_lookup_hash',
         'x-radius-internal-token',
         'x-metrics-scrape-token',
+        'otp_code',
+        'mail_password',
     ];
 
     /**
@@ -71,7 +73,7 @@ final class SecretRedactor
         }
 
         $patterns = [
-            '/(password|passphrase|secret|token|api_key|client_secret|authorization)\s*([=:])\s*([^\s&;,"\']+)/i' => '$1$2[REDACTED]',
+            '/(password|passphrase|radius_secret|shared_secret|client_secret|secret|x-radius-internal-token|x-metrics-scrape-token|access_token|refresh_token|download_token|token|api_key|authorization|hmac)\s*([=:])\s*([^\s&;,"\']+)/i' => '$1$2[REDACTED]',
             '/Bearer\s+[A-Za-z0-9._~+\/-]+=*/i' => 'Bearer [REDACTED]',
         ];
 

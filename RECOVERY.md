@@ -20,6 +20,8 @@ All ledger entries, quota consumption, and payments remain intact.
 
 ## 3. Approved Schema / Database Recovery Procedure
 
+The historical rollback entry point below is a snapshot-only operation and does not prove point-in-time recovery. Rehearse recovery first using the authenticated snapshot-to-terminal runner in [the operational runbook](docs/OPERATIONS_RUNBOOK.md#3-strict-recovery-dependency--restore-order-248--249). Do not perform a live schema restore without separate explicit authorization and a reviewed recovery plan. If post-snapshot logs are unavailable, retain the recovery grant hold.
+
 1. **Engage Recovery Grant Hold**: Trigger `POST /api/v1/admin/system/updates/rollback` with `mode: "SCHEMA_RECOVERY"` and `approved_recovery_procedure: true`. New roaming authorizations immediately return `REJECT` (`RECOVERY_RECONCILIATION_REQUIRED`) so spent quota cannot be revived.
 2. **Restore Verified Encrypted Backup**:
    ```bash
@@ -28,12 +30,12 @@ All ledger entries, quota consumption, and payments remain intact.
      --backup-file /var/backups/wifi-roam/<backup>.sql.gz.enc \
      --approved-recovery
    ```
-3. **Lock Pre-Restore Active Sessions & Verify Invariants**:
+3. **Replay verified post-snapshot binary logs before application reconciliation.** Follow the isolated runner and authenticated chain procedure above. Do not blindly replay arbitrary log files. Then lock active sessions and verify invariants:
    ```bash
    php artisan wifi-roam:verify-recovery-state --lock-open-sessions
    ```
    Confirm `RECOVERY_INTEGRITY_PASS` (zero imbalanced journals, zero quota invariant violations, zero archive SHA-256 mismatches).
-4. **Release Recovery Grant Hold**: Only after reconciliation passes, call `POST /api/v1/admin/system/updates/reconcile-release-hold` (or click **Verify & Release Hold** in the Admin Operations Portal).
+4. **Release Recovery Grant Hold**: Only after verified replay, independent evidence, complete reconciliation and authorized cutover, call `POST /api/v1/admin/system/updates/reconcile-release-hold` (or click **Verify & Release Hold** in the Admin Operations Portal).
 5. **Confirm Service Health**:
    ```bash
    ./healthcheck.sh

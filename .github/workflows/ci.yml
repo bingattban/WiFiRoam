@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   backend-core:
     name: Backend Core (PHP 8.2 + MariaDB 10.11.19)
@@ -72,6 +75,8 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
         run: php artisan test
+      - name: Verify isolated MariaDB backup and restore
+        run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
       - name: Composer security audit
         working-directory: backend
         run: composer audit --no-interaction
@@ -122,6 +127,14 @@ jobs:
               bash -n "$f"
             fi
           done
+      - name: Verify authenticated backup mirror integrity
+        run: bash infra/tests/backup-mirror-integrity.sh
+      - name: Verify Restic readback and binlog retry integrity
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y restic rclone
+          bash infra/tests/backup-restic-integrity.sh --real
+          bash infra/tests/binlog-shipping-integrity.sh --real
       - name: Verify Step 25.7 secure network templates
         run: bash infra/network/verify-templates.sh
       - name: Gitleaks secret scan
@@ -134,3 +147,5 @@ jobs:
             echo "Potential secret detected in repository!"
             exit 1
           fi
+      - name: Verify OpenAPI 1:1 sync with backend routes
+        run: python3 infra/scripts/verify-openapi-sync.py

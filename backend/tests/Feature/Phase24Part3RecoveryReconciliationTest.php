@@ -78,6 +78,15 @@ final class Phase24Part3RecoveryReconciliationTest extends TestCase
         $this->assertSame(3_000_000_000, $audit['quotas']['total_confirmed_bytes_consumed']);
         $this->assertSame(0, $audit['sessions']['active_remaining']);
         $this->assertSame(1, $audit['sessions']['uncertain_pending_reconciliation']);
+        $reservationId = DB::table('roaming_sessions')->where('voucher_id', $voucher['id'])->value('reservation_id');
+        $this->assertNotNull($reservationId);
+        $this->assertSame('UNCERTAIN', DB::table('quota_reservations')->where('id', $reservationId)->value('state'));
+        $this->assertDatabaseHas('quota_ledger_entries', [
+            'voucher_id' => $voucher['id'],
+            'reservation_id' => $reservationId,
+            'entry_type' => 'LOCK_UNCERTAIN',
+            'reason' => 'POST_RESTORE_RECONCILIATION_LOCK',
+        ]);
 
         // Attempt to authorize the same voucher before reconciling UNCERTAIN lock -> MUST BE DENIED (no quota revival!)
         $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)

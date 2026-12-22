@@ -10,10 +10,10 @@ set -euo pipefail
 BASE_URL="${WIFI_ROAM_HEALTH_URL:-http://127.0.0.1:8080}"
 LOCAL_LAB="false"
 DB_HOST="${DB_HOST:-127.0.0.1}"
-DB_PORT="${DB_PORT:-3307}"
+DB_PORT="${DB_PORT:-3306}"
 DB_USER="${DB_USERNAME:-wifi_roam}"
-DB_PASS="${DB_PASSWORD:-secret}"
-DB_NAME="${DB_DATABASE:-wifi_roam_test}"
+DB_PASS="${DB_PASSWORD:-}"
+DB_NAME="${DB_DATABASE:-wifi_roam}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -34,7 +34,11 @@ if [[ "${LOCAL_LAB}" == "true" ]]; then
   echo "OK: php $(php -r 'echo PHP_VERSION;')"
 
   if command -v mariadb-admin >/dev/null 2>&1; then
-    mariadb-admin -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" "-p${DB_PASS}" ping >/dev/null 2>&1 \
+    if [[ -z "${DB_PASS}" ]]; then
+      echo "FAIL: DB_PASSWORD must be set in environment for MariaDB healthcheck." >&2
+      exit 1
+    fi
+    MYSQL_PWD="${DB_PASS}" mariadb-admin -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" ping >/dev/null 2>&1 \
       || { echo "FAIL: MariaDB not reachable at ${DB_HOST}:${DB_PORT}" >&2; exit 1; }
     echo "OK: MariaDB reachable at ${DB_HOST}:${DB_PORT}"
   else

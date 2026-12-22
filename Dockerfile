@@ -6,7 +6,9 @@ FROM php:8.2.37-fpm-bookworm AS base
 # Refresh OS security fixes within the pinned Debian release before installing extensions.
 RUN apt-get update && apt-get upgrade -y --with-new-pkgs \
     && apt-get install -y --no-install-recommends \
-    git unzip curl libzip-dev libicu-dev libonig-dev default-mysql-client \
+    git unzip curl libzip-dev libicu-dev libonig-dev default-mysql-client freeradius-utils \
+    && rm -f /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem \
+    && test ! -e /etc/ssl/private/ssl-cert-snakeoil.key \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql bcmath intl mbstring zip opcache \
     && rm -rf /var/lib/apt/lists/*
 

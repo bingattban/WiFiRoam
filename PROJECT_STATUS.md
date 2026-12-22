@@ -52,3 +52,10 @@
 - **Shell Scripts & Templates**: `bash -n` PASS on all scripts; `infra/network/verify-templates.sh` `NETWORK_TEMPLATES_VERIFICATION_PASS`.
 - **Live Encrypted Backup Drill**: `infra/scripts/backup-mariadb.sh` passed against live MariaDB 10.11.19 (`AES-256-CBC-PBKDF2`, SHA-256 verified, Asia/Aden + UTC naming, off-server mirror synced).
 - **Secret Hygiene Scan (Step 00.5)**: Zero leaked private keys, live tokens, or populated `.env` secrets in source.
+
+## 2026-12-22 scoped integration candidate (Phase 24 / Step 25.1)
+
+- Prior broad draft PR #19 remains unchanged; this candidate extracts the presently software-verified recovery and production Compose scope, excluding new onboarding, design, updater and installer changes.
+- Phase 24: external Google Drive account, off-host RPO/RTO, and operational acceptance remain pending. The owner authorized software progress before external qualification. Step 25.1: require fresh Linux Core and Release on this candidate; prior runs on 0b7554f are not transferable to this exact diff.
+- Phase 25.2–25.10: do not infer qualification from historical alpha evidence. Protected bootstrap, real install, upgrade and rollback require explicit verification.
+- Merge only following strict protected required status checks and current-base verification. No commercial or production authorization.

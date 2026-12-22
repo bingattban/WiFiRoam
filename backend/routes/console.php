@@ -4,6 +4,7 @@ use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Core\Services\ProductionBootstrapService;
 use App\Modules\Exports\Services\BackgroundReportSchedulerService;
 use App\Modules\Finance\Services\AccountingPeriodService;
+use App\Modules\Operations\Services\BackupAndRecoveryService;
 use App\Modules\Operations\Services\RecoveryReconciliationService;
 use App\Modules\Roaming\Services\SessionLifecycleRecoveryService;
 use Illuminate\Foundation\Inspiring;
@@ -58,6 +59,25 @@ Artisan::command('wifi-roam:purge-expired-exports', function (BackgroundReportSc
 Schedule::command('wifi-roam:purge-expired-exports')
     ->daily()
     ->withoutOverlapping();
+
+Artisan::command('wifi-roam:run-scheduled-backup', function (BackupAndRecoveryService $backups): int {
+    try {
+        $result = $backups->runScheduledBackup();
+        $this->info('BACKUP_SCHEDULE '.$result);
+
+        return $result === 'EXTERNAL_FAILED' ? 1 : 0;
+    } catch (Throwable) {
+        // Detailed redacted failure is kept in the backup record, never printed with credentials.
+        $this->error('BACKUP_SCHEDULE_FAILED');
+
+        return 1;
+    }
+})->purpose('Run the due encrypted full backup according to the administration policy (Step 24.7)');
+
+Schedule::command('wifi-roam:run-scheduled-backup')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(120)
+    ->runInBackground();
 
 Artisan::command('wifi-roam:verify-recovery-state {--lock-open-sessions : Lock ACTIVE sessions from restored snapshot into UNCERTAIN state before traffic resumes}', function (RecoveryReconciliationService $reconciler): int {
     $lock = (bool) $this->option('lock-open-sessions');

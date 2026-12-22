@@ -1,0 +1,10 @@
+[Unit]
+Description=Wi-Fi Roam binlog shipping every five minutes (15-minute RPO target)
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+Persistent=true
+Unit=wifi-roam-binlog.service
+
+[Install]
+WantedBy=timers.target

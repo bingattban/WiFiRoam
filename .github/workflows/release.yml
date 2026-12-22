@@ -7,6 +7,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   verify-candidate:
     name: Verify Candidate (Backend + Frontend + Infra Gates)
@@ -52,7 +55,7 @@ jobs:
           docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized
           docker exec -e MYSQL_PWD=root "$MARIADB_CONTAINER" mariadb --user=root --batch --skip-column-names -e 'SHOW MASTER STATUS' | grep 'wifi-roam-ci-bin'
           sudo apt-get update
-          sudo apt-get install -y freeradius-utils
+          sudo apt-get install -y freeradius-utils restic rclone
           command -v radclient
       - name: Verify Backend (Pint + Larastan + PHPUnit)
         working-directory: backend
@@ -70,6 +73,11 @@ jobs:
           ./vendor/bin/pint --test
           ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
           php artisan test
+      - name: Composer security audit (required before packaging)
+        working-directory: backend
+        run: composer audit --no-interaction
+      - name: Verify isolated MariaDB backup and restore
+        run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
       - name: Verify Frontend (Prettier + ESLint + Typecheck + Vitest + Build)
         working-directory: frontend
         run: |
@@ -79,6 +87,9 @@ jobs:
           npm run typecheck
           npm test
           npm run build
+      - name: npm production security audit (required before packaging)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
       - name: Verify Shell Scripts & Step 25.7 Network Templates
         run: |
           for f in *.sh infra/scripts/*.sh infra/freeradius/*.sh infra/network/*.sh infra/poc-radius-07-9/*.sh; do
@@ -87,6 +98,9 @@ jobs:
             fi
           done
           bash infra/network/verify-templates.sh
+          bash infra/tests/backup-mirror-integrity.sh
+          bash infra/tests/backup-restic-integrity.sh --real
+          bash infra/tests/binlog-shipping-integrity.sh --real
 
   package-and-verify-linux-release:
     name: Build & Verify Linux Release Artifact (Gated by verify-candidate)
@@ -114,6 +128,10 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+      - name: Boot and verify production Compose candidate (disposable Linux)
+        env:
+          WR_RUN_DISPOSABLE_COMPOSE_TEST: 'true'
+        run: bash infra/tests/production-compose-smoke.sh
       - name: Build Frontend dist for Linux release bundle
         uses: actions/setup-node@v4
         with:
@@ -126,17 +144,23 @@ jobs:
             echo "FAIL: External CDN reference detected in captive-portal assets." >&2
             exit 1
           fi
-          sha256sum hotspot/v1/* > hotspot-templates.sha256
+          find hotspot/v1 -type f | sort | xargs sha256sum > hotspot-templates.sha256
           cd frontend && npm ci && npm run build && cd ..
           tar --exclude='.git' --exclude='backend/vendor' --exclude='frontend/node_modules' \
-              --exclude='backend/.env' --exclude='backend/storage/app/backups' --exclude='*.enc' \
+              --exclude='backend/.env' --exclude='frontend/.env' --exclude='frontend/.env.*' \
+              --exclude='backend/storage/app/backups' --exclude='backend/storage/app/private' --exclude='*.enc' \
               -czf wifi-roam-linux-${GITHUB_SHA::7}.tar.gz \
-              backend frontend/dist hotspot hotspot-templates.sha256 infra docs \
-              Dockerfile compose.yaml docker-compose.prod.yml docker-compose.yml .env.example \
+              backend frontend hotspot hotspot-templates.sha256 infra docs \
+              Dockerfile .dockerignore compose.yaml docker-compose.prod.yml docker-compose.yml .env.example \
               install.sh update.sh backup.sh restore.sh rollback.sh healthcheck.sh \
               README.md INSTALL.md DEPLOYMENT.md UPGRADE.md RECOVERY.md DEVELOPMENT.md CHANGELOG.md PROJECT_STATUS.md SECURITY.md LICENSE NOTICE
           sha256sum wifi-roam-linux-${GITHUB_SHA::7}.tar.gz > wifi-roam-linux-${GITHUB_SHA::7}.tar.gz.sha256
           sha256sum -c wifi-roam-linux-${GITHUB_SHA::7}.tar.gz.sha256
+          archive="wifi-roam-linux-${GITHUB_SHA::7}.tar.gz"
+          tar -tzf "$archive" > "$RUNNER_TEMP/wr-release-files.txt"
+          for file in frontend/package.json frontend/package-lock.json frontend/src/main.ts frontend/dist/index.html .dockerignore compose.yaml infra/tests/production-compose-smoke.sh; do
+            grep -Fxq "$file" "$RUNNER_TEMP/wr-release-files.txt"
+          done
       - name: Upload Linux release artifact
         uses: actions/upload-artifact@v4
         with:

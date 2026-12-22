@@ -1,7 +1,7 @@
 # Wi-Fi Roam | تجوال واي فاي — Operational Troubleshooting & Disaster Recovery Runbook (Phase 24.9)
 
 **Roadmap Coverage**: Steps `24.8`, `24.9`, `24.10` (`A38`, `A39`, `A40`)  
-**Updated**: `2026-12-19`  
+**Updated**: `2026-12-22`  
 **Security Rule**: This runbook contains **zero** real passwords, keys, tokens, or production IPs.
 
 ---
@@ -48,26 +48,28 @@ All authoritative database timestamps are stored in **UTC**, while monthly accou
 
 **NEVER** restore a database snapshot directly over live traffic or allow FreeRADIUS `Access-Accept` before post-snapshot reconciliation completes.
 
-1. **Quiesce Traffic**: Stop `freeradius`, queue workers, and disable Nginx upstream (`503 Maintenance`).
-2. **Verify Host & Clock**: Confirm MariaDB `10.11.x` running and NTP synchronized (`timedatectl status`).
-3. **Decrypt Recovery Material Bundle** (only if recovering onto a fresh host):
-   - Retrieve `RECOVERY_ENCRYPTION_KEY_FILE` from offline vault, decrypt latest `wifi_roam_recovery_material_*.tar.gz.enc` to restore `/var/www/wifi-roam/backend/.env` (`APP_KEY`), WireGuard keys, and FreeRADIUS `clients.conf` (`chmod 0600`).
-4. **Restore Encrypted MariaDB Snapshot** (verifies SHA-256 + AES-256 decryption before import):
+1. **Keep grants held and isolate traffic.** Use the approved recovery plan. Keep RADIUS, queue workers and public ingress disconnected from the lab. Never run this procedure on the live database or a host with active production routing.
+2. **Prepare a new disposable MariaDB 10.11.19 server.** Bind it only to loopback on a dedicated, explicitly selected non-default port. Record its independently chosen server ID, original database name, isolated credentials and clock/NTP status. Pull the existing pinned `mariadb:10.11.19` image for the network-disabled binlog reader before recovery. Use a separate lab application config and independent key with restricted permissions; never connect its workers to production. Ensure sufficient protected disk space for both private copies and decoded logs.
+3. **Recover the encrypted files and trusted checkpoint evidence.** Obtain the original-named SQL snapshot, SHA-256 and HMAC companions; the complete binlog triplets; catalog and catalog HMAC; and the independently recorded expected next active log filename and catalog digest from the shipping run. Do not derive the expected digest from the recovered copy. Retrieve the independent key through the approved secure channel.
+4. **Restore and replay using the isolated runner.** Supply these variables from the isolated environment (no secrets in shell history or source):
    ```bash
-   DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=wifi_roam DB_USER=root \
-   BACKUP_ENCRYPTION_KEY_FILE=/etc/wifi-roam/backup.key \
-   ./infra/scripts/restore-mariadb.sh /mnt/offsite-backups/wifi-roam/wifi_roam_<STAMP>.sql.gz.enc
+   export WR_ISOLATED_RECOVERY_TARGET=true
+   export DB_HOST=127.0.0.1
+   export DB_PORT DB_NAME DB_USER DB_PASS WR_RECOVERY_TARGET_SERVER_ID
+   export BACKUP_ENCRYPTION_KEY_FILE
+   bash infra/scripts/restore-mariadb-pitr.sh "$snapshot" "$recovered_binlog_dir" \
+     "$expected_next_active" "$manifest" "$expected_manifest_sha256"
    ```
-5. **Run Mandatory Post-Restore Integrity Check & Open-Session Lock**:
+   The runner verifies the authenticated catalog and ciphertext, validates the target server and requires a nonexistent target database. It decodes and verifies the entire ordered log chain using the pinned MariaDB reader before SQL writes. It restores the snapshot, then replays from its authenticated position. A failure quarantines a possibly partial target; do not rerun against that target, release grants, or overwrite it. Use a new disposable target after investigation.
+5. **Reconcile only after replay.** With the separate lab Laravel instance explicitly configured to the restored database (verify actual connection identity and disable config cache), execute from its backend directory:
    ```bash
    php artisan wifi-roam:verify-recovery-state --lock-open-sessions
    ```
-   - Confirms `0` imbalanced double-entry journals, `0` quota invariant violations, `0` SHA-256 statement archive mismatches, and transitions any pre-restore `ACTIVE` session into conservative `UNCERTAIN` state so spent quota **cannot be revived**.
-6. **Reconcile Post-Snapshot Events**:
-   - Replay any post-snapshot MariaDB binlogs or FreeRADIUS detail logs idempotently.
-   - **Critical Warning**: If post-snapshot accounting evidence is missing for any locked `UNCERTAIN` session, keep that session locked and place affected partner payouts on hold (`billing_anomaly_holds`) until audited — **never guess consumption or release unverified quota**.
-7. **Resume Services in Order**:
-   - Start `php8.2-fpm` -> `nginx` -> verify `/api/v1/health/ready` (`200 ok`) -> start queue workers -> start `freeradius` -> verify live metrics (`GET /api/v1/admin/monitoring/metrics`).
+   Compare actual recovered journal/usage fingerprints, archive hashes and quota totals with independently retained expected evidence; check no duplicate accepted usage or ledger entries. Active sessions become uncertain and reservations remain locked. A successful integrity check does not prove all later RADIUS events exist.
+6. **Record evidence and keep grants held.** Preserve redacted operation identity, snapshot/catalog digest, terminal, exact software and database versions, elapsed recovery time and independently observed data-loss window. Reconcile missing/late authenticated RADIUS events through existing idempotent paths; keep unresolved sessions and affected payouts held. A runner `PITR_REPLAY_OK` is isolated data replay, not provider/RPO/RTO acceptance.
+7. **Production resumption is a separate approved operation.** Never release the recovery grant hold or resume live traffic based solely on the lab run. An authorized reviewed cutover, independent evidence and actual health checks are required.
+
+The disposable CI exercise `infra/tests/backup-restore-mariadb.sh` uses the same operator runner, an actual MariaDB source and separate target containers, and application-level quota/ledger reconciliation; the runner-local storage does not certify physical host loss or Google Drive.
 
 ---
 
@@ -77,7 +79,7 @@ All authoritative database timestamps are stored in **UTC**, while monthly accou
 | :--- | :--- | :--- | :--- |
 | `DATABASE_UNAVAILABLE` | `critical` | MariaDB `SELECT 1` fails | Check `mariadb.service`, disk space, and InnoDB error log immediately |
 | `BACKUP_NOT_VERIFIED` (`failed`) | `critical` | Backup encryption, checksum, or off-server transfer failed | Inspect backup service logs, verify keyfile & off-server storage, re-run backup |
-| `BACKUP_NOT_VERIFIED` (`unknown`/`stale`) | `warning` | No verified encrypted backup within `26h` | Verify `wifi-roam-backup.timer` status and `backup_status.json` |
+| `BACKUP_NOT_VERIFIED` (`unknown`/`stale`) | `warning` | No verified encrypted backup within configured `WIFI_ROAM_BACKUP_MAX_AGE_HOURS` (default 8h; full snapshot default 6h; separate binlog RPO target 15m) | Verify the configured scheduler and `backup_status.json`; check external status and authenticated off-host binlog chain separately |
 | `QUEUE_FAILED_JOBS` | `warning` | `failed_jobs > 0` | Inspect `php artisan queue:failed`, fix root cause, retry safely |
 | `QUEUE_BACKLOG_HIGH` | `warning` | `pending_jobs >= 50` | Check queue worker supervisor and MariaDB load |
 | `UNRESOLVED_UNCERTAIN_SESSIONS` | `warning` | `roaming_sessions.state = 'UNCERTAIN'` > 0 | Review NAS logs/connectivity and reconcile via Admin Session Operations |
