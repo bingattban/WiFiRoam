@@ -670,7 +670,7 @@ final class BackupAndRecoveryService
                     'last_error' => 'GOOGLE_DRIVE_RETENTION_SCOPE_UNVERIFIED',
                 ]);
             }
-            if ($externalStatus === 'VERIFIED' && $externalScope !== null && $accessToken !== null) {
+            if ($externalStatus === 'VERIFIED' && $externalScope !== null) {
                 try {
                     $remotePruned = $this->pruneExternalSnapshots($accessToken, $externalScope, (int) $policy->max_retained_snapshots);
                     DB::table('backup_provider_connections')->where('id', $connection->id)->update(['last_error' => null]);
