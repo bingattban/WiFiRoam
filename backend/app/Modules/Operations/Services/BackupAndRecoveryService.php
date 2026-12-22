@@ -971,6 +971,18 @@ final class BackupAndRecoveryService
         $username = (string) ($cfg['username'] ?? '');
         $password = (string) ($cfg['password'] ?? '');
 
+        $dumpUsername = (string) config('wifi_roam.backup_policy.dump_username', '');
+        $dumpPassword = (string) config('wifi_roam.backup_policy.dump_password', '');
+        if ($dumpUsername !== '' || $dumpPassword !== '') {
+            if ($dumpUsername === '' || $dumpPassword === '' || $dumpUsername === $username || strtolower($dumpUsername) === 'root') {
+                throw new RuntimeException('BACKUP_DUMP_IDENTITY_INVALID');
+            }
+            $username = $dumpUsername;
+            $password = $dumpPassword;
+        } elseif ($requireCoordinates && ! app()->environment('testing')) {
+            throw new RuntimeException('SCOPED_BACKUP_DUMP_IDENTITY_REQUIRED');
+        }
+
         if ($database === '' || $username === '') {
             throw new RuntimeException('DATABASE_DUMP_CONFIG_INCOMPLETE');
         }

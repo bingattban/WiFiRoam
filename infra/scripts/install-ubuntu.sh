@@ -51,6 +51,8 @@ done
 unset RADIUS_REST_INTERNAL_TOKEN WIFI_ROAM_RADIUS_CLIENT_SECRET WIFI_ROAM_WG_SUBNET WG_BIND_IP COMPOSE_PROFILES
 export WIFI_ROAM_APP_ENV_FILE="$APP_ENV_FILE" WIFI_ROAM_DB_ENV_FILE="$DB_ENV_FILE"
 dc() { docker compose -p "$PROJECT" --env-file "$APP_ENV_FILE" -f compose.yaml "$@"; }
+# shellcheck source=infra/scripts/migrate-with-binlog.sh
+source "$ROOT/infra/scripts/migrate-with-binlog.sh"
 get_val() { grep -E "^$1=" "$2" | tail -1 | cut -d= -f2- | sed 's/^"//; s/"$//' || true; }
 protected_file() { [[ -f "$1" && ! -L "$1" && "$(stat -c '%a:%u' "$1")" == "600:$(id -u)" ]]; }
 protected_dir() { [[ -d "$1" && ! -L "$1" && "$(stat -c '%a:%u' "$1")" == "700:$(id -u)" ]]; }
@@ -65,10 +67,16 @@ verify_files() {
      "$(get_val DB_PORT "$APP_ENV_FILE")" == 3306 &&
      "$(get_val APP_ENV "$APP_ENV_FILE")" == production &&
      "$(get_val APP_DEBUG "$APP_ENV_FILE")" == false &&
+     "$(get_val DB_DATABASE "$APP_ENV_FILE")" == wifi_roam &&
+     "$(get_val DB_USERNAME "$APP_ENV_FILE")" == wifi_roam_app &&
      "$(get_val DB_DATABASE "$APP_ENV_FILE")" == "$(get_val MARIADB_DATABASE "$DB_ENV_FILE")" &&
      "$(get_val DB_USERNAME "$APP_ENV_FILE")" == "$(get_val MARIADB_USER "$DB_ENV_FILE")" &&
      "$(get_val DB_PASSWORD "$APP_ENV_FILE")" == "$(get_val MARIADB_PASSWORD "$DB_ENV_FILE")" &&
      "$(get_val MARIADB_ROOT_HOST "$DB_ENV_FILE")" == localhost &&
+     "$(get_val DB_BACKUP_USERNAME "$APP_ENV_FILE")" == wifi_roam_backup &&
+     "$(get_val DB_BACKUP_PASSWORD "$APP_ENV_FILE")" =~ ^[A-Fa-f0-9]{48,}$ &&
+     "$(get_val DB_BACKUP_PASSWORD "$APP_ENV_FILE")" != "$(get_val DB_PASSWORD "$APP_ENV_FILE")" &&
+     "$(get_val BACKUP_REQUIRE_BINLOG_COORDINATES "$APP_ENV_FILE")" == true &&
      "$(get_val MARIADB_ROOT_PASSWORD "$DB_ENV_FILE")" =~ ^[A-Fa-f0-9]{48,}$ &&
      "$(get_val WIFI_ROAM_RADIUS_CLIENT_SECRET "$APP_ENV_FILE")" =~ ^[A-Fa-f0-9]{48,}$ ]] || fail 'Invalid or mismatched application/database configuration.'
   dc config --quiet >/dev/null 2>&1 || fail 'Compose environment validation failed.'
@@ -107,6 +115,7 @@ if [[ ! -e "$APP_ENV_FILE" && ! -e "$DB_ENV_FILE" ]]; then
   db_tmp="$(mktemp "$(dirname "$DB_ENV_FILE")/.wr-db-XXXXXX")"
   trap 'rm -f "$app_tmp" "$db_tmp"' EXIT
   pass="$(openssl rand -hex 24)"
+  dump_pass="$(openssl rand -hex 32)"
   app_key="$(openssl rand -base64 32)"
   radius_token="$(openssl rand -hex 32)"
   radius_secret="$(openssl rand -hex 32)"
@@ -115,6 +124,7 @@ if [[ ! -e "$APP_ENV_FILE" && ! -e "$DB_ENV_FILE" ]]; then
     case "$line" in
       APP_KEY=*) printf 'APP_KEY=base64:%s\n' "$app_key" ;;
       DB_PASSWORD=*) printf 'DB_PASSWORD=%s\n' "$pass" ;;
+      DB_BACKUP_PASSWORD=*) printf 'DB_BACKUP_PASSWORD=%s\n' "$dump_pass" ;;
       RADIUS_REST_INTERNAL_TOKEN=*) printf 'RADIUS_REST_INTERNAL_TOKEN=%s\n' "$radius_token" ;;
       WIFI_ROAM_RADIUS_CLIENT_SECRET=*) printf 'WIFI_ROAM_RADIUS_CLIENT_SECRET=%s\n' "$radius_secret" ;;
       WIFI_ROAM_METRICS_SCRAPE_TOKEN=*) printf 'WIFI_ROAM_METRICS_SCRAPE_TOKEN=%s\n' "$metrics_token" ;;
@@ -124,13 +134,13 @@ if [[ ! -e "$APP_ENV_FILE" && ! -e "$DB_ENV_FILE" ]]; then
   printf 'MARIADB_ROOT_PASSWORD=%s\nMARIADB_ROOT_HOST=localhost\nMARIADB_DATABASE=wifi_roam\nMARIADB_USER=wifi_roam_app\nMARIADB_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$pass" > "$db_tmp"
   ln "$app_tmp" "$APP_ENV_FILE"
   ln "$db_tmp" "$DB_ENV_FILE"
-  unset pass app_key radius_token radius_secret metrics_token
+  unset pass dump_pass app_key radius_token radius_secret metrics_token
 fi
 verify_files
 # Bind partial installation to its exact project, source files, administrator and secret pair.
 identity="$( {
   printf '%s\n' "$PROJECT" "$ROOT" "${ADMIN_EMAIL,,}"
-  sha256sum "$APP_ENV_FILE" "$DB_ENV_FILE" compose.yaml Dockerfile infra/scripts/install-ubuntu.sh backend/composer.lock frontend/package-lock.json
+  sha256sum "$APP_ENV_FILE" "$DB_ENV_FILE" compose.yaml Dockerfile infra/scripts/install-ubuntu.sh infra/scripts/migrate-with-binlog.sh backend/composer.lock frontend/package-lock.json
   find backend/app backend/config backend/database backend/routes frontend/src infra/docker infra/freeradius/prod -type f -print0 | sort -z | xargs -0 sha256sum
 } | sha256sum | cut -d' ' -f1)"
 write_state() {
@@ -142,6 +152,7 @@ write_state() {
 verify_health() {
   local running
   running="$(dc ps --status running --services)"
+  [[ "$(wr_trigger_ddl_policy)" == CLOSED ]] || fail 'Migration privilege window remains open.'
   for service in mariadb app worker queue-reports scheduler nginx freeradius; do
     grep -Fxq "$service" <<< "$running" || fail "Service not running: $service."
   done
@@ -170,8 +181,21 @@ STAGE=deployment
 running="$(dc ps --status running --services)"
 if ! grep -Eq '^(nginx|freeradius|worker|scheduler|queue-reports)$' <<< "$running"; then
   dc up -d --no-recreate --wait --wait-timeout 120 mariadb
+  # The protected database root is used only over its local socket during
+  # installer initialization. Neither the root password nor privileges are
+  # exposed to the application. The named dump identity is distinct from DB_USER.
+  dump_pass="$(get_val DB_BACKUP_PASSWORD "$APP_ENV_FILE")"
+  [[ "$dump_pass" =~ ^[A-Fa-f0-9]{48,}$ ]] || fail 'Invalid scoped dump credential.'
+  {
+    printf "CREATE USER IF NOT EXISTS 'wifi_roam_backup'@'%%' IDENTIFIED BY '%s';\n" "$dump_pass"
+    printf "%s\n" \
+      "GRANT SELECT, SHOW VIEW, TRIGGER, EVENT, LOCK TABLES ON wifi_roam.* TO 'wifi_roam_backup'@'%';" \
+      "GRANT RELOAD, BINLOG MONITOR ON *.* TO 'wifi_roam_backup'@'%';" \
+      "GRANT SELECT ON mysql.proc TO 'wifi_roam_backup'@'%';"
+  } | dc exec -T mariadb sh -ec 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb --protocol=socket --user=root' >/dev/null 2>&1 || fail 'Scoped backup database identity provisioning failed.'
+  unset dump_pass
   dc build app nginx worker queue-reports scheduler
-  dc run --rm --no-deps app php artisan migrate --force
+  wr_migrate_with_binlog dc run --rm --no-deps app php artisan migrate --force
   dc run --rm --no-deps app php artisan db:seed --class=RoleAndPermissionSeeder --force
   dc up -d --no-build --no-recreate --wait --wait-timeout 120 app
 fi

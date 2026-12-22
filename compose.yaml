@@ -8,6 +8,8 @@
 services:
   mariadb:
     image: mariadb:10.11.19
+    # Preserve all committed changes for coordinated point-in-time recovery.
+    command: ["--server-id=1", "--log-bin=wifi-roam-bin", "--binlog-format=ROW", "--binlog-row-image=FULL", "--sync-binlog=1", "--binlog-expire-logs-seconds=0", "--log-bin-trust-function-creators=0"]
     restart: unless-stopped
     env_file:
       - ${WIFI_ROAM_DB_ENV_FILE:-/etc/wifi-roam/mariadb.env}
