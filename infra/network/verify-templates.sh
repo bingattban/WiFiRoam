@@ -49,19 +49,36 @@ PY
 # 3. Firewall invariants: DB/Valkey/RADIUS/Monitoring explicitly dropped on WAN
 grep -q 'iifname "<WAN_IFACE>" tcp dport { 3306, 6379, 8080, 9090, 3001 } drop' "${NFT_TPL}"
 grep -q 'iifname "<WAN_IFACE>" udp dport { 1812, 1813, 3799 } drop' "${NFT_TPL}"
-grep -q 'iifname "<VPN_IFACE>" udp dport { 1812, 1813 } ct state new accept' "${NFT_TPL}"
-echo "OK: Firewall template enforces zero public DB/Valkey/RADIUS/monitoring exposure and VPN-only RADIUS."
+grep -Fq 'iifname "<VPN_IFACE>" ip saddr <VPN_SUBNET_CIDR> ip daddr <RADIUS_TUNNEL_IP> udp dport { 1812, 1813 } ct state new accept' "${NFT_TPL}"
+grep -Fq 'ct status dnat ct original ip daddr <RADIUS_TUNNEL_IP> udp dport { 1812, 1813 }' "${NFT_TPL}"
+grep -Fq 'iifname "<EDGE_BRIDGE>" oifname "<EDGE_BRIDGE>" accept' "${NFT_TPL}"
+grep -Fq 'iifname "<INTERNAL_BRIDGE>" oifname "<INTERNAL_BRIDGE>" accept' "${NFT_TPL}"
+grep -Fq 'iifname "<EDGE_BRIDGE>" oifname "<VPN_IFACE>" ip daddr <VPN_SUBNET_CIDR> udp dport 3799' "${NFT_TPL}"
+echo "OK: Firewall template contains explicit isolation and VPN-only RADIUS rules (static inspection, not a packet test)."
 
 # 4. Version-specific RouterOS syntax checks (v7 WireGuard vs v6 IKEv2)
 grep -q "/interface/wireguard/add" "${MT_V7}"
-grep -q "/radius/incoming/set accept=yes port=3799" "${MT_V7}"
+grep -Fq 'dst-address=<RADIUS_TUNNEL_IP>/32 gateway=wg-wifiroam' "${MT_V7}"
+grep -Fq 'allowed-address=<RADIUS_TUNNEL_IP>/32' "${MT_V7}"
+grep -Fq 'Address = <RADIUS_TUNNEL_IP>/<VPN_PREFIX_LENGTH>' "${WG_SRV}"
+grep -Fq 'AllowedIPs = <ROUTER_TUNNEL_IP>/32' "${WG_SRV}"
 grep -q "/ip ipsec profile add" "${MT_V6}"
 grep -q "exchange-mode=ike2" "${MT_V6}"
-grep -q "/radius incoming set accept=yes port=3799" "${MT_V6}"
+grep -Fq 'remote-id=fqdn:<SERVER_FQDN_ID>' "${MT_V6}"
+grep -Fq 'dst-address=<RADIUS_TUNNEL_IP>/32' "${MT_V6}"
+# A template must not change global CoA/firewall state or route customer Internet.
+if grep -Ei '^/radius[/ ]incoming|^/ip[/ ]firewall|0\.0\.0\.0/0|::/0' "${MT_V7}" "${MT_V6}"; then
+  echo "FAIL: Unreviewed global mutation or default route." >&2; exit 1
+fi
+grep -Fq 'location = /api/internal { return 403; }' "${TLS_TPL}"
+grep -Fq 'location = /api/v1/admin/system/updates {' "${TLS_TPL}"
+if grep -Fq '$proxy_add_x_forwarded_for' "${TLS_TPL}"; then
+  echo "FAIL: Client-supplied forwarded chain is retained at direct edge." >&2; exit 1
+fi
 if grep -q "wireguard" "${MT_V6}"; then
   echo "FAIL: RouterOS v6 template must not reference unsupported WireGuard commands." >&2
   exit 1
 fi
-echo "OK: RouterOS v7 (WireGuard) and v6 (IKEv2/IPsec) version-specific syntax invariants passed."
+echo "OK: RouterOS v7 (WireGuard) and v6 (IKEv2/IPsec) version-specific static invariants passed; device parser and field qualification pending."
 
 echo "NETWORK_TEMPLATES_VERIFICATION_PASS"

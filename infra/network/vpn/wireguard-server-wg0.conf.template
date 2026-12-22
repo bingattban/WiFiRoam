@@ -3,7 +3,7 @@
 # Never commit live private keys or preshared keys to version control.
 
 [Interface]
-Address = 10.250.0.1/24
+Address = <RADIUS_TUNNEL_IP>/<VPN_PREFIX_LENGTH>
 ListenPort = <WG_PORT>
 PrivateKey = <SERVER_PRIVATE_KEY>
 SaveConfig = false

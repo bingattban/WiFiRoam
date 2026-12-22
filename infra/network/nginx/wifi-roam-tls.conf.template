@@ -15,7 +15,7 @@ server {
     }
 
     location / {
-        return 301 https://$host$request_uri;
+        return 301 https://<APP_DOMAIN>$request_uri;
     }
 }
 
@@ -41,6 +41,8 @@ server {
     client_max_body_size 16m;
 
     # Block internal RADIUS gateway and Prometheus scrape endpoints from public internet
+    location = /api/internal { return 403; }
+
     location ^~ /api/internal/ {
         deny all;
         return 403;
@@ -51,30 +53,41 @@ server {
         allow <ADMIN_ALLOW_CIDR>;
         deny all;
         proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
+        proxy_set_header Host <APP_DOMAIN>;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto https;
     }
 
-    # Optional management-only restriction for updater endpoints
+    # Management-only restriction for updater endpoints, including the collection itself
+    location = /api/v1/admin/system/updates {
+        allow 127.0.0.1;
+        allow <ADMIN_ALLOW_CIDR>;
+        deny all;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host <APP_DOMAIN>;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
     location ^~ /api/v1/admin/system/updates/ {
         allow 127.0.0.1;
         allow <ADMIN_ALLOW_CIDR>;
         deny all;
         proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $host;
+        proxy_set_header Host <APP_DOMAIN>;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto https;
     }
 
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
-        proxy_set_header Host $host;
+        proxy_set_header Host <APP_DOMAIN>;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto https;
         proxy_read_timeout 60s;
     }

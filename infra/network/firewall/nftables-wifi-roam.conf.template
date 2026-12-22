@@ -6,11 +6,17 @@
 #   <SSH_PORT>         e.g. 22
 #   <WG_PORT>          e.g. 51820
 #   <ADMIN_ALLOW_CIDR> e.g. 203.0.113.10/32
+#   <VPN_SUBNET_CIDR>  approved authenticated IPv4 NAS subnet
+#   <RADIUS_TUNNEL_IP> same private host IP as WG_BIND_IP and the central peer
+#   <EDGE_BRIDGE>      actual Compose edge bridge name from docker network inspect
+#   <INTERNAL_BRIDGE>  actual Compose internal bridge name (distinct from edge)
+# WireGuard/interface-based profile only; policy-based IKEv2 requires its own
+# independently reviewed XFRM ingress policy and server-side gateway.
 #
 # Invariants enforced:
 #   - Zero public exposure of MariaDB (3306), Valkey (6379), FreeRADIUS (1812/1813/3799),
 #     Prometheus (9090), or Uptime Kuma (3001).
-#   - RADIUS auth/acct/CoA traffic accepted ONLY over <VPN_IFACE> (WireGuard or IPsec).
+#   - RADIUS auth/acct/CoA traffic accepted ONLY over <VPN_IFACE> (qualified interface-based VPN).
 #   - Docker bridge traffic is constrained via forward policy so published internal ports
 #     cannot bypass host firewall rules.
 
@@ -32,11 +38,11 @@ table inet wifi_roam_filter {
         # Public HTTPS + ACME HTTP-01 challenge
         iifname "<WAN_IFACE>" tcp dport { 80, 443 } ct state new accept
 
-        # Encrypted VPN tunnel ingress (WireGuard / IKEv2)
+        # Encrypted WireGuard tunnel ingress
         iifname "<WAN_IFACE>" udp dport <WG_PORT> ct state new accept
 
         # FreeRADIUS Authentication & Accounting ONLY over encrypted VPN tunnel
-        iifname "<VPN_IFACE>" udp dport { 1812, 1813 } ct state new accept
+        iifname "<VPN_IFACE>" ip saddr <VPN_SUBNET_CIDR> ip daddr <RADIUS_TUNNEL_IP> udp dport { 1812, 1813 } ct state new accept
 
         # Explicitly drop public attempts to reach DB, Cache, RADIUS, or Monitoring
         iifname "<WAN_IFACE>" tcp dport { 3306, 6379, 8080, 9090, 3001 } drop
@@ -47,11 +53,18 @@ table inet wifi_roam_filter {
         type filter hook forward priority -10; policy drop;
 
         ct state established,related accept
-        # Allow Docker container egress to WAN, block unsolicited WAN -> container bypass
-        iifname "docker0" oifname "<WAN_IFACE>" accept
-        iifname "br-*" oifname "<WAN_IFACE>" accept
-        iifname "<WAN_IFACE>" oifname "docker0" drop
-        iifname "<WAN_IFACE>" oifname "br-*" drop
+        ct state invalid drop
+        # Preserve only intra-network Compose traffic; Docker retains its own isolation rules.
+        iifname "<EDGE_BRIDGE>" oifname "<EDGE_BRIDGE>" accept
+        iifname "<INTERNAL_BRIDGE>" oifname "<INTERNAL_BRIDGE>" accept
+        iifname "<EDGE_BRIDGE>" oifname "<WAN_IFACE>" accept
+
+        # Docker DNAT happens before forward filtering. Permit only the private
+        # published RADIUS endpoints, never a direct route to a container.
+        iifname "<VPN_IFACE>" oifname "<EDGE_BRIDGE>" ip saddr <VPN_SUBNET_CIDR> ct status dnat ct original ip daddr <RADIUS_TUNNEL_IP> udp dport { 1812, 1813 } ct state new accept
+        # Central Disconnect-Request egress; no other container-to-NAS forwarding.
+        iifname "<EDGE_BRIDGE>" oifname "<VPN_IFACE>" ip daddr <VPN_SUBNET_CIDR> udp dport 3799 ct state new accept
+        # All other forwarding (including WAN -> any container) is denied by policy.
     }
 
     chain output {

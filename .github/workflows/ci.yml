@@ -139,6 +139,10 @@ jobs:
           bash infra/tests/binlog-shipping-integrity.sh --real
       - name: Verify Step 25.7 secure network templates
         run: bash infra/network/verify-templates.sh
+      - name: Check actual Linux Nginx and nftables template parsers (isolated)
+        run: |
+          sudo apt-get install -y --no-install-recommends nftables nginx-light
+          WR_RUN_NETWORK_PARSER_TEST=true bash infra/network/verify-linux-templates.sh
       - name: Gitleaks secret scan
         uses: gitleaks/gitleaks-action@v2
         env:
