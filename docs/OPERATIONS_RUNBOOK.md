@@ -57,7 +57,7 @@ All authoritative database timestamps are stored in **UTC**, while monthly accou
    export DB_HOST=127.0.0.1
    export DB_PORT DB_NAME DB_USER DB_PASS WR_RECOVERY_TARGET_SERVER_ID
    export BACKUP_ENCRYPTION_KEY_FILE
-   bash infra/scripts/restore-mariadb-pitr.sh "$snapshot" "$recovered_binlog_dir" \
+   bash restore.sh --isolated-pitr "$snapshot" "$recovered_binlog_dir" \
      "$expected_next_active" "$manifest" "$expected_manifest_sha256"
    ```
    The runner verifies the authenticated catalog and ciphertext, validates the target server and requires a nonexistent target database. It decodes and verifies the entire ordered log chain using the pinned MariaDB reader before SQL writes. It restores the snapshot, then replays from its authenticated position. A failure quarantines a possibly partial target; do not rerun against that target, release grants, or overwrite it. Use a new disposable target after investigation.
