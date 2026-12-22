@@ -148,7 +148,7 @@ final class HostUpdateCoordinator
 
                 return [];
             }
-            $audit = $run->redacted_audit_json;
+            $audit = (array) $run->getAttribute('redacted_audit_json');
             $run->update(['status' => 'RUNNING']);
             Cache::forget(self::CATALOG);
 
