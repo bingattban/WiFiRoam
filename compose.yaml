@@ -71,6 +71,7 @@ services:
       - app_storage_data:/var/www/html/storage
     networks:
       - wifi_roam_internal
+      - wifi_roam_edge
     depends_on:
       mariadb:
         condition: service_healthy
@@ -81,6 +82,7 @@ services:
     build:
       context: .
       dockerfile: infra/docker/php/Dockerfile
+      target: production
     restart: unless-stopped
     command: ["php", "artisan", "queue:work", "database", "--queue=reports", "--sleep=5", "--tries=3", "--max-time=3600"]
     healthcheck:
@@ -91,11 +93,11 @@ services:
     env_file:
       - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
     volumes:
-      - app_storage:/var/www/html/storage
+      - app_storage_data:/var/www/html/storage
     depends_on:
       mariadb:
         condition: service_healthy
-      valkey:
+      app:
         condition: service_healthy
     networks:
       - wifi_roam_internal
