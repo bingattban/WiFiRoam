@@ -143,47 +143,47 @@ source_id=''
 rm -rf "$BACKUP_DIR" "$BINLOG_SOURCE_DIR"
 
 start_seconds=$SECONDS
-# Preflight the authenticated complete snapshot-to-terminal catalog before
-# creating or touching the recovery database.
-python3 "$ROOT/infra/scripts/recovery-binlog-chain.py" verify "$backup" "$BINLOG_ARCHIVE_DIR" \
-  "$expected_active" "$manifest" "$manifest_digest"
+target_id="$(docker run -d --name "$target_name" -p 127.0.0.1::3306 -e MARIADB_ROOT_PASSWORD "$image" --server-id=90242)"
+connect_container "$target_id" 90242
+
+# The public operator runner must reject missing authorization and untrusted
+# terminal evidence without creating the target database.
+runner="$ROOT/infra/scripts/restore-mariadb-pitr.sh"
+if WR_ISOLATED_RECOVERY_TARGET=false bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest" > "$TMP/rejected.log" 2>&1; then
+  echo 'FAIL: unapproved recovery attempted' >&2
+  exit 1
+fi
+grep -q 'isolated target only' "$TMP/rejected.log"
+export WR_ISOLATED_RECOVERY_TARGET=true WR_RECOVERY_TARGET_SERVER_ID=90242
+if bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$(printf '%064d' 0)" > "$TMP/rejected.log" 2>&1; then
+  echo 'FAIL: untrusted manifest accepted' >&2
+  exit 1
+fi
+grep -q 'Recovery manifest digest mismatch' "$TMP/rejected.log"
+if WR_RECOVERY_TARGET_SERVER_ID=90243 bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest" > "$TMP/rejected.log" 2>&1; then
+  echo 'FAIL: wrong target identity accepted' >&2
+  exit 1
+fi
+grep -q 'Isolated recovery target identity/version mismatch' "$TMP/rejected.log"
+[[ "$(sql -e "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='$database';")" == 0 ]]
+bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest"
+fixture verify
+# The runner must refuse an existing recovery target, not replay twice.
+if bash "$runner" "$backup" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_digest" > "$TMP/rejected.log" 2>&1; then
+  echo 'FAIL: duplicate replay into existing database accepted' >&2
+  exit 1
+fi
+grep -q 'Refusing to overwrite an existing recovery database' "$TMP/rejected.log"
+fixture held
 segments=()
-mapfile -t segments < <(python3 - "$manifest" "$first" "$position" <<'PYTHON'
+mapfile -t segments < <(python3 - "$manifest" <<'PYTHON'
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as f:
-    manifest = json.load(f)
-assert manifest["snapshot"]["checkpoint"] == {"file": sys.argv[2], "position": int(sys.argv[3])}
-for segment in manifest["segments"]:
-    print(segment["name"])
+    for segment in json.load(f)["segments"]:
+        print(segment["name"])
 PYTHON
 )
 [[ ${#segments[@]} -ge $((last_seq-first_seq+1)) ]]
-target_id="$(docker run -d --name "$target_name" -p 127.0.0.1::3306 -e MARIADB_ROOT_PASSWORD "$image" --server-id=90242)"
-connect_container "$target_id" 90242
-bash "$ROOT/infra/scripts/restore-mariadb.sh" "$backup"
-fixture snapshot
-
-# Validate the entire expected contiguous sequence before importing any event.
-# HMAC authenticates the ciphertext, SHA-256 detects damage, and MariaDB checks
-# event-level checksums. Plaintext exists only in protected disposable storage.
-source "$ROOT/infra/scripts/lib-backup-crypto.sh"
-replay="$TMP/replay"
-mkdir -p "$replay"
-binlog_args=()
-for name in "${segments[@]}"; do
-  archive="$BINLOG_ARCHIVE_DIR/$name.gz.enc"
-  [[ -f "$archive" && -f "$archive.sha256" && -f "$archive.hmac" ]]
-  [[ "$(sha256sum "$archive" | cut -d' ' -f1)" == "$(awk 'NR == 1 {print $1}' "$archive.sha256")" ]]
-  wifi_roam_verify_hmac_file "$archive" "$archive.hmac" "$BACKUP_ENCRYPTION_KEY_FILE"
-  openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "file:$BACKUP_ENCRYPTION_KEY_FILE" -in "$archive" |
-    gzip -dc > "$replay/$name"
-  binlog_args+=("/replay/$name")
-done
-# Use the matching MariaDB binlog reader, not mysqlbinlog from a different vendor.
-docker run --rm --network none --mount "type=bind,src=$replay,dst=/replay,readonly" "$image" \
-  mariadb-binlog --verify-binlog-checksum --database="$database" --start-position="$position" "${binlog_args[@]}" > "$TMP/replay.sql"
-sql "$database" < "$TMP/replay.sql"
-fixture verify
 
 # A checksum/HMAC failure must not modify the existing recovered database.
 cp "$backup" "$TMP/tampered.sql.gz.enc"

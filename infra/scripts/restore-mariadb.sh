@@ -90,8 +90,12 @@ MYSQL_ARGS=(
   "--user=${DB_USER}"
 )
 
+CREATE_CLAUSE="IF NOT EXISTS "
+if [[ "${WR_RESTORE_REQUIRE_NEW_DATABASE:-false}" == true ]]; then
+  CREATE_CLAUSE=""
+fi
 MYSQL_PWD="${DB_PASS}" "${MYSQL_BIN}" "${MYSQL_ARGS[@]}" \
-  -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+  -e "CREATE DATABASE ${CREATE_CLAUSE}\`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 "${PASS_ARG[@]}" -in "${BACKUP_FILE}" \
   | gunzip -c \
