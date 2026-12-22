@@ -59,3 +59,9 @@
 - Phase 24: external Google Drive account, off-host RPO/RTO, and operational acceptance remain pending. The owner authorized software progress before external qualification. Step 25.1: require fresh Linux Core and Release on this candidate; prior runs on 0b7554f are not transferable to this exact diff.
 - Phase 25.2–25.10: do not infer qualification from historical alpha evidence. Protected bootstrap, real install, upgrade and rollback require explicit verification.
 - Merge only following strict protected required status checks and current-base verification. No commercial or production authorization.
+
+## 2026-12-22 protected integration evidence
+
+- PR #20 merged as `4764b03cf6ca2d9df23c19cdc83df6e2bf0dd826`; five configured required checks passed, main Core 50958834358 and Release 50958834361 succeeded. Phase 24 software recovery and Step 25.1 Compose integrated; external provider, representative off-host RPO/RTO and device qualification pending.
+- PR #21 merged as `98991dfa0258051b544b82095fcdd0b41af2afa0`; exact candidate `2652eb115f4d844c277976fbeb3f650bf4b37dbf`, repeated Core 50959665969 and Release 50959665966 passed, no protection bypass. Main post-merge workflows 50960724477/50960724451 started. Step 25.2 integrated; installation acceptance remains separate.
+- PR #22 initial candidate `3617fcf4eba2e2b39117f7a95b75e6dc3e30f8c7`, Core 50959705190 passed (135 tests/1961 assertions); Release 50959705300 demonstrated real clean install and deterministic repeat, but failed interruption diagnostic assertion. The installer now explicitly reports service startup failure and test checks the stage and recovery; fresh exact-candidate qualification required. Do not claim full Step 25.3 completion. Broad draft #19 remains unmerged.
