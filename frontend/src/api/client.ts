@@ -1602,14 +1602,22 @@ export async function verifyBackupSnapshot(
 export async function runBackupRecoveryDrill(
   token: string,
   snapshotId: number,
-): Promise<{ status: string; measured_rpo_seconds: number; measured_rto_seconds: number }> {
+): Promise<{
+  status: string;
+  measured_rpo_seconds: number | null;
+  measured_rto_seconds: number | null;
+}> {
   const res = await fetch(`/api/v1/admin/backups/snapshots/${snapshotId}/recovery-drill`, {
     method: 'POST',
     headers: authHeaders(token),
   });
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as {
-    data: { status: string; measured_rpo_seconds: number; measured_rto_seconds: number };
+    data: {
+      status: string;
+      measured_rpo_seconds: number | null;
+      measured_rto_seconds: number | null;
+    };
   };
   return payload.data;
 }

@@ -3190,3 +3190,86 @@ paths:
           description: Forbidden — RBAC or tenant isolation denied
         '422':
           description: Validation or domain rule violation
+  /api/v1/admin/voucher-stock:
+    get:
+      tags:
+      - Vouchers
+      - Finance
+      summary: List commercial voucher stock batches and lifecycle counters (OD-20261221-STOCK-FUNDING)
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Logical server commercial stock counts and funding approval status (secrets excluded)
+        '403':
+          description: Forbidden
+  /api/v1/admin/voucher-batches/{batchId}/funding-approval:
+    post:
+      tags:
+      - Vouchers
+      - Finance
+      summary: Atomically approve external stock funding for a pristine GENERATED voucher batch (OD-20261221-STOCK-FUNDING)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - external_reference
+              - total_amount
+              properties:
+                external_reference:
+                  type: string
+                  maxLength: 128
+                total_amount:
+                  type: string
+      responses:
+        '200':
+          description: Batch funding approved atomically with balanced cash/deferred voucher liability journal
+        '409':
+          description: Conflicting request, duplicate reference, or incompatible tariff coverage
+        '422':
+          description: Validation error
+  /api/internal/radius/authorize:
+    post:
+      tags:
+      - RadiusGateway
+      summary: Internal FreeRADIUS rlm_rest synchronous authorization hook (loopback + X-Radius-Internal-Token)
+      responses:
+        '200':
+          description: 'RADIUS ACCEPT reply attributes (including Acct-Interim-Interval: 300)'
+        '401':
+          description: RADIUS REJECT or invalid internal token
+        '422':
+          description: Missing required RADIUS attributes
+  /api/internal/radius/accounting:
+    post:
+      tags:
+      - RadiusGateway
+      summary: Internal FreeRADIUS rlm_rest accounting ingestion hook (Start / Interim-Update / Stop)
+      responses:
+        '200':
+          description: Accounting packet accepted or deduplicated
+        '422':
+          description: Malformed accounting packet
+        '503':
+          description: Accounting ingestion temporarily unavailable
+  /api/internal/radius/disconnect-result:
+    post:
+      tags:
+      - RadiusGateway
+      summary: Internal RFC 5176 CoA/Disconnect-Request result callback (ACK / NAK / TIMEOUT)
+      responses:
+        '200':
+          description: Disconnect result recorded
+        '401':
+          description: Invalid internal token

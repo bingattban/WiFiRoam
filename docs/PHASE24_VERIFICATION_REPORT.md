@@ -1,42 +1,41 @@
 # Phase 24 — Monitoring, Backup and Recovery Verification Report
 
 **Project**: Wi-Fi Roam | تجوال واي فاي  
-**Branch**: `feat/group-f-phases-23-25`  
-**Date (UTC)**: `2026-12-19`  
-**Roadmap Coverage**: Steps `24.1`–`24.10` (`A38`, `A39`, `A40`, `A46`)
+**Roadmap coverage**: Steps 24.1–24.10 (A38, A39, A40, A46; ADR-013; LP-03–LP-05)  
+**Authority**: OD-20261220 [B]/[U], Technical Specification v2.3, Roadmap v2.3, Mandatory AI Rules v2.3, Detailed Guide / Execution Steps EN v1.4.  
+**Acceptance status**: IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION. Not a phase completion or production authorization.
 
----
+## 1. Approved recovery objectives (24.5–24.10)
 
-## 1. Recovery Objectives (RPO / RTO / Retention — `24.10`)
+| Objective | Binding target | Evidence boundary |
+| --- | --- | --- |
+| Full encrypted snapshots | Default every 6 hours; administration may adjust within approved recovery constraints | 6-hour legacy timer and application policy; scheduling and rotation qualification must use the actual configured runner. |
+| Full-snapshot retention | Maximum 20 verified snapshots per applicable destination, oldest removed only after verified replacement | Local and account/folder-scoped external rotation are software requirements; unverified legacy/foreign objects must not be deleted. |
+| RPO | At most 15 minutes; continuously or at most 15-minute off-host binlog shipping | Authenticated chain and independent checkpoint evidence; actual off-host data-loss window must be measured. |
+| RTO | At most 60 minutes, including fetch, restore, replay and reconciliation | Measure representative isolated recovery; a database import time is not total RTO. |
+| External destination | Authorized Google Drive using narrow OAuth scope, free quota initially; encrypted local copies and independently recoverable key | Actual authorized account, capacity and transfer/retrieval evidence required. No paid provider or real credentials in repo. |
 
-| Objective | Proposed Target (Production VPS) | Current Lab / Staging Evidence | Status |
-| :--- | :--- | :--- | :--- |
-| **RPO (Daily Encrypted Snapshot)** | `<= 24 hours` | Automated `wifi-roam-backup.timer` (`23:15 UTC`) + `backup-mariadb.sh` verified | **SOFTWARE READY** (VPS timer `FIELD-PENDING`) |
-| **RPO (Recommended Commercial Tier)** | `<= 15 minutes` (with MariaDB binlog shipping) | Documented in `docs/BACKUP_AND_RECOVERY.md` & `docs/OPERATIONS_RUNBOOK.md` | **PENDING OWNER / VPS** (Group G) |
-| **RTO (Full DB Restore + Reconciliation)** | `<= 60 minutes` (production VPS + off-server fetch) | Isolated MariaDB `10.11.19` drill: **`955 ms`** (`61` tables restored + `wifi-roam:verify-recovery-state --lock-open-sessions` -> `RECOVERY_INTEGRITY_PASS`) | **LAB VERIFIED** (VPS drill `FIELD-PENDING`) |
-| **Local Retention** | `14 days` (`MIN_RETAIN_COUNT=3`) | Enforced in `infra/scripts/backup-mariadb.sh` | **VERIFIED** |
-| **Off-Server Retention** | `30` daily + `12` monthly encrypted snapshots | Supported via `RESTIC_REPOSITORY` or `OFF_SERVER_BACKUP_DIR`; provider & storage cost require owner approval | **PENDING OWNER / VPS** |
+The previous 2026-12-19 report's daily/24-hour, 14-day and 30-daily/12-monthly proposals are superseded by the approved decision, not alternative current policies. Earlier timing and test counts are historical only (retained in Git history).
 
----
+## 2. Verified historical CI checkpoint (24.7/24.8, A40)
 
-## 2. Executed Lab Verification Evidence (`24.1`–`24.10`)
+Exact branch candidate `6b3019d8c9a40eb085fcaf7837353e8571291b2f` was independently checked against the GitHub Actions run results:
+- [Linux Core (push)](https://github.com/bingattban/WiFiRoam/actions/runs/50926905044) and [Linux Core (PR)](https://github.com/bingattban/WiFiRoam/actions/runs/50926911580): success; isolated MariaDB backup/restore and authenticated mirror/Restic/binlog checks passed.
+- [Linux Release (push)](https://github.com/bingattban/WiFiRoam/actions/runs/50926904958) and [Linux Release (PR)](https://github.com/bingattban/WiFiRoam/actions/runs/50926911429): success.
+- Detailed prior evidence: [PR #19 checkpoint](https://github.com/bingattban/WiFiRoam/pull/19#issuecomment-7930632928). Disposable CI containers and runner-local storage are not independently hosted recovery or actual Drive evidence.
 
-- **Backend Quality Gates**:
-  - Laravel Pint: `PASS` (`177` files)
-  - Larastan / PHPStan (Level 5): `[OK] No errors` (`92/92` files)
-  - PHPUnit (`php artisan test` on live MariaDB `10.11.19`, `127.0.0.1:3307`): **`104 passed (1478 assertions)`** in `4.27s`, including:
-    - `Phase24Part1HealthLogsAndMetricsTest`: public liveness/readiness, RBAC-protected deep health (`failed_jobs` degrades `queue_workers`), structured JSON log secret redaction + `correlation_id` + safe `nas_id`, live metrics + backup manifest alerts, and token-protected Prometheus endpoint.
-    - `Phase24Part3RecoveryReconciliationTest`: `3,000,000,000` bytes consumed preserved after `--lock-open-sessions`, pre-restore active session locked to `UNCERTAIN`, re-authorize revival attempt rejected (`401`), `0` imbalanced journals, `0` quota violations, `0` SHA-256 archive mismatches.
-- **Isolated Encrypted Backup & Restore Drill (Live MariaDB `10.11.19`)**:
-  - Encrypted transactional backup (`AES-256-CBC + PBKDF2 600k`) + off-server sync + integrity test: **`730 ms`** (`12,304` bytes, `encrypted=true`, `off_server_synced=true`).
-  - Ciphertext verified to contain zero plaintext SQL; wrong key rejected; 1-byte tamper rejected by SHA-256; missing key fails closed with `status: "failed"`.
-  - Isolated restore into `wifi_roam_restore_drill` + `wifi-roam:verify-recovery-state --lock-open-sessions`: **`955 ms`**, **`61` tables** restored, **`RECOVERY_INTEGRITY_PASS`**.
+Later candidate `d40d32cdedc0d2327d7b33db62b85f0e8e49c401` adds application scheduling, OAuth token renewal and account/folder-scoped verified external retention; [Core](https://github.com/bingattban/WiFiRoam/actions/runs/50929539101) failed Larastan before PHPUnit. Corrective candidate `f8531ff0c7538606181274eb24505c141f51b737` removes only the redundant token comparison after verified scope. See [Core](https://github.com/bingattban/WiFiRoam/actions/runs/50946446754) and [Release](https://github.com/bingattban/WiFiRoam/actions/runs/50946446746) for exact-candidate results. Core completed successfully (135 PHPUnit tests / 2011 assertions; Larastan no errors; isolated application snapshot, authenticated three-binlog replay, reconciliation and tamper rejection passed). Release verify-candidate passed; final packaging was still running at this checkpoint. No historical run certifies a later SHA.
 
----
+## 3. Open acceptance evidence (24.6–24.10)
 
-## 3. Remaining Field-Pending / Owner-Pending Boundaries (Never Reported as Passed)
+- Actual authorized Google Drive account: encrypted snapshot and both integrity companions, quota/unknown state, rotation after verified replacement, disconnect/account change without implicit deletion, retrieval and isolated restore. HTTP fakes exercise software contracts, not the provider.
+- Independently recoverable key, actual independent destination and protected binlog terminal/checkpoint evidence; measure end-to-end RPO/RTO under representative source loss, replay and quota/ledger/session reconciliation. Retain the recovery hold until reconciliation passes.
+- Verify original router baseline/restoration separately for qualified RouterOS devices; no production router mutation under this software PR.
+- Phase 24 requires a separate disposable Linux recovery lab and authorized free Drive test account, not a production VPS. Phase 26–28 VPS and field tests remain separate gates. Do not declare Phase 24 or subsequent phases accepted when these prerequisites remain open.
+- Exact candidate Core/Release and required owner review/merge protections must pass before merge. The current PR remains draft; main protection needs owner/administrator action. Owner directed continued software development/testing on 2026-12-22 while deferring external qualification; this does not waive the external acceptance gate.
 
-- **Group G VPS & Hardware (`FIELD-PENDING / BLOCKED`)**:
-  - Live off-server Restic/S3/B2 transfer on production VPS, `systemd` timer execution on host, live Uptime Kuma & Prometheus scraping over loopback, live NTP (`chronyc tracking`) verification on VPS, and physical MikroTik + FreeRADIUS recovery drill.
-- **Owner Approvals (`PENDING OWNER`)**:
-  - Off-server backup storage provider & retention budget, final production RPO tier (`24h` vs `15m` binlog shipping), commercial ADRs `ADR-008`–`ADR-012`, and root repository `LICENSE`.
+## 4. Software closure checkpoint — 2026-12-22
+
+At exact candidate `89a700311bf57de70ce76f811f90cf90613abf42` (PR #19), [Core push](https://github.com/bingattban/WiFiRoam/actions/runs/50949922957), [Core PR](https://github.com/bingattban/WiFiRoam/actions/runs/50949932443), [Release push](https://github.com/bingattban/WiFiRoam/actions/runs/50949922886), and [Release PR](https://github.com/bingattban/WiFiRoam/actions/runs/50949932459) all succeeded. Core recorded 135 PHP tests / 2018 assertions; genuine disposable MariaDB 10.11.19 restore, three authenticated binlog segments, application reconciliation and tamper rejection passed. Composer audit passed after updating CommonMark to 2.11.1. Release artifact ID 17501482478, GitHub artifact ZIP digest `sha256:f3b73208000bec31372383af6447165d356b7dae57e73846890fa16d5f8c0c34` (GitHub metadata, not the inner tar hash).
+
+**Software checklist closed for the tested candidate; external acceptance remains pending.** The owner explicitly directed software closure and progression to Phase 25 while independent Drive/host-loss recovery qualification is deferred. No authorization to merge, publish, use production, waive RPO/RTO, or claim physical RouterOS evidence. Main remains `8648b6aac4b9dc05c932f7e732610ed26dca5842`, protection disabled, PR draft. Phase 25 disposable software work may proceed while the external gate remains pending; do not assert canonical commercial acceptance.

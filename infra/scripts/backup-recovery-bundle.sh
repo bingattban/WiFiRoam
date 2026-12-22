@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=infra/scripts/lib-backup-crypto.sh
+source "${SCRIPT_DIR}/lib-backup-crypto.sh"
+
 # Wi-Fi Roam | تجوال واي فاي — Separate Encrypted Recovery Material Bundle (Phase 24.6 / A40)
 # Packages deployment metadata + restricted host secret files (.env, WireGuard, FreeRADIUS)
 # into a separate AES-256 encrypted vault archive OUTSIDE the Git repo and DB backup directory.
@@ -12,6 +16,7 @@ APP_ROOT="${APP_ROOT:-/var/www/wifi-roam}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_FILE="${VAULT_OUT_DIR}/wifi_roam_recovery_material_${STAMP}.tar.gz.enc"
 SHA_FILE="${OUT_FILE}.sha256"
+HMAC_FILE="${OUT_FILE}.hmac"
 
 umask 077
 mkdir -p "${VAULT_OUT_DIR}"
@@ -50,5 +55,6 @@ tar -czf - -C "${STAGE_DIR}" . \
 chmod 0600 "${OUT_FILE}"
 sha256sum "${OUT_FILE}" > "${SHA_FILE}"
 chmod 0600 "${SHA_FILE}"
+wifi_roam_compute_hmac_file "${OUT_FILE}" "${HMAC_FILE}" "${RECOVERY_ENCRYPTION_KEY_FILE}" "RECOVERY_ENCRYPTION_PASSPHRASE"
 
 echo "RECOVERY_BUNDLE_OK file=${OUT_FILE} collected_files=${COLLECTED} sha256=$(awk '{print $1}' "${SHA_FILE}")"

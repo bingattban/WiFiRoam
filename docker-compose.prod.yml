@@ -3,6 +3,7 @@
 # - Persistent volumes preserved across upgrades (never run `docker compose down -v` in production)
 # - Database and cache isolated on internal-only network (`wifi_roam_internal`)
 # - Secrets supplied exclusively via host-protected env_file (chmod 0600) outside Git
+# - Email OTP (MAIL_*) & Landing Theme vars are loaded from WIFI_ROAM_APP_ENV_FILE
 
 services:
   mariadb:
@@ -58,18 +59,48 @@ services:
       dockerfile: infra/docker/php/Dockerfile
       target: production
     restart: unless-stopped
-    command: ["php", "artisan", "queue:work", "database", "--queue=reports,default", "--sleep=3", "--tries=3", "--max-time=3600"]
+    command: ["php", "artisan", "queue:work", "database", "--queue=mail,accounting,default", "--sleep=2", "--tries=3", "--max-time=3600"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(str_contains((string) file_get_contents('/proc/1/cmdline'), 'queue:work') ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     env_file:
       - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
     volumes:
       - app_storage_data:/var/www/html/storage
     networks:
       - wifi_roam_internal
+      - wifi_roam_edge
     depends_on:
       mariadb:
         condition: service_healthy
       app:
         condition: service_healthy
+
+  queue-reports:
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "database", "--queue=reports", "--sleep=5", "--tries=3", "--max-time=3600"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(str_contains((string) file_get_contents('/proc/1/cmdline'), '--queue=reports') ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    env_file:
+      - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
+    volumes:
+      - app_storage_data:/var/www/html/storage
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    networks:
+      - wifi_roam_internal
 
   scheduler:
     build:
@@ -78,12 +109,18 @@ services:
       target: production
     restart: unless-stopped
     command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(str_contains((string) file_get_contents('/proc/1/cmdline'), 'schedule:work') ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     env_file:
       - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
     volumes:
       - app_storage_data:/var/www/html/storage
     networks:
       - wifi_roam_internal
+      - wifi_roam_edge
     depends_on:
       mariadb:
         condition: service_healthy
@@ -107,12 +144,23 @@ services:
   freeradius:
     image: freeradius/freeradius-server:3.2.6-alpine
     restart: unless-stopped
+    environment:
+      RADIUS_REST_INTERNAL_TOKEN: "${RADIUS_REST_INTERNAL_TOKEN:?RADIUS_REST_INTERNAL_TOKEN must be set}"
+      WIFI_ROAM_RADIUS_CLIENT_SECRET: "${WIFI_ROAM_RADIUS_CLIENT_SECRET:?WIFI_ROAM_RADIUS_CLIENT_SECRET must be set}"
+      WIFI_ROAM_WG_SUBNET: "${WIFI_ROAM_WG_SUBNET:-10.10.0.0/16}"
     ports:
       - "${WG_BIND_IP:-127.0.0.1}:1812:1812/udp"
       - "${WG_BIND_IP:-127.0.0.1}:1813:1813/udp"
     volumes:
-      - ./infra/freeradius:/etc/raddb/wifi-roam:ro
+      - ./infra/freeradius/prod/sites-enabled/wifi-roam:/etc/raddb/sites-enabled/default:ro
+      - ./infra/freeradius/prod/mods-enabled/rest:/etc/raddb/mods-enabled/rest:ro
+      - ./infra/freeradius/prod/clients.conf:/etc/raddb/clients.conf:ro
       - freeradius_logs:/var/log/freeradius
+    healthcheck:
+      test: ["CMD-SHELL", "pidof radiusd >/dev/null 2>&1 || ps aux | grep -v grep | grep -q radiusd"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
     networks:
       - wifi_roam_edge
     depends_on:

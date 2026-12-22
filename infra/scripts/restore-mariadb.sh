@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=infra/scripts/lib-backup-crypto.sh
+source "${SCRIPT_DIR}/lib-backup-crypto.sh"
+
 # Wi-Fi Roam | تجوال واي فاي — Encrypted MariaDB Restore & Integrity Verification (Phase 24.5 & 24.6)
 
 if [[ $# -lt 1 ]]; then
@@ -10,6 +14,8 @@ fi
 
 BACKUP_FILE="$1"
 SHA_FILE="${BACKUP_FILE}.sha256"
+HMAC_FILE="${BACKUP_FILE}.hmac"
+ALLOW_LEGACY_UNAUTHENTICATED_BACKUP="${ALLOW_LEGACY_UNAUTHENTICATED_BACKUP:-false}"
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_PORT="${DB_PORT:-3306}"
 DB_NAME="${DB_NAME:-wifi_roam_restore}"
@@ -17,6 +23,11 @@ DB_USER="${DB_USER:-root}"
 DB_PASS="${DB_PASS:-}"
 BACKUP_ENCRYPTION_KEY_FILE="${BACKUP_ENCRYPTION_KEY_FILE:-}"
 BACKUP_ENCRYPTION_PASSPHRASE="${BACKUP_ENCRYPTION_PASSPHRASE:-}"
+
+if [[ ! "${DB_NAME}" =~ ^[A-Za-z0-9_]+$ ]]; then
+  echo "ERROR: Invalid DB_NAME identifier '${DB_NAME}' (must match ^[A-Za-z0-9_]+$)." >&2
+  exit 1
+fi
 
 if [[ ! -f "${BACKUP_FILE}" ]]; then
   echo "ERROR: Backup file not found: ${BACKUP_FILE}" >&2
@@ -50,6 +61,17 @@ else
   exit 1
 fi
 
+# Strictly verify HMAC-SHA256 authentication tag BEFORE decrypting (Encrypt-then-MAC)
+if [[ -f "${HMAC_FILE}" ]]; then
+  if ! wifi_roam_verify_hmac_file "${BACKUP_FILE}" "${HMAC_FILE}" "${BACKUP_ENCRYPTION_KEY_FILE}" "BACKUP_ENCRYPTION_PASSPHRASE"; then
+    echo "ERROR: HMAC-SHA256 authentication failed for ${BACKUP_FILE} (archive tampered or wrong key)." >&2
+    exit 1
+  fi
+elif [[ "${ALLOW_LEGACY_UNAUTHENTICATED_BACKUP}" != "true" ]]; then
+  echo "ERROR: Missing HMAC-SHA256 authentication file: ${HMAC_FILE} (set ALLOW_LEGACY_UNAUTHENTICATED_BACKUP=true only for legacy pre-HMAC archives)." >&2
+  exit 1
+fi
+
 # Verify decryption & gzip integrity before creating or modifying target database
 if ! openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 "${PASS_ARG[@]}" -in "${BACKUP_FILE}" | gzip -t; then
   echo "ERROR: Decryption failed (invalid key or corrupted ciphertext)." >&2
@@ -68,8 +90,12 @@ MYSQL_ARGS=(
   "--user=${DB_USER}"
 )
 
+CREATE_CLAUSE="IF NOT EXISTS "
+if [[ "${WR_RESTORE_REQUIRE_NEW_DATABASE:-false}" == true ]]; then
+  CREATE_CLAUSE=""
+fi
 MYSQL_PWD="${DB_PASS}" "${MYSQL_BIN}" "${MYSQL_ARGS[@]}" \
-  -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+  -e "CREATE DATABASE ${CREATE_CLAUSE}\`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 "${PASS_ARG[@]}" -in "${BACKUP_FILE}" \
   | gunzip -c \
