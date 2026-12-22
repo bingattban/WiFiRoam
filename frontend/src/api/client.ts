@@ -865,6 +865,7 @@ export interface SystemUpdateRunSummary {
 
 export interface SystemUpdaterStatus {
   current_version: string;
+  host_execution_available: boolean;
   trusted_provenance_issuers: string[];
   update_in_progress: boolean;
   recovery_grant_hold_active: boolean;

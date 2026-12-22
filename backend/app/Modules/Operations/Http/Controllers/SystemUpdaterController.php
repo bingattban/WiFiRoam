@@ -57,6 +57,18 @@ final class SystemUpdaterController extends Controller
             return $this->forbiddenResponse();
         }
 
+        // The corresponding host rollback executor is not qualified in Step 25.4.
+        // Keep the separate reconciliation/release-hold endpoint available.
+        if (! app()->runningUnitTests()) {
+            return response()->json([
+                'data' => [
+                    'status' => 'PREFLIGHT_FAILED',
+                    'failure_code' => 'HOST_ROLLBACK_NOT_QUALIFIED',
+                    'failure_summary' => 'No application image or schema rollback was applied.',
+                ],
+            ], 503);
+        }
+
         $result = $this->rollbackRecovery->executeRollbackOrRecovery($user, $request->all(), $request);
 
         return response()->json([

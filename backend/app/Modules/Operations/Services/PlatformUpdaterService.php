@@ -40,6 +40,11 @@ final class PlatformUpdaterService
 
     public function currentVersion(): string
     {
+        // The legacy cached value is a test-double only, never evidence of deployed code.
+        if (! app()->runningUnitTests()) {
+            return (string) config('wifi_roam.updater.current_version', '1.0.0-alpha.1');
+        }
+
         $cached = Cache::get(self::VERSION_CACHE_KEY);
         if (is_string($cached) && $cached !== '') {
             return $cached;
@@ -84,6 +89,7 @@ final class PlatformUpdaterService
 
         return [
             'current_version' => $this->currentVersion(),
+            'host_execution_available' => false,
             'trusted_provenance_issuers' => config('wifi_roam.updater.trusted_provenance_issuers', []),
             'require_disk_artifact_verification' => (bool) config('wifi_roam.updater.require_disk_artifact_verification', false),
             'update_in_progress' => $activeRunning,
@@ -145,6 +151,23 @@ final class PlatformUpdaterService
                 failureSummary: 'Application updater cannot implicitly publish or deploy router login pages (OD-20261220-HOTSPOT). Use Login Page Management with separate per-target approval.',
                 httpStatus: 422,
                 auditPayload: $sanitizedInput,
+                request: $request,
+            );
+        }
+
+        // The legacy coordinator only exercises policy/migration simulations in tests.
+        // A browser-supplied digest or version cache cannot authorize host changes.
+        if (! app()->runningUnitTests()) {
+            return $this->failBeforeLock(
+                actor: $actor,
+                fromVersion: $fromVersion,
+                targetVersion: $targetVersion !== '' ? $targetVersion : 'unknown',
+                releaseTag: $releaseTag !== '' ? $releaseTag : 'unknown',
+                status: 'PREFLIGHT_FAILED',
+                failureCode: 'HOST_UPDATER_NOT_QUALIFIED',
+                failureSummary: 'Actual host execution is not yet qualified; no application update was applied.',
+                httpStatus: 503,
+                auditPayload: ['dry_run' => $dryRun],
                 request: $request,
             );
         }

@@ -127,6 +127,8 @@ jobs:
               bash -n "$f"
             fi
           done
+      - name: Verify signed release staging and rejection cases (Step 25.4)
+        run: python3 infra/tests/release-artifact-integrity.py
       - name: Verify authenticated backup mirror integrity
         run: bash infra/tests/backup-mirror-integrity.sh
       - name: Verify Restic readback and binlog retry integrity

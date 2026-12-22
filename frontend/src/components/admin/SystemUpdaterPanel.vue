@@ -75,7 +75,7 @@ async function refreshStatus(): Promise<void> {
 }
 
 async function submitUpdate(): Promise<void> {
-  if (!props.authToken || !props.authorized) {
+  if (!props.authToken || !props.authorized || !status.value?.host_execution_available) {
     return;
   }
   busy.value = true;
@@ -101,7 +101,7 @@ async function submitUpdate(): Promise<void> {
 }
 
 async function submitRollback(): Promise<void> {
-  if (!props.authToken || !props.authorized) {
+  if (!props.authToken || !props.authorized || !status.value?.host_execution_available) {
     return;
   }
   busy.value = true;
@@ -167,7 +167,7 @@ onMounted(() => {
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <StatusBadge
           tone="info"
-          :label="`Version: ${status?.current_version ?? '1.0.0-alpha.1'}`"
+          :label="`Version: ${status?.current_version ?? 'Unknown'}`"
         />
         <StatusBadge
           :tone="status?.recovery_grant_hold_active ? 'danger' : 'success'"
@@ -191,7 +191,16 @@ onMounted(() => {
         </UiButton>
       </div>
 
-      <UiForm class="grid gap-3 md:grid-cols-2" @submit.prevent="submitUpdate">
+      <UiAlert
+        v-if="status && !status.host_execution_available"
+        tone="warning"
+        message="Host update and rollback execution are not qualified yet. No update can be applied from this panel. | تنفيذ التحديث والتراجع على المضيف غير مؤهل بعد. لا يمكن تطبيق تحديث من هذه اللوحة."
+      />
+      <UiForm
+        v-if="status?.host_execution_available"
+        class="grid gap-3 md:grid-cols-2"
+        @submit.prevent="submitUpdate"
+      >
         <UiInput
           id="updater-target-version"
           v-model="targetVersion"
@@ -236,7 +245,7 @@ onMounted(() => {
         </div>
       </UiForm>
 
-      <div class="mt-5 border-t border-slate-200 pt-4">
+      <div v-if="status?.host_execution_available" class="mt-5 border-t border-slate-200 pt-4">
         <UiForm class="grid gap-3 md:grid-cols-2" @submit.prevent="submitRollback">
           <UiSelect
             id="rollback-mode"

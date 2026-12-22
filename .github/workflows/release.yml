@@ -98,6 +98,7 @@ jobs:
             fi
           done
           bash infra/network/verify-templates.sh
+          python3 infra/tests/release-artifact-integrity.py
           bash infra/tests/backup-mirror-integrity.sh
           bash infra/tests/backup-restic-integrity.sh --real
           bash infra/tests/binlog-shipping-integrity.sh --real
@@ -165,6 +166,8 @@ jobs:
           for file in frontend/package.json frontend/package-lock.json frontend/src/main.ts frontend/dist/index.html .dockerignore compose.yaml infra/tests/production-compose-smoke.sh; do
             grep -Fxq "$file" "$RUNNER_TEMP/wr-release-files.txt"
           done
+      - name: Verify actual Linux package staging with isolated ephemeral signature
+        run: python3 infra/tests/release-artifact-integrity.py --actual "wifi-roam-linux-${GITHUB_SHA::7}.tar.gz" --sha "$GITHUB_SHA"
       - name: Upload Linux release artifact
         uses: actions/upload-artifact@v4
         with:
