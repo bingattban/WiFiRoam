@@ -38,10 +38,11 @@ class RoleAndPermissionSeeder extends Seeder
         ];
 
         foreach ($settings as $key => $value) {
-            DB::table('system_settings')->updateOrInsert(
-                ['key' => $key],
-                ['value_json' => json_encode($value), 'updated_at_utc' => $now]
-            );
+            DB::table('system_settings')->insertOrIgnore([
+                'key' => $key,
+                'value_json' => json_encode($value),
+                'updated_at_utc' => $now,
+            ]);
         }
     }
 }
