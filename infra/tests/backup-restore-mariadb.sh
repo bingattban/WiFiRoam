@@ -58,6 +58,10 @@ source_id="$(docker run -d --name "$source_name" -p 127.0.0.1::3306 -e MARIADB_R
 connect_container "$source_id" 90241
 sql -e "CREATE DATABASE \`$database\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 fixture prepare
+DB_DATABASE="$database" bash "$ROOT/healthcheck.sh" --local-lab
+if DB_PASSWORD=invalid-disposable-credential DB_DATABASE="$database" bash "$ROOT/healthcheck.sh" --local-lab; then
+  echo "Health diagnostic accepted invalid MariaDB credentials." >&2; exit 1
+fi
 export DB_NAME="$database" BACKUP_DIR="$TMP/local" OFF_SERVER_BACKUP_DIR="$TMP/mirror/snapshots"
 export BACKUP_STATUS_FILE="$TMP/status.json" LOCK_FILE="$TMP/lock"
 export BACKUP_ENCRYPTION_KEY_FILE="$TMP/independent.key" BACKUP_ENCRYPTION_PASSPHRASE=''
@@ -74,6 +78,14 @@ cp "$local_backup" "$local_backup.sha256" "$local_backup.hmac" "$OFF_SERVER_BACK
 backup="$OFF_SERVER_BACKUP_DIR/$(basename "$local_backup")"
 [[ -n "$backup" && -f "$backup.sha256" && -f "$backup.hmac" ]]
 VERIFY_STATUS_PATH="$TMP/verify.json" bash "$ROOT/infra/scripts/verify-backup.sh" "$backup"
+# Verify root entry points against this actual isolated source, never the production DB.
+BACKUP_DIR="$TMP/cli-backup" OFF_SERVER_BACKUP_DIR="$TMP/cli-mirror" BACKUP_STATUS_FILE="$TMP/cli-status.json" bash "$ROOT/backup.sh"
+cli_backup="$(find "$TMP/cli-backup" -maxdepth 1 -name '*.sql.gz.enc' -print -quit)"
+[[ -n "$cli_backup" && -f "$cli_backup.sha256" && -f "$cli_backup.hmac" ]]
+VERIFY_STATUS_PATH="$TMP/cli-verify.json" bash "$ROOT/infra/scripts/verify-backup.sh" "$cli_backup"
+if bash "$ROOT/restore.sh" "$cli_backup"; then
+  echo "Root restore accepted an existing database." >&2; exit 1
+fi
 
 # Extract the position recorded atomically in the authenticated encrypted dump.
 # Never infer it from a later SHOW MASTER STATUS.

@@ -23,7 +23,7 @@ REQUIRED = [
     "backend/composer.json", "backend/composer.lock", "backend/artisan", "frontend/package.json",
     "frontend/package-lock.json", "frontend/src/main.ts", "frontend/dist/index.html",
     "infra/docker/php/Dockerfile", "infra/docker/nginx/Dockerfile", "hotspot-templates.sha256",
-    "INSTALL.md", "UPGRADE.md", "LICENSE",
+    "DEPLOYMENT.md", "RECOVERY.md", "infra/scripts/healthcheck.sh", "infra/scripts/install-ubuntu.sh", "infra/scripts/update-platform.sh", "infra/scripts/backup-mariadb.sh", "infra/scripts/restore-mariadb.sh", "infra/scripts/rollback-platform.sh", "infra/scripts/host-updater.py", "infra/scripts/restore-mariadb-pitr.sh", "infra/scripts/verify-backup.sh", "infra/scripts/verify-release-artifact.py", "INSTALL.md", "UPGRADE.md", "LICENSE",
 ]
 
 
@@ -143,9 +143,11 @@ class IntegrityTest(unittest.TestCase):
                 self.reject(code)
 
     def test_incomplete_release(self):
-        self.h.build(missing="backend/artisan")
-        self.h.sign()
-        self.reject("ARCHIVE_REQUIRED_FILES_MISSING")
+        for missing in ("backend/artisan", "RECOVERY.md", "infra/scripts/restore-mariadb.sh"):
+            with self.subTest(missing=missing):
+                self.h.build(missing=missing)
+                self.h.sign()
+                self.reject("ARCHIVE_REQUIRED_FILES_MISSING")
 
     def test_world_writable_trust_key_refused(self):
         self.h.public.chmod(0o666)

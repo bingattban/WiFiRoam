@@ -32,7 +32,7 @@ REQUIRED = {
     "update.sh", "backup.sh", "restore.sh", "rollback.sh", "healthcheck.sh", "backend/composer.json",
     "backend/composer.lock", "backend/artisan", "frontend/package.json", "frontend/package-lock.json",
     "frontend/src/main.ts", "frontend/dist/index.html", "infra/docker/php/Dockerfile",
-    "infra/docker/nginx/Dockerfile", "hotspot-templates.sha256", "INSTALL.md", "UPGRADE.md", "LICENSE",
+    "infra/docker/nginx/Dockerfile", "hotspot-templates.sha256", "DEPLOYMENT.md", "RECOVERY.md", "infra/scripts/healthcheck.sh", "infra/scripts/install-ubuntu.sh", "infra/scripts/update-platform.sh", "infra/scripts/backup-mariadb.sh", "infra/scripts/restore-mariadb.sh", "infra/scripts/rollback-platform.sh", "infra/scripts/host-updater.py", "infra/scripts/restore-mariadb-pitr.sh", "infra/scripts/verify-backup.sh", "infra/scripts/verify-release-artifact.py", "INSTALL.md", "UPGRADE.md", "LICENSE",
 }
 
 class Rejected(Exception):

@@ -1,8 +1,8 @@
 # Wi-Fi Roam | تجوال واي فاي — Upgrade Guide (`UPGRADE.md`)
 
-## Current status: host execution candidate, pending qualification (Step 25.4)
+## Current status: disposable Linux qualification, external gates pending (Steps 25.4–25.5)
 
-The administration-panel updater and host rollback execution require a fresh verified catalog from the independently provisioned host executor; without it, the HTTP API fails closed and the UI hides unqualified actions. Qualification remains pending actual CI evidence. No production update, migration, or image switch may be inferred from cached version values, test-only coordinator results, caller-supplied checksum pairs, or artifact staging.
+The administration-panel updater and host rollback execution require a fresh verified catalog from the independently provisioned host executor; without it, the HTTP API fails closed and the UI hides unqualified actions. The exact PR #25 candidate `3902b09fbed6c0a6b0ad1b97b7680ce412284da2` passed required Core and Release checks; [Release run 51073484438](https://github.com/bingattban/WiFiRoam/actions/runs/51073484438). No production update, migration, or image switch may be inferred from cached version values, test-only coordinator results, caller-supplied checksum pairs, or artifact staging.
 
 The host operator can verify and privately stage an authenticated release package. The trusted owner-controlled signing key is provisioned independently of the package, repository and web UI; signing keys and provider credentials are never shipped. Follow [Step 25.4 authenticated artifact staging](docs/STEP25_4_ARTIFACT_STAGING.md) for the exact manifest and CLI arguments. Use only the approved source SHA, independently verified required CI results and a genuinely authenticated artifact.
 
