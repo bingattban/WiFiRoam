@@ -279,6 +279,7 @@ class Host:
         self.save()
         engaged = False
         switched = False
+        receipt_started = False
         try:
             require(target and all(job[k] == target[k] for k in ("version", "source_sha", "artifact_sha256")), "REQUEST_NOT_IN_VERIFIED_CATALOG")
             if job["operation"] == "UPDATE":
@@ -297,12 +298,21 @@ class Host:
             self.activate(target, job["operation"] == "UPDATE")
             # Successful execution is tied to actual image IDs, stable volumes and verified backup.
             result = "SUCCEEDED" if job["operation"] == "UPDATE" else "ROLLED_BACK"
+            # Persist observed identity before permitting any grant-release receipt.
+            self.state.update(active=target, previous=active)
+            self.state["inflight"]["phase"] = "activated_receipt_pending"
+            self.save()
+            receipt_started = True
             self.command(target, "finish", run, json.dumps({"result": result, "healthy": True, "safe_to_release": True,
                          "source_sha": target["source_sha"], "image_ids": target["ids"], "backup_sha256": proof["sha256"]}).encode())
             self.state.update(active=target, previous=active, inflight=None)
             self.save()
             print("HOST_EXECUTION_" + result)
         except Exception:
+            # The receipt may have released grants. Never automatically switch images after it starts.
+            if receipt_started:
+                print("HOST_UPDATE_RECEIPT_REQUIRES_REVIEW", file=sys.stderr)
+                raise
             # No schema restore. A potentially changed schema requires a reviewed replay/recovery.
             # Only the preserved, demonstrably same-schema image set is eligible for automatic rollback.
             if switched and target["migrations"] != active["migrations"]:
@@ -317,6 +327,9 @@ class Host:
                     self.activate(active, False)
                 else:
                     self.verify_running(active)
+                self.state.update(active=active, previous=previous)
+                self.state["inflight"]["phase"] = "reverted_receipt_pending"
+                self.save()
                 self.command(active, "finish", run, json.dumps({"result": "FAILED", "healthy": True,
                              "safe_to_release": engaged, "rolled_back": switched, "source_sha": active["source_sha"]}).encode())
                 self.state["inflight"] = None

@@ -70,7 +70,7 @@ jobs:
           composer install --no-interaction --prefer-dist
           cp .env.example .env
           php artisan key:generate --force
-          ./vendor/bin/pint --test
+          ./vendor/bin/pint --test -v
           ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
           php artisan test
       - name: Composer security audit (required before packaging)

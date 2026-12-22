@@ -5,6 +5,7 @@ use App\Modules\Core\Services\ProductionBootstrapService;
 use App\Modules\Exports\Services\BackgroundReportSchedulerService;
 use App\Modules\Finance\Services\AccountingPeriodService;
 use App\Modules\Operations\Services\BackupAndRecoveryService;
+use App\Modules\Operations\Services\HostUpdateCoordinator;
 use App\Modules\Operations\Services\RecoveryReconciliationService;
 use App\Modules\Roaming\Services\SessionLifecycleRecoveryService;
 use Illuminate\Foundation\Inspiring;
@@ -125,14 +126,14 @@ Artisan::command('wifi-roam:bootstrap-admin {--email= : Super admin email} {--na
 })->purpose('Validate production config and initialize first super_admin without static passwords or overwriting existing state (Step 25.2)');
 
 // The fixed host runner invokes this command inside the local app container; no HTTP shell bridge.
-Artisan::command('wifi-roam:host-update {action} {--run=}', function (\App\Modules\Operations\Services\HostUpdateCoordinator $host): int {
+Artisan::command('wifi-roam:host-update {action} {--run=}', function (HostUpdateCoordinator $host): int {
     $action = (string) $this->argument('action');
     $uuid = (string) $this->option('run');
     try {
         $result = [];
         if ($action === 'publish' || $action === 'finish') {
             $payload = json_decode((string) stream_get_contents(STDIN, 32768), true, 16, JSON_THROW_ON_ERROR);
-            if (! is_array($payload)) {
+            if (is_array($payload) === false) {
                 throw new RuntimeException('INVALID_HOST_MESSAGE');
             }
             if ($action === 'publish') {

@@ -60,13 +60,13 @@ final class HostUpdateCoordinator
             if ($release === null && $field !== 'active') {
                 continue;
             }
-            if (! is_array($release) || ! is_string($release['version'] ?? null)
-                || ! preg_match('/^[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?$/D', $release['version'])
+            if (is_array($release) === false || is_string($release['version'] ?? null) === false
+                || preg_match('/^[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?$/D', $release['version']) !== 1
                 || strlen($release['version']) > 32
-                || ! is_string($release['source_sha'] ?? null)
-                || ! preg_match('/^[a-f0-9]{40}$/D', $release['source_sha'])
-                || ! is_string($release['artifact_sha256'] ?? null)
-                || ! preg_match('/^[a-f0-9]{64}$/D', $release['artifact_sha256'])) {
+                || is_string($release['source_sha'] ?? null) === false
+                || preg_match('/^[a-f0-9]{40}$/D', $release['source_sha']) !== 1
+                || is_string($release['artifact_sha256'] ?? null) === false
+                || preg_match('/^[a-f0-9]{64}$/D', $release['artifact_sha256']) !== 1) {
                 throw new RuntimeException('INVALID_HOST_CATALOG');
             }
         }
@@ -83,7 +83,7 @@ final class HostUpdateCoordinator
         $reject = static fn (string $code, int $status): array => [
             'http_status' => $status, 'data' => ['status' => 'PREFLIGHT_FAILED', 'failure_code' => $code],
         ];
-        if (! $actor->hasRole('super_admin')) {
+        if ($actor->hasRole('super_admin') === false) {
             return $reject('FORBIDDEN_UPDATER_ACCESS', 403);
         }
         if (($payload['auto_deploy_login_pages'] ?? false) || ($payload['publish_device_pages'] ?? false)
@@ -104,7 +104,7 @@ final class HostUpdateCoordinator
             $catalog = $this->catalog();
             $target = $catalog[$rollback ? 'previous' : 'candidate'] ?? null;
             $active = $catalog['active'] ?? null;
-            if (! is_array($target) || ! is_array($active)) {
+            if (is_array($target) === false || is_array($active) === false) {
                 return $reject('HOST_EXECUTOR_OR_RELEASE_UNAVAILABLE', 503);
             }
             if (($payload['target_version'] ?? null) !== $target['version']
@@ -144,7 +144,7 @@ final class HostUpdateCoordinator
                 return [];
             }
             $actor = User::query()->find($run->initiated_by_user_id);
-            if ($actor === null || $actor->status !== 'ACTIVE' || ! $actor->hasRole('super_admin')) {
+            if ($actor === null || $actor->status !== 'ACTIVE' || $actor->hasRole('super_admin') === false) {
                 $run->update(['status' => 'PREFLIGHT_FAILED', 'failure_code' => 'HOST_ACTOR_NOT_AUTHORIZED', 'completed_at_utc' => now('UTC')]);
 
                 return [];
@@ -179,7 +179,7 @@ final class HostUpdateCoordinator
     {
         $run = $this->running($uuid);
         $actor = User::query()->findOrFail($run->initiated_by_user_id);
-        if (! $this->ownsHold($uuid) || strlen($key) < 32) {
+        if ($this->ownsHold($uuid) === false || strlen($key) < 32) {
             throw new RuntimeException('HOST_BACKUP_PREFLIGHT_FAILED');
         }
         // Do not interrupt unresolved RADIUS sessions or lose late accounting at the edge.
@@ -192,8 +192,8 @@ final class HostUpdateCoordinator
         }
         $snapshot = $this->backups->createBackupSnapshot($actor, 'MANUAL', $key);
         $proof = $this->backups->verifySnapshotIntegrity((int) $snapshot['id'], $actor, $key);
-        if (($snapshot['local_status'] ?? null) !== 'VERIFIED' || ! ($proof['sha256_verified'] ?? false)
-            || ! ($proof['decrypt_and_gzip_verified'] ?? false)) {
+        if (($snapshot['local_status'] ?? null) !== 'VERIFIED' || ($proof['sha256_verified'] ?? false) !== true
+            || ($proof['decrypt_and_gzip_verified'] ?? false) !== true) {
             throw new RuntimeException('HOST_BACKUP_VERIFICATION_FAILED');
         }
         $run->update([
@@ -211,16 +211,16 @@ final class HostUpdateCoordinator
     {
         $run = $this->running($uuid);
         $result = $proof['result'] ?? null;
-        if (! in_array($result, ['SUCCEEDED', 'ROLLED_BACK', 'FAILED'], true)) {
+        if (in_array($result, ['SUCCEEDED', 'ROLLED_BACK', 'FAILED'], true) === false) {
             throw new RuntimeException('INVALID_HOST_RESULT');
         }
         $healthy = ($proof['healthy'] ?? false) === true;
         $safe = ($proof['safe_to_release'] ?? false) === true;
-        if ($result !== 'FAILED' && (! $run->backup_verified || ! $healthy || ! $safe || ! $this->ownsHold($uuid))) {
+        if ($result !== 'FAILED' && ($run->backup_verified !== true || $healthy === false || $safe === false || $this->ownsHold($uuid) === false)) {
             throw new RuntimeException('HOST_COMPLETION_EVIDENCE_MISSING');
         }
         if ($safe && $healthy && $this->ownsHold($uuid)) {
-            if (! ($this->reconciler->verifyAndReconcile(false)['passed'] ?? false)) {
+            if (($this->reconciler->verifyAndReconcile(false)['passed'] ?? false) !== true) {
                 throw new RuntimeException('HOST_RECONCILIATION_FAILED');
             }
         }
