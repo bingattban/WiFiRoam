@@ -59,7 +59,19 @@ $period=DB::table("accounting_periods")->first(); if(!$period){ $period=(object)
 $a=DB::table("ledger_accounts")->insertGetId(["code"=>"LAB-A","name"=>"Lab asset","account_type"=>"ASSET","currency_code"=>"YER","created_at"=>now(),"updated_at"=>now()]);
 $c=DB::table("ledger_accounts")->insertGetId(["code"=>"LAB-L","name"=>"Lab liability","account_type"=>"LIABILITY","currency_code"=>"YER","created_at"=>now(),"updated_at"=>now()]);
 $j=DB::table("journal_entries")->insertGetId(["entry_uuid"=>(string)Illuminate\Support\Str::uuid(),"idempotency_key"=>"UPGRADE-LAB","event_type"=>"LAB","reference_type"=>"LAB","reference_id"=>"1","accounting_period_id"=>$period->id,"currency_code"=>"YER","description"=>"Disposable fixture","posted_at_utc"=>now()]);
-DB::table("journal_lines")->insert([["journal_entry_id"=>$j,"ledger_account_id"=>$a,"debit_amount"=>"1.2500","credit_amount"=>0],["journal_entry_id"=>$j,"ledger_account_id"=>$c,"debit_amount"=>0,"credit_amount"=>"1.2500"]]);'
+DB::table("journal_lines")->insert([["journal_entry_id"=>$j,"ledger_account_id"=>$a,"debit_amount"=>"1.2500","credit_amount"=>0],["journal_entry_id"=>$j,"ledger_account_id"=>$c,"debit_amount"=>0,"credit_amount"=>"1.2500"]]);
+// Store actual page revision/profile/job rows independently of application release version.
+$partner=DB::table("partners")->insertGetId(["uuid"=>(string)Illuminate\Support\Str::uuid(),"legal_name"=>"Lab","display_name_ar"=>"Lab","display_name_en"=>"Lab","created_at"=>now(),"updated_at"=>now()]);
+$network=DB::table("networks")->insertGetId(["partner_id"=>$partner,"code"=>"UPDATER-LAB","name"=>"Lab","created_at"=>now(),"updated_at"=>now()]);
+$router=DB::table("routers")->insertGetId(["partner_id"=>$partner,"network_id"=>$network,"nas_identifier"=>"updater-lab","nas_vpn_ip"=>"192.0.2.55","routeros_generation"=>"V7","vpn_transport_type"=>"WIREGUARD","radius_secret_encrypted"=>Illuminate\Support\Facades\Crypt::encryptString("isolated-lab-only"),"created_at"=>now(),"updated_at"=>now()]);
+$design=DB::table("login_page_designs")->insertGetId(["slug"=>"updater-lab","name_ar"=>"Lab","name_en"=>"Lab","design_tokens_json"=>"{}","strings_json"=>"{}","created_at"=>now(),"updated_at"=>now()]);
+$release=DB::table("login_page_releases")->insertGetId(["design_id"=>$design,"version_number"=>1,"release_tag"=>"updater-lab-page-v1","rendered_unified_page_html"=>"Lab fixture","rendered_button_snippet_html"=>"Login fixture","design_tokens_json"=>"{}","content_sha256"=>hash("sha256","Lab fixture"),"created_at"=>now(),"updated_at"=>now()]);
+$profile=DB::table("router_hotspot_profiles")->insertGetId(["partner_id"=>$partner,"network_id"=>$network,"router_id"=>$router,"profile_name"=>"lab","routeros_version"=>"7.0","desired_release_id"=>$release,"observed_release_id"=>$release,"observed_content_hash"=>hash("sha256","Lab fixture"),"deployment_status"=>"VERIFIED","created_at"=>now(),"updated_at"=>now()]);
+DB::table("login_page_deployment_jobs")->insert(["job_uuid"=>(string)Illuminate\Support\Str::uuid(),"idempotency_key"=>"updater-lab-page-job","router_hotspot_profile_id"=>$profile,"operation_type"=>"VERIFY","target_release_id"=>$release,"status"=>"AWAITING_VERIFICATION","started_at_utc"=>now(),"created_at"=>now(),"updated_at"=>now()]);'
+page_fingerprint() {
+  php_app 'use Illuminate\Support\Facades\DB; $rows=[]; foreach(["login_page_designs","login_page_releases","router_hotspot_profiles","router_page_snapshots","login_page_deployment_jobs"] as $table){$rows[$table]=DB::table($table)->orderBy("id")->get();} echo hash("sha256",json_encode($rows));'
+}
+pages_before="$(page_fingerprint)"
 fingerprint() {
   # voucher_quotas uses voucher_id as its actual primary key; journal tables use id.
   php_app 'use Illuminate\Support\Facades\DB; echo hash("sha256",json_encode([DB::table("voucher_quotas")->orderBy("voucher_id")->get(),DB::table("journal_entries")->orderBy("id")->get(),DB::table("journal_lines")->orderBy("id")->get()]));'
@@ -69,7 +81,7 @@ runner() { python3 "$checkout/infra/scripts/host-updater.py" --config "$lab/conf
 runner --enroll
 # Build an actual distinct signed lab artifact from the release bytes. Its source SHA is a real isolated Git commit.
 make_candidate() {
-  local version="$1" fail_health="$2" src="$lab/source"
+  local version="$1" fail_health="$2" fail_migration="${3:-false}" src="$lab/source"
   rm -rf "$src" "$lab/inbox/candidate"
   mkdir "$src" "$lab/inbox/candidate"
   tar -xzf "$archive" -C "$src"
@@ -81,6 +93,36 @@ import sys
 p=Path(sys.argv[1]); s=p.read_text(); old="public function ready(): JsonResponse\n    {\n        $result = $this->healthService->readiness();"; assert old in s
 p.write_text(s.replace(old,old+"\n        $result['http_status'] = 503;",1))
 PY
+  fi
+  if [[ "$fail_migration" == true ]]; then
+    # Disposable signed migration: DDL and committed post-snapshot activity, then forced failure.
+    cat > "$src/backend/database/migrations/2099_01_01_000000_lab_failure.php" <<'PHP'
+<?php
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration {
+    public function up(): void {
+        Schema::create('lab_partial_migration', function ($table) { $table->id(); });
+        DB::transaction(function () {
+            $voucher=DB::table('vouchers')->where('username_display','UPGRADE-LAB')->first();
+            DB::table('voucher_quotas')->where('voucher_id',$voucher->id)->increment('confirmed_bytes_consumed',50);
+            $prior=DB::table('journal_entries')->where('idempotency_key','UPGRADE-LAB')->first();
+            $j=DB::table('journal_entries')->insertGetId([
+                'entry_uuid'=>(string)Illuminate\Support\Str::uuid(),'idempotency_key'=>'UPGRADE-LAB-AFTER-BACKUP',
+                'event_type'=>'LAB','reference_type'=>'LAB','reference_id'=>'2','accounting_period_id'=>$prior->accounting_period_id,
+                'currency_code'=>'YER','description'=>'Disposable post-backup fixture','posted_at_utc'=>now(),
+            ]);
+            foreach (DB::table('journal_lines')->where('journal_entry_id',$prior->id)->get() as $line) {
+                DB::table('journal_lines')->insert(['journal_entry_id'=>$j,'ledger_account_id'=>$line->ledger_account_id,
+                    'debit_amount'=>$line->debit_amount,'credit_amount'=>$line->credit_amount]);
+            }
+        });
+        throw new RuntimeException('DISPOSABLE_LAB_MIGRATION_FAILURE');
+    }
+};
+PHP
   fi
   git -C "$src" init -q
   git -C "$src" add -f .
@@ -126,12 +168,14 @@ runner
 dc exec -T app test -f /var/www/html/app/host-upgrade-lab.txt
 [[ "$(dc exec -T app cat /var/www/html/app/host-upgrade-lab.txt)" == 1.0.0-alpha.2 ]]
 [[ "$(fingerprint)" == "$before" ]]
+[[ "$(page_fingerprint)" == "$pages_before" ]]
 payload="$(selection previous "$(http GET status)")"
 assert_status "$(http POST rollback "$payload")" PENDING
 runner
 runner
 ! dc exec -T app test -f /var/www/html/app/host-upgrade-lab.txt
 [[ "$(fingerprint)" == "$before" ]]
+[[ "$(page_fingerprint)" == "$pages_before" ]]
 # A real unhealthy candidate is built and switched; the retained compatible images must return.
 make_candidate 1.0.0-alpha.3 true
 runner
@@ -141,6 +185,7 @@ if runner; then echo 'Expected actual readiness failure' >&2; exit 1; fi
 runner
 ! dc exec -T app test -f /var/www/html/app/host-upgrade-lab.txt
 [[ "$(fingerprint)" == "$before" ]]
+[[ "$(page_fingerprint)" == "$pages_before" ]]
 python3 - "$(http GET status)" <<'PY'
 import json,sys
 d=json.loads(sys.argv[1])["data"]; runs=d["recent_runs"]
@@ -149,3 +194,52 @@ assert [r["status"] for r in runs[:3]]==["FAILED","ROLLED_BACK","SUCCEEDED"]
 assert all(r["backup_encrypted"] and r["backup_verified"] for r in runs[:3])
 PY
 echo 'HOST_UPDATER_REAL_UPGRADE_ROLLBACK_FAILURE_DATA_PRESERVATION_PASS (disposable signed lab artifacts)'
+
+# Step 25.5: a real non-atomic MariaDB migration failure must not auto-rewind data or clear the hold.
+make_candidate 1.0.0-alpha.4 false true
+runner
+payload="$(selection candidate "$(http GET status)")"
+assert_status "$(http POST apply "$payload")" PENDING
+if runner; then echo 'Expected actual migration failure' >&2; exit 1; fi
+report="$(runner --recovery-status)"
+python3 - "$report" <<'PY'
+import json,re,sys
+r=json.loads(sys.argv[1])
+assert r["phase"]=="schema_recovery_required" and r["recovery_required"] is True
+assert r["edge_shutdown_verified"] is True and r["edge_stopped_now"] is True
+assert r["automatic_resume_allowed"] is False and r["application_failure_recorded"] is True
+assert r["from_release"]["version"]=="1.0.0-alpha.1" and r["target_release"]["version"]=="1.0.0-alpha.4"
+assert r["from_migrations"] != r["target_migrations"]
+assert re.fullmatch(r"[a-f0-9-]{36}",r["backup"]["snapshot_uuid"])
+assert re.fullmatch(r"[a-f0-9]{64}",r["backup"]["sha256"])
+PY
+# Old app container remains locally inspectable; edge and worker containers remain stopped.
+[[ -z "$(dc ps --status running -q nginx freeradius worker queue-reports scheduler)" ]]
+php_app '
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
+use App\Modules\Operations\Services\RollbackRecoveryService;
+use App\Modules\Roaming\Services\QuotaRoamingEngine;
+$assert=static function ($ok) { if (!$ok) { throw new RuntimeException("RECOVERY_ASSERTION_FAILED"); } };
+$hold=Cache::get(RollbackRecoveryService::RECOVERY_GRANT_HOLD_CACHE_KEY);
+$assert(is_array($hold) && ($hold["reason"]??null)==="HOST_UPDATE");
+$run=DB::table("system_update_runs")->where("run_uuid",$hold["run_uuid"])->first();
+$assert($run->status==="RUNNING" && $run->failure_code==="HOST_SCHEMA_RECOVERY_REQUIRED" && $run->backup_encrypted && $run->backup_verified);
+$assert(Illuminate\Support\Facades\Schema::hasTable("lab_partial_migration"));
+$assert((int)DB::table("voucher_quotas")->where("voucher_id",DB::table("vouchers")->where("username_display","UPGRADE-LAB")->value("id"))->value("confirmed_bytes_consumed")===900);
+$entry=DB::table("journal_entries")->where("idempotency_key","UPGRADE-LAB-AFTER-BACKUP")->first();
+$assert($entry && DB::table("journal_lines")->where("journal_entry_id",$entry->id)->count()===2);
+$assert(DB::table("journal_entries")->where("idempotency_key","UPGRADE-LAB")->exists());
+$decision=app(QuotaRoamingEngine::class)->authorize("updater-lab","UPGRADE-LAB","","lab-held");
+$assert($decision["decision"]==="REJECT" && $decision["reason_code"]==="RECOVERY_RECONCILIATION_REQUIRED");
+$actor=App\Models\User::where("email","updater@wifi-roam.test")->firstOrFail();
+$release=app(RollbackRecoveryService::class)->completeReconciliationAndReleaseHold($actor);
+$assert($release["http_status"]===409 && $release["data"]["released"]===false);
+$assert(Cache::get(RollbackRecoveryService::RECOVERY_GRANT_HOLD_CACHE_KEY)["run_uuid"]===$hold["run_uuid"]);
+$blocked=false;
+try { app(App\Modules\Operations\Services\HostUpdateCoordinator::class)->finish($hold["run_uuid"],["result"=>"FAILED","healthy"=>true,"safe_to_release"=>true]); } catch (RuntimeException $e) { $blocked=$e->getMessage()==="HOST_SCHEMA_RECOVERY_REQUIRES_SEPARATE_PROCEDURE"; }
+$assert($blocked);'
+[[ "$(page_fingerprint)" == "$pages_before" ]]
+if runner; then echo 'Interrupted schema operation must not resume automatically' >&2; exit 1; fi
+[[ -z "$(dc ps --status running -q nginx freeradius worker queue-reports scheduler)" ]]
+echo 'HOST_SCHEMA_FAILURE_HELD_POST_BACKUP_DATA_AND_PAGE_METADATA_PASS (disposable signed migration; no restore or cutover)'

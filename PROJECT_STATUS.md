@@ -83,3 +83,10 @@
 - New host queue, signed release catalog, actual Compose activation and encrypted pre-update backup; compatible image rollback without rewinding MariaDB. Durable hold on unresolved/unsafe state.
 - Release qualification: one disposable signed-package HTTP-to-host upgrade/rollback/failed-readiness scenario with real persistent quota and ledger checks. Pending candidate CI; no claimed production or phase acceptance.
 - Sources: Docker Compose `up` and `run` official CLI references (https://docs.docker.com/reference/cli/docker/compose/up/ and https://docs.docker.com/reference/cli/docker/compose/run/), approved Step 25.4 and existing backup/recovery contracts.
+
+
+## Step 25.5 — migration failure containment candidate (2026-12-22)
+
+- Step 25.4 exact candidate `638d472631c948719ff8fecbc9ea479b91b51a7d` merged as `1c1cd9e274efeecf2c3332a00595bb2cc29e3084` (#23). Core PR/push and Release PR/push passed; actual upgrade, compatible image rollback, readiness failure and quota/ledger preservation: [PR Release 51048389630](https://github.com/bingattban/WiFiRoam/actions/runs/51048389630), artifact 17544375249. This is disposable Linux evidence, not production qualification.
+- Step 25.5 candidate retains independent recovery identity and phase before DDL, explicitly blocks host/API release after a schema failure, verifies edge shutdown and provides read-only host recovery status. It preserves the failed database and all post-backup data. No schema rewind or operator bypass. Extend the existing host smoke scenario for migration failure with real committed disposable changes and page metadata; keep the existing authenticated isolated snapshot/replay gate. CI results pending on the exact candidate, no claim of real external or schema cutover qualification.
+- Sources: approved 25.5 (A41, LP-04/LP-05); [Docker Compose ps](https://docs.docker.com/reference/cli/docker/compose/ps/); [MariaDB implicit commits](https://mariadb.com/docs/server/reference/sql-statements/transactions/sql-statements-that-cause-an-implicit-commit). Recovery procedure: RECOVERY.md.

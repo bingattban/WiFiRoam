@@ -145,6 +145,8 @@ Artisan::command('wifi-roam:host-update {action} {--run=}', function (HostUpdate
             $result = $host->claim();
         } elseif ($action === 'engage') {
             $host->engage($uuid);
+        } elseif ($action === 'schema-failed') {
+            $host->recordSchemaFailure($uuid);
         } elseif ($action === 'backup') {
             $result = $host->backup($uuid, rtrim((string) stream_get_contents(STDIN, 8192), "\r\n"));
         } else {

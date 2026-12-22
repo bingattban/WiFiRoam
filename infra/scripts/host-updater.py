@@ -242,6 +242,38 @@ class Host:
         self.dc(release, "start", "freeradius", timeout=60)
         self.verify_running(release)
 
+    def edge_stopped(self, release):
+        # Observe every project edge service, including restarting/paused containers.
+        ids = self.dc(release, "ps", "--all", "-q", *EDGE).splitlines()
+        if not ids:
+            return False
+        for cid in ids:
+            require(re.fullmatch(r"[a-f0-9]{12,64}", cid), "INVALID_EDGE_CONTAINER_ID")
+            obj = json.loads(call(self.docker + ["inspect", cid], env=self.env))[0]
+            if obj["State"]["Status"] not in ("created", "exited", "dead"):
+                return False
+        return True
+
+    def recovery_status(self):
+        """Read protected host evidence, never restore a database or release a grant hold."""
+        self.state = read_json(protected(self.statefile))
+        pending = self.state.get("inflight")
+        if pending is None:
+            print(json.dumps({"state": "NO_INTERRUPTED_HOST_OPERATION"}))
+            return
+        # Do not expose local paths, credentials, image build output or the backup key.
+        result = {k: pending[k] for k in (
+            "run", "phase", "operation", "from_release", "target_release",
+            "from_migrations", "target_migrations", "backup",
+            "edge_shutdown_verified", "recovery_required", "application_failure_recorded",
+        ) if k in pending}
+        try:
+            result["edge_stopped_now"] = self.edge_stopped(self.state["active"])
+        except (Blocked, OSError, ValueError, KeyError, subprocess.SubprocessError):
+            result["edge_stopped_now"] = None
+        result["automatic_resume_allowed"] = False
+        print(json.dumps(result, sort_keys=True))
+
     def run(self):
         self.state = read_json(protected(self.statefile))
         require(self.state["inflight"] is None, "INTERRUPTED_RUN_REQUIRES_HOST_REVIEW")
@@ -275,7 +307,12 @@ class Host:
         run = job["run_uuid"]
         require(re.fullmatch(r"[a-f0-9-]{36}", run), "INVALID_RUN_ID")
         target = candidate if job["operation"] == "UPDATE" else rollback if job["operation"] == "IMAGE_ROLLBACK" else None
-        self.state["inflight"] = {"run": run, "phase": "claimed"}
+        self.state["inflight"] = {
+            "run": run, "phase": "claimed", "operation": job["operation"],
+            "from_release": release_summary(active), "target_release": release_summary(target),
+            "from_migrations": active["migrations"],
+            "target_migrations": target["migrations"] if target else None,
+        }
         self.save()
         engaged = False
         switched = False
@@ -291,7 +328,11 @@ class Host:
             self.dc(active, "stop", "-t", "45", *EDGE, timeout=180)
             # Drain actual accounting and use the existing encrypted/verified snapshot service.
             proof = self.command(active, "backup", run, self.key.read_bytes(), timeout=900)
-            require(HEX64.fullmatch(proof["sha256"]), "BACKUP_PROOF_MISSING")
+            require(HEX64.fullmatch(proof["sha256"]) and re.fullmatch(r"[a-f0-9-]{36}", proof["snapshot_uuid"]),
+                    "BACKUP_PROOF_MISSING")
+            # Persist the verified backup identity independently of the database before
+            # any DDL can commit; a later schema failure must never rewind this record.
+            self.state["inflight"]["backup"] = {k: proof[k] for k in ("snapshot_uuid", "sha256")}
             self.state["inflight"]["phase"] = "activating"
             self.save()
             switched = True
@@ -316,10 +357,24 @@ class Host:
             # No schema restore. A potentially changed schema requires a reviewed replay/recovery.
             # Only the preserved, demonstrably same-schema image set is eligible for automatic rollback.
             if switched and target["migrations"] != active["migrations"]:
+                pending = self.state["inflight"]
+                pending.update(phase="schema_recovery_required", recovery_required=True,
+                               edge_shutdown_verified=False)
+                self.save()
                 try:
                     self.dc(target, "stop", "-t", "45", *EDGE, timeout=180)
+                    pending["edge_shutdown_verified"] = self.edge_stopped(target)
                 except Exception:
-                    pass  # The durable grant hold remains in force.
+                    pass  # Unknown shutdown is not recovery proof; the grant hold remains in force.
+                self.save()
+                # Best-effort mirror to the application; the independent host record is
+                # authoritative even if the partially migrated database is inaccessible.
+                try:
+                    self.command(active, "schema-failed", run)
+                    pending["application_failure_recorded"] = True
+                except Exception:
+                    pending["application_failure_recorded"] = False
+                self.save()
                 print("HOST_UPDATE_HELD_FOR_SCHEMA_RECOVERY", file=sys.stderr)
                 raise
             try:
@@ -344,7 +399,9 @@ def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--enroll", action="store_true")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--enroll", action="store_true")
+    action.add_argument("--recovery-status", action="store_true")
     args = parser.parse_args()
     host = Host(args.config)
     lockfd = os.open(host.root / "execution.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
@@ -352,6 +409,8 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.enroll:
             host.enroll()
+        elif args.recovery_status:
+            host.recovery_status()
         else:
             host.run()
 
