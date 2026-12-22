@@ -123,3 +123,38 @@ Artisan::command('wifi-roam:bootstrap-admin {--email= : Super admin email} {--na
 
     return 0;
 })->purpose('Validate production config and initialize first super_admin without static passwords or overwriting existing state (Step 25.2)');
+
+// The fixed host runner invokes this command inside the local app container; no HTTP shell bridge.
+Artisan::command('wifi-roam:host-update {action} {--run=}', function (\App\Modules\Operations\Services\HostUpdateCoordinator $host): int {
+    $action = (string) $this->argument('action');
+    $uuid = (string) $this->option('run');
+    try {
+        $result = [];
+        if ($action === 'publish' || $action === 'finish') {
+            $payload = json_decode((string) stream_get_contents(STDIN, 32768), true, 16, JSON_THROW_ON_ERROR);
+            if (! is_array($payload)) {
+                throw new RuntimeException('INVALID_HOST_MESSAGE');
+            }
+            if ($action === 'publish') {
+                $host->publish($payload);
+            } else {
+                $host->finish($uuid, $payload);
+            }
+        } elseif ($action === 'claim') {
+            $result = $host->claim();
+        } elseif ($action === 'engage') {
+            $host->engage($uuid);
+        } elseif ($action === 'backup') {
+            $result = $host->backup($uuid, rtrim((string) stream_get_contents(STDIN, 8192), "\r\n"));
+        } else {
+            throw new RuntimeException('INVALID_HOST_ACTION');
+        }
+        $this->line((string) json_encode($result, JSON_THROW_ON_ERROR));
+
+        return 0;
+    } catch (Throwable) {
+        $this->error('HOST_UPDATE_COMMAND_FAILED');
+
+        return 1;
+    }
+})->purpose('Bounded local host update coordination; no arbitrary commands or paths');

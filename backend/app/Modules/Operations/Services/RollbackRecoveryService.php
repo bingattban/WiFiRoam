@@ -404,6 +404,14 @@ final class RollbackRecoveryService
             ];
         }
 
+        $hold = Cache::get(self::RECOVERY_GRANT_HOLD_CACHE_KEY);
+        if (is_array($hold) && ($hold['reason'] ?? null) === HostUpdateCoordinator::HOLD_REASON) {
+            return [
+                'http_status' => 409,
+                'data' => ['released' => false, 'recovery_grant_hold_active' => true, 'reason_code' => 'HOST_UPDATE_HOLD_REQUIRES_HOST_EVIDENCE'],
+            ];
+        }
+
         $result = $this->reconciler->verifyAndReconcile(true);
 
         if (! $result['passed']) {

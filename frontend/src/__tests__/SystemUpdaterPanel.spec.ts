@@ -29,6 +29,18 @@ describe('SystemUpdaterPanel (Steps 25.4 & 25.5)', () => {
           data: {
             current_version: '1.0.0-alpha.2',
             host_execution_available: true,
+            host_releases: {
+              candidate: {
+                version: '1.0.0-alpha.3',
+                source_sha: 'a'.repeat(40),
+                artifact_sha256: 'b'.repeat(64),
+              },
+              previous: {
+                version: '1.0.0-alpha.1',
+                source_sha: 'c'.repeat(40),
+                artifact_sha256: 'd'.repeat(64),
+              },
+            },
             trusted_provenance_issuers: ['https://github.com/bingattban/WiFiRoam'],
             update_in_progress: false,
             recovery_grant_hold_active: true,

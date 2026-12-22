@@ -4,9 +4,6 @@ import BaseCard from '../BaseCard.vue';
 import StatusBadge from '../StatusBadge.vue';
 import UiAlert from '../ui/UiAlert.vue';
 import UiButton from '../ui/UiButton.vue';
-import UiForm from '../ui/UiForm.vue';
-import UiInput from '../ui/UiInput.vue';
-import UiSelect from '../ui/UiSelect.vue';
 import UiTable from '../ui/UiTable.vue';
 import {
   applySystemUpdate,
@@ -33,30 +30,12 @@ const busy = ref(false);
 const feedback = ref<string | null>(null);
 const error = ref<string | null>(null);
 
-const targetVersion = ref('');
-const releaseTag = ref('');
-const artifactSha256 = ref('');
-const expectedSha256 = ref('');
-const provenanceIssuer = ref('https://github.com/bingattban/WiFiRoam');
-const dryRun = ref(true);
-
-const rollbackMode = ref<'IMAGE_ROLLBACK' | 'SCHEMA_RECOVERY'>('IMAGE_ROLLBACK');
-const rollbackTargetVersion = ref('1.0.0-alpha.1');
-
 const runColumns = [
   { key: 'operation_type', label: 'Operation | العملية' },
   { key: 'from_version', label: 'From | من' },
   { key: 'target_version', label: 'Target | إلى' },
   { key: 'status', label: 'Status | الحالة' },
   { key: 'failure_code', label: 'Code | الرمز' },
-];
-
-const rollbackModeOptions = [
-  { value: 'IMAGE_ROLLBACK', label: 'Image Rollback (DB preserved) | تراجع صورة التطبيق فقط' },
-  {
-    value: 'SCHEMA_RECOVERY',
-    label: 'Schema Recovery (Approved Procedure) | استرداد قاعدة البيانات',
-  },
 ];
 
 async function refreshStatus(): Promise<void> {
@@ -74,50 +53,36 @@ async function refreshStatus(): Promise<void> {
   }
 }
 
-async function submitUpdate(): Promise<void> {
-  if (!props.authToken || !props.authorized || !status.value?.host_execution_available) {
+async function submitHostAction(rollback: boolean): Promise<void> {
+  const release = rollback
+    ? status.value?.host_releases?.previous
+    : status.value?.host_releases?.candidate;
+  if (
+    !props.authToken ||
+    !props.authorized ||
+    !status.value?.host_execution_available ||
+    !release ||
+    status.value.update_in_progress ||
+    status.value.recovery_grant_hold_active
+  ) {
     return;
   }
   busy.value = true;
   feedback.value = null;
   error.value = null;
   try {
-    const res = await applySystemUpdate(props.authToken, {
-      target_version: targetVersion.value.trim(),
-      release_tag: releaseTag.value.trim() || `v${targetVersion.value.trim()}`,
-      artifact_sha256: artifactSha256.value.trim(),
-      expected_sha256: expectedSha256.value.trim(),
-      provenance_issuer: provenanceIssuer.value.trim(),
-      dry_run: dryRun.value,
-    });
-    feedback.value = `Update ${res.status}: ${res.from_version ?? ''} -> ${res.target_version ?? ''}`;
+    const selection = {
+      target_version: release.version,
+      source_sha: release.source_sha,
+      artifact_sha256: release.artifact_sha256,
+    };
+    const result = rollback
+      ? await executeSystemRollback(props.authToken, { ...selection, mode: 'IMAGE_ROLLBACK' })
+      : await applySystemUpdate(props.authToken, selection);
+    feedback.value = `Request ${result.status}: ${release.version} | تم إرسال الطلب، راقب النتيجة الفعلية.`;
     await refreshStatus();
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Update rejected or failed.';
-    await refreshStatus();
-  } finally {
-    busy.value = false;
-  }
-}
-
-async function submitRollback(): Promise<void> {
-  if (!props.authToken || !props.authorized || !status.value?.host_execution_available) {
-    return;
-  }
-  busy.value = true;
-  feedback.value = null;
-  error.value = null;
-  try {
-    const res = await executeSystemRollback(props.authToken, {
-      mode: rollbackMode.value,
-      target_version: rollbackTargetVersion.value.trim(),
-      schema_compatible: rollbackMode.value === 'IMAGE_ROLLBACK',
-      approved_recovery_procedure: rollbackMode.value === 'SCHEMA_RECOVERY',
-    });
-    feedback.value = `Rollback (${res.operation_type}): ${res.status}`;
-    await refreshStatus();
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Rollback blocked by safety gate.';
+    error.value = err instanceof Error ? err.message : 'Host request failed.';
     await refreshStatus();
   } finally {
     busy.value = false;
@@ -191,78 +156,40 @@ onMounted(() => {
       <UiAlert
         v-if="status && !status.host_execution_available"
         tone="warning"
-        message="Host update and rollback execution are not qualified yet. No update can be applied from this panel. | تنفيذ التحديث والتراجع على المضيف غير مؤهل بعد. لا يمكن تطبيق تحديث من هذه اللوحة."
+        message="Host executor is not available or not qualified yet. | منفّذ التحديث غير متاح أو غير مؤهل بعد."
       />
-      <UiForm
-        v-if="status?.host_execution_available"
-        class="grid gap-3 md:grid-cols-2"
-        @submit.prevent="submitUpdate"
-      >
-        <UiInput
-          id="updater-target-version"
-          v-model="targetVersion"
-          dir="ltr"
-          label="Target Version (SemVer) | الإصدار المستهدف"
-          placeholder="1.0.0-alpha.2"
-          required
-        />
-        <UiInput
-          id="updater-provenance"
-          v-model="provenanceIssuer"
-          dir="ltr"
-          label="Provenance Issuer | مصدر الإصدار الموثوق"
-          required
-        />
-        <UiInput
-          id="updater-artifact-sha256"
-          v-model="artifactSha256"
-          dir="ltr"
-          label="Artifact SHA-256 | بصمة الحزمة"
-          placeholder="64-hex SHA-256"
-          required
-        />
-        <UiInput
-          id="updater-expected-sha256"
-          v-model="expectedSha256"
-          dir="ltr"
-          label="Expected SHA-256 | البصمة المتوقعة"
-          placeholder="64-hex SHA-256"
-          required
-        />
-        <div class="flex items-center gap-2 md:col-span-2">
-          <input id="updater-dry-run" v-model="dryRun" type="checkbox" />
-          <label for="updater-dry-run" class="text-sm">
-            Dry-run verification only (no mutation) | فحص تجريبي فقط
-          </label>
-        </div>
-        <div class="md:col-span-2">
-          <UiButton type="submit" variant="primary" :loading="busy">
-            Run Verified Update | تنفيذ تحديث موثق
+      <div v-if="status?.host_execution_available" class="grid gap-3 md:grid-cols-2">
+        <div v-if="status.host_releases?.candidate" class="rounded border p-3">
+          <p>Verified update | تحديث موثّق</p>
+          <p id="updater-target-version" dir="ltr">{{ status.host_releases.candidate.version }}</p>
+          <p class="break-all text-xs" dir="ltr">{{ status.host_releases.candidate.source_sha }}</p>
+          <UiButton
+            type="button"
+            variant="primary"
+            :loading="busy"
+            :disabled="status.update_in_progress || status.recovery_grant_hold_active"
+            @click="submitHostAction(false)"
+          >
+            Request Update | طلب التحديث
           </UiButton>
         </div>
-      </UiForm>
-
-      <div v-if="status?.host_execution_available" class="mt-5 border-t border-slate-200 pt-4">
-        <UiForm class="grid gap-3 md:grid-cols-2" @submit.prevent="submitRollback">
-          <UiSelect
-            id="rollback-mode"
-            v-model="rollbackMode"
-            label="Rollback / Recovery Mode | وضع التراجع أو الاسترداد"
-            :options="rollbackModeOptions"
-          />
-          <UiInput
-            id="rollback-target-version"
-            v-model="rollbackTargetVersion"
-            dir="ltr"
-            label="Target Rollback Version | إصدار التراجع"
-            required
-          />
-          <div class="md:col-span-2">
-            <UiButton type="submit" variant="secondary" :loading="busy">
-              Coordinate Rollback / Recovery | تنسيق التراجع الآمن
-            </UiButton>
-          </div>
-        </UiForm>
+        <div v-if="status.host_releases?.previous" class="rounded border p-3">
+          <p>Compatible prior image | الصورة السابقة المتوافقة</p>
+          <p id="rollback-mode" dir="ltr">{{ status.host_releases.previous.version }}</p>
+          <p class="break-all text-xs" dir="ltr">{{ status.host_releases.previous.source_sha }}</p>
+          <UiButton
+            type="button"
+            variant="secondary"
+            :loading="busy"
+            :disabled="status.update_in_progress || status.recovery_grant_hold_active"
+            @click="submitHostAction(true)"
+          >
+            Request Image Rollback | طلب تراجع التطبيق
+          </UiButton>
+        </div>
+        <p v-if="!status.host_releases?.candidate && !status.host_releases?.previous">
+          No verified eligible release | لا يوجد إصدار موثّق مؤهل
+        </p>
       </div>
 
       <UiAlert v-if="feedback" tone="success" :message="feedback" class="mt-4" />

@@ -78,3 +78,8 @@
 
 - Correction candidate `9a7d4d0827dfecdfccb945a71d74e3a43f10fb7a`: all three PR Core jobs (50965406519) passed, including Larastan, PHPUnit, Prettier, frontend build and signed artifact staging; Release 50965406550 was still verifying before packaging at review. Those results are not transferable to the next commit.
 - Safety review: the old host rollback CLI could report a Compose restart as image rollback or call snapshot restore without qualified replay/recovery. Blocked all CLI execution until Step 25.5 qualification (exit 78), leaving the independent isolated recovery runner intact; corrected UPGRADE.md, RECOVERY.md and staging instructions. One existing-suite boundary test exercised image/schema requests including dry-run; local PASS. Fresh required CI remains mandatory.
+
+## Step 25.4 host execution candidate (2026-12-22)
+- New host queue, signed release catalog, actual Compose activation and encrypted pre-update backup; compatible image rollback without rewinding MariaDB. Durable hold on unresolved/unsafe state.
+- Release qualification: one disposable signed-package HTTP-to-host upgrade/rollback/failed-readiness scenario with real persistent quota and ledger checks. Pending candidate CI; no claimed production or phase acceptance.
+- Sources: Docker Compose `up` and `run` official CLI references (https://docs.docker.com/reference/cli/docker/compose/up/ and https://docs.docker.com/reference/cli/docker/compose/run/), approved Step 25.4 and existing backup/recovery contracts.

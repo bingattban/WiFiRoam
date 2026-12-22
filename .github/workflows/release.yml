@@ -168,6 +168,10 @@ jobs:
           done
       - name: Verify actual Linux package staging with isolated ephemeral signature
         run: python3 infra/tests/release-artifact-integrity.py --actual "wifi-roam-linux-${GITHUB_SHA::7}.tar.gz" --sha "$GITHUB_SHA"
+      - name: Verify actual host updater, rollback and data preservation (Step 25.4)
+        env:
+          WR_RUN_DISPOSABLE_UPDATER_TEST: 'true'
+        run: bash infra/tests/host-updater-smoke.sh "wifi-roam-linux-${GITHUB_SHA::7}.tar.gz" "$GITHUB_SHA"
       - name: Upload Linux release artifact
         uses: actions/upload-artifact@v4
         with:

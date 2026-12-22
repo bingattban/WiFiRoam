@@ -35,13 +35,16 @@ final class PlatformUpdaterService
         private readonly RecoveryReconciliationService $reconciler,
         private readonly UsageBillingService $billingService,
         private readonly AuditLogger $audit,
+        private readonly HostUpdateCoordinator $host,
     ) {}
 
     public function currentVersion(): string
     {
         // The legacy cached value is a test-double only, never evidence of deployed code.
         if (! app()->runningUnitTests()) {
-            return (string) config('wifi_roam.updater.current_version', '1.0.0-alpha.1');
+            $active = $this->host->catalog()['active'] ?? null;
+
+            return is_array($active) ? (string) $active['version'] : (string) config('wifi_roam.updater.current_version', '1.0.0-alpha.1');
         }
 
         $cached = Cache::get(self::VERSION_CACHE_KEY);
@@ -60,7 +63,7 @@ final class PlatformUpdaterService
     public function status(): array
     {
         $activeRunning = SystemUpdateRun::query()
-            ->where('status', 'RUNNING')
+            ->whereIn('status', ['PENDING', 'RUNNING'])
             ->exists();
 
         $recentRuns = [];
@@ -88,7 +91,8 @@ final class PlatformUpdaterService
 
         return [
             'current_version' => $this->currentVersion(),
-            'host_execution_available' => false,
+            'host_execution_available' => $this->host->catalog() !== [],
+            'host_releases' => $this->host->catalog(),
             'trusted_provenance_issuers' => config('wifi_roam.updater.trusted_provenance_issuers', []),
             'require_disk_artifact_verification' => (bool) config('wifi_roam.updater.require_disk_artifact_verification', false),
             'update_in_progress' => $activeRunning,

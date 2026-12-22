@@ -1,8 +1,8 @@
 # Wi-Fi Roam | تجوال واي فاي — Upgrade Guide (`UPGRADE.md`)
 
-## Current status: artifact verification and staging only (Step 25.4)
+## Current status: host execution candidate, pending qualification (Step 25.4)
 
-The administration-panel updater and host rollback execution are **not qualified**. The real update API fails closed with HTTP 503 (`HOST_UPDATER_NOT_QUALIFIED`); the UI hides unqualified actions. No production update, migration, or image switch may be inferred from cached version values, test-only coordinator results, caller-supplied checksum pairs, or artifact staging.
+The administration-panel updater and host rollback execution require a fresh verified catalog from the independently provisioned host executor; without it, the HTTP API fails closed and the UI hides unqualified actions. Qualification remains pending actual CI evidence. No production update, migration, or image switch may be inferred from cached version values, test-only coordinator results, caller-supplied checksum pairs, or artifact staging.
 
 The host operator can verify and privately stage an authenticated release package. The trusted owner-controlled signing key is provisioned independently of the package, repository and web UI; signing keys and provider credentials are never shipped. Follow [Step 25.4 authenticated artifact staging](docs/STEP25_4_ARTIFACT_STAGING.md) for the exact manifest and CLI arguments. Use only the approved source SHA, independently verified required CI results and a genuinely authenticated artifact.
 
@@ -11,7 +11,7 @@ The host operator can verify and privately stage an authenticated release packag
 - No arbitrary shell or unrestricted Docker access is exposed through web requests.
 - Existing backup and recovery procedures remain independently available for authorized isolated drills.
 
-## Requirements before real upgrade activation
+## Required upgrade acceptance gates
 
 1. Narrow authenticated admin-to-host handoff, supported upgrade path, independently trusted artifact and exclusive update lock.
 2. Fresh encrypted backup with independent verification, durable accounting coordination and a new-grant hold that survives interruption.
@@ -24,3 +24,20 @@ Use a disposable Linux environment with two actual versioned artifacts, represen
 ## HotSpot Login Page Management separation (OD-20261220-HOTSPOT / LP-03, LP-04)
 
 Application updates never implicitly publish or modify router login pages. Preserve desired and verified observed revisions and deployment history. Any router file change remains separately authorized through the Network Connector.
+
+## Host execution candidate — operator provisioning and acceptance boundary
+
+The new, opt-in Linux executor consumes the existing authenticated staging format. The eligible release is selected by the super administrator from a fresh verified host catalog; the web application has no Docker socket, keys, or arbitrary command interface. Host state and immutable local image identities are persisted outside the application. Steps below are for a separately authorized host operator; do not execute on production based on this development change.
+
+1. Independently verify and sign the installed and candidate releases as documented in the staging guide. Put their `release.tar.gz`, `manifest.json`, and `manifest.sig` in private `initial/` and `candidate/` subdirectories of the inbox. Keep the trust public key and existing backup encryption key separately protected. Use mode 0700 for directories and 0600 for regular files. The installed root must be the exact verified extracted initial release, not a mutable checkout.
+2. Install the two reviewed scripts `infra/scripts/host-updater.py` and `infra/scripts/verify-release-artifact.py` at `/opt/wifi-roam-host-updater/` owned by root. Create `/etc/wifi-roam/updater.json` (0600), with absolute paths to existing private directories and files, e.g.:
+
+```json
+{"state_dir":"/var/lib/wifi-roam-updater","inbox":"/var/lib/wifi-roam-release-inbox","app_env":"/etc/wifi-roam/app.env","db_env":"/etc/wifi-roam/mariadb.env","backup_key":"/etc/wifi-roam/backup.key","trust_key":"/etc/wifi-roam/owner-release.pub","installed_root":"/opt/wifi-roam-installed","compose_project":"wifi-roam"}
+```
+
+3. Run `/usr/bin/python3 /opt/wifi-roam-host-updater/host-updater.py --config /etc/wifi-roam/updater.json --enroll` once after a verified installation. Check actual image identity, source bytes, volume identity and readiness. Install the reviewed service/timer units in `infra/systemd/`; only an authorized operator may enable the timer. A stale or absent catalog disables the panel actions.
+4. Select the authenticated candidate in System Updates, then confirm. The panel queues a request, not a success. The executor holds new grants, refuses unresolved sessions, drains accounting, verifies the encrypted backup, switches actual images, executes forward migrations and verifies health/reconciliation before recording a result. Existing persistent volumes are reused. Do not use `down -v`, flush quotas, or restore a snapshot over the active database.
+5. A compatible previous image set is exposed for rollback only when the migration tree is identical. A schema-changing failure or interrupted process keeps the durable hold and protected execution state for reviewed recovery/replay; no automatic database rewind, blind `migrate:rollback` or hold release is permitted. Neither the legacy staging CLI nor the legacy rollback script is a live executor. Router pages remain untouched.
+
+The release job contains one disposable end-to-end signed-artifact upgrade/rollback/failure-preservation scenario. Qualification is pending its real result on the exact candidate; production, physical NAS and off-host recovery acceptance remain independent.
