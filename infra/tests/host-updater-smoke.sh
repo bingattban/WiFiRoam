@@ -61,7 +61,8 @@ $c=DB::table("ledger_accounts")->insertGetId(["code"=>"LAB-L","name"=>"Lab liabi
 $j=DB::table("journal_entries")->insertGetId(["entry_uuid"=>(string)Illuminate\Support\Str::uuid(),"idempotency_key"=>"UPGRADE-LAB","event_type"=>"LAB","reference_type"=>"LAB","reference_id"=>"1","accounting_period_id"=>$period->id,"currency_code"=>"YER","description"=>"Disposable fixture","posted_at_utc"=>now()]);
 DB::table("journal_lines")->insert([["journal_entry_id"=>$j,"ledger_account_id"=>$a,"debit_amount"=>"1.2500","credit_amount"=>0],["journal_entry_id"=>$j,"ledger_account_id"=>$c,"debit_amount"=>0,"credit_amount"=>"1.2500"]]);'
 fingerprint() {
-  php_app 'use Illuminate\Support\Facades\DB; echo hash("sha256",json_encode([DB::table("voucher_quotas")->orderBy("id")->get(),DB::table("journal_entries")->orderBy("id")->get(),DB::table("journal_lines")->orderBy("id")->get()]));'
+  # voucher_quotas uses voucher_id as its actual primary key; journal tables use id.
+  php_app 'use Illuminate\Support\Facades\DB; echo hash("sha256",json_encode([DB::table("voucher_quotas")->orderBy("voucher_id")->get(),DB::table("journal_entries")->orderBy("id")->get(),DB::table("journal_lines")->orderBy("id")->get()]));'
 }
 before="$(fingerprint)"
 runner() { python3 "$checkout/infra/scripts/host-updater.py" --config "$lab/config.json" "$@"; }
