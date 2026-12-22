@@ -9,6 +9,8 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 final class Phase25Part1BootstrapTest extends TestCase
@@ -52,9 +54,12 @@ final class Phase25Part1BootstrapTest extends TestCase
 
         $this->assertSame(0, $exit);
         $this->assertFileExists($passFile);
+        $this->assertSame(0600, fileperms($passFile) & 0777);
+        $this->assertDatabaseHas('users', ['email' => 'owner@wifi-roam.test']);
 
         $generatedPass = trim((string) file_get_contents($passFile));
         $this->assertGreaterThanOrEqual(24, strlen($generatedPass));
+        $this->assertTrue(Hash::check($generatedPass, (string) DB::table('users')->where('email', 'owner@wifi-roam.test')->value('password')));
 
         // Generated password must NEVER appear in command output
         $this->assertStringNotContainsString($generatedPass, Artisan::output());
@@ -73,5 +78,44 @@ final class Phase25Part1BootstrapTest extends TestCase
         } finally {
             @unlink($passFile);
         }
+    }
+
+    public function test_existing_password_output_is_not_overwritten_and_no_account_is_created(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'wr-bootstrap-');
+        $this->assertNotFalse($file);
+        file_put_contents($file, 'preserve-original');
+        try {
+            app(ProductionBootstrapService::class)->initializeFirstSuperAdmin('Owner', 'owner@wifi-roam.test', null, $file);
+            $this->fail('Existing password output must be refused.');
+        } catch (DomainException $exception) {
+            $this->assertStringContainsString('PASSWORD_OUTPUT_CREATE_FAILED', $exception->getMessage());
+            $this->assertSame('preserve-original', file_get_contents($file));
+            $this->assertDatabaseCount('users', 0);
+            $this->assertDatabaseCount('role_user', 0);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_missing_output_directory_leaves_no_admin(): void
+    {
+        $file = sys_get_temp_dir().'/wr-bootstrap-missing-'.bin2hex(random_bytes(12)).'/password';
+        try {
+            app(ProductionBootstrapService::class)->initializeFirstSuperAdmin('Owner', 'owner@wifi-roam.test', null, $file);
+            $this->fail('Missing password output directory must be refused.');
+        } catch (DomainException $exception) {
+            $this->assertStringContainsString('PASSWORD_OUTPUT_PATH_INVALID', $exception->getMessage());
+            $this->assertFileDoesNotExist($file);
+            $this->assertDatabaseCount('users', 0);
+            $this->assertDatabaseCount('role_user', 0);
+        }
+    }
+
+    public function test_reference_seeder_preserves_existing_system_settings(): void
+    {
+        DB::table('system_settings')->where('key', 'accounting_timezone')->update(['value_json' => json_encode('UTC')]);
+        $this->seed(RoleAndPermissionSeeder::class);
+        $this->assertSame('UTC', json_decode((string) DB::table('system_settings')->where('key', 'accounting_timezone')->value('value_json'), true));
     }
 }

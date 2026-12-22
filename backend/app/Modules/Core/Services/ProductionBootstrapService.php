@@ -8,6 +8,7 @@ use App\Models\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Throwable;
 
 final class ProductionBootstrapService
 {
@@ -52,19 +53,6 @@ final class ProductionBootstrapService
         ?string $password = null,
         ?string $writeGeneratedPasswordTo = null,
     ): array {
-        $superRoleId = DB::table('roles')->where('slug', 'super_admin')->value('id');
-        if ($superRoleId === null) {
-            throw new DomainException('Role super_admin is missing. Run RoleAndPermissionSeeder first.');
-        }
-
-        $existingSuperAdmin = DB::table('role_user')
-            ->where('role_id', (int) $superRoleId)
-            ->exists();
-
-        if ($existingSuperAdmin) {
-            throw new DomainException('REFUSED_OVERWRITE: A super_admin account already exists. Destructive re-initialization is prohibited.');
-        }
-
         $normalizedEmail = strtolower(trim($email));
         if (! filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL)) {
             throw new DomainException('INVALID_ADMIN_EMAIL: A valid administrator email address is required.');
@@ -82,29 +70,71 @@ final class ProductionBootstrapService
             throw new DomainException('PASSWORD_OUTPUT_FILE_REQUIRED: Generated credentials must be written to a 0600 file, never printed to logs.');
         }
 
-        DB::transaction(function () use ($name, $normalizedEmail, $password, $superRoleId): void {
-            $user = User::create([
-                'name' => trim($name) !== '' ? trim($name) : 'Wi-Fi Roam Administrator',
-                'email' => $normalizedEmail,
-                'password' => $password,
-                'status' => 'ACTIVE',
-            ]);
-
-            DB::table('role_user')->insert([
-                'user_id' => $user->id,
-                'role_id' => (int) $superRoleId,
-            ]);
-        });
-
         $writtenPath = null;
-        if ($generated) {
-            $dir = dirname($writeGeneratedPasswordTo);
-            if (! is_dir($dir)) {
-                mkdir($dir, 0700, true);
+        try {
+            DB::transaction(function () use ($name, $normalizedEmail, $password, $generated, $writeGeneratedPasswordTo, &$writtenPath): void {
+                // Serialize initializers on the existing canonical role row.
+                $role = DB::table('roles')->where('slug', 'super_admin')->lockForUpdate()->first();
+                if ($role === null) {
+                    throw new DomainException('Role super_admin is missing. Run RoleAndPermissionSeeder first.');
+                }
+
+                if (DB::table('role_user')->where('role_id', $role->id)->lockForUpdate()->first() !== null) {
+                    throw new DomainException('REFUSED_OVERWRITE: A super_admin account already exists. Destructive re-initialization is prohibited.');
+                }
+                if (DB::table('users')->lockForUpdate()->first() !== null) {
+                    throw new DomainException('REFUSED_EXISTING_USERS: Existing accounts require an approved recovery procedure, not initial bootstrap.');
+                }
+
+                if ($generated) {
+                    $path = (string) $writeGeneratedPasswordTo;
+                    if (! str_starts_with($path, '/') || str_contains($path, '://') || ! is_dir(dirname($path))) {
+                        throw new DomainException('PASSWORD_OUTPUT_PATH_INVALID: Use an absolute path in an existing protected directory.');
+                    }
+
+                    // CLI-only bootstrap: exclusive creation, permissions private from the first write.
+                    $oldMask = umask(0077);
+                    try {
+                        $file = @fopen($path, 'xb');
+                    } finally {
+                        umask($oldMask);
+                    }
+                    if ($file === false) {
+                        throw new DomainException('PASSWORD_OUTPUT_CREATE_FAILED: Existing files are never overwritten.');
+                    }
+                    $writtenPath = $path;
+                    try {
+                        $stat = fstat($file);
+                        $payload = $password."\n";
+                        if ($stat === false || ($stat['mode'] & 0777) !== 0600 || ($stat['mode'] & 0170000) !== 0100000
+                            || fwrite($file, $payload) !== strlen($payload) || ! fflush($file) || ! fsync($file)) {
+                            throw new DomainException('PASSWORD_OUTPUT_WRITE_FAILED: No administrator was initialized.');
+                        }
+                    } finally {
+                        if (! fclose($file)) {
+                            throw new DomainException('PASSWORD_OUTPUT_CLOSE_FAILED: No administrator was initialized.');
+                        }
+                    }
+                }
+
+                $user = User::create([
+                    'name' => trim($name) !== '' ? trim($name) : 'Wi-Fi Roam Administrator',
+                    'email' => $normalizedEmail,
+                    'password' => $password,
+                    'status' => 'ACTIVE',
+                ]);
+
+                DB::table('role_user')->insert([
+                    'user_id' => $user->id,
+                    'role_id' => (int) $role->id,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            // Only remove a credential file created by this attempt, never a pre-existing file.
+            if ($writtenPath !== null && ! @unlink($writtenPath)) {
+                throw new DomainException('BOOTSTRAP_CLEANUP_REQUIRED: Secure the generated credential file and inspect database state before retrying.');
             }
-            file_put_contents($writeGeneratedPasswordTo, $password."\n");
-            @chmod($writeGeneratedPasswordTo, 0600);
-            $writtenPath = $writeGeneratedPasswordTo;
+            throw $exception;
         }
 
         return [
