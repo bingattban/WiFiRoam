@@ -75,7 +75,6 @@ final class HostUpdateCoordinator
 
     /**
      * @param  array<string, mixed>  $payload
-     *
      * @return array{http_status: int, data: array<string, mixed>}
      */
     public function request(User $actor, array $payload, bool $rollback, Request $request): array
