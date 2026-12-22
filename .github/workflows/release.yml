@@ -73,6 +73,9 @@ jobs:
           ./vendor/bin/pint --test
           ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
           php artisan test
+      - name: Composer security audit (required before packaging)
+        working-directory: backend
+        run: composer audit --no-interaction
       - name: Verify isolated MariaDB backup and restore
         run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
       - name: Verify Frontend (Prettier + ESLint + Typecheck + Vitest + Build)
@@ -84,6 +87,9 @@ jobs:
           npm run typecheck
           npm test
           npm run build
+      - name: npm production security audit (required before packaging)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
       - name: Verify Shell Scripts & Step 25.7 Network Templates
         run: |
           for f in *.sh infra/scripts/*.sh infra/freeradius/*.sh infra/network/*.sh infra/poc-radius-07-9/*.sh; do
