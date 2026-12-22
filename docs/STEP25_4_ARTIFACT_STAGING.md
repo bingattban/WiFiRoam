@@ -1,6 +1,6 @@
 # Step 25.4 — authenticated artifact staging (development, not an upgrade)
 
-Current component verifies and stages the actual release archive. The previous update CLI and HTTP path could report success without replacing the application bytes. They are now fail-closed for real execution. Existing test-only policy simulations are retained but are not evidence of a deployed update. Rollback button/HTTP action is also unavailable until its corresponding host executor is qualified; reconciliation/hold handling remains separate.
+Current component verifies and stages the actual release archive. The previous update CLI and HTTP path could report success without replacing the application bytes. They are now fail-closed for real execution. Existing test-only policy simulations are retained but are not evidence of a deployed update. Rollback button, HTTP action and legacy host CLI are unavailable until the corresponding executor is qualified. The rollback CLI rejects even dry-run execution with `HOST_ROLLBACK_NOT_QUALIFIED` (exit 78) instead of claiming a successful simulated rollback; reconciliation/hold handling remains separate. The isolated recovery runner is unchanged.
 
 ## Trust boundary
 

@@ -155,6 +155,31 @@ class IntegrityTest(unittest.TestCase):
             self.h.public.chmod(0o644)
 
 
+class HostRollbackBoundaryTest(unittest.TestCase):
+    def test_unqualified_rollback_cannot_execute_or_report_success(self):
+        script = Path(__file__).resolve().parents[2] / "rollback.sh"
+        with tempfile.TemporaryDirectory() as work:
+            marker = Path(work) / "docker-called"
+            fake_docker = Path(work) / "docker"
+            fake_docker.write_text("#!/bin/sh\nprintf called > \"$ROLLBACK_TEST_MARKER\"\n", encoding="utf-8")
+            fake_docker.chmod(0o700)
+            env = dict(os.environ, PATH=work + os.pathsep + os.environ["PATH"],
+                       ROLLBACK_TEST_MARKER=str(marker))
+            for flags in [
+                ["--mode", "image", "--target-tag", TAG, "--schema-compatible"],
+                ["--mode", "schema-recovery", "--target-tag", TAG,
+                 "--backup-file", str(Path(work) / "absent.sql.gz.enc"), "--approved-recovery"],
+            ]:
+                for dry_run in ([], ["--dry-run"]):
+                    with self.subTest(flags=flags, dry_run=dry_run):
+                        result = subprocess.run(["bash", str(script), *flags, *dry_run],
+                                                capture_output=True, text=True, timeout=10, env=env)
+                        self.assertEqual(result.returncode, 78, result.stdout + result.stderr)
+                        self.assertIn("HOST_ROLLBACK_NOT_QUALIFIED", result.stderr)
+                        self.assertEqual(result.stdout, "")
+                        self.assertFalse(marker.exists())
+
+
 def actual_artifact(archive, sha):
     # This tests the real CI package layout; the ephemeral signature has no production authority.
     with tempfile.TemporaryDirectory() as work:
