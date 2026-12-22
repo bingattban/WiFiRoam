@@ -232,11 +232,42 @@ class Host:
         ids = {s: call(self.docker + ["image", "inspect", "--format", "{{.Id}}", tags[s]], env=self.env) for s in SERVICES}
         candidate["tags"], candidate["ids"] = tags, ids
 
+    def root_sql(self, release, statement):
+        # Fixed host operations only; root authenticates at the local DB socket.
+        return self.dc(release, "exec", "-T", "mariadb", "sh", "-ec",
+                       'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb --protocol=socket --user=root -N -B -e "$1"',
+                       "sh", statement)
+
+    def set_trigger_ddl_policy(self, release, enabled):
+        value = int(enabled)
+        observed = self.root_sql(release, f"SET GLOBAL log_bin_trust_function_creators={value}; SELECT @@GLOBAL.log_bin_trust_function_creators;")
+        require(observed == str(value), "TRIGGER_DDL_POLICY_VERIFICATION_FAILED")
+
+    def migrate_with_binlog(self, release, override):
+        pending = self.state["inflight"]
+        require(pending is not None and self.edge_stopped(release), "MIGRATION_EDGE_NOT_STOPPED")
+        require(self.root_sql(release, "SELECT @@GLOBAL.log_bin_trust_function_creators;") == "0", "TRIGGER_DDL_POLICY_NOT_CLOSED")
+        # Record the temporary exception before enabling it. An interruption
+        # may close this policy on the next invocation, but never resume DDL.
+        pending["trigger_ddl_window_open"] = True
+        self.save()
+        try:
+            self.set_trigger_ddl_policy(release, True)
+            self.dc(release, "run", "--rm", "--no-deps", "--pull", "never", "app", "php", "artisan", "migrate", "--force", override=override, timeout=600)
+        finally:
+            self.set_trigger_ddl_policy(release, False)
+            pending["trigger_ddl_window_open"] = False
+            self.save()
+
     def activate(self, release, migrate):
         override = self.override(release, release["tags"])
         if migrate:
-            # This is a real Laravel migration on the original database; no schema rollback or volume reset.
-            self.dc(release, "run", "--rm", "--no-deps", "--pull", "never", "app", "php", "artisan", "migrate", "--force", override=override, timeout=600)
+            # Append-only trigger DDL needs a bounded policy exception on MariaDB
+            # with binlogging; identical migration sets do not execute any DDL.
+            if release["migrations"] != self.state["active"]["migrations"]:
+                self.migrate_with_binlog(release, override)
+            else:
+                self.dc(release, "run", "--rm", "--no-deps", "--pull", "never", "app", "php", "artisan", "migrate", "--force", override=override, timeout=600)
         self.dc(release, "up", "-d", "--no-build", "--no-deps", "--force-recreate", "--wait", "--wait-timeout", "180", *SERVICES, override=override, timeout=240)
         # FreeRADIUS uses the unchanged central config and persistent volume; never publish router pages.
         self.dc(release, "start", "freeradius", timeout=60)
@@ -265,7 +296,7 @@ class Host:
         result = {k: pending[k] for k in (
             "run", "phase", "operation", "from_release", "target_release",
             "from_migrations", "target_migrations", "backup",
-            "edge_shutdown_verified", "recovery_required", "application_failure_recorded",
+            "edge_shutdown_verified", "recovery_required", "application_failure_recorded", "trigger_ddl_window_open",
         ) if k in pending}
         try:
             result["edge_stopped_now"] = self.edge_stopped(self.state["active"])
@@ -276,8 +307,15 @@ class Host:
 
     def run(self):
         self.state = read_json(protected(self.statefile))
-        require(self.state["inflight"] is None, "INTERRUPTED_RUN_REQUIRES_HOST_REVIEW")
         active, previous = self.state["active"], self.state["previous"]
+        pending = self.state["inflight"]
+        if pending is not None and pending.get("trigger_ddl_window_open") is True:
+            # Fail-closed cleanup only. Never resume a migration or restart edge.
+            self.set_trigger_ddl_policy(active, False)
+            pending["trigger_ddl_window_open"] = False
+            self.save()
+        require(pending is None, "INTERRUPTED_RUN_REQUIRES_HOST_REVIEW")
+        require(self.root_sql(active, "SELECT @@GLOBAL.log_bin_trust_function_creators;") == "0", "TRIGGER_DDL_POLICY_NOT_CLOSED")
         self.verify_running(active)
         require("Pending" not in self.dc(active, "exec", "-T", "app", "php", "artisan", "migrate:status", "--no-ansi"), "ACTIVE_MIGRATIONS_PENDING")
         candidate = None
@@ -334,9 +372,7 @@ class Host:
             # any DDL can commit; a later schema failure must never rewind this record.
             checkpoint = proof.get("checkpoint")
             if target["migrations"] != active["migrations"]:
-                logging = self.dc(active, "exec", "-T", "mariadb", "sh", "-ec",
-                                  'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb --protocol=socket --user=root -N -B -e '
-                                  '\'SELECT CONCAT(@@GLOBAL.log_bin,"|",@@GLOBAL.binlog_format,"|",@@GLOBAL.binlog_row_image,"|",@@GLOBAL.sync_binlog);\'')
+                logging = self.root_sql(active, 'SELECT CONCAT(@@GLOBAL.log_bin,"|",@@GLOBAL.binlog_format,"|",@@GLOBAL.binlog_row_image,"|",@@GLOBAL.sync_binlog);')
                 require(logging == "1|ROW|FULL|1", "SCHEMA_UPDATE_REQUIRES_DURABLE_ROW_BINLOG")
                 require(isinstance(checkpoint, dict)
                         and isinstance(checkpoint.get("file"), str)

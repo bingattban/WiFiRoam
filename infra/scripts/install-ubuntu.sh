@@ -51,6 +51,8 @@ done
 unset RADIUS_REST_INTERNAL_TOKEN WIFI_ROAM_RADIUS_CLIENT_SECRET WIFI_ROAM_WG_SUBNET WG_BIND_IP COMPOSE_PROFILES
 export WIFI_ROAM_APP_ENV_FILE="$APP_ENV_FILE" WIFI_ROAM_DB_ENV_FILE="$DB_ENV_FILE"
 dc() { docker compose -p "$PROJECT" --env-file "$APP_ENV_FILE" -f compose.yaml "$@"; }
+# shellcheck source=infra/scripts/migrate-with-binlog.sh
+source "$ROOT/infra/scripts/migrate-with-binlog.sh"
 get_val() { grep -E "^$1=" "$2" | tail -1 | cut -d= -f2- | sed 's/^"//; s/"$//' || true; }
 protected_file() { [[ -f "$1" && ! -L "$1" && "$(stat -c '%a:%u' "$1")" == "600:$(id -u)" ]]; }
 protected_dir() { [[ -d "$1" && ! -L "$1" && "$(stat -c '%a:%u' "$1")" == "700:$(id -u)" ]]; }
@@ -138,7 +140,7 @@ verify_files
 # Bind partial installation to its exact project, source files, administrator and secret pair.
 identity="$( {
   printf '%s\n' "$PROJECT" "$ROOT" "${ADMIN_EMAIL,,}"
-  sha256sum "$APP_ENV_FILE" "$DB_ENV_FILE" compose.yaml Dockerfile infra/scripts/install-ubuntu.sh backend/composer.lock frontend/package-lock.json
+  sha256sum "$APP_ENV_FILE" "$DB_ENV_FILE" compose.yaml Dockerfile infra/scripts/install-ubuntu.sh infra/scripts/migrate-with-binlog.sh backend/composer.lock frontend/package-lock.json
   find backend/app backend/config backend/database backend/routes frontend/src infra/docker infra/freeradius/prod -type f -print0 | sort -z | xargs -0 sha256sum
 } | sha256sum | cut -d' ' -f1)"
 write_state() {
@@ -150,6 +152,7 @@ write_state() {
 verify_health() {
   local running
   running="$(dc ps --status running --services)"
+  [[ "$(wr_db_root_sql 'SELECT @@GLOBAL.log_bin_trust_function_creators;')" == 0 ]] || fail 'Migration privilege window remains open.'
   for service in mariadb app worker queue-reports scheduler nginx freeradius; do
     grep -Fxq "$service" <<< "$running" || fail "Service not running: $service."
   done
@@ -192,7 +195,7 @@ if ! grep -Eq '^(nginx|freeradius|worker|scheduler|queue-reports)$' <<< "$runnin
   } | dc exec -T mariadb sh -ec 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb --protocol=socket --user=root' >/dev/null 2>&1 || fail 'Scoped backup database identity provisioning failed.'
   unset dump_pass
   dc build app nginx worker queue-reports scheduler
-  dc run --rm --no-deps app php artisan migrate --force
+  wr_migrate_with_binlog dc run --rm --no-deps app php artisan migrate --force
   dc run --rm --no-deps app php artisan db:seed --class=RoleAndPermissionSeeder --force
   dc up -d --no-build --no-recreate --wait --wait-timeout 120 app
 fi

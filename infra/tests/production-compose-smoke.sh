@@ -36,6 +36,7 @@ services:
     image: wifi-roam-nginx:candidate
 YAML
 dc() { docker compose -p "$project" -f compose.yaml -f "$lab/images.yaml" "$@"; }
+source infra/scripts/migrate-with-binlog.sh
 cleanup() {
   code=$?
   if (( code != 0 )); then dc ps -a || true; fi
@@ -49,7 +50,9 @@ cmp compose.yaml docker-compose.prod.yml
 dc config --quiet
 docker compose -p "$project" -f docker-compose.prod.yml -f "$lab/images.yaml" config --quiet
 dc up -d --wait --wait-timeout 120 mariadb
-dc run --rm --no-deps app php artisan migrate --force
+wr_migrate_with_binlog dc run --rm --no-deps app php artisan migrate --force
+[[ "$(wr_db_root_sql 'SELECT @@GLOBAL.log_bin_trust_function_creators;')" == 0 ]]
+[[ "$(wr_db_root_sql "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='wifi_roam' AND TRIGGER_NAME IN ('trg_statement_archives_no_update','trg_statement_archives_no_delete');")" == 2 ]]
 dc run --rm --no-deps app php artisan db:seed --class=RoleAndPermissionSeeder --force
 dc up -d --no-build --wait --wait-timeout 180
 bash healthcheck.sh

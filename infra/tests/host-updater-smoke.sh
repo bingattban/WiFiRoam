@@ -210,6 +210,7 @@ r=json.loads(sys.argv[1])
 assert r["phase"]=="schema_recovery_required" and r["recovery_required"] is True
 assert r["edge_shutdown_verified"] is True and r["edge_stopped_now"] is True
 assert r["automatic_resume_allowed"] is False and r["application_failure_recorded"] is True
+assert r["trigger_ddl_window_open"] is False
 assert r["from_release"]["version"]=="1.0.0-alpha.1" and r["target_release"]["version"]=="1.0.0-alpha.4"
 assert r["from_migrations"] != r["target_migrations"]
 assert re.fullmatch(r"[a-f0-9-]{36}",r["backup"]["snapshot_uuid"])
@@ -279,6 +280,9 @@ export LOCK_FILE="$lab/replay-shipping.lock"
 wr_source_sql() {
   docker exec "$WR_REPLAY_SOURCE_ID" sh -ec 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb --protocol=socket --user=root -N -B -e "$1"' sh "$1"
 }
+[[ "$(wr_source_sql 'SELECT @@GLOBAL.log_bin_trust_function_creators;')" == 0 ]]
+source_trigger_identity="$(wr_source_sql "SELECT CONCAT(TRIGGER_NAME,'|',DEFINER) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='wifi_roam' AND TRIGGER_NAME IN ('trg_statement_archives_no_update','trg_statement_archives_no_delete') ORDER BY TRIGGER_NAME;")"
+[[ "$(wc -l <<< "$source_trigger_identity")" == 2 && "$source_trigger_identity" == *'wifi_roam_app@%'* ]]
 mariadb() {
   local current seq first i name
   case "${*: -1}" in
@@ -316,14 +320,23 @@ for attempt in {1..60}; do
   if [[ "$(MYSQL_PWD="$DB_PASS" mariadb --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" -N -B -e 'SELECT @@server_id;' 2>/dev/null || true)" == 90243 ]]; then break; fi
   sleep 1
 done
+# Preserve the source trigger DEFINER identity without copying any secret or
+# exposing the recovery root to application code. The DB remains nonexistent
+# until the authenticated restore runner creates it.
+recovery_app_pass="$(openssl rand -hex 32)"
+{
+  printf "CREATE USER 'wifi_roam_app'@'%%' IDENTIFIED BY '%s';\n" "$recovery_app_pass"
+  printf "%s\n" "GRANT ALL PRIVILEGES ON wifi_roam.* TO 'wifi_roam_app'@'%';"
+} | MYSQL_PWD="$DB_PASS" mariadb --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" >/dev/null 2>&1
 WR_ISOLATED_RECOVERY_TARGET=true WR_RECOVERY_TARGET_SERVER_ID=90243 bash "$checkout/infra/scripts/restore-mariadb-pitr.sh" "$snapshot" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_sha"
 # Boot only the old application code in a transient process, never an edge service.
 # Its network namespace is the isolated target's, not the production lab's.
 recovered_php() {
-  DB_PASSWORD="$DB_PASS" docker run --rm --pull=never --network "container:$recovery_id" --env-file "$WIFI_ROAM_APP_ENV_FILE" \
-    -e DB_HOST=127.0.0.1 -e DB_PORT=3306 -e DB_USERNAME=root -e DB_PASSWORD --entrypoint php "$source_app_image" \
+  DB_PASSWORD="$recovery_app_pass" docker run --rm --pull=never --network "container:$recovery_id" --env-file "$WIFI_ROAM_APP_ENV_FILE" \
+    -e DB_HOST=127.0.0.1 -e DB_PORT=3306 -e DB_USERNAME=wifi_roam_app -e DB_PASSWORD --entrypoint php "$source_app_image" \
     -r 'require "vendor/autoload.php"; $app=require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); '"$1"
 }
+[[ "$(MYSQL_PWD="$DB_PASS" mariadb --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" -N -B -e "SELECT CONCAT(TRIGGER_NAME,'|',DEFINER) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='wifi_roam' AND TRIGGER_NAME IN ('trg_statement_archives_no_update','trg_statement_archives_no_delete') ORDER BY TRIGGER_NAME;")" == "$source_trigger_identity" ]]
 [[ "$(fingerprint recovered_php)" == "$expected_finance" ]]
 [[ "$(page_fingerprint recovered_php)" == "$expected_pages" ]]
 recovered_php '
