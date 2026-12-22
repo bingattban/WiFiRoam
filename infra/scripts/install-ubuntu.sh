@@ -152,7 +152,7 @@ write_state() {
 verify_health() {
   local running
   running="$(dc ps --status running --services)"
-  [[ "$(wr_db_root_sql 'SELECT @@GLOBAL.log_bin_trust_function_creators;')" == 0 ]] || fail 'Migration privilege window remains open.'
+  [[ "$(wr_trigger_ddl_policy)" == CLOSED ]] || fail 'Migration privilege window remains open.'
   for service in mariadb app worker queue-reports scheduler nginx freeradius; do
     grep -Fxq "$service" <<< "$running" || fail "Service not running: $service."
   done

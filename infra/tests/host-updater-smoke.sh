@@ -280,7 +280,7 @@ export LOCK_FILE="$lab/replay-shipping.lock"
 wr_source_sql() {
   docker exec "$WR_REPLAY_SOURCE_ID" sh -ec 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb --protocol=socket --user=root -N -B -e "$1"' sh "$1"
 }
-[[ "$(wr_source_sql 'SELECT @@GLOBAL.log_bin_trust_function_creators;')" == 0 ]]
+[[ "$(wr_source_sql "SELECT COUNT(*) FROM information_schema.GLOBAL_VARIABLES WHERE VARIABLE_NAME='LOG_BIN_TRUST_FUNCTION_CREATORS' AND UPPER(VARIABLE_VALUE) IN ('OFF','0');")" == 1 ]]
 source_trigger_identity="$(wr_source_sql "SELECT CONCAT(TRIGGER_NAME,'|',DEFINER) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='wifi_roam' AND TRIGGER_NAME IN ('trg_statement_archives_no_update','trg_statement_archives_no_delete') ORDER BY TRIGGER_NAME;")"
 [[ "$(wc -l <<< "$source_trigger_identity")" == 2 && "$source_trigger_identity" == *'wifi_roam_app@%'* ]]
 mariadb() {

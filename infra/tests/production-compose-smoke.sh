@@ -46,12 +46,13 @@ cleanup() {
   exit "$code"
 }
 trap cleanup EXIT
+trap 'echo "PRODUCTION_COMPOSE_SMOKE_FAILED line=$LINENO" >&2' ERR
 cmp compose.yaml docker-compose.prod.yml
 dc config --quiet
 docker compose -p "$project" -f docker-compose.prod.yml -f "$lab/images.yaml" config --quiet
 dc up -d --wait --wait-timeout 120 mariadb
 wr_migrate_with_binlog dc run --rm --no-deps app php artisan migrate --force
-[[ "$(wr_db_root_sql 'SELECT @@GLOBAL.log_bin_trust_function_creators;')" == 0 ]]
+[[ "$(wr_trigger_ddl_policy)" == CLOSED ]]
 [[ "$(wr_db_root_sql "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='wifi_roam' AND TRIGGER_NAME IN ('trg_statement_archives_no_update','trg_statement_archives_no_delete');")" == 2 ]]
 dc run --rm --no-deps app php artisan db:seed --class=RoleAndPermissionSeeder --force
 dc up -d --no-build --wait --wait-timeout 180

@@ -238,15 +238,30 @@ class Host:
                        'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb --protocol=socket --user=root -N -B -e "$1"',
                        "sh", statement)
 
+    def durable_binlog(self, release):
+        # Use the named MariaDB variables with explicit boolean normalization,
+        # not CONCAT of differently typed system variables.
+        observed = self.root_sql(release, "SELECT COUNT(*) FROM information_schema.GLOBAL_VARIABLES WHERE "
+                                 "(VARIABLE_NAME='LOG_BIN' AND UPPER(VARIABLE_VALUE) IN ('ON','1')) OR "
+                                 "(VARIABLE_NAME='BINLOG_FORMAT' AND UPPER(VARIABLE_VALUE)='ROW') OR "
+                                 "(VARIABLE_NAME='BINLOG_ROW_IMAGE' AND UPPER(VARIABLE_VALUE)='FULL') OR "
+                                 "(VARIABLE_NAME='SYNC_BINLOG' AND VARIABLE_VALUE='1');")
+        return observed == "4"
+
+    def trigger_ddl_policy(self, release):
+        return self.root_sql(release, "SELECT CASE WHEN UPPER(VARIABLE_VALUE) IN ('OFF','0') THEN 'CLOSED' "
+                             "WHEN UPPER(VARIABLE_VALUE) IN ('ON','1') THEN 'OPEN' ELSE 'UNKNOWN' END "
+                             "FROM information_schema.GLOBAL_VARIABLES WHERE VARIABLE_NAME='LOG_BIN_TRUST_FUNCTION_CREATORS';")
+
     def set_trigger_ddl_policy(self, release, enabled):
         value = int(enabled)
-        observed = self.root_sql(release, f"SET GLOBAL log_bin_trust_function_creators={value}; SELECT @@GLOBAL.log_bin_trust_function_creators;")
-        require(observed == str(value), "TRIGGER_DDL_POLICY_VERIFICATION_FAILED")
+        self.root_sql(release, f"SET GLOBAL log_bin_trust_function_creators={value};")
+        require(self.trigger_ddl_policy(release) == ("OPEN" if enabled else "CLOSED"), "TRIGGER_DDL_POLICY_VERIFICATION_FAILED")
 
     def migrate_with_binlog(self, release, override):
         pending = self.state["inflight"]
         require(pending is not None and self.edge_stopped(release), "MIGRATION_EDGE_NOT_STOPPED")
-        require(self.root_sql(release, "SELECT @@GLOBAL.log_bin_trust_function_creators;") == "0", "TRIGGER_DDL_POLICY_NOT_CLOSED")
+        require(self.trigger_ddl_policy(release) == "CLOSED", "TRIGGER_DDL_POLICY_NOT_CLOSED")
         # Record the temporary exception before enabling it. An interruption
         # may close this policy on the next invocation, but never resume DDL.
         pending["trigger_ddl_window_open"] = True
@@ -315,7 +330,7 @@ class Host:
             pending["trigger_ddl_window_open"] = False
             self.save()
         require(pending is None, "INTERRUPTED_RUN_REQUIRES_HOST_REVIEW")
-        require(self.root_sql(active, "SELECT @@GLOBAL.log_bin_trust_function_creators;") == "0", "TRIGGER_DDL_POLICY_NOT_CLOSED")
+        require(self.trigger_ddl_policy(active) == "CLOSED", "TRIGGER_DDL_POLICY_NOT_CLOSED")
         self.verify_running(active)
         require("Pending" not in self.dc(active, "exec", "-T", "app", "php", "artisan", "migrate:status", "--no-ansi"), "ACTIVE_MIGRATIONS_PENDING")
         candidate = None
@@ -372,8 +387,7 @@ class Host:
             # any DDL can commit; a later schema failure must never rewind this record.
             checkpoint = proof.get("checkpoint")
             if target["migrations"] != active["migrations"]:
-                logging = self.root_sql(active, 'SELECT CONCAT(@@GLOBAL.log_bin,"|",@@GLOBAL.binlog_format,"|",@@GLOBAL.binlog_row_image,"|",@@GLOBAL.sync_binlog);')
-                require(logging == "1|ROW|FULL|1", "SCHEMA_UPDATE_REQUIRES_DURABLE_ROW_BINLOG")
+                require(self.durable_binlog(active), "SCHEMA_UPDATE_REQUIRES_DURABLE_ROW_BINLOG")
                 require(isinstance(checkpoint, dict)
                         and isinstance(checkpoint.get("file"), str)
                         and re.fullmatch(r"[A-Za-z0-9_.-]+bin\.[0-9]{1,18}", checkpoint["file"])
