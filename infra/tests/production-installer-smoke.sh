@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Step 25.3: actual installation, guarded repeat and interrupted recoverable setup.
-set -euo pipefail
+set -Eeuo pipefail
 umask 077
 [[ "${GITHUB_ACTIONS:-}" == true && "${WR_RUN_DISPOSABLE_INSTALLER_TEST:-}" == true ]] || {
   echo 'Refusing to run outside explicitly opted-in disposable CI.' >&2; exit 1;
@@ -17,6 +17,7 @@ cleanup_project() {
 }
 cleanup() { rc=$?; cleanup_project; rm -rf "$lab"; exit "$rc"; }
 trap cleanup EXIT
+trap 'printf "INSTALLER_TEST_FAILED line=%s\n" "$LINENO" >&2' ERR
 email=installer@wifi-roam.test
 dc() { docker compose -p "$project" --env-file "$WIFI_ROAM_APP_ENV_FILE" -f compose.yaml "$@"; }
 setup_project() {
@@ -30,7 +31,7 @@ setup_project() {
 }
 run_install() { bash install.sh --admin-email="$email" "$@"; }
 assert_no_leak() {
-  [[ -f "$pass" && "$(stat -c '%a' "$pass")" == 600 ]]
+  [[ -f "$pass" && "$(stat -c '%a' "$pass")" == 600 ]] || { echo "Expected protected credential file missing or invalid."; exit 1; }
   if grep -Fq -f "$pass" "$1"; then echo 'Credential printed by installer.' >&2; exit 1; fi
 }
 setup_project
@@ -58,13 +59,16 @@ setup_project
 python3 -m http.server 8080 --bind 127.0.0.1 > "$lab/listener.log" 2>&1 &
 listener=$!
 for attempt in {1..20}; do
-  if curl -fsS --max-time 2 http://127.0.0.1:8080/ >/dev/null; then break; fi
+  if curl -fsS --max-time 2 http://127.0.0.1:8080/ >/dev/null 2>&1; then break; fi
   sleep 1
 done
 kill -0 "$listener"
+curl -fsS --max-time 2 http://127.0.0.1:8080/ >/dev/null
 if run_install > "$lab/interrupted.log" 2>&1; then echo 'Port collision unexpectedly accepted.' >&2; exit 1; fi
-grep -q 'INSTALLER_FAILED \[services\]' "$lab/interrupted.log"
+grep -E '^INSTALLER_FAILED' "$lab/interrupted.log" || true
+grep -q 'INSTALLER_FAILED \[services\]' "$lab/interrupted.log" || { echo 'Expected explicit service failure diagnostic not found.'; exit 1; }
 assert_no_leak "$lab/interrupted.log"
+echo "INSTALLER_PORT_COLLISION_REJECTED"
 before="$(sha256sum "$WIFI_ROAM_APP_ENV_FILE" "$WIFI_ROAM_DB_ENV_FILE" "$pass")"
 kill "$listener"; wait "$listener" 2>/dev/null || true; listener=""
 if run_install > "$lab/refuse-resume.log" 2>&1; then echo 'Incomplete state silently accepted.' >&2; exit 1; fi

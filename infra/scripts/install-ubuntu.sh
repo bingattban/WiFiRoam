@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Steps 25.2/25.3: Docker-native, fail-closed first installation.
-set -euo pipefail
+set -Eeuo pipefail
 umask 077
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 cd "$ROOT"
@@ -200,7 +200,7 @@ exit($valid ? 0 : 1);
 ' "$ADMIN_EMAIL" < "$host_pass" >/dev/null || fail 'Administrator credential could not be verified; recovery required.'
 dc exec -T app rm -f "$container_pass"
 STAGE=services
-dc up -d --no-build --no-recreate --wait --wait-timeout 180
+dc up -d --no-build --no-recreate --wait --wait-timeout 180 || fail 'Service startup failed; preserve state, inspect the Compose failure, then resume.'
 verify_health
 write_state complete
 echo 'INSTALLER_OK (isolated application readiness; backup/provider/network field qualification separate)'
