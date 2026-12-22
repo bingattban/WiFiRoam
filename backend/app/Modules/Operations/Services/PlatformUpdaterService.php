@@ -10,7 +10,6 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Core\Support\SecretRedactor;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -429,16 +428,11 @@ final class PlatformUpdaterService
                 ];
             }
 
-            // Coordinate real Laravel migration check when not dry_run
-            $migrationExitCode = 0;
-            if (! $dryRun && ! app()->runningUnitTests()) {
-                $migrationExitCode = Artisan::call('migrate', ['--force' => true]);
-            }
-
-            // 9. Post-update readiness & financial/quota integrity verification
+            // 9. Test-only readiness and financial/quota integrity verification.
+            // Actual migrations must be performed by the qualified host executor.
             $postHealth = $this->healthService->readiness();
             $reconciliation = $this->reconciler->verifyAndReconcile(false);
-            $healthPassed = $migrationExitCode === 0 && $postHealth['http_status'] === 200 && (bool) ($reconciliation['passed'] ?? false);
+            $healthPassed = $postHealth['http_status'] === 200 && (bool) ($reconciliation['passed'] ?? false);
 
             if (! $healthPassed) {
                 $run->update([

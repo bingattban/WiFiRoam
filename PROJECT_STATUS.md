@@ -70,3 +70,8 @@
 
 - PR #22 merged as `b0fb3bb4cb4f93488f3bb49227180d70bd63c70b`, exact candidate `5533fae06dceeac6cc264e6e427c8e85ef2d70ef`; Linux Core 50961022020 and Release 50961022003 passed. Actual clean install, repeat, HTTP port collision rejection and explicit resume passed. Main workflows 50962645844/50962645797 started. No external provider qualification.
 - Step 25.4 development: independently signed artifact verification and private staging only, fail-closed old live updater/rollback path. Real host executor, fresh verified backup, actual image switch/migrations/recovery acceptance pending. No Phase 25 completion.
+
+## 2026-12-22 Step 25.4 candidate CI correction
+
+- PR #23 candidate `f56214a6e160ba07f1b52273a4de4f8ee0594a55`: PR Core 50963454165 and Release 50963454160 failed before packaging. Core script/template/secret checks, including signed staging, passed; Larastan found an unreachable migration branch after the unit-test-only guard, and Prettier rejected the updater panel formatting.
+- Remove the unreachable production migration path from the test-only coordinator and its redundant zero exit-code comparison; preserve the fail-closed host qualification guard and reconciliation. Normalize the shortened status badge to the existing Prettier format. Require fresh Core and Release on the corrected exact candidate. Step 25.4 stays in development until actual narrow host execution and upgrade qualification are evidenced.

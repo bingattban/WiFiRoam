@@ -165,10 +165,7 @@ onMounted(() => {
 
     <template v-else>
       <div class="mb-4 flex flex-wrap items-center gap-3">
-        <StatusBadge
-          tone="info"
-          :label="`Version: ${status?.current_version ?? 'Unknown'}`"
-        />
+        <StatusBadge tone="info" :label="`Version: ${status?.current_version ?? 'Unknown'}`" />
         <StatusBadge
           :tone="status?.recovery_grant_hold_active ? 'danger' : 'success'"
           :label="
