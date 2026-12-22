@@ -200,7 +200,11 @@ final class HostUpdateCoordinator
             'backup_encrypted' => true, 'backup_verified' => true,
         ]);
 
-        return ['snapshot_uuid' => $snapshot['snapshot_uuid'], 'sha256' => $proof['local_sha256']];
+        return [
+            'snapshot_uuid' => $snapshot['snapshot_uuid'],
+            'sha256' => $proof['local_sha256'],
+            'checkpoint' => $proof['snapshot_binlog_checkpoint'],
+        ];
     }
 
     /** Record a failed migration without releasing the run or grant hold. */

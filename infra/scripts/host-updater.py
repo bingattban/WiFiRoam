@@ -332,7 +332,19 @@ class Host:
                     "BACKUP_PROOF_MISSING")
             # Persist the verified backup identity independently of the database before
             # any DDL can commit; a later schema failure must never rewind this record.
+            checkpoint = proof.get("checkpoint")
+            if target["migrations"] != active["migrations"]:
+                logging = self.dc(active, "exec", "-T", "mariadb", "sh", "-ec",
+                                  'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb --protocol=socket --user=root -N -B -e '
+                                  '\'SELECT CONCAT(@@GLOBAL.log_bin,"|",@@GLOBAL.binlog_format,"|",@@GLOBAL.binlog_row_image,"|",@@GLOBAL.sync_binlog);\'')
+                require(logging == "1|ROW|FULL|1", "SCHEMA_UPDATE_REQUIRES_DURABLE_ROW_BINLOG")
+                require(isinstance(checkpoint, dict)
+                        and isinstance(checkpoint.get("file"), str)
+                        and re.fullmatch(r"[A-Za-z0-9_.-]+bin\.[0-9]{1,18}", checkpoint["file"])
+                        and type(checkpoint.get("position")) is int and checkpoint["position"] >= 4,
+                        "SCHEMA_UPDATE_REQUIRES_AUTHENTICATED_BINLOG_CHECKPOINT")
             self.state["inflight"]["backup"] = {k: proof[k] for k in ("snapshot_uuid", "sha256")}
+            self.state["inflight"]["backup"]["checkpoint"] = checkpoint
             self.state["inflight"]["phase"] = "activating"
             self.save()
             switched = True

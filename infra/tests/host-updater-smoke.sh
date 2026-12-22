@@ -12,8 +12,10 @@ export WIFI_ROAM_COMPOSE_PROJECT="$project" WIFI_ROAM_SECRETS_DIR="$lab/secrets"
 export WIFI_ROAM_APP_ENV_FILE="$lab/secrets/app.env" WIFI_ROAM_DB_ENV_FILE="$lab/secrets/mariadb.env"
 mkdir "$lab/initial" "$lab/inbox" "$lab/inbox/initial" "$lab/state" "$lab/secrets"
 tar -xzf "$archive" -C "$lab/initial"
+recovery_id=""
 cleanup() {
   rc=$?
+  [[ -z "$recovery_id" ]] || docker rm -fv "$recovery_id" >/dev/null 2>&1 || true
   if [[ -f "$WIFI_ROAM_APP_ENV_FILE" ]]; then
     docker compose -p "$project" --env-file "$WIFI_ROAM_APP_ENV_FILE" -f "$lab/initial/compose.yaml" down -v --remove-orphans >/dev/null 2>&1 || true
   fi
@@ -69,12 +71,12 @@ $release=DB::table("login_page_releases")->insertGetId(["design_id"=>$design,"ve
 $profile=DB::table("router_hotspot_profiles")->insertGetId(["partner_id"=>$partner,"network_id"=>$network,"router_id"=>$router,"profile_name"=>"lab","routeros_version"=>"7.0","desired_release_id"=>$release,"observed_release_id"=>$release,"observed_content_hash"=>hash("sha256","Lab fixture"),"deployment_status"=>"VERIFIED","created_at"=>now(),"updated_at"=>now()]);
 DB::table("login_page_deployment_jobs")->insert(["job_uuid"=>(string)Illuminate\Support\Str::uuid(),"idempotency_key"=>"updater-lab-page-job","router_hotspot_profile_id"=>$profile,"operation_type"=>"VERIFY","target_release_id"=>$release,"status"=>"AWAITING_VERIFICATION","started_at_utc"=>now(),"created_at"=>now(),"updated_at"=>now()]);'
 page_fingerprint() {
-  php_app 'use Illuminate\Support\Facades\DB; $rows=[]; foreach(["login_page_designs","login_page_releases","router_hotspot_profiles","router_page_snapshots","login_page_deployment_jobs"] as $table){$rows[$table]=DB::table($table)->orderBy("id")->get();} echo hash("sha256",json_encode($rows));'
+  "${1:-php_app}" 'use Illuminate\Support\Facades\DB; $rows=[]; foreach(["login_page_designs","login_page_releases","router_hotspot_profiles","router_page_snapshots","login_page_deployment_jobs"] as $table){$rows[$table]=DB::table($table)->orderBy("id")->get();} echo hash("sha256",json_encode($rows));'
 }
 pages_before="$(page_fingerprint)"
 fingerprint() {
   # voucher_quotas uses voucher_id as its actual primary key; journal tables use id.
-  php_app 'use Illuminate\Support\Facades\DB; echo hash("sha256",json_encode([DB::table("voucher_quotas")->orderBy("voucher_id")->get(),DB::table("journal_entries")->orderBy("id")->get(),DB::table("journal_lines")->orderBy("id")->get()]));'
+  "${1:-php_app}" 'use Illuminate\Support\Facades\DB; echo hash("sha256",json_encode([DB::table("voucher_quotas")->orderBy("voucher_id")->get(),DB::table("journal_entries")->orderBy("id")->get(),DB::table("journal_lines")->orderBy("id")->get()]));'
 }
 before="$(fingerprint)"
 runner() { python3 "$checkout/infra/scripts/host-updater.py" --config "$lab/config.json" "$@"; }
@@ -212,6 +214,8 @@ assert r["from_release"]["version"]=="1.0.0-alpha.1" and r["target_release"]["ve
 assert r["from_migrations"] != r["target_migrations"]
 assert re.fullmatch(r"[a-f0-9-]{36}",r["backup"]["snapshot_uuid"])
 assert re.fullmatch(r"[a-f0-9]{64}",r["backup"]["sha256"])
+assert re.fullmatch(r"wifi-roam-bin\.[0-9]+",r["backup"]["checkpoint"]["file"])
+assert r["backup"]["checkpoint"]["position"] >= 4
 PY
 # Old app container remains locally inspectable; edge and worker containers remain stopped.
 [[ -z "$(dc ps --status running -q nginx freeradius worker queue-reports scheduler)" ]]
@@ -243,3 +247,98 @@ $assert($blocked);'
 if runner; then echo 'Interrupted schema operation must not resume automatically' >&2; exit 1; fi
 [[ -z "$(dc ps --status running -q nginx freeradius worker queue-reports scheduler)" ]]
 echo 'HOST_SCHEMA_FAILURE_HELD_POST_BACKUP_DATA_AND_PAGE_METADATA_PASS (disposable signed migration; no restore or cutover)'
+
+# Rehearse recovery using the actual pre-migration encrypted snapshot and the
+# actual authenticated MariaDB logs of that failed migration, not a fresh dump.
+# The isolated target never joins the source Compose network or serves traffic.
+mkdir "$lab/recovery-snapshot" "$lab/raw-binlogs" "$lab/recovery-binlogs"
+read -r snapshot_uuid snapshot_sha checkpoint_file < <(python3 - "$report" <<'PY'
+import json,sys
+b=json.loads(sys.argv[1])["backup"]
+print(b["snapshot_uuid"],b["sha256"],b["checkpoint"]["file"])
+PY
+)
+snapshot_path="$(php_app 'echo Illuminate\Support\Facades\DB::table("backup_snapshots")->where("snapshot_uuid","'"$snapshot_uuid"'")->value("local_path");')"
+[[ "$snapshot_path" == /var/www/html/storage/app/backups/db/*.sql.gz.enc ]]
+for ext in '' .sha256 .hmac; do
+  dc cp "app:$snapshot_path$ext" "$lab/recovery-snapshot/"
+done
+snapshot="$lab/recovery-snapshot/$(basename "$snapshot_path")"
+[[ "$(sha256sum "$snapshot" | cut -d' ' -f1)" == "$snapshot_sha" ]]
+expected_finance="$(fingerprint)"
+expected_pages="$(page_fingerprint)"
+source_app_image="$(docker inspect -f '{{.Image}}' "$(dc ps -q app)")"
+export WR_REPLAY_SOURCE_ID="$(dc ps -q mariadb)"
+export WR_REPLAY_FIRST_FILE="$checkpoint_file" BINLOG_SOURCE_DIR="$lab/raw-binlogs"
+export BINLOG_ARCHIVE_DIR="$lab/recovery-binlogs" BINLOG_RECOVERY_SNAPSHOT="$snapshot"
+export BACKUP_ENCRYPTION_KEY_FILE="$lab/backup.key" BACKUP_ENCRYPTION_PASSPHRASE='' GDRIVE_BINLOG_REMOTE=''
+export LOCK_FILE="$lab/replay-shipping.lock"
+# Adapt only the database transport for the existing shipper: its two real
+# queries use the disposable database's local root socket. Copy only closed
+# logs, after its actual rotation. No plaintext database/logs leave the lab.
+wr_source_sql() {
+  docker exec "$WR_REPLAY_SOURCE_ID" sh -ec 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; exec mariadb --protocol=socket --user=root -N -B -e "$1"' sh "$1"
+}
+mariadb() {
+  local current seq first i name
+  case "${*: -1}" in
+    'FLUSH BINARY LOGS;')
+      wr_source_sql 'FLUSH BINARY LOGS;' || return
+      current="$(wr_source_sql 'SHOW MASTER STATUS;' | awk 'NR==1 {print $1}')" || return
+      [[ "$current" =~ ^wifi-roam-bin\.[0-9]{6}$ && "$WR_REPLAY_FIRST_FILE" =~ ^wifi-roam-bin\.[0-9]{6}$ ]] || return 1
+      seq=$((10#${current##*.})); first=$((10#${WR_REPLAY_FIRST_FILE##*.}))
+      (( seq > first && seq - first < 50 )) || return 1
+      for ((i=first; i<seq; i++)); do
+        printf -v name 'wifi-roam-bin.%06d' "$i"
+        docker cp "$WR_REPLAY_SOURCE_ID:/var/lib/mysql/$name" "$BINLOG_SOURCE_DIR/$name" || return
+      done
+      ;;
+    'SHOW MASTER STATUS;') wr_source_sql 'SHOW MASTER STATUS;' ;;
+    *) return 1 ;;
+  esac
+}
+export -f mariadb wr_source_sql
+bash "$checkout/infra/scripts/ship-mariadb-binlogs.sh"
+expected_active="$(wr_source_sql 'SHOW MASTER STATUS;' | awk 'NR==1 {print $1}')"
+mapfile -t manifests < <(find "$BINLOG_ARCHIVE_DIR" -maxdepth 1 -name 'chain-*.json' -type f)
+[[ ${#manifests[@]} == 1 ]]
+manifest="${manifests[0]}"
+manifest_sha="$(sha256sum "$manifest" | cut -d' ' -f1)"
+unset -f mariadb wr_source_sql
+# Pin the client and server versions; no host mysql packages or public port.
+export DB_HOST=127.0.0.1 DB_USER=root DB_NAME=wifi_roam
+export DB_PASS="$(openssl rand -hex 24)"
+recovery_id="$(MARIADB_ROOT_PASSWORD="$DB_PASS" docker run -d --name "${project}_recovery" -p 127.0.0.1::3306 -e MARIADB_ROOT_PASSWORD mariadb:10.11.19 --server-id=90243)"
+export DB_PORT="$(docker port "$recovery_id" 3306/tcp | awk -F: 'NR==1 {print $NF}')"
+mariadb() { docker run --rm -i --pull=never --network host -e MYSQL_PWD mariadb:10.11.19 mariadb "$@"; }
+export -f mariadb
+for attempt in {1..60}; do
+  if [[ "$(MYSQL_PWD="$DB_PASS" mariadb --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" -N -B -e 'SELECT @@server_id;' 2>/dev/null || true)" == 90243 ]]; then break; fi
+  sleep 1
+done
+WR_ISOLATED_RECOVERY_TARGET=true WR_RECOVERY_TARGET_SERVER_ID=90243 bash "$checkout/infra/scripts/restore-mariadb-pitr.sh" "$snapshot" "$BINLOG_ARCHIVE_DIR" "$expected_active" "$manifest" "$manifest_sha"
+# Boot only the old application code in a transient process, never an edge service.
+# Its network namespace is the isolated target's, not the production lab's.
+recovered_php() {
+  DB_PASSWORD="$DB_PASS" docker run --rm --pull=never --network "container:$recovery_id" --env-file "$WIFI_ROAM_APP_ENV_FILE" \
+    -e DB_HOST=127.0.0.1 -e DB_PORT=3306 -e DB_USERNAME=root -e DB_PASSWORD --entrypoint php "$source_app_image" \
+    -r 'require "vendor/autoload.php"; $app=require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); '"$1"
+}
+[[ "$(fingerprint recovered_php)" == "$expected_finance" ]]
+[[ "$(page_fingerprint recovered_php)" == "$expected_pages" ]]
+recovered_php '
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
+use App\Modules\Operations\Services\RecoveryReconciliationService;
+use App\Modules\Operations\Services\RollbackRecoveryService;
+$state=app(RecoveryReconciliationService::class)->verifyAndReconcile();
+if (!$state["passed"] || $state["quotas"]["total_confirmed_bytes_consumed"] < 900 || !Illuminate\Support\Facades\Schema::hasTable("lab_partial_migration") || !is_array(Cache::get(RollbackRecoveryService::RECOVERY_GRANT_HOLD_CACHE_KEY))) { throw new RuntimeException("ISOLATED_REPLAY_RECONCILIATION_FAILED"); }
+if (DB::table("lab_partial_migration")->exists()) { throw new RuntimeException("UNEXPECTED_DISPOSABLE_MARKER_DATA"); }
+// Only this known synthetic, empty DDL marker is safe to undo in the lab.
+Illuminate\Support\Facades\Schema::drop("lab_partial_migration");
+if (!app(RecoveryReconciliationService::class)->verifyAndReconcile()["passed"]) { throw new RuntimeException("ISOLATED_REPAIR_RECONCILIATION_FAILED"); }'
+[[ "$(fingerprint recovered_php)" == "$expected_finance" ]]
+[[ "$(page_fingerprint recovered_php)" == "$expected_pages" ]]
+[[ "$(fingerprint)" == "$expected_finance" && "$(page_fingerprint)" == "$expected_pages" ]]
+[[ -z "$(dc ps --status running -q nginx freeradius worker queue-reports scheduler)" ]]
+echo 'HOST_SCHEMA_AUTHENTICATED_REPLAY_AND_ISOLATED_REPAIR_PASS (disposable; source retained and hold unchanged)'
