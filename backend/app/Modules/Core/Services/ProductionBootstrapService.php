@@ -71,8 +71,9 @@ final class ProductionBootstrapService
         }
 
         $writtenPath = null;
+        $readyToCommit = false;
         try {
-            DB::transaction(function () use ($name, $normalizedEmail, $password, $generated, $writeGeneratedPasswordTo, &$writtenPath): void {
+            DB::transaction(function () use ($name, $normalizedEmail, $password, $generated, $writeGeneratedPasswordTo, &$writtenPath, &$readyToCommit): void {
                 // Serialize initializers on the existing canonical role row.
                 $role = DB::table('roles')->where('slug', 'super_admin')->lockForUpdate()->first();
                 if ($role === null) {
@@ -128,12 +129,20 @@ final class ProductionBootstrapService
                     'user_id' => $user->id,
                     'role_id' => (int) $role->id,
                 ]);
+                $readyToCommit = true;
             });
         } catch (Throwable $exception) {
+            // A connection loss during COMMIT can leave its outcome unknown. Preserve the
+            // protected credential file until an operator confirms the database state.
+            if ($readyToCommit) {
+                throw new DomainException('BOOTSTRAP_COMMIT_UNCERTAIN: Verify administrator and credential state before retrying.');
+            }
+
             // Only remove a credential file created by this attempt, never a pre-existing file.
             if ($writtenPath !== null && ! @unlink($writtenPath)) {
                 throw new DomainException('BOOTSTRAP_CLEANUP_REQUIRED: Secure the generated credential file and inspect database state before retrying.');
             }
+
             throw $exception;
         }
 

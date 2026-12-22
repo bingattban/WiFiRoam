@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Modules\Core\Services\ProductionBootstrapService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use DomainException;
@@ -109,6 +110,26 @@ final class Phase25Part1BootstrapTest extends TestCase
             $this->assertFileDoesNotExist($file);
             $this->assertDatabaseCount('users', 0);
             $this->assertDatabaseCount('role_user', 0);
+        }
+    }
+
+    public function test_failed_account_creation_removes_only_new_credential_file(): void
+    {
+        $file = sys_get_temp_dir().'/wr-bootstrap-failed-'.bin2hex(random_bytes(12));
+        User::creating(static function (): void {
+            throw new DomainException('TEST_ACCOUNT_CREATION_FAILED');
+        });
+
+        try {
+            app(ProductionBootstrapService::class)->initializeFirstSuperAdmin('Owner', 'owner@wifi-roam.test', null, $file);
+            $this->fail('Account creation failure must roll back bootstrap.');
+        } catch (DomainException $exception) {
+            $this->assertSame('TEST_ACCOUNT_CREATION_FAILED', $exception->getMessage());
+            $this->assertFileDoesNotExist($file);
+            $this->assertDatabaseCount('users', 0);
+            $this->assertDatabaseCount('role_user', 0);
+        } finally {
+            @unlink($file);
         }
     }
 
