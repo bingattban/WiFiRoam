@@ -9,7 +9,6 @@ import {
   applySystemUpdate,
   executeSystemRollback,
   getSystemUpdaterStatus,
-  releaseRecoveryGrantHold,
   type SystemUpdaterStatus,
 } from '../../api/client';
 
@@ -89,26 +88,6 @@ async function submitHostAction(rollback: boolean): Promise<void> {
   }
 }
 
-async function submitReleaseHold(): Promise<void> {
-  if (!props.authToken || !props.authorized) {
-    return;
-  }
-  busy.value = true;
-  feedback.value = null;
-  error.value = null;
-  try {
-    const res = await releaseRecoveryGrantHold(props.authToken);
-    feedback.value = res.released
-      ? 'Reconciliation passed; recovery grant hold released. | نجحت المطابقة وتم رفع التجميد.'
-      : 'Reconciliation failed; hold remains active. | فشلت المطابقة وبقي التجميد مفعلاً.';
-    await refreshStatus();
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Failed to release recovery hold.';
-  } finally {
-    busy.value = false;
-  }
-}
-
 onMounted(() => {
   if (props.autoLoad) {
     void refreshStatus();
@@ -132,27 +111,25 @@ onMounted(() => {
       <div class="mb-4 flex flex-wrap items-center gap-3">
         <StatusBadge tone="info" :label="`Version: ${status?.current_version ?? 'Unknown'}`" />
         <StatusBadge
-          :tone="status?.recovery_grant_hold_active ? 'danger' : 'success'"
+          :tone="!status ? 'warning' : status.recovery_grant_hold_active ? 'danger' : 'success'"
           :label="
-            status?.recovery_grant_hold_active
-              ? 'RECOVERY GRANT HOLD ACTIVE | تجميد المنح مفعل'
-              : 'Grants Active | المنح متاح'
+            !status
+              ? 'Grant status unknown | حالة المنح غير معروفة'
+              : status.recovery_grant_hold_active
+                ? 'RECOVERY GRANT HOLD ACTIVE | تجميد المنح مفعل'
+                : 'No recovery hold | لا يوجد تجميد للاستعادة'
           "
         />
         <UiButton type="button" variant="secondary" :loading="busy" @click="refreshStatus">
           Refresh | تحديث الحالة
         </UiButton>
-        <UiButton
-          v-if="status?.recovery_grant_hold_active"
-          type="button"
-          variant="primary"
-          :loading="busy"
-          @click="submitReleaseHold"
-        >
-          Verify & Release Hold | مطابقة ورفع التجميد
-        </UiButton>
       </div>
 
+      <UiAlert
+        v-if="status?.recovery_grant_hold_active"
+        tone="warning"
+        message="Keep grants held until host recovery evidence is verified (RECOVERY.md). | يستمر تجميد المنح حتى التحقق من أدلة الاستعادة على الخادم."
+      />
       <UiAlert
         v-if="status && !status.host_execution_available"
         tone="warning"

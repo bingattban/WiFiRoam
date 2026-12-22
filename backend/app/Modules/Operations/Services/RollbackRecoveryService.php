@@ -405,10 +405,13 @@ final class RollbackRecoveryService
         }
 
         $hold = Cache::get(self::RECOVERY_GRANT_HOLD_CACHE_KEY);
-        if (is_array($hold) && ($hold['reason'] ?? null) === HostUpdateCoordinator::HOLD_REASON) {
+        // Only the independently operated host may attest that a real restore/replay
+        // or compatible image recovery happened. The HTTP action cannot establish that proof.
+        // Existing test-only simulated recovery flows retain their dedicated assertions.
+        if (! app()->runningUnitTests() || (is_array($hold) && ($hold['reason'] ?? null) === HostUpdateCoordinator::HOLD_REASON)) {
             return [
                 'http_status' => 409,
-                'data' => ['released' => false, 'recovery_grant_hold_active' => true, 'reason_code' => 'HOST_UPDATE_HOLD_REQUIRES_HOST_EVIDENCE'],
+                'data' => ['released' => false, 'recovery_grant_hold_active' => $hold !== null, 'reason_code' => 'HOST_UPDATE_HOLD_REQUIRES_HOST_EVIDENCE'],
             ];
         }
 

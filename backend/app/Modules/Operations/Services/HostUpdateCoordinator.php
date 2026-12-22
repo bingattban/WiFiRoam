@@ -203,12 +203,33 @@ final class HostUpdateCoordinator
         return ['snapshot_uuid' => $snapshot['snapshot_uuid'], 'sha256' => $proof['local_sha256']];
     }
 
+    /** Record a failed migration without releasing the run or grant hold. */
+    public function recordSchemaFailure(string $uuid): void
+    {
+        $run = $this->running($uuid);
+        if ($this->ownsHold($uuid) === false || $run->backup_verified !== true) {
+            throw new RuntimeException('HOST_SCHEMA_FAILURE_EVIDENCE_MISSING');
+        }
+
+        $run->update([
+            'schema_compatible' => false,
+            'post_update_health_passed' => false,
+            'failure_code' => 'HOST_SCHEMA_RECOVERY_REQUIRED',
+            'failure_summary' => 'Schema may have changed. Retain the verified backup, intervening events and grant hold pending reviewed recovery.',
+        ]);
+        $this->audit->record(action: 'HOST_SCHEMA_RECOVERY_REQUIRED', actorUserId: (int) $run->initiated_by_user_id,
+            actorRole: 'super_admin', targetType: 'system_update_run', targetId: $uuid);
+    }
+
     /**
      * @param  array<string, mixed>  $proof
      */
     public function finish(string $uuid, array $proof): void
     {
         $run = $this->running($uuid);
+        if ($run->failure_code === 'HOST_SCHEMA_RECOVERY_REQUIRED') {
+            throw new RuntimeException('HOST_SCHEMA_RECOVERY_REQUIRES_SEPARATE_PROCEDURE');
+        }
         $result = $proof['result'] ?? null;
         if (in_array($result, ['SUCCEEDED', 'ROLLED_BACK', 'FAILED'], true) === false) {
             throw new RuntimeException('INVALID_HOST_RESULT');
