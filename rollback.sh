@@ -14,5 +14,5 @@ if [[ $# -eq 3 && "$2" == --config && -n "$3" ]]; then
     --recovery-status) exec python3 "${SCRIPT_DIR}/infra/scripts/host-updater.py" --config "$3" --recovery-status ;;
   esac
 fi
-echo 'ROLLBACK_REFUSED: use the authorized host queue or read-only recovery status. See RECOVERY.md.' >&2
+echo 'HOST_ROLLBACK_NOT_QUALIFIED: direct rollback refused; use the authorized host queue or read-only recovery status. See RECOVERY.md.' >&2
 exit 78
