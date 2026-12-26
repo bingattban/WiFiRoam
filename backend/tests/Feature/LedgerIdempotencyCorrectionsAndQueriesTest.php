@@ -11,6 +11,7 @@ use App\Modules\Finance\Services\ChartOfAccountsService;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use App\Modules\Finance\Services\FinancialPostingTemplateService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -139,6 +140,56 @@ final class LedgerIdempotencyCorrectionsAndQueriesTest extends TestCase
         // Audit logs recorded both actions
         $this->assertDatabaseHas('audit_logs', ['action' => 'finance.journal.reversed', 'actor_user_id' => $financeAdmin->id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'finance.journal.adjusted', 'actor_user_id' => $financeAdmin->id]);
+    }
+
+    public function test_reversal_rejects_keys_bound_to_another_journal_and_replays_exactly_once(): void
+    {
+        $admin = $this->createUserWithRole('fin-reversal@wifiroam.test', 'finance_admin');
+        $templates = app(FinancialPostingTemplateService::class);
+        $first = $templates->postVoucherSale('sale-reversal-a', 'SALE-A', new MoneyAmount('250.0000', 'YER'));
+        $second = $templates->postVoucherSale('sale-reversal-b', 'SALE-B', new MoneyAmount('250.0000', 'YER'));
+        $this->actingAs($admin, 'sanctum');
+        $this->postJson("/api/v1/admin/ledger/entries/{$first}/reverse", [
+            'idempotency_key' => 'sale-reversal-b',
+            'reason' => 'Incorrect sale entry',
+        ])->assertStatus(422);
+        $this->assertDatabaseCount('journal_entries', 2);
+
+        $payload = ['idempotency_key' => 'reverse-sale-a', 'reason' => 'Incorrect sale entry'];
+        $firstResponse = $this->postJson("/api/v1/admin/ledger/entries/{$first}/reverse", $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.reversal_entry.reverses_journal_entry_id', $first);
+        $this->postJson("/api/v1/admin/ledger/entries/{$first}/reverse", $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.reversal_entry.id', $firstResponse->json('data.reversal_entry.id'));
+        $this->postJson("/api/v1/admin/ledger/entries/{$second}/reverse", $payload)
+            ->assertStatus(422);
+        $this->postJson("/api/v1/admin/ledger/entries/{$first}/reverse", array_replace($payload, ['reason' => 'Different correction reason']))
+            ->assertStatus(422);
+        $this->assertDatabaseCount('journal_entries', 3);
+        $this->assertDatabaseCount('journal_lines', 6);
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'finance.journal.reversed')->count());
+        $this->assertSame(0, DB::table('journal_entries')->where('reverses_journal_entry_id', $second)->count());
+    }
+
+    public function test_low_level_reversal_does_not_reuse_key_for_identical_lines_with_a_different_original(): void
+    {
+        $templates = app(FinancialPostingTemplateService::class);
+        $ledger = app(DoubleEntryLedgerService::class);
+        $first = $templates->postVoucherSale('same-ref-first', 'SAME-REF', new MoneyAmount('250.0000', 'YER'));
+        $second = $templates->postVoucherSale('same-ref-second', 'SAME-REF', new MoneyAmount('250.0000', 'YER'));
+        $reversal = $ledger->reverseEntry($first, 'same-ref-reversal', 'Correct first entry');
+
+        try {
+            $ledger->reverseEntry($second, 'same-ref-reversal', 'Correct first entry');
+            $this->fail('A reversal may not be linked to a different original entry.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('IDEMPOTENCY_PAYLOAD_CONFLICT', $e->getMessage());
+        }
+
+        $this->assertDatabaseHas('journal_entries', ['id' => $reversal, 'reverses_journal_entry_id' => $first]);
+        $this->assertDatabaseCount('journal_entries', 3);
+        $this->assertSame(0, DB::table('journal_entries')->where('reverses_journal_entry_id', $second)->count());
     }
 
     public function test_ledger_queries_reconcile_with_journal_lines_and_deny_unauthorized_roles(): void
