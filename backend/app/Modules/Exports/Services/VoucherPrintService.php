@@ -13,15 +13,19 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * Phase 22.6: Voucher printing templates and QR code generation.
+ * Phase 22.6 / File 004: Voucher printing templates and secure non-URL QR code generation.
  * Handles CODE_ONLY, EQUAL_CREDENTIALS, and DISTINCT_CREDENTIALS safely:
  * - Strict authorization: super_admin / network_ops for platform batches, or active sales_agent
- *   strictly for vouchers allocated in their own agent_voucher_inventory.
+ *   (only when release_access.agent_sales_enabled is explicitly true) strictly for vouchers
+ *   allocated in their own agent_voucher_inventory.
  * - Decrypts secret_verifier ONLY in memory during print rendering; NEVER logs plaintext codes/passwords.
+ * - Never places voucher credentials into HTTP/HTTPS URL query strings or unverified hostnames.
  * - Audits every print event with batch metadata & SHA-256 hash only.
  */
 final class VoucherPrintService
 {
+    public const QR_PAYLOAD_FORMAT = 'OFFLINE_NON_URL_V1';
+
     /** @var list<string> */
     public const ALLOWED_TEMPLATES = [
         'STANDARD_GRID_A4',
@@ -36,6 +40,37 @@ final class VoucherPrintService
     ) {}
 
     /**
+     * Build a non-URL offline voucher QR payload (File 004 / 11.2-11.8 / 22.6 / 23.4).
+     * Never embeds voucher credentials in HTTP/HTTPS URLs, query strings, or unverified hostnames.
+     */
+    public static function buildSafeQrPayload(string $mode, string $username, ?string $password = null): string
+    {
+        $cleanMode = strtoupper(trim($mode));
+        $cleanUser = trim($username);
+
+        if ($cleanUser === '' || preg_match('/[;\r\n]/', $cleanUser) === 1) {
+            throw new InvalidArgumentException('Invalid voucher username for QR payload.');
+        }
+
+        return match ($cleanMode) {
+            'CODE_ONLY' => 'WIFIROAM:V1;M=CODE;U='.$cleanUser,
+            'EQUAL_CREDENTIALS' => 'WIFIROAM:V1;M=EQUAL;U='.$cleanUser,
+            'DISTINCT_CREDENTIALS' => self::buildDistinctQrPayload($cleanUser, $password),
+            default => throw new InvalidArgumentException("Unsupported voucher credential mode for QR payload: {$mode}"),
+        };
+    }
+
+    private static function buildDistinctQrPayload(string $username, ?string $password): string
+    {
+        $cleanPass = trim((string) $password);
+        if ($cleanPass === '' || preg_match('/[;\r\n]/', $cleanPass) === 1) {
+            throw new InvalidArgumentException('DISTINCT_CREDENTIALS QR payload requires a valid non-empty password.');
+        }
+
+        return 'WIFIROAM:V1;M=DISTINCT;U='.$username.';P='.$cleanPass;
+    }
+
+    /**
      * Render printable voucher cards (HTML + optional binary PDF) for an authorized batch.
      *
      * @return array{
@@ -43,6 +78,8 @@ final class VoucherPrintService
      *     batch_code: string,
      *     template: string,
      *     credential_mode: string,
+     *     qr_payload_format: string,
+     *     contains_url_credentials: bool,
      *     voucher_count: int,
      *     cards: list<array{
      *         voucher_uuid: string,
@@ -82,10 +119,14 @@ final class VoucherPrintService
                 'package_versions.data_limit_bytes',
                 'package_versions.time_limit_seconds',
                 'package_versions.validity_duration_seconds',
+                'package_versions.rate_limit_up_kbps',
+                'package_versions.rate_limit_down_kbps',
+                'package_versions.unlimited_speed',
                 'package_versions.list_price',
                 'package_versions.currency_code',
                 'packages.name_ar as package_name_ar',
                 'packages.name_en as package_name_en',
+                'packages.visual_tier as package_visual_tier',
             )
             ->first();
 
@@ -97,6 +138,10 @@ final class VoucherPrintService
         $agentId = null;
 
         if (! $isAdminPrinter) {
+            if (! (bool) config('wifi_roam.release_access.agent_sales_enabled', false)) {
+                throw new AuthorizationException('Agent voucher printing is disabled by release access policy (OD-20261221-RELEASE-ACCESS).');
+            }
+
             $agent = DB::table('agents')
                 ->where('user_id', $actor->id)
                 ->where('status', 'ACTIVE')
@@ -135,7 +180,6 @@ final class VoucherPrintService
             throw new AuthorizationException('No authorized printable vouchers found in this batch for your scope.');
         }
 
-        $portalBase = rtrim((string) config('wifi_roam.hotspot_login_url', 'https://hotspot.wifiroam.local/login'), '/');
         $cards = [];
 
         foreach ($vouchers as $v) {
@@ -149,12 +193,7 @@ final class VoucherPrintService
                 $password = Crypt::decryptString((string) $v->secret_verifier);
             }
 
-            $qrPayload = match ($mode) {
-                'CODE_ONLY' => "{$portalBase}?username=".rawurlencode($username),
-                'EQUAL_CREDENTIALS' => "{$portalBase}?username=".rawurlencode($username).'&password='.rawurlencode($username),
-                'DISTINCT_CREDENTIALS' => "{$portalBase}?username=".rawurlencode($username).'&password='.rawurlencode((string) $password),
-                default => "{$portalBase}?username=".rawurlencode($username),
-            };
+            $qrPayload = self::buildSafeQrPayload($mode, $username, $password);
 
             $cards[] = [
                 'voucher_uuid' => (string) $v->uuid,
@@ -162,7 +201,7 @@ final class VoucherPrintService
                 'username_display' => $username,
                 'password_display' => $password,
                 'qr_payload' => $qrPayload,
-                'qr_svg' => $this->qrGenerator->generateSvg($qrPayload, moduleSize: 3, quietZone: 2),
+                'qr_svg' => $this->qrGenerator->generateSvg($qrPayload, moduleSize: 3, quietZone: 4),
             ];
         }
 
@@ -181,6 +220,7 @@ final class VoucherPrintService
             metadata: [
                 'batch_code' => (string) $batch->batch_code,
                 'credential_mode' => (string) $batch->credential_mode,
+                'qr_payload_format' => self::QR_PAYLOAD_FORMAT,
                 'voucher_count' => count($cards),
                 'agent_scope_id' => $agentId,
                 'content_sha256' => $sha256,
@@ -191,7 +231,10 @@ final class VoucherPrintService
             'batch_id' => (int) $batch->id,
             'batch_code' => (string) $batch->batch_code,
             'template' => $normalizedTemplate,
+            'visual_tier' => (string) ($batch->package_visual_tier ?? 'generic'),
             'credential_mode' => (string) $batch->credential_mode,
+            'qr_payload_format' => self::QR_PAYLOAD_FORMAT,
+            'contains_url_credentials' => false,
             'voucher_count' => count($cards),
             'cards' => $cards,
             'html' => $html,
@@ -215,7 +258,25 @@ final class VoucherPrintService
         $dataGb = $batch->data_limit_bytes !== null
             ? number_format(((float) $batch->data_limit_bytes) / 1000000000, 2, '.', '').' GB'
             : 'حسب الباقة';
-        $priceLabel = (string) $batch->list_price.' '.(string) $batch->currency_code;
+        $formattedPrice = is_numeric($batch->list_price)
+            ? number_format((float) $batch->list_price, 2, '.', '')
+            : (string) $batch->list_price;
+        $priceLabel = $formattedPrice.' '.(string) $batch->currency_code;
+        $visualTier = (string) ($batch->package_visual_tier ?? 'generic');
+        $validitySec = (int) ($batch->validity_duration_seconds ?? 0);
+        $validityLabel = $validitySec >= 86400 ? ((int) round($validitySec / 86400)).'d' : max(1, (int) round($validitySec / 3600)).'h';
+        $speedLabel = (bool) ($batch->unlimited_speed ?? false)
+            ? 'Unlimited Speed'
+            : ((int) ($batch->rate_limit_down_kbps ?? 0)).' kbps';
+        $tierAccent = match ($visualTier) {
+            'economy_daily' => '#0284c7',
+            'economy_weekly' => '#059669',
+            'economy_monthly' => '#d97706',
+            'standard_daily' => '#0f766e',
+            'standard_weekly' => '#2563eb',
+            'standard_monthly' => '#7c3aed',
+            default => '#0f766e',
+        };
         $issued = Carbon::now('UTC')->format('Y-m-d H:i').' UTC';
 
         $cardsHtml = '';
@@ -228,11 +289,11 @@ final class VoucherPrintService
                 default => '<div class="cred-row"><span class="code">'.$e($card['username_display']).'</span></div>',
             };
 
-            $cardsHtml .= '<article class="voucher-card">'
+            $cardsHtml .= '<article class="voucher-card" data-visual-tier="'.$e($visualTier).'">'
                 .'<div class="card-info">'
                 .'<div class="card-brand">تجوال واي فاي | Wi-Fi Roam</div>'
                 .'<div class="card-pkg">'.$e((string) $batch->package_name_ar).' — '.$e((string) $batch->package_name_en).'</div>'
-                .'<div class="card-meta">'.$e($dataGb).' · '.$e($priceLabel).'</div>'
+                .'<div class="card-meta">'.$e($dataGb).' · '.$e($validityLabel).' · '.$e($speedLabel).' · '.$e($priceLabel).'</div>'
                 .$credHtml
                 .'<div class="card-foot">Batch: '.$e((string) $batch->batch_code).' · '.$e($issued).'</div>'
                 .'</div>'
@@ -245,13 +306,15 @@ final class VoucherPrintService
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
 <title>بطاقات القسائم — {$e((string) $batch->batch_code)}</title>
 <style>
   @page { size: A4 portrait; margin: 10mm; }
-  body { font-family: 'Noto Sans Arabic', 'DejaVu Sans', sans-serif; margin: 0; color: #0f172a; background: #fff; }
+  @media print { :root, body { color-scheme: light !important; background: #fff !important; color: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  body { font-family: 'Noto Sans Arabic', 'DejaVu Sans', sans-serif; margin: 0; color: #0f172a; background: #fff; color-scheme: light; }
   .sheet { display: grid; grid-template-columns: {$gridCols}; gap: 10px; }
   .voucher-card {
-    border: 1.5px dashed #1e3a5f;
+    border: 1.5px dashed {$tierAccent}; border-inline-start: 4px solid {$tierAccent};
     border-radius: 8px;
     padding: 10px;
     display: flex;
@@ -260,7 +323,7 @@ final class VoucherPrintService
     gap: 10px;
     page-break-inside: avoid;
   }
-  .card-brand { font-weight: 700; font-size: 13px; color: #1e3a5f; }
+  .card-brand { font-weight: 700; font-size: 13px; color: #0f766e; }
   .card-pkg { font-size: 11px; color: #334155; margin-top: 2px; }
   .card-meta { font-size: 10px; color: #475569; margin: 4px 0 8px 0; direction: ltr; text-align: right; }
   .cred-row { font-size: 11px; margin-bottom: 4px; }

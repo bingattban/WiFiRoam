@@ -1,0 +1,269 @@
+/* ==========================================================================
+   Wi-Fi Roam — Centralized Design Tokens (Phase VIS-02)
+   Strict separation of Primitive Tokens and Semantic Tokens.
+   WCAG 2.2 AA contrast verified across Light and Dark themes.
+   ========================================================================== */
+
+:root {
+  /* 1. Primitive Color Palette (never referenced directly by feature components) */
+  --wr-primitive-teal-50: #f0fdfa;
+  --wr-primitive-teal-100: #ccfbf1;
+  --wr-primitive-teal-200: #99f6e4;
+  --wr-primitive-teal-400: #2dd4bf;
+  --wr-primitive-teal-500: #14b8a6;
+  --wr-primitive-teal-600: #0d9488;
+  --wr-primitive-teal-700: #0f766e;
+  --wr-primitive-teal-800: #115e59;
+
+  --wr-primitive-amber-50: #fffbeb;
+  --wr-primitive-amber-200: #fde68a;
+  --wr-primitive-amber-400: #fbbf24;
+  --wr-primitive-amber-500: #f59e0b;
+  --wr-primitive-amber-600: #d97706;
+  --wr-primitive-amber-800: #92400e;
+
+  --wr-primitive-emerald-50: #ecfdf5;
+  --wr-primitive-emerald-400: #34d399;
+  --wr-primitive-emerald-600: #059669;
+  --wr-primitive-emerald-800: #065f46;
+
+  --wr-primitive-rose-50: #fff1f2;
+  --wr-primitive-rose-400: #fb7185;
+  --wr-primitive-rose-600: #e11d48;
+  --wr-primitive-rose-700: #be123c;
+  --wr-primitive-rose-800: #9f1239;
+
+  --wr-primitive-sky-50: #f0f9ff;
+  --wr-primitive-sky-400: #38bdf8;
+  --wr-primitive-sky-600: #0284c7;
+  --wr-primitive-sky-800: #075985;
+
+  --wr-primitive-slate-0: #ffffff;
+  --wr-primitive-slate-50: #f8fafc;
+  --wr-primitive-slate-100: #f1f5f9;
+  --wr-primitive-slate-200: #e2e8f0;
+  --wr-primitive-slate-300: #cbd5e1;
+  --wr-primitive-slate-400: #94a3b8;
+  --wr-primitive-slate-500: #64748b;
+  --wr-primitive-slate-600: #475569;
+  --wr-primitive-slate-700: #334155;
+  --wr-primitive-slate-800: #1e293b;
+  --wr-primitive-slate-900: #0f172a;
+  --wr-primitive-navy-950: #07131d;
+  --wr-primitive-navy-900: #0d1e2d;
+  --wr-primitive-navy-850: #13293d;
+  --wr-primitive-navy-700: #1e3a52;
+  --wr-primitive-navy-600: #2c4f6e;
+
+  /* 2. Typography Tokens */
+  --wr-font-sans: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
+  --wr-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --wr-font-weight-regular: 400;
+  --wr-font-weight-medium: 500;
+  --wr-font-weight-semibold: 600;
+  --wr-font-weight-bold: 700;
+  --wr-line-height-tight: 1.25;
+  --wr-line-height-normal: 1.55;
+  --wr-line-height-relaxed: 1.7;
+
+  /* 3. Spacing, Radius, Shadow & Component Dimension Tokens */
+  --wr-space-xs: 4px;
+  --wr-space-sm: 8px;
+  --wr-space-md: 12px;
+  --wr-space-lg: 16px;
+  --wr-space-xl: 24px;
+  --wr-space-2xl: 32px;
+
+  --wr-radius-sm: 6px;
+  --wr-radius-md: 8px;
+  --wr-radius-lg: 12px;
+  --wr-radius-xl: 16px;
+  --wr-radius-pill: 9999px;
+
+  --wr-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --wr-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --wr-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+  --wr-shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.16);
+
+  --wr-touch-target-min: 44px;
+  --wr-header-height: 64px;
+
+  /* 4. Animation Duration Tokens */
+  --wr-duration-fast: 120ms;
+  --wr-duration-normal: 180ms;
+  --wr-duration-slow: 280ms;
+
+  /* 5. Layering / Z-Index Tokens */
+  --wr-z-base: 0;
+  --wr-z-sticky: 20;
+  --wr-z-header: 30;
+  --wr-z-dropdown: 40;
+  --wr-z-modal: 50;
+  --wr-z-toast: 60;
+
+  /* 6. Responsive Breakpoint Reference Tokens */
+  --wr-bp-xs: 320px;
+  --wr-bp-sm: 640px;
+  --wr-bp-md: 768px;
+  --wr-bp-lg: 1024px;
+  --wr-bp-xl: 1440px;
+  --wr-bp-2xl: 1920px;
+}
+
+/* ==========================================================================
+   Light Theme Semantic Tokens (Default / [data-theme='day'] / [data-theme='light'])
+   ========================================================================== */
+:root,
+[data-theme='day'],
+[data-theme='light'] {
+  --wr-brand-primary: var(--wr-primitive-teal-700);       /* #0f766e — 5.47:1 on #ffffff */
+  --wr-brand-primary-hover: var(--wr-primitive-teal-800); /* #115e59 — 7.62:1 on #ffffff */
+  --wr-brand-primary-soft: var(--wr-primitive-teal-50);
+  --wr-brand-secondary: var(--wr-primitive-teal-600);
+  --wr-brand-accent: var(--wr-primitive-amber-600);       /* #d97706 */
+  --wr-on-brand-primary: var(--wr-primitive-slate-0);
+
+  --wr-canvas: var(--wr-primitive-slate-50);              /* #f8fafc */
+  --wr-surface: var(--wr-primitive-slate-0);              /* #ffffff */
+  --wr-surface-elevated: var(--wr-primitive-slate-0);
+  --wr-surface-muted: var(--wr-primitive-slate-100);      /* #f1f5f9 */
+
+  --wr-brand-ink: var(--wr-primitive-slate-900);          /* #0f172a — 17.85:1 on #ffffff */
+  --wr-text-primary: var(--wr-primitive-slate-900);
+  --wr-text-secondary: var(--wr-primitive-slate-600);     /* #475569 — 7.58:1 on #ffffff */
+  --wr-text-muted: var(--wr-primitive-slate-600);         /* #475569 — AA safe on light canvas */
+
+  --wr-border: var(--wr-primitive-slate-200);
+  --wr-border-strong: var(--wr-primitive-slate-300);
+  --wr-accent-border: var(--wr-primitive-teal-200);
+  --wr-focus-ring: var(--wr-primitive-teal-700);
+
+  --wr-state-success-bg: var(--wr-primitive-emerald-50);
+  --wr-state-success-text: var(--wr-primitive-emerald-800); /* #065f46 — 7.53:1 on #ecfdf5 */
+  --wr-state-warning-bg: var(--wr-primitive-amber-50);
+  --wr-state-warning-text: var(--wr-primitive-amber-800);   /* #92400e — 6.81:1 on #fffbeb */
+  --wr-state-danger-bg: var(--wr-primitive-rose-50);
+  --wr-state-danger-text: var(--wr-primitive-rose-800);     /* #9f1239 — 7.80:1 on #fff1f2 */
+  --wr-state-info-bg: var(--wr-primitive-sky-50);
+  --wr-state-info-text: var(--wr-primitive-sky-800);        /* #075985 — 7.11:1 on #f0f9ff */
+  --wr-state-disabled-bg: var(--wr-primitive-slate-100);
+  --wr-state-disabled-text: var(--wr-primitive-slate-500);
+
+  --wr-selection-bg: var(--wr-primitive-teal-100);
+  --wr-selection-text: var(--wr-primitive-slate-900);
+  --wr-overlay-backdrop: rgba(15, 23, 42, 0.56);
+
+  --wr-chart-1: #0f766e;
+  --wr-chart-2: #0284c7;
+  --wr-chart-3: #d97706;
+  --wr-chart-4: #7c3aed;
+  --wr-chart-5: #059669;
+  --wr-chart-6: #be123c;
+
+  color-scheme: light;
+}
+
+/* ==========================================================================
+   Dark Theme Semantic Tokens ([data-theme='night'] / [data-theme='dark'])
+   ========================================================================== */
+[data-theme='night'],
+[data-theme='dark'] {
+  --wr-brand-primary: var(--wr-primitive-teal-400);       /* #2dd4bf — 9.15:1 on #0d1e2d */
+  --wr-brand-primary-hover: var(--wr-primitive-teal-500); /* #14b8a6 */
+  --wr-brand-primary-soft: rgba(20, 184, 166, 0.16);
+  --wr-brand-secondary: var(--wr-primitive-teal-500);
+  --wr-brand-accent: var(--wr-primitive-amber-400);       /* #fbbf24 — 10.6:1 on #0d1e2d */
+  --wr-on-brand-primary: var(--wr-primitive-navy-950);
+
+  --wr-canvas: var(--wr-primitive-navy-950);              /* #07131d */
+  --wr-surface: var(--wr-primitive-navy-900);             /* #0d1e2d */
+  --wr-surface-elevated: var(--wr-primitive-navy-850);    /* #13293d */
+  --wr-surface-muted: var(--wr-primitive-navy-850);
+
+  --wr-brand-ink: var(--wr-primitive-slate-50);           /* #f8fafc — 16.5:1 on #0d1e2d */
+  --wr-text-primary: var(--wr-primitive-slate-50);
+  --wr-text-secondary: var(--wr-primitive-slate-300);     /* #cbd5e1 — 11.2:1 on #0d1e2d */
+  --wr-text-muted: var(--wr-primitive-slate-400);         /* #94a3b8 — 6.4:1 on #0d1e2d */
+
+  --wr-border: var(--wr-primitive-navy-700);
+  --wr-border-strong: var(--wr-primitive-navy-600);
+  --wr-accent-border: rgba(45, 212, 191, 0.45);
+  --wr-focus-ring: var(--wr-primitive-teal-400);
+
+  --wr-state-success-bg: rgba(16, 185, 129, 0.18);
+  --wr-state-success-text: #6ee7b7;                       /* 10.4:1 on #0d1e2d */
+  --wr-state-warning-bg: rgba(245, 158, 11, 0.18);
+  --wr-state-warning-text: #fcd34d;                       /* 11.9:1 on #0d1e2d */
+  --wr-state-danger-bg: rgba(244, 63, 94, 0.18);
+  --wr-state-danger-text: #fda4af;                        /* 8.9:1 on #0d1e2d */
+  --wr-state-info-bg: rgba(14, 165, 233, 0.18);
+  --wr-state-info-text: #7dd3fc;                          /* 10.3:1 on #0d1e2d */
+  --wr-state-disabled-bg: rgba(30, 58, 82, 0.45);
+  --wr-state-disabled-text: var(--wr-primitive-slate-400);
+
+  --wr-selection-bg: rgba(45, 212, 191, 0.28);
+  --wr-selection-text: var(--wr-primitive-slate-50);
+  --wr-overlay-backdrop: rgba(2, 6, 23, 0.72);
+
+  --wr-chart-1: #2dd4bf;
+  --wr-chart-2: #38bdf8;
+  --wr-chart-3: #fbbf24;
+  --wr-chart-4: #a78bfa;
+  --wr-chart-5: #34d399;
+  --wr-chart-6: #fb7185;
+
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   BiDi & Reduced Motion & Print Theme (Independent of Screen Theme)
+   ========================================================================== */
+.wr-bidi-ltr,
+.wr-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: var(--wr-selection-bg);
+  color: var(--wr-selection-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  :root,
+  [data-theme='night'],
+  [data-theme='dark'],
+  [data-theme='day'],
+  [data-theme='light'] {
+    --wr-canvas: #ffffff !important;
+    --wr-surface: #ffffff !important;
+    --wr-surface-elevated: #ffffff !important;
+    --wr-surface-muted: #f8fafc !important;
+    --wr-brand-ink: #0f172a !important;
+    --wr-text-primary: #0f172a !important;
+    --wr-text-secondary: #334155 !important;
+    --wr-border: #cbd5e1 !important;
+    color-scheme: light !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .wr-no-print {
+    display: none !important;
+  }
+}

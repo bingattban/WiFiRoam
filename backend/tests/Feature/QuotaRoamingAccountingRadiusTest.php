@@ -229,6 +229,41 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
             'email' => 'ops@wifi-roam.test',
             'password' => Hash::make('OpsPass!'),
         ]);
+        // File 005: Manual number without verified DB termination evidence MUST be rejected fail-closed
+        $unverifiedBlocked = false;
+        try {
+            $engine->reconcileUncertainSession($sessionId, 1_000_000_000, $admin->id, 'UNVERIFIED_MANUAL_TRY');
+        } catch (\DomainException $e) {
+            $unverifiedBlocked = str_contains($e->getMessage(), 'UNVERIFIED_TERMINATION_EVIDENCE');
+        }
+        $this->assertTrue($unverifiedBlocked, 'Uncertain reconciliation without verified termination evidence must fail closed.');
+
+        DB::table('raw_accounting_observations')->insert([
+            'dedup_hash' => hash('sha256', 'quarantined-stop-fixture-'.$sessionId),
+            'router_id' => (int) DB::table('roaming_sessions')->where('id', $sessionId)->value('router_id'),
+            'roaming_session_id' => $sessionId,
+            'acct_session_id' => 'sess-uncertain',
+            'status_type' => 'Stop',
+            'processing_status' => 'QUARANTINED_CONFLICT',
+            'anomaly_flag' => 'ANOMALY_COUNTER_REGRESSION',
+        ]);
+        try {
+            $engine->reconcileUncertainSession($sessionId, 1_000_000_000, $admin->id, 'UNVERIFIED_QUARANTINED_STOP');
+            $this->fail('A quarantined Stop is not verified evidence.');
+        } catch (\DomainException $e) {
+            $this->assertStringContainsString('UNVERIFIED_TERMINATION_EVIDENCE', $e->getMessage());
+        }
+        $this->assertSame('UNCERTAIN', DB::table('roaming_sessions')->where('id', $sessionId)->value('state'));
+
+        // Record verified CoA Disconnect ACK tied to this exact session & router
+        DB::table('coa_requests')->insert([
+            'roaming_session_id' => $sessionId,
+            'router_id' => (int) DB::table('roaming_sessions')->where('id', $sessionId)->value('router_id'),
+            'request_type' => 'DISCONNECT',
+            'status' => 'ACK',
+            'reason_code' => 'VERIFIED_DISCONNECT_ACK',
+            'created_at_utc' => now('UTC'),
+        ]);
         $engine->reconcileUncertainSession($sessionId, 1_000_000_000, $admin->id, 'OPERATOR_CONFIRMED_1GB');
 
         $this->assertDatabaseHas('audit_logs', [
@@ -371,7 +406,7 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
                 'terminate_cause' => 'User-Request',
             ])->assertOk();
 
-        // Late/different Stop on already-closed reservation MUST be ignored (no double release)
+        // A monotonic late Stop adds one connected second, never releasing the reservation again.
         $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
             ->postJson('/api/internal/radius/accounting', [
                 'nas_id' => $fixture['nas_a'],
@@ -382,15 +417,23 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
                 'out_octets' => 600_000_000,
                 'session_time' => 601,
                 'terminate_cause' => 'Lost-Carrier',
-            ])->assertOk()->assertJsonPath('anomaly_flag', 'LATE_AFTER_CLOSE');
+            ])->assertOk()
+            ->assertJsonPath('anomaly_flag', 'LATE_AFTER_CLOSE_CORRECTION')
+            ->assertJsonPath('delta_bytes', 0);
 
-        // Verify complete quota_ledger_entries trail: RESERVE, CONSUME_DELTA, RELEASE (exactly once)
+        // Time-only late corrections are confirmed once and may not reopen/re-release a closed session.
+        $quotaAfter = DB::table('voucher_quotas')->where('voucher_id', $v['id'])->first();
+        $this->assertSame(601, (int) $quotaAfter->confirmed_seconds_consumed);
+        $this->assertSame(0, (int) $quotaAfter->active_seconds_reserved);
+        $this->assertSame(1_000_000_000, (int) $quotaAfter->confirmed_bytes_consumed);
+
+        // Verify complete quota_ledger_entries trail, including exactly one RELEASE.
         $entryTypes = DB::table('quota_ledger_entries')
             ->where('voucher_id', $v['id'])
             ->orderBy('id')
             ->pluck('entry_type')
             ->all();
-        $this->assertSame(['RESERVE', 'CONSUME_DELTA', 'RELEASE'], $entryTypes);
+        $this->assertSame(['RESERVE', 'CONSUME_DELTA', 'RELEASE', 'CONSUME_DELTA'], $entryTypes);
     }
 
     public function test_effective_session_timeout_utc_expiration_and_idempotent_reconciliation_qualification(): void
@@ -434,6 +477,14 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
         $sessionId = (int) $leg2['session_id'];
         $engine->markSessionUncertain($sessionId, 'LINK_DROP');
         $actor = User::factory()->create(['status' => 'ACTIVE']);
+        DB::table('coa_requests')->insert([
+            'roaming_session_id' => $sessionId,
+            'router_id' => (int) DB::table('roaming_sessions')->where('id', $sessionId)->value('router_id'),
+            'request_type' => 'DISCONNECT',
+            'status' => 'ACK',
+            'reason_code' => 'VERIFIED_DISCONNECT_ACK',
+            'created_at_utc' => now('UTC'),
+        ]);
         $engine->reconcileUncertainSession($sessionId, 50_000_000, $actor->id, 'RECONCILED_OK');
 
         $secondFailed = false;

@@ -265,11 +265,11 @@ describe('Phase 20 Part 02 (Steps 20.4–20.6)', () => {
     const chart = wrapper.find('[data-testid="usage-breakdown-chart"]');
     expect(chart.exists()).toBe(true);
     let counts = chart.findAll('dd').map((el) => el.text().trim());
-    expect(counts).toEqual(['2', '1', '1', '0']);
+    expect(counts).toEqual(['2', '1', '1', '0', '0']);
 
     // Filter to SUSPENDED -> Active networks count becomes 0, Suspended stays 1
     await wrapper.find('#partner-network-status-filter').setValue('SUSPENDED');
     counts = chart.findAll('dd').map((el) => el.text().trim());
-    expect(counts).toEqual(['0', '1', '1', '0']);
+    expect(counts).toEqual(['0', '1', '1', '0', '0']);
   });
 });

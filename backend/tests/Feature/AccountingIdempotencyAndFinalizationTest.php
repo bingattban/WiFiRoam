@@ -177,6 +177,14 @@ final class AccountingIdempotencyAndFinalizationTest extends TestCase
             'password' => Hash::make('Rec#Pass123'),
             'status' => 'ACTIVE',
         ]);
+        DB::table('coa_requests')->insert([
+            'roaming_session_id' => $sessionId,
+            'router_id' => (int) DB::table('roaming_sessions')->where('id', $sessionId)->value('router_id'),
+            'request_type' => 'DISCONNECT',
+            'status' => 'ACK',
+            'reason_code' => 'VERIFIED_DISCONNECT_ACK',
+            'created_at_utc' => now('UTC'),
+        ]);
         $roaming->reconcileUncertainSession($sessionId, 100_000_000, (int) $admin->id, 'APPROVED_TIME_DATA_RECONCILE', 300);
 
         $quotaAfter = DB::table('voucher_quotas')->where('voucher_id', $voucher['id'])->first();

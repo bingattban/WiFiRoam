@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Exports\Services\OoxmlSpreadsheetWriter;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -187,8 +188,8 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
     public function test_voucher_printing_all_three_credential_modes_qr_codes_audit_redaction_and_scope(): void
     {
         config(['wifi_roam.release_access.agent_sales_enabled' => true]); // Retained deferred agent print contract.
-        // Use fast PDF mode in tests while still validating PDF header
-        config()->set('wifi_roam.exports.use_chromium_pdf', false);
+        // Real Chromium Arabic RTL PDF rendering required (no lossy ASCII fallback)
+        config()->set('wifi_roam.exports.use_chromium_pdf', true);
 
         $opsAdmin = $this->createUserWithRole('ops_print@wifiroam.test', 'network_ops');
         $partnerUser = $this->createUserWithRole('partner_print@wifiroam.test', 'partner_owner');
@@ -257,8 +258,19 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
             ->assertJsonPath('data.credential_mode', 'CODE_ONLY')
             ->assertJsonPath('data.voucher_count', 2)
             ->assertJsonPath('data.cards.0.password_display', null);
+        $codeOnly->assertJsonPath('data.qr_payload_format', 'OFFLINE_NON_URL_V1')
+            ->assertJsonPath('data.contains_url_credentials', false)
+            ->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertStringContainsString('no-store', (string) $codeOnly->headers->get('Cache-Control'));
+        $this->assertStringContainsString('<meta name="referrer" content="no-referrer">', (string) $codeOnly->json('data.html'));
         $this->assertStringContainsString('<svg', (string) $codeOnly->json('data.cards.0.qr_svg'));
-        $this->assertStringNotContainsString('&password=', (string) $codeOnly->json('data.cards.0.qr_payload'));
+        $codeOnlyQr = (string) $codeOnly->json('data.cards.0.qr_payload');
+        $this->assertSame('WIFIROAM:V1;M=CODE;U='.$codeOnly->json('data.cards.0.username_display'), $codeOnlyQr);
+        $this->assertStringNotContainsString('http://', $codeOnlyQr);
+        $this->assertStringNotContainsString('https://', $codeOnlyQr);
+        $this->assertStringNotContainsString('?username=', $codeOnlyQr);
+        $this->assertStringNotContainsString('&password=', $codeOnlyQr);
+        $this->assertStringNotContainsString('hotspot.wifiroam.local', $codeOnlyQr);
         $this->assertStringStartsWith('%PDF-', (string) base64_decode((string) $codeOnly->json('data.pdf_base64'), true));
 
         // EQUAL_CREDENTIALS
@@ -272,7 +284,11 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
             $equal->json('data.cards.0.username_display'),
             $equal->json('data.cards.0.password_display'),
         );
-        $this->assertStringContainsString('&password=', (string) $equal->json('data.cards.0.qr_payload'));
+        $equalQr = (string) $equal->json('data.cards.0.qr_payload');
+        $this->assertSame('WIFIROAM:V1;M=EQUAL;U='.$equal->json('data.cards.0.username_display'), $equalQr);
+        $this->assertStringNotContainsString('http://', $equalQr);
+        $this->assertStringNotContainsString('https://', $equalQr);
+        $this->assertStringNotContainsString('&password=', $equalQr);
 
         // DISTINCT_CREDENTIALS
         $distinct = $this->postJson('/api/v1/vouchers/print', [
@@ -285,7 +301,11 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         $distinctPass = (string) $distinct->json('data.cards.0.password_display');
         $this->assertNotEmpty($distinctPass);
         $this->assertNotSame($distinctUser, $distinctPass);
-        $this->assertStringContainsString('password='.rawurlencode($distinctPass), (string) $distinct->json('data.cards.0.qr_payload'));
+        $distinctQr = (string) $distinct->json('data.cards.0.qr_payload');
+        $this->assertSame('WIFIROAM:V1;M=DISTINCT;U='.$distinctUser.';P='.$distinctPass, $distinctQr);
+        $this->assertStringNotContainsString('http://', $distinctQr);
+        $this->assertStringNotContainsString('https://', $distinctQr);
+        $this->assertStringNotContainsString('?username=', $distinctQr);
 
         // Verify ZERO credential material in audit_logs!
         $auditRows = DB::table('audit_logs')->where('action', 'vouchers.print_batch')->get();
@@ -365,5 +385,112 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         $this->get($downloadPath)
             ->assertStatus(410)
             ->assertJsonPath('error.code', 'EXPORT_LINK_EXPIRED');
+    }
+
+    public function test_file004_agent_voucher_print_fails_closed_when_release_access_disabled(): void
+    {
+        config(['wifi_roam.release_access.agent_sales_enabled' => false]);
+
+        $opsAdmin = $this->createUserWithRole('ops_f004@wifiroam.test', 'network_ops');
+        $agentUser = $this->createUserWithRole('ag_f004@wifiroam.test', 'sales_agent');
+        $agentId = DB::table('agents')->insertGetId([
+            'agent_code' => 'AG-F004-1',
+            'user_id' => $agentUser->id,
+            'display_name' => 'Deferred Agent',
+            'status' => 'ACTIVE',
+            'currency_code' => 'YER',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        $pkgId = DB::table('packages')->insertGetId([
+            'code' => 'PKG-F004-01',
+            'name_ar' => 'باقة اختبار QR',
+            'name_en' => 'QR Security Pack',
+            'status' => 'ACTIVE',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+        $pvId = DB::table('package_versions')->insertGetId([
+            'package_id' => $pkgId,
+            'version_number' => 1,
+            'data_limit_bytes' => 1000000000,
+            'time_limit_seconds' => 3600,
+            'validity_duration_seconds' => 86400,
+            'credential_mode' => 'DISTINCT_CREDENTIALS',
+            'list_price' => '500.0000',
+            'currency_code' => 'YER',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        /** @var VoucherGeneratorService $generator */
+        $generator = app(VoucherGeneratorService::class);
+        $generated = $generator->generateBatch($pvId, 1, 'COMMERCIAL_PREPAID', null, $opsAdmin->id);
+
+        DB::table('agent_voucher_inventory')->insert([
+            'voucher_id' => $generated['vouchers'][0]['id'],
+            'agent_id' => $agentId,
+            'batch_id' => $generated['batch_id'],
+            'allocation_reference' => 'ALLOC-F004',
+            'status' => 'ALLOCATED',
+            'allocated_at_utc' => now('UTC')->format('Y-m-d H:i:s.u'),
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+
+        // Even with allocated inventory, agent printing is denied fail-closed when agent_sales_enabled=false
+        Sanctum::actingAs($agentUser);
+        $this->postJson('/api/v1/vouchers/print', [
+            'batch_id' => $generated['batch_id'],
+        ])->assertStatus(403);
+    }
+
+    public function test_file012_forced_pdf_renderer_failure_returns_503_and_never_fake_pdf(): void
+    {
+        $seed = $this->seedTwoPartnersWithStatements();
+        Sanctum::actingAs($seed['userA']);
+
+        // Force PDF renderer unavailable -> MUST return 503 PDF_RENDERER_UNAVAILABLE, NEVER a fake 201 PDF
+        config()->set('wifi_roam.exports.use_chromium_pdf', false);
+        $res = $this->postJson('/api/v1/exports/reports/statements', [
+            'format' => 'pdf',
+        ]);
+        $res->assertStatus(503)
+            ->assertJsonPath('error.code', 'PDF_RENDERER_UNAVAILABLE');
+    }
+
+    public function test_file012_spreadsheet_formula_injection_safeguards_in_xlsx_and_csv(): void
+    {
+        $writer = new OoxmlSpreadsheetWriter;
+        $xlsx = $writer->buildXlsx(
+            sheetTitle: 'تقرير الشركاء',
+            headers: ['الشريك / Partner', 'الصافي / Net', 'العملة'],
+            rows: [
+                ['=CMD|" /C calc"!A0', '1250.5000', 'YER'],
+                ['+1+1', '-45.2500', 'YER'],
+                ['@SUM(A1:A2)', '100', 'YER'],
+                ['شركة عدن للاتصالات', '999.0000', 'YER'],
+            ],
+            summaryTotals: ['الإجمالي' => '2204.2500'],
+            rtl: true,
+        );
+
+        $tmp = tempnam(sys_get_temp_dir(), 'test_f012_xlsx_');
+        $this->assertIsString($tmp);
+        file_put_contents($tmp, $xlsx);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($tmp) === true);
+        $sheetXml = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        @unlink($tmp);
+
+        $decodedXml = html_entity_decode($sheetXml, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $this->assertStringContainsString('rightToLeft="1"', $sheetXml);
+        $this->assertStringContainsString("'=CMD|", $decodedXml);
+        $this->assertStringContainsString("'+1+1", $decodedXml);
+        $this->assertStringContainsString("'@SUM(A1:A2)", $decodedXml);
+        $this->assertStringContainsString('<v>-45.2500</v>', $sheetXml);
+        $this->assertStringContainsString('شركة عدن للاتصالات', $sheetXml);
     }
 }

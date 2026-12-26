@@ -33,7 +33,7 @@ Then open a Pull Request on GitHub comparing `feat/group-f-phases-23-25` into `m
 ./infra/scripts/verify-release.sh
 ```
 
-Required services on local/CI host: PHP 8.2+ (`pdo_mysql`, `bcmath`, `intl`, `mbstring`), Composer, Node 18+/20+, and MariaDB 10.11+.
+Required services on local/CI host: PHP 8.2+ (`pdo_mysql`, `bcmath`, `intl`, `mbstring`), Composer, Node 22.24.0, and MariaDB 10.11+.
 
 ---
 

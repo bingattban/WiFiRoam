@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Backup Overview | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign Out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin Main Navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Vouchers</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">4</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System &amp; Monitor</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">System Node</div>
+          <div class="font-label text-label-sm text-on-surface tabular-nums mt-0.5">node-prod-ye-01</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Back to System Monitor</span>
+            </a>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="layers" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Backup States</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">Backup Overview</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                Authorized Scope: Aden Main Tenant • As of <span class="tabular-nums">2026-12-23 20:27:00 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="folder-archive" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Open Catalog</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="rotate-ccw" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Restore (MFA)</span>
+              </a>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>
+                <i data-lucide="play" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Run Now</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <nav aria-label="Backup Sections" class="flex items-center gap-xs border-b border-border overflow-x-auto">
+          <a aria-current="page" class="inline-flex items-center min-h-[44px] px-md border-b-2 border-primary text-primary font-label text-label-md whitespace-nowrap" aria-disabled="true">Overview</a>
+          <a class="inline-flex items-center min-h-[44px] px-md border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-md whitespace-nowrap" aria-disabled="true">Local</a>
+          <a class="inline-flex items-center min-h-[44px] px-md border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-md whitespace-nowrap" aria-disabled="true">External (Drive)</a>
+          <a class="inline-flex items-center min-h-[44px] px-md border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-md whitespace-nowrap" aria-disabled="true">Schedule</a>
+          <a class="inline-flex items-center min-h-[44px] px-md border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-md whitespace-nowrap" aria-disabled="true">Restore</a>
+          <a class="inline-flex items-center min-h-[44px] px-md border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-md whitespace-nowrap" aria-disabled="true">History</a>
+        </nav>
+
+        <div id="run-job-banner-ltr" class="hidden rounded-lg border border-border bg-status-info p-md flex items-center justify-between gap-sm text-on-status-info">
+          <div class="flex items-center gap-sm">
+            <i data-lucide="loader-2" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span id="run-job-text-ltr" class="font-body text-body-sm font-medium"></span>
+          </div>
+          <a class="font-label text-label-sm underline whitespace-nowrap" aria-disabled="true">View in History</a>
+        </div>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <i data-lucide="hard-drive" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+                <div>
+                  <h2 class="font-title text-title-sm text-on-surface">Local Backup (Independent)</h2>
+                  <p class="font-body text-body-sm text-text-secondary">Local Storage • /var/backups/wifiroam</p>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Local Verified</span>
+            </div>
+
+            <dl class="grid grid-cols-2 gap-md text-body-sm bg-surface-canvas border border-border rounded-lg p-md">
+              <div>
+                <dt class="text-text-secondary">Last Local Backup</dt>
+                <dd class="font-medium text-on-surface tabular-nums mt-0.5">2026-12-23 20:00 Asia/Aden</dd>
+              </div>
+              <div>
+                <dt class="text-text-secondary">Retained Count</dt>
+                <dd class="font-medium text-on-surface tabular-nums mt-0.5">14 local</dd>
+              </div>
+              <div>
+                <dt class="text-text-secondary">Actual Size</dt>
+                <dd class="font-medium text-on-surface tabular-nums mt-0.5">4,280,115,200 B (3.98 GB)</dd>
+              </div>
+              <div>
+                <dt class="text-text-secondary">Local Storage Used</dt>
+                <dd class="font-medium text-on-surface tabular-nums mt-0.5">54.2 GB / 120.0 GB</dd>
+              </div>
+            </dl>
+
+            <div class="flex items-center justify-between gap-sm pt-xs">
+              <span class="font-label text-label-sm text-text-secondary">Policy: No pruning before verified replacement</span>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface hover:bg-surface-canvas text-on-surface font-label text-label-sm" aria-disabled="true">Open Catalog</a>
+            </div>
+          </article>
+
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <i data-lucide="cloud" class="w-5 h-5 text-text-secondary" aria-hidden="true"></i>
+                <div>
+                  <h2 class="font-title text-title-sm text-on-surface">Verified External (Google Drive)</h2>
+                  <p class="font-body text-body-sm text-text-secondary">Authorized Drive Account • Encrypted</p>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Stale — Last Upload Failed</span>
+            </div>
+
+            <dl class="grid grid-cols-2 gap-md text-body-sm bg-surface-canvas border border-border rounded-lg p-md">
+              <div>
+                <dt class="text-text-secondary">Last Verified Upload</dt>
+                <dd class="font-medium text-on-surface tabular-nums mt-0.5">2026-12-23 08:00 Asia/Aden</dd>
+              </div>
+              <div>
+                <dt class="text-text-secondary">External Retained</dt>
+                <dd class="font-medium text-on-surface tabular-nums mt-0.5">10 verified</dd>
+              </div>
+              <div>
+                <dt class="text-text-secondary">Actual Drive Quota</dt>
+                <dd class="font-medium text-on-surface tabular-nums mt-0.5">18.4 GB / 50.0 GB</dd>
+              </div>
+              <div>
+                <dt class="text-text-secondary">Failures (24h)</dt>
+                <dd class="font-medium text-on-status-danger tabular-nums mt-0.5">1 failed (14:00 Asia/Aden)</dd>
+              </div>
+            </dl>
+
+            <div class="flex items-center justify-between gap-sm pt-xs">
+              <span class="font-label text-label-sm text-on-status-warning">Local verified != Google Drive success</span>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface hover:bg-surface-canvas text-on-surface font-label text-label-sm" aria-disabled="true">Google Drive</a>
+            </div>
+          </article>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm">
+          <div class="flex items-center justify-between gap-sm mb-md">
+            <h2 class="font-title text-title-sm text-on-surface">Schedule &amp; Binlog Freshness</h2>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface hover:bg-surface-canvas text-on-surface font-label text-label-sm" aria-disabled="true">Edit Schedule</a>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md text-body-sm">
+            <div class="p-md rounded-lg bg-surface-canvas border border-border">
+              <div class="text-text-secondary">Next Job</div>
+              <div class="font-medium text-on-surface tabular-nums mt-1">2026-12-24 02:00 Asia/Aden</div>
+            </div>
+            <div class="p-md rounded-lg bg-surface-canvas border border-border">
+              <div class="text-text-secondary">Interval</div>
+              <div class="font-medium text-on-surface tabular-nums mt-1">Every 6 hours (21,600 s)</div>
+            </div>
+            <div class="p-md rounded-lg bg-surface-canvas border border-border">
+              <div class="text-text-secondary">Binlog Freshness</div>
+              <div class="font-medium text-on-status-success tabular-nums mt-1">45 s ago (Synced)</div>
+            </div>
+            <div class="p-md rounded-lg bg-surface-canvas border border-border">
+              <div class="text-text-secondary">Recent Failures</div>
+              <div class="font-medium text-on-status-danger mt-1">1 Drive upload failure</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div class="px-lg py-md border-b border-border flex items-center justify-between gap-sm">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">Target vs Measured RPO / RTO</h2>
+              <p class="font-body text-body-sm text-text-secondary">Distinct target objectives from measured recovery telemetry</p>
+            </div>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface hover:bg-surface-canvas text-on-surface font-label text-label-sm" aria-disabled="true">Job History</a>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border font-label text-label-sm text-text-secondary">
+                  <th class="py-sm px-lg text-start">Metric</th>
+                  <th class="py-sm px-lg text-start">Target</th>
+                  <th class="py-sm px-lg text-start">Measured</th>
+                  <th class="py-sm px-lg text-start">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr>
+                  <td class="py-md px-lg font-medium text-on-surface">RPO (Binary Log Freshness)</td>
+                  <td class="py-md px-lg tabular-nums">900 s (15 min)</td>
+                  <td class="py-md px-lg tabular-nums font-medium">45 s</td>
+                  <td class="py-md px-lg"><span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Within Target</span></td>
+                </tr>
+                <tr>
+                  <td class="py-md px-lg font-medium text-on-surface">RPO (External Google Drive)</td>
+                  <td class="py-md px-lg tabular-nums">21,600 s (6 h)</td>
+                  <td class="py-md px-lg tabular-nums font-medium text-on-status-warning">44,820 s (12h 27m)</td>
+                  <td class="py-md px-lg"><span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Exceeds Target</span></td>
+                </tr>
+                <tr>
+                  <td class="py-md px-lg font-medium text-on-surface">RTO (Verified Restore Drill)</td>
+                  <td class="py-md px-lg tabular-nums">3,600 s (60 min)</td>
+                  <td class="py-md px-lg tabular-nums font-medium">2,280 s (38 min)</td>
+                  <td class="py-md px-lg"><span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Within Target</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

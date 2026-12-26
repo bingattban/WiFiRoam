@@ -115,7 +115,7 @@ describe('OD-20261220 Frontend Formatters, Login Page Management & Backup Panels
     });
 
     const monitor = mount(MonitorSection, {
-      props: { authToken: 'admin-token' },
+      props: { authToken: 'admin-token', canManageLoginPages: true },
     });
 
     await monitor.find('[data-testid="monitor-refresh-btn"]').trigger('click');

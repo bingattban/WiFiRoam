@@ -6,7 +6,7 @@ const props = withDefaults(
     modelValue: string;
     id: string;
     label: string;
-    type?: 'text' | 'password' | 'email' | 'number' | 'search';
+    type?: 'text' | 'password' | 'email' | 'number' | 'search' | 'date' | 'tel';
     placeholder?: string;
     hint?: string;
     error?: string | null;
@@ -63,6 +63,7 @@ function onInput(event: Event) {
       :minlength="minlength"
       :autocomplete="autocomplete"
       :dir="dir"
+      :aria-required="required ? 'true' : undefined"
       :aria-invalid="error ? 'true' : undefined"
       :aria-describedby="describedBy"
       class="w-full rounded-lg border px-3.5 py-2.5 text-sm text-slate-900 transition placeholder:text-slate-500 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100"

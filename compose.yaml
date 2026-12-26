@@ -48,6 +48,9 @@ services:
       - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
     volumes:
       - app_storage_data:/var/www/html/storage
+      - freeradius_clients_d:/var/www/html/storage/app/freeradius/clients.d
+      # ADR-013 / Step 24.5: Least-privilege read-only backup encryption key mount (host file must be root:33 mode 0440/0640).
+      - ${WIFI_ROAM_BACKUP_KEY_FILE:-/etc/wifi-roam/backup.key}:/etc/wifi-roam/backup.key:ro
     networks:
       - wifi_roam_internal
       - wifi_roam_edge
@@ -105,6 +108,7 @@ services:
       - wifi_roam_internal
 
   scheduler:
+    # Single authoritative backup scheduler in Docker Compose deployments (do NOT simultaneously enable host wifi-roam-backup.timer).
     build:
       context: .
       dockerfile: infra/docker/php/Dockerfile
@@ -120,6 +124,8 @@ services:
       - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
     volumes:
       - app_storage_data:/var/www/html/storage
+      # ADR-013 / Step 24.5: Least-privilege read-only backup encryption key mount (host file must be root:33 mode 0440/0640).
+      - ${WIFI_ROAM_BACKUP_KEY_FILE:-/etc/wifi-roam/backup.key}:/etc/wifi-roam/backup.key:ro
     networks:
       - wifi_roam_internal
       - wifi_roam_edge
@@ -149,7 +155,6 @@ services:
     environment:
       RADIUS_REST_INTERNAL_TOKEN: "${RADIUS_REST_INTERNAL_TOKEN:?RADIUS_REST_INTERNAL_TOKEN must be set}"
       WIFI_ROAM_RADIUS_CLIENT_SECRET: "${WIFI_ROAM_RADIUS_CLIENT_SECRET:?WIFI_ROAM_RADIUS_CLIENT_SECRET must be set}"
-      WIFI_ROAM_WG_SUBNET: "${WIFI_ROAM_WG_SUBNET:-10.10.0.0/16}"
     ports:
       - "${WG_BIND_IP:-127.0.0.1}:1812:1812/udp"
       - "${WG_BIND_IP:-127.0.0.1}:1813:1813/udp"
@@ -157,6 +162,7 @@ services:
       - ./infra/freeradius/prod/sites-enabled/wifi-roam:/etc/raddb/sites-enabled/default:ro
       - ./infra/freeradius/prod/mods-enabled/rest:/etc/raddb/mods-enabled/rest:ro
       - ./infra/freeradius/prod/clients.conf:/etc/raddb/clients.conf:ro
+      - freeradius_clients_d:/etc/raddb/clients.d:ro
       - freeradius_logs:/var/log/freeradius
     healthcheck:
       test: ["CMD-SHELL", "pidof radiusd >/dev/null 2>&1 || ps aux | grep -v grep | grep -q radiusd"]
@@ -180,4 +186,5 @@ volumes:
   mariadb_prod_data:
   valkey_prod_data:
   app_storage_data:
+  freeradius_clients_d:
   freeradius_logs:

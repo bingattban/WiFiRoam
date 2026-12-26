@@ -1,10 +1,11 @@
 # Wi-Fi Roam (تجوال واي فاي) — Module Boundaries & Ownership Map
 
 **Phase:** 04 — Software Architecture Design (Steps 04.1, 04.3)  
-**Version:** 1.2.0  
-**Date:** 2026-12-20
+**Version:** 1.3.0  
+**Date:** 2026-12-23  
+**Governance Precedence:** `OD-20261221-STOCK-FUNDING` & `OD-20261221-RELEASE-ACCESS` > `OD-20261220` / `OD-20261220-HOTSPOT` > `v2.3`
 
-This document defines the **27 logical modules** of the Wi-Fi Roam modular monolith (`app/Modules/<ModuleName>`), their single-responsibility boundaries, authoritative database tables, and allowed inter-module callers.
+This document defines the **27 logical domain modules** of the Wi-Fi Roam modular monolith, their single-responsibility boundaries, authoritative database tables, and allowed inter-module callers. In the physical Laravel codebase (`backend/app/Modules/`), these 27 logical domains are organized into **19 physical directories** (`AccessControl`, `Audit`, `Billing`, `Core`, `Exports`, `Finance`, `Identity`, `Notifications`, `Operations`, `Packages`, `Partners`, `RadiusGateway`, `Roaming`, `Routers`, `Sales`, `Settings`, `Settlement`, `UsageAccounting`, `Vouchers`) so that shared projections, `RouterOsConnectorService`, `ServiceHealthService`, `QuotaRoamingEngine`, and `DoubleEntryLedgerService` remain single-authority services with zero duplicate copies.
 
 ## Module Dependency Rules
 1. **Write Ownership:** Only the owning module may `INSERT`, `UPDATE`, or `DELETE` its authoritative tables.
@@ -17,7 +18,7 @@ This document defines the **27 logical modules** of the Wi-Fi Roam modular monol
 
 | # | Module | Domain Layer | Primary Responsibility | Authoritative Tables | Allowed Direct Callers |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 01 | `Identity` | Core | Users, optional customer accounts, TOTP MFA, session tokens | `users`, `customer_profiles`, `mfa_credentials` | All API/Auth layers |
+| 01 | `Identity` | Core | Users, deferred customer accounts (`customer_portal_and_registration_enabled = FALSE` by default per `OD-20261221-RELEASE-ACCESS`), TOTP MFA, session tokens | `users`, `customer_profiles`, `mfa_credentials` | All API/Auth layers |
 | 02 | `AccessControl` | Core | 8-role RBAC matrix, permissions, server-side tenant guards | `roles`, `permissions`, `role_user`, `tenant_memberships` | All HTTP/Job/Export layers |
 | 03 | `Settings` | Core | Platform configuration (`YER`, `Asia/Aden`, feature flags, thresholds) | `system_settings` | All modules (read-only contract) |
 | 04 | `Audit` | Core | Append-only redacted audit trail for security & financial actions | `audit_logs` | All modules (append-only contract) |
@@ -26,10 +27,10 @@ This document defines the **27 logical modules** of the Wi-Fi Roam modular monol
 | 07 | `Routers` | Network | MikroTik RouterOS v6/v7 devices, NAS identities, shared secrets, **Login Page Management & Connector (`LP-01`–`LP-07`)** | `routers`, `nas_clients`, `hotspot_profiles`, `login_page_drafts`, `login_page_releases`, `router_login_page_baselines`, `router_login_page_deployments`, `router_login_page_jobs`, `partner_page_consents` | `VpnTunnels`, `RadiusGateway`, `CoaControl`, Admin SPA |
 | 08 | `VpnTunnels` | Infra | WireGuard (v7) & validated encrypted VPN (v6) tunnel lifecycle | `vpn_tunnels`, `vpn_peers` | `Routers`, `NetworkHealth` |
 | 09 | `Packages` | Product | Immutable versioned data/time/speed/validity package definitions | `packages`, `package_versions` | `Vouchers`, `Sales`, `Tariffs` |
-| 10 | `Vouchers` | Product | Batch generation, 3 credential modes, guest lookup, lifecycle states | `voucher_batches`, `vouchers`, `voucher_customer_links` | `Sales`, `Quota`, `RadiusGateway`, `CustomerPortal` |
+| 10 | `Vouchers` | Product | Batch generation, authorized stock funding attestation (`OD-20261221-STOCK-FUNDING`, zero `sales_orders`/`sold_at`/agent side effects), 3 credential modes, guest lookup, lifecycle states | `voucher_batches`, `vouchers`, `voucher_customer_links` | `Finance`, `Quota`, `RadiusGateway`, `Exports` (deferred: `Sales`, `CustomerPortal`) |
 | 11 | `Promotions` | Product | Sponsored free/promo budgets, atomic exposure caps (`A24`) | `promotional_budgets`, `promotional_reservations` | `Vouchers`, `Sales`, `Ledger` |
-| 12 | `Agents` | Sales | Sales agents, sub-distributors, credit/cash limits | `agents`, `agent_assignments` | `Sales`, `Commissions`, `Settlement` |
-| 13 | `Sales` | Sales | Authorized externally evidenced sales & inventory recording (**zero on-server customer checkout or customer refunds**, `ADR-010`/`ADR-011`) | `sales_orders`, `sale_items` | `Vouchers`, `Commissions`, `Ledger` |
+| 12 | `Agents` | Sales (Deferred) | Preserved deferred sales agent domain (`agent_portal_and_sales_enabled = FALSE` by default per `OD-20261221-RELEASE-ACCESS`; zero active writes/tokens) | `agents`, `agent_assignments` | Deferred (`Sales`, `Commissions`, `Settlement`) |
+| 13 | `Sales` | Sales (Deferred / Gated) | Preserved externally evidenced sales schema (**zero on-server customer checkout/refunds**, `ADR-010`/`ADR-011`; active release uses `Vouchers` + `Finance` stock funding attestation with zero `sales_orders`/`sold_at` side effects per `OD-20261221-STOCK-FUNDING`) | `sales_orders`, `sale_items` | Deferred (`Vouchers`, `Commissions`, `Ledger`) |
 | 14 | `Quota` | AAA Core | Authoritative byte/second balances, row-locked reservations, quota ledger | `voucher_quotas`, `quota_reservations`, `quota_ledger_entries` | `RadiusGateway`, `Roaming`, `UsageAccounting` |
 | 15 | `Sessions` | AAA Core | Active/closed/uncertain session state, NAS/session identifiers | `roaming_sessions` | `RadiusGateway`, `Roaming`, `UsageAccounting`, `CoaControl` |
 | 16 | `Roaming` | AAA Core | Global single-session handover orchestration & stale reconciliation | `session_handovers` | `RadiusGateway`, `Sessions`, `Quota` |

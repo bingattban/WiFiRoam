@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>محاسبة الشبكات — جوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+        <a class="flex items-center gap-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-xs">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="التنبيهات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+      </div>
+    </header>
+
+    <div id="mobile-nav-drawer" hidden class="bg-surface border-b border-border p-lg flex flex-col gap-xs">
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded text-text-secondary" aria-disabled="true">لوحة التحكم</a>
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded text-text-secondary" aria-disabled="true">المالية</a>
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">محاسبة الشبكات</a>
+    </div>
+
+    <main class="flex-1 min-w-0 p-lg flex flex-col gap-lg">
+      <!-- Title & Actions -->
+      <div class="flex flex-col gap-sm">
+        <div class="flex flex-col gap-xs">
+          <div class="flex flex-wrap items-center gap-xs">
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">محاسبة الشبكات</h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm tabular-nums" dir="ltr">REV-04</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">
+            آخر رصد: <span dir="ltr" class="tabular-nums">2026-12-23 14:48 (Asia/Aden)</span> • <span dir="ltr">YER</span> • <span dir="ltr">SAMPLE</span>
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">المالية</a>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>تحديث</button>
+        </div>
+      </div>
+
+      <!-- Mobile Filter Card -->
+      <section aria-label="فلاتر المحاسبة" class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="m-acc-net" class="font-label text-label-sm text-on-surface">الشبكة</label>
+            <select id="m-acc-net" class="h-11 rounded border-border-strong bg-surface px-sm font-body text-body-sm text-on-surface" disabled>
+              <option>الكل (4)</option>
+              <option>عدن المركزية</option>
+              <option>صنعاء التلال</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-acc-cur" class="font-label text-label-sm text-on-surface">العملة</label>
+            <select id="m-acc-cur" class="h-11 rounded border-border-strong bg-surface px-sm font-body text-body-sm text-on-surface" dir="ltr" disabled>
+              <option>YER</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" class="h-11 rounded bg-primary text-on-primary font-label text-label-md" disabled>تطبيق</button>
+          <button type="button" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>مسح</button>
+        </div>
+      </section>
+
+      <!-- Totals Strip (Separated Money vs Bytes) -->
+      <section aria-label="إجماليات منفصلة" class="grid grid-cols-2 gap-sm">
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-md flex flex-col gap-0.5">
+          <span class="font-label text-label-sm text-text-secondary">المقبول (B)</span>
+          <span class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">340G B</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-md flex flex-col gap-0.5">
+          <span class="font-label text-label-sm text-text-secondary">غير المعيّن (B)</span>
+          <span class="font-metric text-metric-lg text-on-status-warning tabular-nums" dir="ltr">25G B</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-md flex flex-col gap-0.5">
+          <span class="font-label text-label-sm text-text-secondary">الصافي (YER)</span>
+          <span class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">25,605.00</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-md flex flex-col gap-0.5">
+          <span class="font-label text-label-sm text-text-secondary">المستحق (YER)</span>
+          <span class="font-metric text-metric-lg text-primary tabular-nums" dir="ltr">11,200.00</span>
+        </div>
+      </section>
+
+      <!-- Mobile Network Accounting Cards -->
+      <section aria-label="بطاقات الشبكات" class="flex flex-col gap-md">
+        <article class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">عدن المركزية</h2>
+              <p class="font-label text-label-sm text-text-secondary">مجموعة عدن للاتصالات</p>
+            </div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهل للدفع</span>
+          </div>
+          <div class="grid grid-cols-2 gap-sm font-label text-label-sm border-t border-border pt-sm">
+            <div>
+              <span class="text-text-secondary block">المقبول (B)</span>
+              <span class="text-on-surface tabular-nums" dir="ltr">120,000,000,000 B</span>
+            </div>
+            <div>
+              <span class="text-text-secondary block">المستحق (YER)</span>
+              <span class="text-primary font-semibold tabular-nums" dir="ltr">4,000.00 YER</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-xs pt-xs">
+            <a class="inline-flex items-center justify-center min-h-[44px] px-xs rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">الكشف</a>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-xs rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تسوية</a>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-xs rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">دفع</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">صنعاء التلال</h2>
+              <p class="font-label text-label-sm text-text-secondary">شركة التلال للشبكات</p>
+            </div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهل للدفع</span>
+          </div>
+          <div class="grid grid-cols-2 gap-sm font-label text-label-sm border-t border-border pt-sm">
+            <div>
+              <span class="text-text-secondary block">المقبول (B)</span>
+              <span class="text-on-surface tabular-nums" dir="ltr">110,000,000,000 B</span>
+            </div>
+            <div>
+              <span class="text-text-secondary block">المستحق (YER)</span>
+              <span class="text-primary font-semibold tabular-nums" dir="ltr">7,200.00 YER</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-xs pt-xs">
+            <a class="inline-flex items-center justify-center min-h-[44px] px-xs rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">الكشف</a>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-xs rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تسوية</a>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-xs rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">دفع</a>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

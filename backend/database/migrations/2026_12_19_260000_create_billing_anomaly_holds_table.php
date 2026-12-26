@@ -17,9 +17,9 @@ return new class extends Migration
         Schema::create('billing_anomaly_holds', function (Blueprint $table): void {
             $table->id();
             $table->string('idempotency_key', 140)->unique();
-            $table->foreignId('partner_entitlement_id')->constrained('partner_entitlements')->cascadeOnDelete();
-            $table->foreignId('accepted_usage_id')->constrained('accepted_usage_records')->cascadeOnDelete();
-            $table->foreignId('partner_id')->constrained('partners')->cascadeOnDelete();
+            $table->foreignId('partner_entitlement_id')->constrained('partner_entitlements')->restrictOnDelete();
+            $table->foreignId('accepted_usage_id')->constrained('accepted_usage_records')->restrictOnDelete();
+            $table->foreignId('partner_id')->constrained('partners')->restrictOnDelete();
             $table->string('classification', 48); // COUNTER_INCONSISTENCY, SESSION_ANOMALY, BUDGET_EXPOSURE, DISCREPANCY_REVIEW
             $table->string('status', 32)->default('ACTIVE_HOLD'); // ACTIVE_HOLD, RELEASED, CORRECTED
             $table->decimal('held_gross_amount', 18, 4);

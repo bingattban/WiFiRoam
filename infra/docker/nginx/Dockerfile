@@ -1,6 +1,6 @@
 # Wi-Fi Roam | تجوال واي فاي — Production Nginx + Vue 3 SPA Image (Phase 25.1)
 
-FROM node:18.20.4-alpine AS frontend_builder
+FROM node:22.24.0-alpine AS frontend_builder
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund

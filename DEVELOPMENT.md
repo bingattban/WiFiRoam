@@ -66,7 +66,7 @@ docker compose down          # Preserves mariadb_data volume
 | Environment | Capabilities | Explicit Limitations |
 | :--- | :--- | :--- |
 | **GitHub.dev (`github.dev/bingattban/WiFiRoam`)** | Browser-based code/docs editing, diff review, and commits from mobile or tablet | **Editing only** — cannot run PHP, MariaDB, FreeRADIUS, or Docker services |
-| **GitHub Codespaces / Dev Container (`.devcontainer/devcontainer.json`)** | Full Linux terminal, PHP 8.2, Node 18, Docker-in-Docker, Pint/Larastan/PHPUnit/Vitest | Consumes Codespaces quota if run on paid minutes; monitor free-tier quota |
+| **GitHub Codespaces / Dev Container (`.devcontainer/devcontainer.json`)** | Full Linux terminal, PHP 8.2, Node 22, Docker-in-Docker, Pint/Larastan/PHPUnit/Vitest | Consumes Codespaces quota if run on paid minutes; monitor free-tier quota |
 | **GitHub Actions (`.github/workflows/ci.yml`)** | Automated verification on every push/PR against live MariaDB `10.11.19` | No access to physical MikroTik RouterOS hardware |
 
 ---

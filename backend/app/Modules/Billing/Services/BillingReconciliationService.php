@@ -89,13 +89,14 @@ final class BillingReconciliationService
 
         $blockedEvents = DB::table('outbox_events')
             ->where('event_type', 'usage.accepted.v1')
-            ->where('status', 'NEEDS_REVIEW')
+            ->whereIn('status', ['NEEDS_REVIEW', 'DEAD_LETTER'])
             ->orderByDesc('id')
             ->limit(100)
-            ->get(['id', 'idempotency_key', 'attempts', 'last_error', 'created_at_utc'])
+            ->get(['id', 'idempotency_key', 'status', 'attempts', 'last_error', 'created_at_utc'])
             ->map(static fn ($ev): array => [
                 'id' => (int) $ev->id,
                 'idempotency_key' => (string) $ev->idempotency_key,
+                'status' => (string) $ev->status,
                 'attempts' => (int) $ev->attempts,
                 'reason' => (string) ($ev->last_error ?? 'UNSPECIFIED_BLOCKER'),
                 'created_at_utc' => (string) $ev->created_at_utc,

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مراقبة النظام (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <header class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <h1 class="font-headline text-headline-lg text-on-surface">مراقبة النظام</h1>
+          <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">متدهور جزئياً</span>
+        </div>
+        <p class="font-body text-body-sm text-text-secondary tabular-nums" dir="ltr">node-prod-ye-01 • 20:18:10 Asia/Aden</p>
+      </header>
+
+      <div class="flex flex-col gap-sm">
+        <button type="button" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" disabled>تحديث</button>
+        <div class="grid grid-cols-2 gap-sm">
+          <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">مركز العمليات</a>
+          <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">النسخ الاحتياطية</a>
+        </div>
+      </div>
+
+      <!-- Resource Summary -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex justify-between items-center border-b border-border pb-xs">
+          <h2 class="font-title text-title-sm text-on-surface">الموارد والتشغيل</h2>
+          <span class="font-label text-label-sm text-on-status-info bg-status-info px-2 py-0.5 rounded-md tabular-nums" dir="ltr">42d 11h</span>
+        </div>
+        <div class="grid grid-cols-3 gap-sm text-center">
+          <div class="p-sm rounded bg-surface-canvas border border-border">
+            <div class="font-label text-label-sm text-text-secondary">CPU</div>
+            <div class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">38%</div>
+          </div>
+          <div class="p-sm rounded bg-surface-canvas border border-border">
+            <div class="font-label text-label-sm text-text-secondary">RAM</div>
+            <div class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">64%</div>
+          </div>
+          <div class="p-sm rounded bg-surface-canvas border border-border">
+            <div class="font-label text-label-sm text-text-secondary">Disk</div>
+            <div class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">51%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Service Cards -->
+      <section class="flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface">الخدمات الأساسية (10)</h2>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-center border-b border-border pb-xs">
+            <span class="font-medium text-on-surface" dir="ltr">Docker / MariaDB / Nginx</span>
+            <span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span>
+          </div>
+          <div class="text-text-secondary">جميع الحاويات وبوابة الخدمة تعمل باستجابة طبيعية.</div>
+          <a class="mt-xs inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تفاصيل صحة الخدمة</a>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-center border-b border-border pb-xs">
+            <span class="font-medium text-on-surface">طابور المهام (<span dir="ltr">Queue</span>)</span>
+            <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">متدهور</span>
+          </div>
+          <div class="text-on-status-warning">تراكم <span class="tabular-nums" dir="ltr">142</span> مهمة في طابور الإشعارات.</div>
+          <a class="mt-xs inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فحص الطابور</a>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-center border-b border-border pb-xs">
+            <span class="font-medium text-on-surface" dir="ltr">FreeRADIUS / VPN / AAA</span>
+            <span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span>
+          </div>
+          <div class="flex justify-between"><span class="text-text-secondary">حداثة المحاسبة</span><span class="tabular-nums" dir="ltr">12s</span></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

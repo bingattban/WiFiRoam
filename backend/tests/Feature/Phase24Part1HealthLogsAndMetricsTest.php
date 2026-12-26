@@ -5,14 +5,22 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Billing\Services\BillingAnomalyHoldService;
+use App\Modules\Billing\Services\TariffManagerService;
+use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Core\Logging\StructuredJsonLogTap;
 use App\Modules\Core\Support\SecretRedactor;
+use App\Modules\Operations\Services\BackupAndRecoveryService;
+use App\Modules\Roaming\Services\QuotaRoamingEngine;
+use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
+use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Log\Logger as IlluminateLogger;
 use Illuminate\Support\Facades\DB;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger as MonologLogger;
+use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
 
 final class Phase24Part1HealthLogsAndMetricsTest extends TestCase
@@ -169,6 +177,105 @@ final class Phase24Part1HealthLogsAndMetricsTest extends TestCase
         $this->assertStringContainsString('wifi_roam_backup_verified 1', (string) $prom->getContent());
 
         @unlink($tmpStatusPath);
+    }
+
+    public function test_active_hold_outbox_radius_and_backup_binlog_alerts_with_dedup_and_recovery(): void
+    {
+        $admin = $this->createUserWithRole('super_admin', 'admin-f013@test.local');
+        $partner = $this->createUserWithRole('partner_owner', 'partner-f013@test.local');
+
+        // 1. Cross-tenant / partner access to global operational metrics is strictly denied (403)
+        $this->actingAs($partner, 'sanctum')
+            ->getJson('/api/v1/admin/monitoring/metrics')
+            ->assertForbidden();
+
+        // 2. Persist a real ACTIVE_HOLD billing anomaly row + failed outbox event + missing RADIUS token
+        config()->set('wifi_roam.radius_internal_token', '');
+        $partnerId = SyntheticRoamingFixtures::createPartner('F013');
+        $networkId = SyntheticRoamingFixtures::createNetwork($partnerId, 'NET-F013');
+        SyntheticRoamingFixtures::createRouter($partnerId, $networkId, 'nas-f013', '10.200.18.13');
+        app(TariffManagerService::class)->publishTariffVersion(null, null, '100.0000', 'YER', now('UTC')->subHour(), null);
+        $variantId = SyntheticRoamingFixtures::createPackageVariant('PKG-F013', 'CODE_ONLY', 5_000_000_000, 3600);
+        $voucher = app(VoucherGeneratorService::class)->generateBatch($variantId, 1, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'][0];
+        $auth = app(QuotaRoamingEngine::class)->authorize('nas-f013', $voucher['username'], '', 'sess-f013', null, '10.200.18.13');
+        $this->assertSame('ACCEPT', $auth['decision']);
+        app(UsageAccountingEngine::class)->ingest('nas-f013', 'sess-f013', 'Stop', 1_000_000_000, 0, 0, 0, 300, $auth['reply_attributes']['Class'], 'User-Request', null, '10.200.18.13');
+        app(UsageBillingService::class)->processPendingOutbox();
+        $entitlementId = DB::table('partner_entitlements')->where('partner_id', $partnerId)->value('id');
+        $this->assertNotNull($entitlementId, 'Fixture must create an actual tariff-priced entitlement before placing a hold.');
+        $holdId = app(BillingAnomalyHoldService::class)->placeHoldOnEntitlement(
+            (int) $entitlementId,
+            BillingAnomalyHoldService::CLASS_COUNTER_INCONSISTENCY,
+            'F013_COUNTER_REGRESSION',
+            'Observed counter rollback during accounting ingestion',
+            [],
+            (int) $admin->id,
+        );
+        DB::table('outbox_events')->insert([
+            'event_uuid' => '00000000-0000-4000-8000-00000001f013',
+            'event_type' => 'usage.late_correction',
+            'idempotency_key' => 'f013-outbox-fail-01',
+            'payload_json' => json_encode(['session' => 'f013']),
+            'status' => 'FAILED',
+            'attempts' => 3,
+            'available_at_utc' => now('UTC'),
+            'created_at_utc' => now('UTC'),
+        ]);
+
+        $res = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/monitoring/metrics')
+            ->assertOk()
+            ->assertJsonPath('data.accounting.open_billing_anomaly_holds', 1)
+            ->assertJsonPath('data.accounting.outbox_failed', 1)
+            ->assertJsonPath('data.freeradius.status', 'degraded');
+
+        $codes = array_column($res->json('data.alerts'), 'code');
+        $this->assertContains('OPEN_BILLING_ANOMALY_HOLDS', $codes);
+        $this->assertContains('OUTBOX_FAILED_EVENTS', $codes);
+        $this->assertContains('RADIUS_GATEWAY_DEGRADED', $codes);
+
+        // 3. Recovery: resolve ACTIVE_HOLD -> RELEASED, mark outbox PROCESSED, restore RADIUS token -> alerts clear
+        DB::table('billing_anomaly_holds')
+            ->where('id', $holdId)
+            ->update(['status' => BillingAnomalyHoldService::STATUS_RELEASED]);
+        DB::table('outbox_events')
+            ->where('idempotency_key', 'f013-outbox-fail-01')
+            ->update(['status' => 'PROCESSED', 'processed_at_utc' => now('UTC')]);
+        config()->set('wifi_roam.radius_internal_token', 'valid-internal-radius-token');
+
+        $recovered = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/monitoring/metrics')
+            ->assertOk()
+            ->assertJsonPath('data.accounting.open_billing_anomaly_holds', 0)
+            ->assertJsonPath('data.accounting.outbox_failed', 0);
+
+        $recoveredCodes = array_column($recovered->json('data.alerts'), 'code');
+        $this->assertNotContains('OPEN_BILLING_ANOMALY_HOLDS', $recoveredCodes);
+        $this->assertNotContains('OUTBOX_FAILED_EVENTS', $recoveredCodes);
+        $this->assertNotContains('RADIUS_GATEWAY_DEGRADED', $recoveredCodes);
+
+        // 4. Backup no-checkpoint state triggers risk + deduplicated operator notification (no spam on repeat)
+        /** @var BackupAndRecoveryService $backupService */
+        $backupService = app(BackupAndRecoveryService::class);
+        $eval1 = $backupService->evaluateRpoAndHealthAlerts($admin);
+        $this->assertSame('NO_CHECKPOINTS_YET', $eval1['binlog_rpo_status']['state']);
+        $this->assertTrue((bool) $eval1['binlog_rpo_status']['alert_required']);
+        $this->assertContains('BACKUP_BINLOG_NO_CHECKPOINTS', $eval1['alerts_emitted']);
+        $this->assertContains('BACKUP_FULL_SNAPSHOT_MISSING', $eval1['alerts_emitted']);
+
+        $countAfterFirst = DB::table('notifications')
+            ->where('user_id', $admin->id)
+            ->where('event_type', 'BACKUP_BINLOG_NO_CHECKPOINTS')
+            ->count();
+        $this->assertSame(1, $countAfterFirst);
+
+        // Repeat evaluation within same window must deduplicate rather than duplicate notification rows
+        $backupService->evaluateRpoAndHealthAlerts($admin);
+        $countAfterSecond = DB::table('notifications')
+            ->where('user_id', $admin->id)
+            ->where('event_type', 'BACKUP_BINLOG_NO_CHECKPOINTS')
+            ->count();
+        $this->assertSame(1, $countAfterSecond);
     }
 
     private function createUserWithRole(string $roleSlug, string $email): User

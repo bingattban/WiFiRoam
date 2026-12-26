@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>ملف ربط MikroTik (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <button type="button" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>معالج الإضافة</span>
+        </a>
+        <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">حزمة نشطة</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">ملف ربط MikroTik</h1>
+        <p class="font-body text-body-sm text-text-secondary">حزمة مقيدة النطاق وصالحة لمرة واحدة فقط.</p>
+      </header>
+
+      <!-- Permission Notice -->
+      <section class="bg-status-info border border-border rounded-lg p-md flex items-start gap-sm">
+        <i data-lucide="shield-check" class="w-5 h-5 text-on-status-info shrink-0 mt-0.5" aria-hidden="true"></i>
+        <p class="font-body text-body-sm text-on-status-info">مقيدة بنفق التجوال الموحد فقط دون المساس بالكروت المحلية أو إعدادات WAN.</p>
+      </section>
+
+      <!-- Target Metadata Summary -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <div class="flex justify-between gap-sm text-body-sm border-b border-border pb-xs">
+          <span class="text-text-secondary">الجهاز المستهدف</span>
+          <span class="text-on-surface font-label">Router E — عدن</span>
+        </div>
+        <div class="flex justify-between gap-sm text-body-sm border-b border-border pb-xs">
+          <span class="text-text-secondary">الشبكة</span>
+          <span class="text-on-surface">شبكة المعلا نت (NET-264)</span>
+        </div>
+        <div class="flex justify-between gap-sm text-body-sm border-b border-border pb-xs">
+          <span class="text-text-secondary">معرف الربط</span>
+          <span class="text-on-surface tabular-nums" dir="ltr">ENR-264-••••-8F3A</span>
+        </div>
+        <div class="flex justify-between gap-sm text-body-sm border-b border-border pb-xs">
+          <span class="text-text-secondary">الإصدار</span>
+          <span class="text-on-surface tabular-nums" dir="ltr">v2.4.1</span>
+        </div>
+        <div class="flex justify-between gap-sm text-body-sm border-b border-border pb-xs">
+          <span class="text-text-secondary">تنتهي في</span>
+          <span class="text-on-status-warning tabular-nums" dir="ltr">2026-12-24 18:34</span>
+        </div>
+        <div class="flex justify-between gap-sm text-body-sm">
+          <span class="text-text-secondary">البصمة</span>
+          <span class="text-on-surface tabular-nums" dir="ltr">SHA256: 9f4c...3a8b</span>
+        </div>
+      </section>
+
+      <!-- Safe Code Preview -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-title text-title-sm text-on-surface">معاينة آمنة</span>
+          <span class="font-label text-label-sm text-text-secondary">بدون أسرار</span>
+        </div>
+        <pre class="p-sm rounded border border-border bg-surface-canvas text-on-surface font-mono text-[12px] overflow-x-auto" dir="ltr"><code># Safe Preview Only
+[1] /interface/wireguard — [SCOPED]
+[2] /radius — [ROAMING_REALM_ONLY]
+[3] /ip/hotspot — [LOCAL_PRESERVED]</code></pre>
+      </section>
+
+      <!-- Primary Actions -->
+      <div class="flex flex-col gap-xs">
+        <button type="button" class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>
+          <i data-lucide="copy" class="w-4 h-4" aria-hidden="true"></i>
+          <span>نسخ السكربت الآمن</span>
+        </button>
+        <button type="button" class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>
+          <i data-lucide="file-down" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>تنزيل ملف .rsc المعتمد</span>
+        </button>
+        <div class="flex items-center gap-xs">
+          <a data-stitch-href="#ui-036-owner-enrollment-link" class="flex-1 inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">رابط المالك</a>
+          <a data-stitch-href="#ui-037-router-enrollment-progress" class="flex-1 inline-flex items-center justify-center min-h-[44px] px-sm rounded bg-primary-soft text-on-primary-soft font-label text-label-sm" aria-disabled="true">متابعة التقدم</a>
+        </div>
+      </div>
+
+      <!-- Sensitive Package Controls -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <span class="font-label text-label-md text-on-surface">إدارة الحزمة (يتطلب تأكيداً)</span>
+        <label class="flex items-start gap-sm text-body-sm text-on-surface">
+          <input type="checkbox" class="mt-1 rounded border-border-strong text-danger" disabled>
+          <span>أؤكد إبطال الحزمة الحالية غير المستخدمة.</span>
+        </label>
+        <div class="flex items-center gap-xs">
+          <button type="button" class="flex-1 min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إعادة إصدار</button>
+          <button type="button" class="flex-1 min-h-[44px] rounded bg-danger text-on-danger font-label text-label-sm" disabled>إلغاء الحزمة</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

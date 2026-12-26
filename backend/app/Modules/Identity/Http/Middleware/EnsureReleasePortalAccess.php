@@ -30,13 +30,35 @@ final class EnsureReleasePortalAccess
             && config('wifi_roam.release_access.agent_sales_enabled', false) !== true) {
             return ApiResponse::error('FEATURE_DEFERRED', 'Agent sales are disabled in this release.', 403, [], $request);
         }
-        if (str_starts_with($path, 'api/v1/customer/') && config('wifi_roam.release_access.customer_accounts_enabled', false) !== true) {
+        if (str_starts_with($path, 'api/v1/customer/') && config('wifi_roam.release_access.customer_accounts_enabled', true) !== true) {
             return ApiResponse::error('FEATURE_DEFERRED', 'Customer accounts are disabled in this release.', 403, [], $request);
         }
 
+        if ($layer === 'CUSTOMER') {
+            $security = ($request->isMethod('GET') && $path === 'api/v1/auth/me')
+                || ($request->isMethod('POST') && in_array($path, [
+                    'api/v1/auth/password',
+                    'api/v1/auth/mfa/enroll',
+                    'api/v1/auth/mfa/confirm',
+                ], true));
+            $customerApi = str_starts_with($path, 'api/v1/customer/');
+            $notifications = ($request->isMethod('GET') && $path === 'api/v1/notifications')
+                || (($request->isMethod('GET') || $request->isMethod('PUT')) && $path === 'api/v1/notifications/rules')
+                || ($request->isMethod('POST') && (bool) preg_match('#^api/v1/notifications/\d+/read$#', $path));
+
+            if (! $security && ! $customerApi && ! $notifications) {
+                return ApiResponse::error('FORBIDDEN', 'Customer accounts are strictly restricted to customer self-service operations.', 403, [], $request);
+            }
+        }
+
         if ($layer === 'PARTNER_READ_ONLY') {
-            // Scoped reads, self-service account security and report copies only.
-            $security = in_array($path, ['api/v1/auth/me', 'api/v1/auth/password', 'api/v1/auth/mfa/enroll', 'api/v1/auth/mfa/confirm'], true);
+            // Scoped reads, self-service account security, report copies, and request intake only.
+            $security = ($request->isMethod('GET') && $path === 'api/v1/auth/me')
+                || ($request->isMethod('POST') && in_array($path, [
+                    'api/v1/auth/password',
+                    'api/v1/auth/mfa/enroll',
+                    'api/v1/auth/mfa/confirm',
+                ], true));
             $read = ($request->isMethod('GET') || $request->isMethod('HEAD')) && (
                 str_starts_with($path, 'api/v1/partner/')
                 || str_starts_with($path, 'api/v1/partners/')
@@ -46,7 +68,11 @@ final class EnsureReleasePortalAccess
             );
             $export = $request->isMethod('POST') && ($path === 'api/v1/exports/statements' || str_starts_with($path, 'api/v1/exports/reports/'));
 
-            if (! $security && ! $read && ! $export) {
+            $intake = $request->isMethod('POST') && in_array($path, [
+                'api/v1/partner/change-requests', 'api/v1/partner/support-tickets',
+            ], true);
+
+            if (! $security && ! $read && ! $export && ! $intake) {
                 return ApiResponse::error('FORBIDDEN', 'Partner access is read-only in this release.', 403, [], $request);
             }
         }

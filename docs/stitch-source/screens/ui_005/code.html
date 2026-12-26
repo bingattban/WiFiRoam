@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تسجيل الدخول — حالة التنبيه | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- 01-Public Shell Header -->
+    <header class="bg-surface border-b border-border sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto h-16 px-xl flex items-center justify-between gap-lg">
+        <a data-stitch-href="#home" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+
+        <nav aria-label="التنقل العام" class="flex items-center gap-sm md:gap-md">
+          <a data-stitch-href="#networks" class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">الشبكات المتاحة</a>
+
+          <a data-stitch-href="#partner-apply" class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">انضم إلينا</a>
+
+          <a data-stitch-href="#sign-in" aria-current="page" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary-soft text-on-primary-soft border border-primary/20 font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">تسجيل الدخول</a>
+
+          <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+            <span dir="ltr">EN</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Centered Single-Purpose Sign-In Form (Error / Throttled / MFA Notice) -->
+    <main class="flex-1 w-full max-w-[480px] mx-auto px-xl py-2xl flex flex-col gap-md">
+      <div>
+        <a data-stitch-href="#home" class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded text-text-secondary hover:text-on-surface hover:bg-surface font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>العودة إلى الموقع التعريفي</span>
+        </a>
+      </div>
+
+      <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+        <header class="flex flex-col gap-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">تسجيل الدخول</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+            للمشرفين المعتمدين والشركاء المصرح لهم فقط.
+          </p>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            2026-12-23 17:08 Asia/Aden
+          </span>
+        </header>
+
+        <!-- Neutral Credential / Role / Throttle Error Banner -->
+        <div role="alert" class="p-md rounded bg-status-danger text-on-status-danger flex items-start gap-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md">
+              تعذر إتمام تسجيل الدخول — بيانات الاعتماد غير صحيحة أو الصلاحية غير مفعّلة لهذه البوابة
+            </span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">
+              تم تقييد المحاولات مؤقتاً لأغراض الحماية. يمكنك المحاولة مجدداً بعد <span dir="ltr">04:30</span> دقيقة.
+            </span>
+          </div>
+        </div>
+
+        <!-- Portal Switcher (Partner Read-Only Selected) -->
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">البوابة المطلوبة</span>
+          <div role="group" aria-label="اختيار البوابة" class="grid grid-cols-2 gap-sm p-xs rounded bg-surface-canvas border border-border">
+            <button type="button" aria-pressed="false" class="min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface font-label text-label-md flex items-center justify-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="shield" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>بوابة الإدارة</span>
+            </button>
+            <button type="button" aria-pressed="true" class="min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong shadow-sm font-label text-label-md flex items-center justify-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="building-2" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+              <span>بوابة الشريك (للقراءة فقط)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Form with Field-Level Error State -->
+        <div class="flex flex-col gap-md" data-stitch-element="form">
+          <div class="flex flex-col gap-xs">
+            <label for="err-signin-id" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              البريد الإلكتروني أو اسم المستخدم المعتمد <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="err-signin-id" type="text" required aria-invalid="true" aria-describedby="err-signin-feedback" class="h-11 px-md rounded border border-danger bg-surface text-body-md text-on-surface focus:border-danger focus:ring-2 focus:ring-danger/20 focus:outline-none" dir="ltr" disabled>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <label for="err-signin-pw" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                كلمة المرور <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <a data-stitch-href="#password-recovery" class="inline-flex items-center min-h-[32px] px-xs rounded text-primary hover:text-primary-hover font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">نسيت كلمة المرور؟</a>
+            </div>
+            <div class="flex items-center gap-sm">
+              <input id="err-signin-pw" type="password" required aria-invalid="true" aria-describedby="err-signin-feedback" class="flex-1 min-w-0 h-11 px-md rounded border border-danger bg-surface text-body-md text-on-surface focus:border-danger focus:ring-2 focus:ring-danger/20 focus:outline-none" dir="ltr" disabled>
+              <button type="button" aria-label="إظهار كلمة المرور" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-surface text-text-secondary border border-border-strong hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0" disabled>
+                <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+            <span id="err-signin-feedback" data-design-text-token="label-sm" class="font-label text-label-sm text-danger">
+              تأكد من صحة البريد الإلكتروني وكلمة المرور ومن اختيار البوابة المطابقة لصلاحياتك.
+            </span>
+          </div>
+
+          <!-- MFA Requirement Info -->
+          <div class="p-md rounded bg-status-info text-on-status-info flex items-start gap-sm">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-pretty">
+              يتطلب الدخول المعتمد إتمام خطوة التحقق الثنائي قبل التوجيه إلى لوحة الإدارة أو لوحة الشريك.
+            </span>
+          </div>
+
+          <!-- Throttled Disabled Submit + Cancel -->
+          <div class="pt-xs flex flex-col gap-sm">
+            <button type="submit" disabled aria-disabled="true" class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-surface-canvas text-text-secondary border border-border font-label text-label-lg cursor-not-allowed">
+              <i data-lucide="clock" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="tabular-nums">تسجيل الدخول متاح بعد <span dir="ltr">04:30</span></span>
+            </button>
+
+            <a data-stitch-href="#home" class="w-full inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">إلغاء والعودة</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

@@ -24,6 +24,7 @@ use App\Modules\Routers\Http\Controllers\LoginPageManagementController;
 use App\Modules\Sales\Http\Controllers\SalesController;
 use App\Modules\Settlement\Http\Controllers\FinanceSettlementController;
 use App\Modules\UsageAccounting\Http\Controllers\AccountingMetricsController;
+use App\Modules\Branding\Http\Controllers\BrandingController;
 use App\Modules\Vouchers\Http\Controllers\PackageVoucherController;
 use App\Modules\Vouchers\Http\Controllers\VoucherStockController;
 use Illuminate\Support\Facades\Route;
@@ -49,20 +50,34 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('throttle:30,1')
         ->name('api.v1.public.vouchers.status');
 
+    Route::get('/public/branding', [BrandingController::class, 'publicManifest'])
+        ->middleware('throttle:120,1');
+    Route::get('/public/branding/assets/{assetKey}', [BrandingController::class, 'publicAsset'])
+        ->where('assetKey', '[a-z0-9_]+')
+        ->middleware('throttle:240,1');
     Route::get('/public/discovery', [DiscoveryAndAsyncExportsController::class, 'publicDiscovery'])
         ->middleware('throttle:30,1')
         ->name('api.v1.public.discovery');
 
+    require __DIR__.'/stitch_onboarding_public.php';
+    require __DIR__.'/stitch_router_public.php';
+    require __DIR__.'/customer_portal_public.php';
+
     Route::middleware(['auth:sanctum', EnsureReleasePortalAccess::class, EnsureMfaNotPending::class])->group(function (): void {
+        require __DIR__.'/stitch_router_auth.php';
+        require __DIR__.'/stitch_onboarding_auth.php';
+        require __DIR__.'/stitch_settings_auth.php';
+        require __DIR__.'/stitch_partner_auth.php';
+        require __DIR__.'/customer_portal_auth.php';
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
 
         // Phase 24.1 & 24.3: Protected Service Health & Operations Metrics
         Route::get('/admin/monitoring/health', [MonitoringHealthController::class, 'deepHealth'])->name('api.v1.admin.monitoring.health');
         Route::get('/admin/monitoring/metrics', [MonitoringHealthController::class, 'metrics'])->name('api.v1.admin.monitoring.metrics');
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('api.v1.auth.logout');
-        Route::post('/auth/password', [AuthController::class, 'changePassword'])->name('api.v1.auth.password');
-        Route::post('/auth/mfa/enroll', [AuthController::class, 'enrollMfa'])->name('api.v1.auth.mfa.enroll');
-        Route::post('/auth/mfa/confirm', [AuthController::class, 'confirmMfa'])->name('api.v1.auth.mfa.confirm');
+        Route::post('/auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1,auth-password')->name('api.v1.auth.password');
+        Route::post('/auth/mfa/enroll', [AuthController::class, 'enrollMfa'])->middleware('throttle:10,1,auth-mfa-enroll')->name('api.v1.auth.mfa.enroll');
+        Route::post('/auth/mfa/confirm', [AuthController::class, 'confirmMfa'])->middleware('throttle:10,1,auth-mfa-confirm')->name('api.v1.auth.mfa.confirm');
 
         // Phase 09.7: Identity Administration (Super Admin only)
         Route::get('/admin/roles', [IdentityAdminController::class, 'indexRoles']);
@@ -88,6 +103,8 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/admin/routers/{routerId}', [PartnerNetworkController::class, 'updateRouter'])
             ->whereNumber('routerId');
         Route::get('/admin/routers/{routerId}/connector-script', [PartnerNetworkController::class, 'connectorScript'])
+            ->whereNumber('routerId');
+        Route::post('/admin/routers/{routerId}/connector-script', [PartnerNetworkController::class, 'connectorScript'])
             ->whereNumber('routerId');
         Route::post('/admin/routers/{routerId}/credentials/rotate', [PartnerNetworkController::class, 'rotateRouterCredentials'])
             ->whereNumber('routerId');
@@ -137,6 +154,8 @@ Route::prefix('v1')->group(function (): void {
             ->whereNumber('statementId');
         Route::post('/admin/statements/{statementId}/payments', [FinanceSettlementController::class, 'recordPayment'])
             ->whereNumber('statementId');
+        Route::post('/admin/settlement-payments/{paymentId}/status', [FinanceSettlementController::class, 'transitionPaymentStatus'])
+            ->whereNumber('paymentId');
         Route::get('/admin/archives', [FinanceSettlementController::class, 'adminArchives']);
         Route::get('/admin/archives/{archiveId}', [FinanceSettlementController::class, 'adminArchiveShow'])
             ->whereNumber('archiveId');
@@ -158,13 +177,15 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/admin/voucher-stock', [VoucherStockController::class, 'index']);
         Route::post('/admin/voucher-batches/{batchId}/funding-approval', [VoucherStockController::class, 'approve'])
             ->whereNumber('batchId');
+        Route::post('/admin/voucher-batches/{batchId}/customer-purchase-approval', [VoucherStockController::class, 'approveForCustomerPurchase'])
+            ->whereNumber('batchId');
         Route::get('/admin/vouchers', [PackageVoucherController::class, 'indexVouchers']);
         Route::patch('/admin/vouchers/{voucherId}/status', [PackageVoucherController::class, 'transitionVoucherStatus'])
             ->whereNumber('voucherId');
 
         // Phase 22: Optional Customer Voucher Binding, Notifications, Exports & Maintenance Audit
         Route::get('/customer/vouchers', [PlatformServicesController::class, 'listBoundVouchers']);
-        Route::post('/customer/vouchers/bind', [PlatformServicesController::class, 'bindVoucher']);
+        Route::post('/customer/vouchers/bind', [PlatformServicesController::class, 'bindVoucher'])->middleware('throttle:10,1,customer-voucher-bind');
         Route::get('/notifications', [PlatformServicesController::class, 'listNotifications']);
         Route::post('/notifications/{notificationId}/read', [PlatformServicesController::class, 'markNotificationRead'])
             ->whereNumber('notificationId');
@@ -200,6 +221,7 @@ Route::prefix('v1')->group(function (): void {
         // Phase 16.6-16.7: Financial Ledger Queries, Trial Balance, Reversals & Adjustments
         Route::get('/admin/ledger/accounts', [LedgerAdminController::class, 'accounts']);
         Route::get('/admin/ledger/trial-balance', [LedgerAdminController::class, 'trialBalance']);
+        Route::get('/admin/ledger/independent-reconciliation', [LedgerAdminController::class, 'independentReconciliation']);
         Route::get('/admin/ledger/entries', [LedgerAdminController::class, 'entries']);
         Route::get('/admin/ledger/entries/{entryId}', [LedgerAdminController::class, 'showEntry'])
             ->whereNumber('entryId');

@@ -135,4 +135,27 @@ final class SyntheticRoamingFixtures
             'updated_at' => $now,
         ]);
     }
+
+    /**
+     * Reusable multi-network partner topology (1 partner, 2 networks, 2 routers: V7 WireGuard + V6 IKEv2).
+     * Aligns with Step 07.7 / v3.0 Ch. 34-39, 45-46 synthetic multi-network fixture requirements.
+     *
+     * @return array{partner_id: int, primary_network_id: int, secondary_network_id: int, v7_router_id: int, v6_router_id: int}
+     */
+    public static function createMultiNetworkPartnerTopology(string $suffix, string $currency = 'YER'): array
+    {
+        $partnerId = self::createPartner($suffix, $currency);
+        $primaryNetworkId = self::createNetwork($partnerId, "NET-{$suffix}-A");
+        $secondaryNetworkId = self::createNetwork($partnerId, "NET-{$suffix}-B");
+        $v7RouterId = self::createRouter($partnerId, $primaryNetworkId, "NAS-{$suffix}-V7", '10.10.10.11', 'V7');
+        $v6RouterId = self::createRouter($partnerId, $secondaryNetworkId, "NAS-{$suffix}-V6", '10.10.10.12', 'V6');
+
+        return [
+            'partner_id' => $partnerId,
+            'primary_network_id' => $primaryNetworkId,
+            'secondary_network_id' => $secondaryNetworkId,
+            'v7_router_id' => $v7RouterId,
+            'v6_router_id' => $v6RouterId,
+        ];
+    }
 }

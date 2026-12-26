@@ -1,15 +1,38 @@
+@import './styles/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+[data-theme='day'] {
   --wr-brand-primary: #0f766e;
   --wr-brand-primary-hover: #115e59;
   --wr-brand-primary-soft: #f0fdfa;
   --wr-brand-ink: #0f172a;
+  --wr-text-muted: #475569;
   --wr-canvas: #f8fafc;
   --wr-surface: #ffffff;
+  --wr-surface-muted: #f1f5f9;
   --wr-border: #e2e8f0;
+  --wr-border-strong: #cbd5e1;
+  --wr-accent-border: #99f6e4;
+  color-scheme: light;
+}
+
+[data-theme='night'] {
+  --wr-brand-primary: #14b8a6;
+  --wr-brand-primary-hover: #0d9488;
+  --wr-brand-primary-soft: rgba(20, 184, 166, 0.16);
+  --wr-brand-ink: #f8fafc;
+  --wr-text-muted: #cbd5e1;
+  --wr-canvas: #07131d;
+  --wr-surface: #0d1e2d;
+  --wr-surface-muted: #13293d;
+  --wr-border: #1e3a52;
+  --wr-border-strong: #2c4f6e;
+  --wr-accent-border: rgba(45, 212, 191, 0.4);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -25,8 +48,187 @@
   }
 
   body {
-    overflow-x: hidden;
+    min-width: 0;
+    background-color: var(--wr-canvas);
+    color: var(--wr-brand-ink);
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
   }
+}
+
+/* Night Mode semantic surface, border, and readability parity across all portals */
+[data-theme='night'] .bg-slate-50,
+[data-theme='night'] .bg-slate-50\/60,
+[data-theme='night'] .bg-slate-50\/70,
+[data-theme='night'] .bg-slate-50\/80 {
+  background-color: var(--wr-canvas);
+}
+
+[data-theme='night'] .bg-white {
+  background-color: var(--wr-surface);
+}
+
+[data-theme='night'] .bg-white\/95 {
+  background-color: rgba(13, 30, 45, 0.94);
+}
+
+[data-theme='night'] .bg-slate-100 {
+  background-color: var(--wr-surface-muted);
+}
+
+[data-theme='night'] .bg-teal-50,
+[data-theme='night'] .bg-teal-50\/40,
+[data-theme='night'] .bg-teal-50\/50,
+[data-theme='night'] .bg-teal-50\/60,
+[data-theme='night'] .bg-teal-50\/70 {
+  background-color: rgba(20, 184, 166, 0.16);
+}
+
+/* Night Mode semantic status & alert surfaces (emerald, amber, rose/red, sky) */
+[data-theme='night'] .bg-emerald-50,
+[data-theme='night'] .bg-emerald-50\/70,
+[data-theme='night'] .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+
+[data-theme='night'] .bg-amber-50,
+[data-theme='night'] .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.16);
+}
+
+[data-theme='night'] .bg-rose-50,
+[data-theme='night'] .bg-rose-50\/70,
+[data-theme='night'] .bg-rose-100,
+[data-theme='night'] .bg-red-50 {
+  background-color: rgba(244, 63, 94, 0.16);
+}
+
+[data-theme='night'] .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.16);
+}
+
+/* Night Mode borders */
+[data-theme='night'] .border-slate-100,
+[data-theme='night'] .border-slate-200,
+[data-theme='night'] .border-slate-300,
+[data-theme='night'] .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+[data-theme='night'] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--wr-border);
+}
+
+[data-theme='night'] .border-teal-200,
+[data-theme='night'] .border-teal-700 {
+  border-color: rgba(45, 212, 191, 0.45);
+}
+
+[data-theme='night'] .border-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+[data-theme='night'] .border-amber-200,
+[data-theme='night'] .border-amber-300,
+[data-theme='night'] .border-amber-400 {
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+[data-theme='night'] .border-rose-200,
+[data-theme='night'] .border-rose-300,
+[data-theme='night'] .border-red-200 {
+  border-color: rgba(251, 113, 133, 0.4);
+}
+
+[data-theme='night'] .border-sky-200 {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+/* Night Mode high-contrast text colors */
+[data-theme='night'] .text-slate-900,
+[data-theme='night'] .text-slate-800 {
+  color: #f8fafc;
+}
+
+[data-theme='night'] .text-slate-700 {
+  color: #e2e8f0;
+}
+
+[data-theme='night'] .text-slate-600,
+[data-theme='night'] .text-slate-500 {
+  color: #94a3b8;
+}
+
+[data-theme='night'] .text-teal-900,
+[data-theme='night'] .text-teal-800,
+[data-theme='night'] .text-teal-700 {
+  color: #5eead4;
+}
+
+[data-theme='night'] .text-emerald-900,
+[data-theme='night'] .text-emerald-800,
+[data-theme='night'] .text-emerald-700 {
+  color: #6ee7b7;
+}
+
+[data-theme='night'] .text-amber-950,
+[data-theme='night'] .text-amber-900,
+[data-theme='night'] .text-amber-800,
+[data-theme='night'] .text-amber-700 {
+  color: #fcd34d;
+}
+
+[data-theme='night'] .text-rose-900,
+[data-theme='night'] .text-rose-800,
+[data-theme='night'] .text-rose-700,
+[data-theme='night'] .text-red-800 {
+  color: #fda4af;
+}
+
+[data-theme='night'] .text-sky-900,
+[data-theme='night'] .text-sky-800 {
+  color: #7dd3fc;
+}
+
+[data-theme='night'] .text-wr-primary {
+  color: #2dd4bf;
+}
+
+[data-theme='night'] input,
+[data-theme='night'] select,
+[data-theme='night'] textarea {
+  background-color: #0a1926;
+  color: #f8fafc;
+  border-color: #264863;
+}
+
+[data-theme='night'] input::placeholder,
+[data-theme='night'] textarea::placeholder {
+  color: #64748b;
+}
+
+[data-theme='night'] .hover\:bg-slate-50:hover,
+[data-theme='night'] .hover\:bg-slate-100:hover,
+[data-theme='night'] .hover\:bg-white:hover,
+[data-theme='night'] .hover\:bg-teal-50:hover {
+  background-color: #16324a;
+}
+
+/* Preserve crisp dark text inside branded voucher card artwork in both Day and Night modes */
+[data-theme='night'] [data-tier-key] .text-slate-900 {
+  color: #0f172a;
+}
+
+[data-theme='night'] [data-tier-key] .text-teal-900,
+[data-theme='night'] [data-tier-key] .text-teal-800 {
+  color: #115e59;
+}
+
+[data-theme='night'] [data-tier-key] .text-slate-700 {
+  color: #334155;
+}
+
+/* Preserve crisp white logo backing in Night mode */
+.wr-logo-frame {
+  background-color: #ffffff !important;
 }
 
 @layer utilities {
@@ -55,4 +257,50 @@
   tr {
     break-inside: avoid;
   }
+}
+
+/* Stitch design system: local-only semantic tokens and accessible motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Phase VIS-02: Dark mode completeness for native selects, dialogs, placeholders, tooltips, and disabled controls */
+[data-theme='night'] select,
+[data-theme='night'] option,
+[data-theme='night'] input,
+[data-theme='night'] textarea {
+  background-color: var(--wr-surface-elevated);
+  color: var(--wr-text-primary);
+  border-color: var(--wr-border-strong);
+}
+
+[data-theme='night'] input::placeholder,
+[data-theme='night'] textarea::placeholder {
+  color: var(--wr-text-muted);
+  opacity: 1;
+}
+
+[data-theme='night'] input:disabled,
+[data-theme='night'] select:disabled,
+[data-theme='night'] textarea:disabled {
+  background-color: var(--wr-state-disabled-bg);
+  color: var(--wr-state-disabled-text);
+}
+
+[data-theme='night'] [role='dialog'] {
+  background-color: var(--wr-surface-elevated);
+  border-color: var(--wr-border-strong);
+  color: var(--wr-text-primary);
+}
+
+[data-theme='night'] [role='tooltip'] {
+  background-color: var(--wr-primitive-slate-100);
+  color: var(--wr-primitive-slate-900);
 }

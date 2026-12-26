@@ -109,8 +109,16 @@ final class FundingEligibilityService
     private function hasPostedFundingLedgerEntry(int $voucherId, string $fundingType): bool
     {
         if ($fundingType === 'COMMERCIAL_PREPAID') {
-            return DB::table('sales_orders')
+            if (DB::table('sales_orders')
                 ->where('voucher_id', $voucherId)
+                ->whereNotNull('journal_entry_id')
+                ->exists()) {
+                return true;
+            }
+
+            return DB::table('customer_card_purchases')
+                ->where('voucher_id', $voucherId)
+                ->where('status', 'COMPLETED')
                 ->whereNotNull('journal_entry_id')
                 ->exists();
         }

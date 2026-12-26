@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات مصفوفة الأدوار والصلاحيات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى المصفوفة</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-xl flex flex-col gap-lg">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-on-surface">حالات مصفوفة الأدوار والصلاحيات</h1>
+        <p class="font-body text-body-sm text-text-secondary">
+          حالات الرفض الافتراضي، العضوية الملغاة، وحظر الصلاحيات غير المعتمدة • <span class="tabular-nums" dir="ltr">2026-12-23 21:10:00 Asia/Aden</span>
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <!-- Denied by Default -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">رفض افتراضي (Denied by Default)</span>
+            <span class="font-label text-label-sm text-text-secondary">RBAC</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">الإجراء مرفوض لعدم وجود تفويض صريح</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">لا يملك الدور المحدد تفويضاً صريحاً لهذا المورد، وتم تطبيق قاعدة الرفض الافتراضي من الخادم.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">مراجعة المصفوفة</a>
+          </div>
+        </section>
+
+        <!-- Revoked Membership -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">عضوية ملغاة (Revoked)</span>
+            <span class="font-label text-label-sm text-text-secondary">403 Forbidden</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">تم إسقاط الصلاحيات بسبب إلغاء العضوية</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">حساب الموظف معطّل أو تم سحب عضويته من نطاق المستأجر، ولا يمكنه تنفيذ أي إجراء.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">مراجعة حالة الموظف</a>
+          </div>
+        </section>
+
+        <!-- Blocked Partner Write / Agent Access -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">قيد أمني دائم</span>
+            <span class="font-label text-label-sm text-text-secondary">سياسة المنصة</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">يُمنع منح كتابة تجارية للشركاء أو دخول وكلاء</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">بوابة الشركاء للقراءة فقط، ولا يدعم النظام حسابات وكلاء أو تعديل المعاملات التجارية عبر المصفوفة.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">عرض سجل التدقيق</a>
+          </div>
+        </section>
+
+        <!-- Loading / Pending Verification -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">جاري التحقق</span>
+            <span class="font-label text-label-sm text-text-secondary">مزامنة الخادم</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">جاري تحميل الصلاحيات الفعلية من الخادم</h2>
+          <div class="flex flex-col gap-xs animate-pulse">
+            <div class="h-10 bg-surface-canvas rounded border border-border"></div>
+            <div class="h-10 bg-surface-canvas rounded border border-border"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

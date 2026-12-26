@@ -81,6 +81,13 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
         $this->assertSame(0, $user->fresh()->tokens()->count());
         $this->assertTrue(Hash::check('RotatedSecret#2027', (string) $user->fresh()->password));
         $this->assertNotEmpty($activeToken);
+
+        $this->postJson('/api/v1/auth/recovery/reset', [
+            'email' => 'ops@wifi-roam.test',
+            'token' => $plainToken,
+            'new_password' => 'SecondAttempt#2027',
+        ])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_RECOVERY_TOKEN');
+        $this->assertTrue(Hash::check('RotatedSecret#2027', (string) $user->fresh()->password));
     }
 
     public function test_authenticated_password_change_rotates_secret_and_revokes_other_tokens(): void
@@ -152,5 +159,70 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
         $this->withHeader('Authorization', 'Bearer '.$restrictedToken)
             ->getJson('/api/v1/auth/me')
             ->assertOk();
+    }
+
+    public function test_active_mfa_account_cannot_silently_downgrade_via_enroll_endpoint(): void
+    {
+        $admin = User::query()->create([
+            'name' => 'MFA Protected Admin',
+            'email' => 'mfa-admin@wifi-roam.test',
+            'password' => Hash::make('MfaProtected#2026'),
+            'status' => 'ACTIVE',
+            'mfa_enabled' => true,
+            'mfa_secret_encrypted' => 'encrypted-placeholder',
+        ]);
+
+        $roleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        DB::table('role_user')->insert(['role_id' => $roleId, 'user_id' => $admin->id]);
+
+        $token = $admin->createToken('active-admin', ['super_admin'])->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/api/v1/auth/mfa/enroll')
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'MFA_ALREADY_ENABLED');
+
+        $this->assertTrue((bool) $admin->fresh()->mfa_enabled);
+    }
+
+    public function test_super_admin_cannot_self_suspend_or_demote_and_role_switch_syncs_tenant_memberships(): void
+    {
+        $admin = User::query()->create([
+            'name' => 'Root Super Admin',
+            'email' => 'root-admin@wifi-roam.test',
+            'password' => Hash::make('RootSuperPass#2026'),
+            'status' => 'ACTIVE',
+        ]);
+
+        $superRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        DB::table('role_user')->insert(['role_id' => $superRoleId, 'user_id' => $admin->id]);
+        $token = $admin->createToken('root-session', ['super_admin'])->plainTextToken;
+
+        // Self-suspension must be rejected 422
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->patchJson('/api/v1/admin/users/'.$admin->id, ['status' => 'SUSPENDED'])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'SELF_ADMIN_MODIFICATION_FORBIDDEN');
+
+        // Self-demotion must be rejected 422
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->patchJson('/api/v1/admin/users/'.$admin->id, ['role_slug' => 'support_agent'])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'SELF_ADMIN_MODIFICATION_FORBIDDEN');
+
+        // Switching an admin user to partner_owner without partner_id must be rejected 422
+        $staff = User::query()->create([
+            'name' => 'Support Staff',
+            'email' => 'staff@wifi-roam.test',
+            'password' => Hash::make('StaffSecret#2026'),
+            'status' => 'ACTIVE',
+        ]);
+        $supportRoleId = (int) DB::table('roles')->where('slug', 'support_agent')->value('id');
+        DB::table('role_user')->insert(['role_id' => $supportRoleId, 'user_id' => $staff->id]);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->patchJson('/api/v1/admin/users/'.$staff->id, ['role_slug' => 'partner_owner'])
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'VALIDATION_ERROR');
     }
 }

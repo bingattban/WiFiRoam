@@ -47,6 +47,7 @@ export interface PartnerRouterItem {
   partner_id: number;
   network_id: number;
   nas_identifier: string;
+  nas_vpn_ip?: string;
   routeros_generation: string;
   vpn_transport_type: string;
   status: string;
@@ -70,15 +71,24 @@ export interface SessionStats {
 
 export interface RoamingSessionItem {
   id: number;
-  voucher_id: number;
   partner_id: number;
   network_id: number;
   state: string;
-  framed_ip_address?: string | null;
-  acct_session_id?: string | null;
-  total_bytes?: number;
-  connected_seconds?: number;
+  session_uuid?: string;
+  network_code?: string;
+  network_name?: string;
+  router_id?: number;
+  nas_identifier?: string;
+  voucher_uuid?: string;
+  holder_type?: string;
+  last_accepted_octets?: number;
+  last_accepted_seconds?: number;
   started_at_utc?: string | null;
+  last_interim_at_utc?: string | null;
+  stopped_at_utc?: string | null;
+  terminate_cause?: string | null;
+  // Optional compatibility fields in older test fixtures.
+  voucher_id?: number;
 }
 
 export interface PartnerStatementItem {
@@ -87,26 +97,32 @@ export interface PartnerStatementItem {
   period_code: string;
   lifecycle_status: string;
   payment_status: string;
-  currency: string;
+  currency_code: string;
   net_payable_amount: string;
   held_amount?: string;
   paid_amount?: string;
-  outstanding_amount?: string;
+  outstanding_balance?: string;
 }
 
 export interface ArchiveRecordItem {
   id: number;
   partner_id: number;
   period_code: string;
-  checksum_sha256: string;
+  snapshot_sha256: string;
   archived_at_utc: string;
 }
 
 export interface AdminPartnerItem {
   id: number;
-  code: string;
-  name: string;
+  uuid?: string;
+  legal_name?: string;
+  display_name_ar?: string;
+  display_name_en?: string;
+  default_currency?: string;
   status: string;
+  // Compatibility with older displays; current backend returns legal/localized names.
+  code?: string;
+  name?: string;
 }
 
 export interface AdminVoucherItem {
@@ -121,10 +137,10 @@ export interface AdminVoucherItem {
 export interface EntitlementItem {
   id: number;
   partner_id: number;
-  network_id?: number;
-  currency: string;
-  gross_amount?: string;
-  net_payable_amount?: string;
+  network_id: number | null;
+  currency_code: string;
+  gross_amount: string;
+  net_partner_amount: string;
   status?: string;
 }
 
@@ -237,8 +253,14 @@ export async function fetchAdminPartners(token: string): Promise<AdminPartnerIte
 
 export async function createAdminNetwork(
   token: string,
-  input: { partner_id: number; code: string; name: string; location_label?: string },
-): Promise<PartnerNetworkItem> {
+  input: {
+    partner_id: number;
+    code: string;
+    name: string;
+    location_label?: string;
+    coexistence_mode?: string;
+  },
+): Promise<{ id: number; code: string }> {
   const res = await fetch('/api/v1/admin/networks', {
     method: 'POST',
     headers: authHeaders(token),
@@ -247,8 +269,23 @@ export async function createAdminNetwork(
   if (!res.ok) {
     throw new Error(`HTTP_${res.status}`);
   }
-  const payload = (await res.json()) as { data: PartnerNetworkItem };
+  const payload = (await res.json()) as { data: { id: number; code: string } };
   return payload.data;
+}
+
+export async function updateAdminNetwork(
+  token: string,
+  networkId: number,
+  input: { name: string; location_label: string | null; coexistence_mode: string },
+): Promise<PartnerNetworkItem> {
+  const res = await fetch(`/api/v1/admin/networks/${networkId}`, {
+    method: 'PATCH',
+    headers: authHeaders(token),
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data: { network: PartnerNetworkItem } };
+  return payload.data.network;
 }
 
 export async function createAdminVoucherBatch(
@@ -304,16 +341,18 @@ export async function disconnectAdminSession(
   token: string,
   sessionId: number,
   reason: string,
-): Promise<{ status: string }> {
+): Promise<{ status: string; session_state: string; coa_request_id: number }> {
   const res = await fetch(`/api/v1/admin/sessions/${sessionId}/disconnect`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ reason_code: reason }),
   });
   if (!res.ok) {
     throw new Error(`HTTP_${res.status}`);
   }
-  const payload = (await res.json()) as { data: { status: string } };
+  const payload = (await res.json()) as {
+    data: { status: string; session_state: string; coa_request_id: number };
+  };
   return payload.data;
 }
 
@@ -500,10 +539,12 @@ export interface FinanceJournalEntryItem {
 
 export interface FinanceTariffItem {
   id: number;
-  code: string;
+  version_number: number;
   currency_code: string;
   rate_per_gb: string;
-  status: string;
+  approval_status: string;
+  effective_from_utc: string;
+  effective_to_utc: string | null;
 }
 
 export async function fetchAgentOverview(token: string): Promise<AgentOverviewResponse> {
@@ -554,17 +595,19 @@ export async function reverseFinanceJournalEntry(
   token: string,
   entryId: number,
   reason: string,
-): Promise<{ reversed_entry_id: number }> {
+  idempotencyKey: string,
+): Promise<FinanceJournalEntryItem> {
   const res = await fetch(`/api/v1/admin/ledger/entries/${entryId}/reverse`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ reason, idempotency_key: idempotencyKey }),
   });
   if (!res.ok) {
     throw new Error(`HTTP_${res.status}`);
   }
-  const payload = (await res.json()) as { data: { reversed_entry_id: number } };
-  return payload.data;
+  const payload = (await res.json()) as { data: { reversal_entry: FinanceJournalEntryItem } };
+  if (!payload.data?.reversal_entry?.id) throw new Error('REVERSAL_RESPONSE_MISSING');
+  return payload.data.reversal_entry;
 }
 
 export async function fetchFinanceTariffs(token: string): Promise<FinanceTariffItem[]> {
@@ -580,18 +623,86 @@ export async function transitionStatementLifecycle(
   token: string,
   statementId: number,
   targetStatus: 'UNDER_REVIEW' | 'RECONCILED' | 'ARCHIVED',
-  reason: string,
 ): Promise<{ lifecycle_status: string }> {
   const res = await fetch(`/api/v1/admin/statements/${statementId}/transition`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ target_status: targetStatus, reason }),
+    body: JSON.stringify({ target_status: targetStatus }),
   });
   if (!res.ok) {
     throw new Error(`HTTP_${res.status}`);
   }
-  const payload = (await res.json()) as { data: { lifecycle_status: string } };
-  return payload.data;
+  const payload = (await res.json()) as { data: { statement: { lifecycle_status: string } } };
+  if (!payload.data?.statement?.lifecycle_status) throw new Error('STATEMENT_RESPONSE_MISSING');
+  return payload.data.statement;
+}
+
+export interface NetworkSettlementLine {
+  network_id: number;
+  network_code: string;
+  network_name: string;
+  confirmed_entitlement_amount: string;
+  allocated_paid_amount: string;
+  remaining_payable_balance: string | null;
+  allocation_status: 'EXACT' | 'REVIEW_REQUIRED';
+  currency_code: string;
+  accepted_bytes?: number;
+}
+
+export interface PartnerStatementDetail {
+  statement: PartnerStatementItem;
+  outstanding_balance: string;
+  networks: NetworkSettlementLine[];
+  unallocated_legacy_paid_amount: string;
+  network_allocation_review_required: boolean;
+}
+
+export async function fetchPartnerStatementDetail(
+  token: string,
+  statementId: number,
+): Promise<PartnerStatementDetail> {
+  const res = await fetch(`/api/v1/partner/statements/${statementId}`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const result = ((await res.json()) as { data: PartnerStatementDetail }).data;
+  if (result?.statement?.id !== statementId || !Array.isArray(result.networks))
+    throw new Error('STATEMENT_DETAIL_MISSING');
+  return result;
+}
+
+export interface StatementPayable {
+  statement_id: number;
+  partner_id: number;
+  lifecycle_status: string;
+  currency_code: string;
+  statement_is_stale: boolean;
+  net_payable_amount: string;
+  allocated_paid_amount: string;
+  remaining_payable_balance: string;
+  total_held_amount: string;
+  derived_payment_status: string;
+  reconciled_snapshot_hash?: string | null;
+  network_allocations: NetworkSettlementLine[];
+  unallocated_legacy_paid_amount: string;
+  network_allocation_review_required: boolean;
+}
+
+export async function fetchStatementPayable(
+  token: string,
+  statementId: number,
+): Promise<StatementPayable> {
+  const res = await fetch(`/api/v1/admin/statements/${statementId}/payable`, {
+    headers: authHeaders(token),
+  });
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data: { payable: StatementPayable } };
+  if (
+    payload.data?.payable?.statement_id !== statementId ||
+    !Array.isArray(payload.data.payable.network_allocations)
+  )
+    throw new Error('PAYABLE_RESPONSE_MISSING');
+  return payload.data.payable;
 }
 
 export async function recordStatementPayment(
@@ -599,37 +710,43 @@ export async function recordStatementPayment(
   statementId: number,
   input: {
     amount: string;
-    currency_code: string;
     payment_reference: string;
-    payment_method: string;
+    idempotency_key: string;
+    payment_source: string;
+    expected_snapshot_hash?: string;
+    network_allocations: { network_id: number; amount: string }[];
   },
-): Promise<{ payment_status: string }> {
+): Promise<{ payment_id: number; payable: StatementPayable }> {
   const res = await fetch(`/api/v1/admin/statements/${statementId}/payments`, {
     method: 'POST',
     headers: authHeaders(token),
     body: JSON.stringify(input),
   });
-  if (!res.ok) {
-    throw new Error(`HTTP_${res.status}`);
-  }
-  const payload = (await res.json()) as { data: { payment_status: string } };
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data: { payment_id: number; payable: StatementPayable } };
+  if (
+    !payload.data?.payment_id ||
+    payload.data.payable?.statement_id !== statementId ||
+    !Array.isArray(payload.data.payable.network_allocations)
+  )
+    throw new Error('PAYMENT_RESPONSE_MISSING');
   return payload.data;
 }
 
 export async function verifyFinanceArchive(
   token: string,
   archiveId: number,
-): Promise<{ verified: boolean; checksum_sha256: string }> {
+): Promise<{ verified: boolean; stored_sha256: string; computed_sha256: string }> {
   const res = await fetch(`/api/v1/admin/archives/${archiveId}/verify`, {
     headers: authHeaders(token),
   });
-  if (!res.ok) {
-    throw new Error(`HTTP_${res.status}`);
-  }
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as {
-    data: { verified: boolean; checksum_sha256: string };
+    data: { verification: { verified: boolean; stored_sha256: string; computed_sha256: string } };
   };
-  return payload.data;
+  if (!payload.data?.verification || typeof payload.data.verification.verified !== 'boolean')
+    throw new Error('ARCHIVE_VERIFICATION_MISSING');
+  return payload.data.verification;
 }
 
 export interface RouterDiagnosticsResponse {
@@ -641,10 +758,81 @@ export interface RouterDiagnosticsResponse {
 }
 
 export interface AccountingDiagnosticsResponse {
-  uncertain_sessions_count?: number;
-  missing_stop_count?: number;
-  stale_interim_count?: number;
-  alerts?: Array<{ code: string; severity: string; message: string }>;
+  unresolved_sessions: Array<{ session_id: number; state: string; reason_code: string }>;
+  suspicious_observations: Array<{ reason_code: string }>;
+  reconciliation: { discrepancy_bytes: number; is_consistent: boolean };
+}
+
+export interface RouterProvisionInput {
+  network_id: number;
+  nas_identifier: string;
+  nas_vpn_ip: string;
+  routeros_generation: 'V6' | 'V7';
+  vpn_transport_type: 'WIREGUARD' | 'IPSEC_IKEV2';
+}
+
+export async function provisionAdminRouter(
+  token: string,
+  input: RouterProvisionInput,
+): Promise<{ id: number; nas_identifier: string; routeros_generation: string }> {
+  const response = await fetch('/api/v1/admin/routers', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(`HTTP_${response.status}`);
+  const payload = (await response.json()) as {
+    data: { id: number; nas_identifier: string; routeros_generation: string };
+  };
+  if (!payload.data?.id) throw new Error('ROUTER_PROVISION_RESPONSE_MISSING');
+  return payload.data;
+}
+
+export interface RouterConnectorPreview {
+  configuration_ready: boolean;
+  hardware_verification_required: boolean;
+  secret_included: boolean;
+  requires_operator_review: boolean;
+  missing_inputs: string[];
+  global_listener_review_reasons: string[];
+  onboarding_script: string;
+  rollback_script: string;
+}
+
+export async function fetchRouterConnector(
+  token: string,
+  routerId: number,
+  inputs: {
+    hotspot_profile_name: string;
+    vpn_endpoint_host: string;
+    vpn_server_public_key?: string;
+    ipsec_identity_ref?: string;
+  },
+  includeSecret = false,
+): Promise<RouterConnectorPreview> {
+  if (!includeSecret && inputs.ipsec_identity_ref) throw new Error('SECRET_IN_PREVIEW_REJECTED');
+  const path = `/api/v1/admin/routers/${routerId}/connector-script`;
+  const response = includeSecret
+    ? await fetch(path, {
+        method: 'POST',
+        headers: authHeaders(token),
+        cache: 'no-store',
+        body: JSON.stringify({ ...inputs, include_secret: true }),
+      })
+    : await fetch(`${path}?${new URLSearchParams({ include_secret: '0', ...inputs })}`, {
+        headers: authHeaders(token),
+        cache: 'no-store',
+      });
+  if (!response.ok) throw new Error(`HTTP_${response.status}`);
+  const payload = (await response.json()) as { data: RouterConnectorPreview };
+  if (
+    !payload.data ||
+    payload.data.secret_included !== includeSecret ||
+    (includeSecret && !payload.data.configuration_ready) ||
+    typeof payload.data.onboarding_script !== 'string'
+  )
+    throw new Error('UNSAFE_CONNECTOR_RESPONSE');
+  return payload.data;
 }
 
 export async function fetchAdminRouters(token: string): Promise<PartnerRouterItem[]> {
@@ -679,24 +867,31 @@ export async function fetchAdminAccountingDiagnostics(
   if (!res.ok) {
     throw new Error(`HTTP_${res.status}`);
   }
-  const payload = (await res.json()) as { data: AccountingDiagnosticsResponse };
-  return payload.data;
+  const payload = (await res.json()) as { data: { diagnostics: AccountingDiagnosticsResponse } };
+  if (!Array.isArray(payload.data?.diagnostics?.unresolved_sessions))
+    throw new Error('DIAGNOSTICS_PAYLOAD_MISSING');
+  return payload.data.diagnostics;
 }
 
+export interface SessionReconciliationInput {
+  confirmed_additional_bytes: number;
+  confirmed_additional_seconds: number;
+  reason_code: string;
+  evidence_type: 'COA_DISCONNECT_ACK' | 'VERIFIED_STOP_OBSERVATION' | 'DEVICE_RETURN_ABSENCE';
+  evidence_reference: string;
+}
 export async function reconcileAdminSession(
   token: string,
   sessionId: number,
-  reason: string,
-): Promise<{ state: string }> {
+  input: SessionReconciliationInput,
+): Promise<Record<string, unknown>> {
   const res = await fetch(`/api/v1/admin/sessions/${sessionId}/reconcile`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify(input),
   });
-  if (!res.ok) {
-    throw new Error(`HTTP_${res.status}`);
-  }
-  const payload = (await res.json()) as { data: { state: string } };
+  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  const payload = (await res.json()) as { data: Record<string, unknown> };
   return payload.data;
 }
 
@@ -705,7 +900,8 @@ export interface AuthUserProfile {
   name: string;
   email: string;
   roles: string[];
-  portal_layer?: 'ADMINISTRATION' | 'PARTNER_READ_ONLY' | 'DEFERRED_AGENT' | 'DEFERRED_CUSTOMER';
+  portal_layer?:
+    'ADMINISTRATION' | 'PARTNER_READ_ONLY' | 'CUSTOMER' | 'DEFERRED_AGENT' | 'DEFERRED_CUSTOMER';
   partner_ids?: number[];
   mfa_enabled?: boolean;
   requires_mfa?: boolean;
@@ -1250,6 +1446,10 @@ export interface LoginPageProfileItem {
   deployment_status: string;
   desired_release_tag: string | null;
   observed_release_tag: string | null;
+  desired_release_id?: number | null;
+  observed_release_id?: number | null;
+  observed_content_hash?: string | null;
+  placement_anchor?: string;
   button_visible: boolean;
   last_verified_at_utc: string | null;
 }
@@ -1312,14 +1512,33 @@ export async function approveLoginPageRelease(
   return payload.data;
 }
 
+export interface ObservedHotspotDiscoveryFile {
+  path: string;
+  content: string;
+  sha256?: string;
+}
+
+export interface ObservedHotspotDiscoveryPayload {
+  observed_router_id?: number;
+  observed_router_identity: string;
+  observed_routeros_version: string;
+  observed_storage_path: string;
+  local_auth_mode: string;
+  enumeration_complete: true;
+  files: ObservedHotspotDiscoveryFile[];
+}
+
 export async function qualifyLoginPageProfile(
   token: string,
   body: {
     router_id: number;
     profile_name: string;
-    original_login_html: string;
+    observed_discovery?: ObservedHotspotDiscoveryPayload;
+    persistent_storage_path?: string;
+    html_directory?: string;
     placement_anchor?: string;
     target_consent_recorded?: boolean;
+    consent_recorded?: boolean;
   },
 ): Promise<Record<string, unknown>> {
   const res = await fetch('/api/v1/admin/login-pages/profiles/qualify', {
@@ -1335,7 +1554,7 @@ export async function qualifyLoginPageProfile(
 export async function previewLoginPageProfile(
   token: string,
   profileId: number,
-  releaseId: number,
+  releaseId: number | undefined,
   placementAnchor?: string,
   visible = true,
 ): Promise<{ diff_preview: string; unified_page_html: string; patched_original_html?: string }> {
@@ -1363,15 +1582,20 @@ export async function executeLoginPageOperation(
     release_id?: number;
     placement_anchor?: string;
     idempotency_key?: string;
+    expected_observed_content_hash?: string;
+    expected_observed_release_id?: number;
   },
-): Promise<Record<string, unknown>> {
+): Promise<{ job: { status: string }; profile: LoginPageProfileItem }> {
   const res = await fetch(`/api/v1/admin/login-pages/profiles/${profileId}/operations`, {
     method: 'POST',
     headers: authHeaders(token),
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
-  const payload = (await res.json()) as { data: Record<string, unknown> };
+  const payload = (await res.json()) as {
+    data: { job: { status: string }; profile: LoginPageProfileItem };
+  };
+  if (!payload.data?.job?.status) throw new Error('OPERATION_RESULT_MISSING');
   return payload.data;
 }
 
@@ -1381,12 +1605,16 @@ export async function publishLoginPageBatch(
     release_id: number;
     profile_ids: number[];
     idempotency_key: string;
-    verified_on_device?: boolean;
   },
 ): Promise<{
-  succeeded_count?: number;
-  failed_count?: number;
-  results?: Record<string, unknown>[];
+  overall_status: string;
+  canary_status: string;
+  counts: {
+    verified: number;
+    awaiting_verification: number;
+    skipped_or_failed: number;
+    total: number;
+  };
 }> {
   const res = await fetch('/api/v1/admin/login-pages/publish-batch', {
     method: 'POST',
@@ -1395,8 +1623,19 @@ export async function publishLoginPageBatch(
   });
   if (!res.ok) throw new Error(`HTTP_${res.status}`);
   const payload = (await res.json()) as {
-    data: { succeeded_count?: number; failed_count?: number; results?: Record<string, unknown>[] };
+    data: {
+      overall_status: string;
+      canary_status: string;
+      counts: {
+        verified: number;
+        awaiting_verification: number;
+        skipped_or_failed: number;
+        total: number;
+      };
+    };
   };
+  if (!payload.data?.counts || !payload.data.overall_status)
+    throw new Error('BATCH_RESULT_MISSING');
   return payload.data;
 }
 
@@ -1497,6 +1736,69 @@ export interface BackupStatusResponse {
   };
   retained_verified_count: number;
   snapshots: BackupSnapshotItem[];
+}
+
+export interface OperationsAlertItem {
+  code: string;
+  severity: 'critical' | 'warning' | 'info' | string;
+  category?: string;
+  state?: string;
+  message: string;
+  message_ar?: string;
+  dedup_key?: string;
+}
+
+export interface OperationsMetricsResponse {
+  observed_at_utc: string;
+  source: string;
+  database?: { status: string; latency_ms?: number };
+  freeradius?: {
+    status: string;
+    token_configured?: boolean;
+    last_packet_received_at_utc?: string | null;
+  };
+  accounting?: {
+    status?: string;
+    open_billing_anomaly_holds?: number;
+    outbox_pending?: number;
+    outbox_failed?: number;
+  };
+  sessions?: {
+    status?: string;
+    active?: number;
+    uncertain?: number;
+    unresolved_grants?: number;
+  };
+  queue?: {
+    status?: string;
+    pending_jobs?: number;
+    failed_jobs?: number;
+  };
+  backup?: {
+    status: string;
+    local_status?: string;
+    external_status?: string;
+    binlog_rpo_state?: string;
+    binlog_chain_broken_count?: number;
+    rpo_rto_certified?: boolean;
+  };
+  alerts: OperationsAlertItem[];
+}
+
+export async function fetchAdminOperationsMetrics(
+  token: string,
+): Promise<OperationsMetricsResponse> {
+  const res = await fetch('/api/v1/admin/monitoring/metrics', {
+    headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP_${res.status}`);
+  }
+  const json = (await res.json()) as { data?: OperationsMetricsResponse };
+  if (!json.data) {
+    throw new Error('METRICS_PAYLOAD_MISSING');
+  }
+  return json.data;
 }
 
 export async function fetchBackupStatus(token: string): Promise<BackupStatusResponse> {
@@ -1721,4 +2023,77 @@ export async function approveVoucherStock(
     } | null;
     throw new Error(payload?.error?.message ?? payload?.message ?? `HTTP_${response.status}`);
   }
+}
+
+export interface AdminPackageVersionItem {
+  id: number;
+  version_number: number;
+  package_model: string;
+  data_limit_bytes: number | null;
+  time_limit_seconds: number | null;
+  validity_duration_seconds: number;
+  rate_limit_up_kbps: number;
+  rate_limit_down_kbps: number;
+  unlimited_speed?: boolean;
+  credential_mode: string;
+  list_price: string;
+  currency_code: string;
+}
+
+export interface AdminPackageItem {
+  id: number;
+  code: string;
+  name_ar: string;
+  name_en: string;
+  visual_tier: string;
+  status: string;
+  versions: AdminPackageVersionItem[];
+}
+
+export async function fetchAdminPackages(token: string): Promise<AdminPackageItem[]> {
+  const data = await requestJson<{ packages: AdminPackageItem[] }>('/api/v1/admin/packages', {
+    token,
+  });
+  return data.packages;
+}
+
+export async function createAdminPackage(
+  token: string,
+  payload: {
+    code: string;
+    name_ar: string;
+    name_en: string;
+    visual_tier: string;
+    data_limit_bytes: number;
+    validity_duration_seconds: number;
+    rate_limit_up_kbps: number;
+    rate_limit_down_kbps: number;
+    credential_mode: 'CODE_ONLY' | 'EQUAL_CREDENTIALS' | 'DISTINCT_CREDENTIALS';
+    list_price: string;
+    currency_code?: string;
+  },
+): Promise<{ package_id: number; version_id: number; visual_tier: string }> {
+  return requestJson<{ package_id: number; version_id: number; visual_tier: string }>(
+    '/api/v1/admin/packages',
+    {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function updateAdminPackageVisualTier(
+  token: string,
+  packageId: number,
+  visualTier: string,
+): Promise<{ id: number; status: string; visual_tier: string }> {
+  return requestJson<{ id: number; status: string; visual_tier: string }>(
+    `/api/v1/admin/packages/${packageId}`,
+    {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ visual_tier: visualTier }),
+    },
+  );
 }

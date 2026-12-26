@@ -1,0 +1,1 @@
+STITCH_CODE_ONLY_PASS: 446 verified local HTML references; no image binaries, embedded image payloads, active prototype controls, or external code/resources.

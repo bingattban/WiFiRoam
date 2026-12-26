@@ -7,11 +7,13 @@ namespace App\Modules\Vouchers\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Vouchers\Services\CustomerInventoryApprovalService;
 use App\Modules\Vouchers\Services\VoucherBatchFundingService;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class VoucherStockController extends Controller
@@ -40,6 +42,42 @@ final class VoucherStockController extends Controller
         return ApiResponse::ok(['approval' => $approval], 200, $request);
     }
 
+    public function approveForCustomerPurchase(
+        Request $request,
+        int $batchId,
+        CustomerInventoryApprovalService $approval,
+    ): JsonResponse {
+        /** @var User $user */
+        $user = $request->user();
+        if (! $user->canManageFinance()) {
+            return ApiResponse::error('FORBIDDEN', 'Finance administration required.', 403, [], $request);
+        }
+
+        $input = $request->validate([
+            'available_at_utc' => ['sometimes', 'nullable', 'date'],
+        ]);
+
+        $availableAtUtc = isset($input['available_at_utc']) && is_string($input['available_at_utc'])
+            ? Carbon::parse($input['available_at_utc'], 'UTC')
+            : null;
+
+        try {
+            $result = $approval->approveBatchForCustomerPurchase(
+                batchId: $batchId,
+                actorUserId: (int) $user->id,
+                availableAtUtc: $availableAtUtc,
+                actorRole: $user->roleSlugs()[0] ?? null,
+                request: $request,
+            );
+        } catch (DomainException $e) {
+            $status = str_contains($e->getMessage(), 'NOT_FOUND') ? 404 : 422;
+
+            return ApiResponse::error('CUSTOMER_INVENTORY_APPROVAL_REJECTED', $e->getMessage(), $status, [], $request);
+        }
+
+        return ApiResponse::ok(['approval' => $result], 200, $request);
+    }
+
     public function index(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -62,7 +100,7 @@ final class VoucherStockController extends Controller
             WHEN a.id IS NOT NULL AND approved.batch_id IS NULL THEN 'FUNDING_REVIEW'
             WHEN COALESCE(q.confirmed_bytes_consumed, 0) > 0 OR COALESCE(q.confirmed_seconds_consumed, 0) > 0 THEN 'USED'
             WHEN v.activated_at_utc IS NOT NULL THEN 'ACTIVATED_UNUSED'
-            WHEN approved.batch_id IS NOT NULL OR (v.status = 'SOLD' AND EXISTS (SELECT 1 FROM sales_orders s WHERE s.voucher_id = v.id AND s.journal_entry_id IS NOT NULL)) THEN 'READY_UNUSED'
+            WHEN approved.batch_id IS NOT NULL OR (v.status = 'SOLD' AND (EXISTS (SELECT 1 FROM sales_orders s WHERE s.voucher_id = v.id AND s.journal_entry_id IS NOT NULL) OR EXISTS (SELECT 1 FROM customer_card_purchases ccp WHERE ccp.voucher_id = v.id AND ccp.status = 'COMPLETED' AND ccp.journal_entry_id IS NOT NULL))) THEN 'READY_UNUSED'
             WHEN v.status = 'GENERATED' THEN 'PENDING_APPROVAL'
             ELSE 'FUNDING_REVIEW'
             END";

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات السجل الزمني للكرت | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md">
+      <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+      </a>
+      <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">العودة إلى السجل الزمني</a>
+    </header>
+
+    <main class="flex-1 min-w-0 p-xl max-w-6xl mx-auto w-full flex flex-col gap-lg">
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">حالات السجل الزمني للكرت</h1>
+        <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">حالات التحميل، الفراغ المؤكد، تعذر الجلب، تقييد نطاق الشريك، والبيانات المتأخرة.</p>
+      </div>
+
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">جاري تحميل الأحداث</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm shrink-0" data-design-text-token="label-sm">قيد التحميل</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance" data-design-text-token="body-sm">يتم استرداد الأحداث المرتبة زمنياً ومصدر كل حدث من سجل الكروت المعتمد.</p>
+        </div>
+
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">لا توجد أحداث مطابقة</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm shrink-0" data-design-text-token="label-sm">فراغ مؤكد</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance" data-design-text-token="body-sm">لم تسجل أحداث ضمن نوع التصفية المحدد؛ أعد ضبط المرشحات لعرض كامل السجل.</p>
+        </div>
+
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تعذر جلب السجل الزمني</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm shrink-0" data-design-text-token="label-sm">خطأ اتصال</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance" data-design-text-token="body-sm">تعذر الوصول إلى واجهة سجل الأحداث؛ يُرجى المحاولة مجدداً.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">إعادة المحاولة</a>
+          </div>
+        </div>
+
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">نطاق الشريك / بيانات متأخرة</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm shrink-0" data-design-text-token="label-sm">مقيد النطاق</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance" data-design-text-token="body-sm">يظهر للشريك نطاق شبكة الخدمة فقط دون بيانات الاعتماد. آخر رصد: <span dir="ltr" class="tabular-nums">2026-12-23 14:10 (Asia/Aden)</span>.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

@@ -36,4 +36,7 @@ done
 echo "==> Verifying Step 25.7 Secure Network Templates"
 bash "${REPO_ROOT}/infra/network/verify-templates.sh"
 
+echo "==> Verifying OpenAPI Contract Sync"
+python3 "${REPO_ROOT}/infra/scripts/verify-openapi-sync.py"
+
 echo "RELEASE_VERIFY_OK"

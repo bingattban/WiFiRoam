@@ -7,9 +7,11 @@ defineProps<{
 </script>
 
 <template>
-  <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+  <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
     <p class="text-xs font-medium text-slate-500">{{ label }}</p>
-    <p class="mt-1.5 text-lg font-bold tracking-tight text-slate-900 tabular-nums">{{ value }}</p>
+    <p class="mt-1.5 text-metric-lg font-semibold tracking-tight text-slate-900 tabular-nums">
+      {{ value }}
+    </p>
     <p v-if="hint" class="mt-1 text-xs text-slate-500">{{ hint }}</p>
   </div>
 </template>

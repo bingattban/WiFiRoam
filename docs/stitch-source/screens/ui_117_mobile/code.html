@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>استحقاقات الشريك (Mobile) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Partner Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح قائمة تنقل الشريك" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <a data-stitch-href="#partner-dashboard" class="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-xs">
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" dir="ltr" disabled>EN</button>
+
+        <a data-stitch-href="#partner-notifications" aria-label="الإشعارات (2 غير مقروءة)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" dir="ltr">2</span>
+        </a>
+
+        <button type="button" aria-label="تسجيل الخروج" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+          <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mobile Content (16px padding, safe down to 360px) -->
+    <main class="flex-1 p-lg flex flex-col gap-lg">
+      <!-- Title, Context, As-Of & Primary Action -->
+      <div class="flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">استحقاقات الشريك</h1>
+            <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm shrink-0">قراءة فقط</span>
+          </div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+            خالد العولقي · شبكاتي المملوكة (2)
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            As of 2026-12-23 16:55 Asia/Aden
+          </span>
+        </div>
+
+        <a data-stitch-href="#ui-118-partner-statements" class="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg" aria-disabled="true">
+          <i data-lucide="file-text" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>فتح الكشف الخاص</span>
+        </a>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <a data-stitch-href="#ui-120-partner-tariffs" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" aria-disabled="true">
+            <i data-lucide="percent" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+            <span>التعرفة والعمولات</span>
+          </a>
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>
+            <i data-lucide="download" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+            <span>تصدير CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stacked Filters -->
+      <section aria-label="تصفية الاستحقاقات" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <label for="m-ent-search" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">بحث بالمرجع</label>
+          <input id="m-ent-search" type="search" placeholder="ENT-2026 أو RAD-BATCH" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted" disabled>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="m-ent-network" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">الشبكة ضمن نطاقي</label>
+          <select id="m-ent-network" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+            <option selected>جميع شبكاتي (2 شبكة)</option>
+            <option>المنصورة اللاسلكية (NET-104)</option>
+            <option>خور مكسر (NET-118)</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="m-ent-period" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">الفترة</label>
+            <select id="m-ent-period" class="h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+              <option selected>ديسمبر 2026</option>
+              <option>نوفمبر 2026</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-ent-status" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">الحالة</label>
+            <select id="m-ent-status" class="h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+              <option selected>الكل</option>
+              <option>مؤهل</option>
+              <option>محتجز</option>
+              <option>معتمد</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">Rev v4 · 15.00%</span>
+          <button type="button" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary font-label text-label-sm" disabled>
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+            <span>إعادة ضبط</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Stacked Summary Cards (Gross / Commission / Net / Eligible & Held) -->
+      <section aria-label="ملخص الاستحقاقات" class="flex flex-col gap-md">
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">الإجمالي والعمولة والصافي</span>
+            <span class="px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤكد</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">صافي استحقاق الشريك</span>
+            <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-primary tabular-nums" dir="ltr">184,500.00 YER</span>
+          </div>
+          <div class="pt-sm border-t border-border grid grid-cols-2 gap-sm">
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-text-secondary">الإجمالي المؤكد</span>
+              <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">217,058.82 YER</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-label text-label-sm text-text-secondary">عمولة (15.00%)</span>
+              <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">32,558.82 YER</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">المؤهل والمحتجز</span>
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary">مؤهل للصرف</span>
+            <span class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">156,000.00 YER</span>
+          </div>
+          <div class="pt-sm border-t border-border flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary">محتجز (قيد المطابقة)</span>
+            <span class="font-label text-label-md text-on-status-warning tabular-nums" dir="ltr">28,500.00 YER</span>
+          </div>
+        </article>
+
+        <!-- Approved vs Unallocated Exception Separated -->
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">المبلغ المعتمد</span>
+            <span class="px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary">مدرج في الكشوفات</span>
+            <span class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">120,000.00 YER</span>
+          </div>
+          <div class="pt-sm border-t border-border flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary">مؤهل بانتظار التخصيص</span>
+            <span class="font-label text-label-md text-primary tabular-nums" dir="ltr">36,000.00 YER</span>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">استثناء غير مخصص</span>
+            <span class="px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">مفصول</span>
+          </div>
+          <span class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">28,500.00 YER</span>
+          <span class="font-body text-body-sm text-text-secondary">
+            المرجع <span class="tabular-nums font-medium text-on-surface" dir="ltr">EXC-2026-1219</span> · تباين سجلات جلسات متداخلة.
+          </span>
+        </article>
+      </section>
+
+      <!-- Labelled Cards for Entitlements List (Preserving all details on Mobile) -->
+      <section aria-label="سجل استحقاقات الشريك" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">سجل الاستحقاقات (4)</h2>
+          <span class="font-label text-label-sm text-text-secondary">SAMPLE</span>
+        </div>
+
+        <div class="flex flex-col gap-sm">
+          <!-- Card 1 -->
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">ENT-2026-12-041</span>
+              <span class="px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهل للصرف</span>
+            </div>
+            <div class="text-body-sm text-text-secondary">
+              المنصورة اللاسلكية (NET-104) · <span class="tabular-nums" dir="ltr">2026-12-16 — 2026-12-23</span>
+            </div>
+            <div class="grid grid-cols-3 gap-sm pt-xs border-t border-border text-body-sm">
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-text-secondary">الإجمالي</span>
+                <span class="tabular-nums text-on-surface" dir="ltr">42,352.94</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-text-secondary">العمولة</span>
+                <span class="tabular-nums text-text-secondary" dir="ltr">6,352.94</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-text-secondary">الصافي (YER)</span>
+                <span class="tabular-nums text-on-surface font-medium" dir="ltr">36,000.00</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+              <span class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">RAD-BATCH-1223 · Rev v4</span>
+              <a data-stitch-href="#ui-120-partner-tariffs" class="inline-flex items-center min-h-[36px] px-sm text-primary font-label text-label-md" aria-disabled="true">التعرفة</a>
+            </div>
+          </article>
+
+          <!-- Card 2 -->
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">ENT-2026-12-039</span>
+              <span class="px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">محتجز · استثناء</span>
+            </div>
+            <div class="text-body-sm text-text-secondary">
+              خور مكسر (NET-118) · <span class="tabular-nums" dir="ltr">2026-12-16 — 2026-12-19</span>
+            </div>
+            <div class="grid grid-cols-3 gap-sm pt-xs border-t border-border text-body-sm">
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-text-secondary">الإجمالي</span>
+                <span class="tabular-nums text-on-surface" dir="ltr">33,529.41</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-text-secondary">العمولة</span>
+                <span class="tabular-nums text-text-secondary" dir="ltr">5,029.41</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-text-secondary">الصافي (YER)</span>
+                <span class="tabular-nums text-on-surface font-medium" dir="ltr">28,500.00</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+              <span class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">EXC-2026-1219 · Rev v4</span>
+              <a data-stitch-href="#partner-support" class="inline-flex items-center min-h-[36px] px-sm text-text-secondary font-label text-label-md" aria-disabled="true">مراجعة</a>
+            </div>
+          </article>
+
+          <!-- Card 3 -->
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">ENT-2026-12-028</span>
+              <span class="px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">معتمد في كشف</span>
+            </div>
+            <div class="text-body-sm text-text-secondary">
+              المنصورة اللاسلكية (NET-104) · <span class="tabular-nums" dir="ltr">2026-12-01 — 2026-12-15</span>
+            </div>
+            <div class="grid grid-cols-3 gap-sm pt-xs border-t border-border text-body-sm">
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-text-secondary">الإجمالي</span>
+                <span class="tabular-nums text-on-surface" dir="ltr">94,117.65</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-text-secondary">العمولة</span>
+                <span class="tabular-nums text-text-secondary" dir="ltr">14,117.65</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-text-secondary">الصافي (YER)</span>
+                <span class="tabular-nums text-on-surface font-medium" dir="ltr">80,000.00</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+              <span class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">STL-2026-12-15 · Rev v4</span>
+              <a data-stitch-href="#ui-118-partner-statements" class="inline-flex items-center min-h-[36px] px-sm text-primary font-label text-label-md" aria-disabled="true">فتح الكشف</a>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

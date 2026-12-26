@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مركز الإشعارات (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>لوحة التحكم</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">20:24 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <h1 class="font-headline text-headline-lg text-on-surface">مركز الإشعارات</h1>
+          <span class="px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">4 غير مقروءة</span>
+        </div>
+        <p class="font-body text-body-sm text-text-secondary">مقيّد بنطاق المستأجر • بدون محتوى حساس</p>
+      </header>
+
+      <div class="grid grid-cols-2 gap-sm">
+        <select aria-label="تصفية الخطورة" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+          <option>الخطورة: الكل</option>
+          <option>حرج</option>
+          <option>تحذير</option>
+        </select>
+        <select aria-label="تصفية الحالة" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+          <option>الحالة: غير مقروء</option>
+          <option>مقروء غير محلول</option>
+          <option>مُقر</option>
+        </select>
+      </div>
+
+      <!-- Featured Notification Card + Actions -->
+      <section class="bg-surface border border-primary rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-xs flex-wrap">
+          <span class="px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرج</span>
+          <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">غير مقروء • غير محلول</span>
+        </div>
+        <h2 class="font-title text-title-sm text-on-surface">تأخر تفريغ طابور إشعارات الدفع</h2>
+        <div class="flex flex-col gap-1 text-body-sm text-text-secondary">
+          <div>التكرار: <span class="tabular-nums text-on-surface" dir="ltr">6</span> • آخر رصد <span class="tabular-nums" dir="ltr">20:21 Asia/Aden</span></div>
+          <div>الكائن: <span class="text-on-surface font-medium">طابور المهام (Queue)</span></div>
+          <div>السبب: بطء بوابة الرسائل الخارجية (منقّح).</div>
+        </div>
+        <div class="flex flex-col gap-sm pt-xs">
+          <button type="button" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" disabled>إقرار باسم المنفّذ الفعلي</button>
+          <div class="grid grid-cols-2 gap-sm">
+            <button type="button" class="min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تحديد كمقروء</button>
+            <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح الكائن</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Second Card -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="flex items-center justify-between gap-xs">
+          <span class="px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرج</span>
+          <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">مقروء • غير محلول</span>
+        </div>
+        <div class="font-title text-title-sm text-on-surface">فقدان نبضة راوتر فرع المكلا</div>
+        <div class="text-text-secondary">التكرار: <span class="tabular-nums" dir="ltr">3</span> • <span dir="ltr">RTR-MKL-04</span></div>
+        <a class="inline-flex items-center justify-center min-h-[44px] mt-xs rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح الكائن المرتبط</a>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>الباقات — الحالات التشغيلية | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <div class="flex items-center gap-md">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى الباقات</a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">الباقات — الحالات التشغيلية والأمان</h1>
+          <p class="font-body text-body-md text-text-secondary">حالات التحميل، الفراغ المؤكد، التعذر وإعادة المحاولة، رفض الصلاحية، البيانات غير المحدّثة، وتأكيد الإيقاف المستقبلي.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:07 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- State 1: Stale / Offline with Observation Time -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">1. بيانات غير محدّثة / تعذر المزامنة</h2>
+            <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">قديمة</span>
+          </div>
+          <div class="bg-status-warning border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-warning">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-md">تعذر التحقق من آخر تحديث للكتالوج</span>
+              <span class="font-label text-label-sm tabular-nums" dir="ltr">آخر رصد: 2026-12-23 18:42 Asia/Aden</span>
+            </div>
+            <p class="font-body text-body-sm">تُعرض آخر قائمة مؤكدة من الخادم؛ عمليات الإضافة والإيقاف المستقبلي معطلة مؤقتاً حتى استعادة الاتصال.</p>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <button type="button" disabled class="min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary cursor-not-allowed font-label text-label-sm">إضافة باقة (معطل)</button>
+            <button type="button" class="min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>إعادة المزامنة</button>
+          </div>
+        </section>
+
+        <!-- State 2: Confirmed Empty -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">2. قائمة فارغة مؤكدة (لا توجد نتائج مطابقة)</h2>
+            <span class="px-sm py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">فارغ</span>
+          </div>
+          <div class="border border-border rounded-lg p-lg bg-surface-canvas flex flex-col items-center text-center gap-sm">
+            <i data-lucide="package-x" class="w-8 h-8 text-text-secondary" aria-hidden="true"></i>
+            <span class="font-label text-label-md text-on-surface">لا توجد باقات مطابقة لمعايير التصفية الحالية</span>
+            <p class="font-body text-body-sm text-text-secondary">تم التحقق من الخادم ولا توجد سجلات ضمن النطاق المحدد. أعد ضبط المرشحات أو أضف باقة جديدة.</p>
+            <div class="flex items-center gap-sm pt-xs">
+              <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إعادة ضبط التصفية</button>
+              <a data-stitch-href="#ui-050-package-editor" class="inline-flex items-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">إضافة باقة</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 3: Error / Retry -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">3. خطأ في تحميل الكتالوج / إعادة المحاولة</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">فشل</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-danger">
+            <span class="font-label text-label-md">تعذر جلب قائمة الباقات من الخدمة المعتمدة</span>
+            <p class="font-body text-body-sm">انتهت مهلة الاستجابة أثناء قراءة إصدارات الباقات. لم يتم تعديل أي بيانات.</p>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- State 4: Permission Denied -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">4. رفض الصلاحية أو نطاق المستأجر</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مقيد</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm text-on-status-danger">
+            <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-md">لا تملك صلاحية تعديل أو إيقاف الباقات</span>
+              <p class="font-body text-body-sm">يتطلب عرض هذا القسم أو تنفيذ الإيقاف المستقبلي دور مدير عمليات مخوّل ضمن نطاق المستأجر المعتمد.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 5: Loading State (Distinct from Empty) -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">5. جاري التحميل من الخادم</h2>
+            <span class="px-sm py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">تحميل</span>
+          </div>
+          <div class="flex flex-col gap-sm">
+            <div class="h-11 rounded bg-surface-canvas border border-border"></div>
+            <div class="h-11 rounded bg-surface-canvas border border-border"></div>
+            <div class="h-11 rounded bg-surface-canvas border border-border"></div>
+          </div>
+          <span class="font-body text-body-sm text-text-secondary">يتم التحقق من إصدارات الباقات وعدد الكروت المصدرة...</span>
+        </section>
+
+        <!-- State 6: Pending / Failed Mutation for Prospective Retire -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">6. حالة تنفيذ الإيقاف المستقبلي</h2>
+            <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">قيد التحقق</span>
+          </div>
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-center justify-between gap-sm text-on-status-warning">
+            <span class="font-label text-label-md">بانتظار تأكيد الخادم لإيقاف <span dir="ltr">PKG-DAY-1G • v3</span></span>
+            <span class="font-label text-label-sm">لا يتم الإتمام التفاؤلي</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-danger">
+            <span class="font-label text-label-md">تعذر الإيقاف المستقبلي: رمز التحقق منتهي الصلاحية</span>
+            <span class="font-body text-body-sm">أدخل رمز تحقق جديد لإتمام العملية عبر الخادم.</span>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

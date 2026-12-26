@@ -13,7 +13,7 @@ import {
 } from '../../api/client';
 import BaseCard from '../BaseCard.vue';
 import StatusBadge from '../StatusBadge.vue';
-import { UiAlert, UiButton, UiInput, UiSelect, type SelectOption } from '../ui';
+import { UiAlert, UiButton, UiConfirmDialog, UiInput, UiSelect, type SelectOption } from '../ui';
 import type { Locale } from '../../i18n/messages';
 
 const props = withDefaults(
@@ -50,6 +50,13 @@ const selectedReleaseId = ref<string>('');
 const selectedProfileId = ref<string>('');
 const batchCanaryOnly = ref(true);
 
+const pendingConfirm = ref<{
+  title: string;
+  message: string;
+  tone: 'primary' | 'danger';
+  action: () => Promise<void>;
+} | null>(null);
+
 const placementOptions = computed<SelectOption[]>(() => [
   {
     value: 'BEFORE_LOCAL_FORM',
@@ -83,6 +90,22 @@ const approvedReleases = computed(() => {
     }));
 });
 
+function requestConfirm(
+  title: string,
+  message: string,
+  tone: 'primary' | 'danger',
+  action: () => Promise<void>,
+): void {
+  pendingConfirm.value = { title, message, tone, action };
+}
+
+async function confirmPendingAction(): Promise<void> {
+  const current = pendingConfirm.value;
+  if (!current) return;
+  pendingConfirm.value = null;
+  await current.action();
+}
+
 async function refreshOverview(): Promise<void> {
   if (!props.authToken) return;
   loading.value = true;
@@ -96,6 +119,7 @@ async function refreshOverview(): Promise<void> {
       selectedProfileId.value = String(profiles.value[0].id);
     }
   } catch (err) {
+    overview.value = null;
     errorMessage.value = err instanceof Error ? err.message : 'LOAD_FAILED';
   } finally {
     loading.value = false;
@@ -183,16 +207,19 @@ async function handleProfileOperation(
   errorMessage.value = '';
   successMessage.value = '';
   try {
-    await executeLoginPageOperation(props.authToken, profileId, {
+    const profile = profiles.value.find((item) => item.id === profileId);
+    const result = await executeLoginPageOperation(props.authToken, profileId, {
       operation_type: operation,
       release_id: selectedReleaseId.value ? Number(selectedReleaseId.value) : undefined,
       placement_anchor: operation === 'MOVE' ? placementSlot.value : undefined,
       idempotency_key: `lp-op-${profileId}-${operation}-${Date.now()}`,
+      expected_observed_content_hash: profile?.observed_content_hash || undefined,
+      expected_observed_release_id: profile?.observed_release_id || undefined,
     });
-    successMessage.value = isAr.value
-      ? `تم تنفيذ العملية (${operation}) على الملف #${profileId}.`
-      : `Executed ${operation} on profile #${profileId}.`;
     await refreshOverview();
+    if (['INSTALLED_AND_VERIFIED', 'RESTORED_AND_VERIFIED'].includes(result.job.status))
+      successMessage.value = `${operation}: ${result.job.status}`;
+    else errorMessage.value = `${operation}: ${result.job.status}`;
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : 'OPERATION_FAILED';
   } finally {
@@ -212,19 +239,54 @@ async function handleBatchPublish(): Promise<void> {
       release_id: Number(selectedReleaseId.value),
       profile_ids: targetProfiles.map((p) => p.id),
       idempotency_key: `lp-batch-${selectedReleaseId.value}-${Date.now()}`,
-      verified_on_device: false,
     });
-    const okCount = res.succeeded_count ?? (res.results ? res.results.length : 0);
-    const failCount = res.failed_count ?? 0;
-    successMessage.value = isAr.value
-      ? `اكتملت الدفعة: نجح ${okCount}، فشل ${failCount}.`
-      : `Batch complete: ${okCount} succeeded, ${failCount} failed.`;
+    const summary = isAr.value
+      ? `${res.overall_status}: تم التحقق من ${res.counts.verified}، بانتظار التحقق ${res.counts.awaiting_verification}، تعذر أو فشل ${res.counts.skipped_or_failed}.`
+      : `${res.overall_status}: ${res.counts.verified} verified, ${res.counts.awaiting_verification} awaiting verification, ${res.counts.skipped_or_failed} skipped or failed.`;
     await refreshOverview();
+    if (res.overall_status === 'COMPLETE_VERIFIED') successMessage.value = summary;
+    else errorMessage.value = summary;
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : 'BATCH_FAILED';
   } finally {
     loading.value = false;
   }
+}
+
+function requestBatchPublishConfirm(): void {
+  requestConfirm(
+    isAr.value ? 'تأكيد النشر على الملفات المؤهلة' : 'Confirm Publish to Qualified Profiles',
+    isAr.value
+      ? 'سيتم نشر الإصدار المعتمد بعد التحقق من النسخة الأصلية المحفوظة. هل تريد المتابعة؟'
+      : 'The approved release will be published using verified original backups. Continue?',
+    'primary',
+    handleBatchPublish,
+  );
+}
+
+function requestRestoreConfirm(
+  profileId: number,
+  operation: 'RESTORE_PREVIOUS' | 'RESTORE_ORIGINAL',
+): void {
+  const isOriginal = operation === 'RESTORE_ORIGINAL';
+  requestConfirm(
+    isOriginal
+      ? isAr.value
+        ? 'تأكيد استعادة النسخة الأصلية الكاملة'
+        : 'Confirm Full Original Baseline Restore'
+      : isAr.value
+        ? 'تأكيد استعادة الإصدار السابق'
+        : 'Confirm Previous Release Restore',
+    isOriginal
+      ? isAr.value
+        ? `سيتم استعادة الملف #${profileId} إلى نسخته الأصلية المحفوظة قبل أي تعديل.`
+        : `Profile #${profileId} will be restored to its immutable pre-change original baseline.`
+      : isAr.value
+        ? `سيتم إرجاع الملف #${profileId} إلى الإصدار السابق المعتمد.`
+        : `Profile #${profileId} will be rolled back to its previous release.`,
+    isOriginal ? 'danger' : 'primary',
+    () => handleProfileOperation(profileId, operation),
+  );
 }
 </script>
 
@@ -239,30 +301,40 @@ async function handleBatchPublish(): Promise<void> {
     "
   >
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-      <div class="flex flex-wrap gap-2" role="tablist">
+      <div
+        class="flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-slate-50 p-1"
+        role="tablist"
+        :aria-label="isAr ? 'أقسام إدارة صفحات الدخول' : 'Login Page Management Sections'"
+      >
         <UiButton
           data-testid="lp-tab-design"
+          role="tab"
+          :aria-selected="activeTab === 'design'"
           :variant="activeTab === 'design' ? 'primary' : 'secondary'"
           size="sm"
           @click="activeTab = 'design'"
         >
-          {{ isAr ? '1. التصميم والمعاينة' : '1. Design & Preview' }}
+          {{ isAr ? 'التصميم والمعاينة' : 'Design & Preview' }}
         </UiButton>
         <UiButton
           data-testid="lp-tab-publish"
+          role="tab"
+          :aria-selected="activeTab === 'publish'"
           :variant="activeTab === 'publish' ? 'primary' : 'secondary'"
           size="sm"
           @click="activeTab = 'publish'"
         >
-          {{ isAr ? '2. النشر على الشبكات' : '2. Publish' }}
+          {{ isAr ? 'النشر على الشبكات' : 'Publish' }}
         </UiButton>
         <UiButton
           data-testid="lp-tab-versions"
+          role="tab"
+          :aria-selected="activeTab === 'versions'"
           :variant="activeTab === 'versions' ? 'primary' : 'secondary'"
           size="sm"
           @click="activeTab = 'versions'"
         >
-          {{ isAr ? '3. الإصدارات والاستعادة' : '3. Versions & Recovery' }}
+          {{ isAr ? 'الإصدارات والاستعادة' : 'Versions & Recovery' }}
         </UiButton>
       </div>
       <UiButton
@@ -411,12 +483,13 @@ async function handleBatchPublish(): Promise<void> {
     <div v-else-if="activeTab === 'publish'" data-testid="lp-publish-view" class="space-y-4">
       <div class="flex flex-wrap items-end gap-3">
         <div class="min-w-[220px]">
-          <label class="block text-xs font-medium text-slate-600 mb-1">
+          <label for="lp-approved-release" class="block text-xs font-medium text-slate-700 mb-1">
             {{ isAr ? 'الإصدار المعتمد للنشر' : 'Approved Release to Publish' }}
           </label>
           <select
+            id="lp-approved-release"
             v-model="selectedReleaseId"
-            class="w-full rounded border border-slate-300 px-3 py-2 text-sm"
+            class="w-full rounded border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary"
           >
             <option value="">{{ isAr ? 'اختر إصداراً معتمداً' : 'Select approved release' }}</option>
             <option v-for="rel in approvedReleases" :key="rel.id" :value="String(rel.id)">
@@ -435,7 +508,7 @@ async function handleBatchPublish(): Promise<void> {
           variant="primary"
           size="sm"
           :disabled="loading || !selectedReleaseId"
-          @click="handleBatchPublish"
+          @click="requestBatchPublishConfirm"
         >
           {{ isAr ? 'نشر على جميع الملفات المؤهلة' : 'Publish to Qualified Profiles' }}
         </UiButton>
@@ -444,7 +517,7 @@ async function handleBatchPublish(): Promise<void> {
       <div class="overflow-x-auto">
         <table class="w-full text-sm border-collapse">
           <thead>
-            <tr class="border-b border-slate-200 text-start text-xs text-slate-500">
+            <tr class="border-b border-slate-200 text-start text-xs text-slate-600">
               <th class="py-2 px-2">{{ isAr ? 'الشبكة / الراوتر' : 'Network / Router' }}</th>
               <th class="py-2 px-2">{{ isAr ? 'الملف' : 'Profile' }}</th>
               <th class="py-2 px-2">{{ isAr ? 'الإصدار المطلوب' : 'Desired' }}</th>
@@ -494,7 +567,7 @@ async function handleBatchPublish(): Promise<void> {
               </td>
             </tr>
             <tr v-if="profiles.length === 0">
-              <td colspan="6" class="py-4 text-center text-slate-500">
+              <td colspan="6" class="py-4 text-center text-slate-600">
                 {{
                   isAr
                     ? 'لا توجد ملفات صفحات دخول مؤهلة بعد.'
@@ -521,7 +594,7 @@ async function handleBatchPublish(): Promise<void> {
           >
             <div>
               <span class="font-medium">{{ d.name }}</span>
-              <span class="ms-2 font-mono text-xs text-slate-500" dir="ltr">{{
+              <span class="ms-2 font-mono text-xs text-slate-600" dir="ltr">{{
                 d.release_tag ?? `DRAFT-#${d.id}`
               }}</span>
             </div>
@@ -562,7 +635,7 @@ async function handleBatchPublish(): Promise<void> {
                 size="sm"
                 variant="secondary"
                 :disabled="loading"
-                @click="handleProfileOperation(prof.id, 'RESTORE_PREVIOUS')"
+                @click="requestRestoreConfirm(prof.id, 'RESTORE_PREVIOUS')"
               >
                 {{ isAr ? 'استعادة السابق' : 'Restore Previous' }}
               </UiButton>
@@ -570,7 +643,7 @@ async function handleBatchPublish(): Promise<void> {
                 size="sm"
                 variant="danger"
                 :disabled="loading"
-                @click="handleProfileOperation(prof.id, 'RESTORE_ORIGINAL')"
+                @click="requestRestoreConfirm(prof.id, 'RESTORE_ORIGINAL')"
               >
                 {{ isAr ? 'استعادة الأصلي الكامل' : 'Restore Original Baseline' }}
               </UiButton>
@@ -579,5 +652,17 @@ async function handleBatchPublish(): Promise<void> {
         </div>
       </div>
     </div>
+
+    <UiConfirmDialog
+      :open="pendingConfirm !== null"
+      :title="pendingConfirm?.title ?? ''"
+      :message="pendingConfirm?.message ?? ''"
+      :tone="pendingConfirm?.tone ?? 'primary'"
+      :confirm-label="isAr ? 'تأكيد التنفيذ' : 'Confirm'"
+      :cancel-label="isAr ? 'إلغاء' : 'Cancel'"
+      :loading="loading"
+      @confirm="confirmPendingAction"
+      @cancel="pendingConfirm = null"
+    />
   </BaseCard>
 </template>

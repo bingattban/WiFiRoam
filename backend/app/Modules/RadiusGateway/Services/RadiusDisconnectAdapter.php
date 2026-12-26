@@ -134,12 +134,13 @@ final class RadiusDisconnectAdapter
     }
 
     /**
-     * Execute real authenticated RFC 5176 Disconnect-Request via radclient without shell interpolation.
+     * Execute real authenticated RFC 5176 Disconnect-Request via radclient without shell interpolation
+     * and without exposing the per-NAS RADIUS secret in process argv (`/proc/<pid>/cmdline`).
      *
      * @param  array{
      *   target_endpoint: string,
-     *   secret: string,
-     *   attributes: array{Acct-Session-Id: string, NAS-Identifier: string, Class: string}
+     *   secret?: string,
+     *   attributes: array<string, string>
      * }  $packet
      */
     public function sendViaRadclient(array $packet): string
@@ -153,6 +154,11 @@ final class RadiusDisconnectAdapter
             throw new DomainException('Invalid CoA target endpoint format.');
         }
 
+        $secret = trim((string) ($packet['secret'] ?? ''));
+        if ($secret === '' || preg_match('/[\r\n\x00]/', $secret) === 1) {
+            throw new DomainException('Invalid or empty RADIUS shared secret.');
+        }
+
         $stdinLines = [];
         foreach ($packet['attributes'] as $attr => $val) {
             $safeVal = str_replace(["\r", "\n", '"', '\\'], '', (string) $val);
@@ -160,26 +166,44 @@ final class RadiusDisconnectAdapter
         }
         $stdinPayload = implode("\n", $stdinLines)."\n";
 
-        $process = new Process(
-            command: [$binary, '-x', '-r', (string) $retries, '-t', (string) $timeout, $endpoint, 'disconnect', $packet['secret']],
-            input: $stdinPayload,
-            timeout: (float) (($retries * $timeout) + 5),
-        );
+        $secretFile = tempnam(sys_get_temp_dir(), 'wr_radsec_');
+        if ($secretFile === false) {
+            throw new DomainException('Unable to allocate temporary secret file for radclient.');
+        }
 
         try {
-            $process->run();
-        } catch (\Throwable) {
+            @chmod($secretFile, 0600);
+            if (file_put_contents($secretFile, $secret."\n", LOCK_EX) === false) {
+                throw new DomainException('Unable to write temporary secret file for radclient.');
+            }
+            @chmod($secretFile, 0600);
+
+            $process = new Process(
+                command: [$binary, '-x', '-r', (string) $retries, '-t', (string) $timeout, '-S', $secretFile, $endpoint, 'disconnect'],
+                input: $stdinPayload,
+                timeout: (float) (($retries * $timeout) + 5),
+            );
+
+            try {
+                $process->run();
+            } catch (\Throwable) {
+                return 'TIMEOUT';
+            }
+
+            $combinedOutput = $process->getOutput()."\n".$process->getErrorOutput();
+            if (stripos($combinedOutput, 'Received Disconnect-ACK') !== false) {
+                return 'ACK';
+            }
+            if (stripos($combinedOutput, 'Received Disconnect-NAK') !== false) {
+                return 'NAK';
+            }
+
             return 'TIMEOUT';
+        } finally {
+            if (is_file($secretFile)) {
+                @file_put_contents($secretFile, str_repeat("\0", strlen($secret) + 1));
+                @unlink($secretFile);
+            }
         }
-
-        $combinedOutput = $process->getOutput()."\n".$process->getErrorOutput();
-        if (stripos($combinedOutput, 'Received Disconnect-ACK') !== false) {
-            return 'ACK';
-        }
-        if (stripos($combinedOutput, 'Received Disconnect-NAK') !== false) {
-            return 'NAK';
-        }
-
-        return 'TIMEOUT';
     }
 }

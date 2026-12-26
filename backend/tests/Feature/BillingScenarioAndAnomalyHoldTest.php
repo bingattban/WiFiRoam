@@ -329,9 +329,89 @@ final class BillingScenarioAndAnomalyHoldTest extends TestCase
             ->postJson("/api/v1/admin/billing/holds/{$manualHoldId}/release", [
                 'review_notes' => 'Telemetry verified against NAS logs; cleared for settlement.',
             ])
-            ->assertStatus(200);
+            ->assertStatus(200)
+            ->assertJsonPath('data.entitlement_status', 'CONFIRMED')
+            ->assertJsonPath('data.remaining_active_holds', 0);
 
         $settlement->generateOrRefreshStatement($partnerA, (int) $period->id, 'YER');
         $this->assertSame('100.0000', (string) DB::table('monthly_statements')->where('id', $stmtId)->value('net_payable_amount'));
+    }
+
+    /**
+     * File 008 (Steps 16.6, 17.9, 23.6): Overlapping active holds on the same entitlement MUST keep
+     * the entitlement HELD_FOR_REVIEW until ALL active holds are released, and correcting one hold
+     * must supersede sibling holds with a single immutable reversal (never double-reversing).
+     */
+    public function test_overlapping_active_holds_keep_entitlement_held_until_all_released_and_prevent_double_reversal(): void
+    {
+        $tariffs = app(TariffManagerService::class);
+        $roaming = app(QuotaRoamingEngine::class);
+        $acct = app(UsageAccountingEngine::class);
+        $billing = app(UsageBillingService::class);
+        $settlement = app(MonthlySettlementService::class);
+        $periods = app(AccountingPeriodService::class);
+        $holds = app(BillingAnomalyHoldService::class);
+        $gen = app(VoucherGeneratorService::class);
+
+        $partner = SyntheticRoamingFixtures::createPartner('OVL-A');
+        $net = SyntheticRoamingFixtures::createNetwork($partner, 'NET-OVL-A');
+        SyntheticRoamingFixtures::createRouter($partner, $net, 'nas-ovl-a', '10.200.18.60', 'V7');
+        $tariffs->publishTariffVersion(null, null, '100.0000', 'YER', now('UTC')->subHour(), null);
+
+        $variantId = SyntheticRoamingFixtures::createPackageVariant('PKG-OVL-1', 'CODE_ONLY', 5000000000, 3600, 86400, '500.0000');
+        $vouchers = $gen->generateBatch($variantId, 2, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'];
+
+        // Entitlement 1: 1 GB = 100 YER
+        $roaming->authorize('nas-ovl-a', $vouchers[0]['username'], '', 'ovl-s1', null, '10.200.18.60');
+        $acct->ingest('nas-ovl-a', 'ovl-s1', 'Start', 0, 0, 0, 0, 0, null, null, null, '10.200.18.60');
+        $acct->ingest('nas-ovl-a', 'ovl-s1', 'Stop', 1000000000, 0, 0, 0, 300, null, 'User-Request', null, '10.200.18.60');
+
+        // Entitlement 2: 1 GB = 100 YER
+        $roaming->authorize('nas-ovl-a', $vouchers[1]['username'], '', 'ovl-s2', null, '10.200.18.60');
+        $acct->ingest('nas-ovl-a', 'ovl-s2', 'Start', 0, 0, 0, 0, 0, null, null, null, '10.200.18.60');
+        $acct->ingest('nas-ovl-a', 'ovl-s2', 'Stop', 1000000000, 0, 0, 0, 300, null, 'User-Request', null, '10.200.18.60');
+
+        $billing->processPendingOutbox();
+
+        $ent1 = DB::table('partner_entitlements')->where('voucher_id', $vouchers[0]['id'])->first();
+        $ent2 = DB::table('partner_entitlements')->where('voucher_id', $vouchers[1]['id'])->first();
+        $financeUser = $this->createUserWithRole('finance-ovl@wifiroam.test', 'finance_admin');
+        $period = $periods->resolveOrCreateForUtc(Carbon::now('UTC'));
+
+        // Place TWO overlapping ACTIVE_HOLDs on Entitlement 1
+        $hold1A = $holds->placeHoldOnEntitlement((int) $ent1->id, BillingAnomalyHoldService::CLASS_DISCREPANCY_REVIEW, 'HOLD_REASON_A', 'First review hold.', [], (int) $financeUser->id);
+        $hold1B = $holds->placeHoldOnEntitlement((int) $ent1->id, BillingAnomalyHoldService::CLASS_SESSION_ANOMALY, 'HOLD_REASON_B', 'Second overlapping hold.', [], (int) $financeUser->id);
+
+        // Release Hold 1A -> Entitlement 1 MUST stay HELD_FOR_REVIEW because Hold 1B is still ACTIVE_HOLD
+        $relA = $holds->releaseHold($hold1A, (int) $financeUser->id, 'Cleared reason A only.');
+        $this->assertSame('HELD_FOR_REVIEW', $relA['entitlement_status']);
+        $this->assertSame(1, $relA['remaining_active_holds']);
+        $this->assertSame('HELD_FOR_REVIEW', (string) DB::table('partner_entitlements')->where('id', $ent1->id)->value('status'));
+
+        $stmtId = $settlement->generateOrRefreshStatement($partner, (int) $period->id, 'YER');
+        // Only Entitlement 2 (100 YER) is CONFIRMED; Entitlement 1 remains excluded
+        $this->assertSame('100.0000', (string) DB::table('monthly_statements')->where('id', $stmtId)->value('net_payable_amount'));
+
+        // Release Hold 1B -> NOW Entitlement 1 transitions to CONFIRMED
+        $relB = $holds->releaseHold($hold1B, (int) $financeUser->id, 'Cleared reason B as well.');
+        $this->assertSame('CONFIRMED', $relB['entitlement_status']);
+        $this->assertSame(0, $relB['remaining_active_holds']);
+        $this->assertSame('CONFIRMED', (string) DB::table('partner_entitlements')->where('id', $ent1->id)->value('status'));
+
+        $settlement->generateOrRefreshStatement($partner, (int) $period->id, 'YER');
+        $this->assertSame('200.0000', (string) DB::table('monthly_statements')->where('id', $stmtId)->value('net_payable_amount'));
+
+        // Place TWO overlapping holds on Entitlement 2 and resolve one with correction -> single reversal, sibling closed
+        $hold2A = $holds->placeHoldOnEntitlement((int) $ent2->id, BillingAnomalyHoldService::CLASS_COUNTER_INCONSISTENCY, 'REV_A', 'Counter mismatch A.', [], (int) $financeUser->id);
+        $hold2B = $holds->placeHoldOnEntitlement((int) $ent2->id, BillingAnomalyHoldService::CLASS_BUDGET_EXPOSURE, 'REV_B', 'Exposure check B.', [], (int) $financeUser->id);
+
+        $revId = $holds->resolveHoldWithCorrection($hold2A, (int) $financeUser->id, 'Confirmed reversal.');
+        $this->assertSame('REVERSED', (string) DB::table('partner_entitlements')->where('id', $ent2->id)->value('status'));
+        $this->assertSame('CORRECTED', (string) DB::table('billing_anomaly_holds')->where('id', $hold2B)->value('status'));
+        $this->assertSame($revId, (int) DB::table('billing_anomaly_holds')->where('id', $hold2B)->value('correction_journal_entry_id'));
+        $this->assertSame(1, DB::table('journal_entries')->where('reverses_journal_entry_id', $ent2->journal_entry_id)->count());
+
+        // Replay correction on sibling hold returns the exact same reversal ID (zero duplicate reversals)
+        $this->assertSame($revId, $holds->resolveHoldWithCorrection($hold2B, (int) $financeUser->id, 'Replay on sibling hold.'));
     }
 }

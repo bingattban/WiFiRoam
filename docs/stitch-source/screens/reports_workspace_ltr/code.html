@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Reports Workspace | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">Operations Admin</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications Center" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign Out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin Main Navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Cards</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">4</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System &amp; Monitor</span>
+            </a>
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">Tenant Scope</div>
+          <div class="font-label text-label-sm text-on-surface mt-0.5">Aden Primary Tenant</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Back to Dashboard</span>
+            </a>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="layers" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Reports Workspace States</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface">Reports Workspace</h1>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm tabular-nums">rev-2026.12.23-04</span>
+              </div>
+              <p class="font-body text-body-sm text-text-secondary">
+                Tenant-isolated operational and financial reports (no local traffic or cross-tenant leakage) • Source as-of: <span class="tabular-nums">2026-12-23 21:00:00 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="git-compare" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Compare Networks</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" aria-disabled="true">
+                <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Safe PDF / CSV Export</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <section aria-label="Report Category" class="bg-surface border border-border rounded-lg p-sm shadow-sm flex flex-wrap items-center gap-xs">
+          <button type="button" aria-pressed="true" class="min-h-[40px] px-md rounded bg-primary-soft text-on-primary-soft font-label text-label-sm font-medium" disabled>Usage &amp; Sessions</button>
+          <button type="button" aria-pressed="false" class="min-h-[40px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface font-label text-label-sm" disabled>Vouchers &amp; Packages</button>
+          <button type="button" aria-pressed="false" class="min-h-[40px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface font-label text-label-sm" disabled>Stock</button>
+          <button type="button" aria-pressed="false" class="min-h-[40px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface font-label text-label-sm" disabled>Tariffs &amp; Commission</button>
+          <button type="button" aria-pressed="false" class="min-h-[40px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface font-label text-label-sm" disabled>Statements &amp; Payments</button>
+          <button type="button" aria-pressed="false" class="min-h-[40px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface font-label text-label-sm" disabled>Availability</button>
+          <button type="button" aria-pressed="false" class="min-h-[40px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface font-label text-label-sm" disabled>Backups</button>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-sm">
+            <div class="flex flex-col gap-xs">
+              <label for="l-rep-date" class="font-label text-label-sm text-text-secondary">Date</label>
+              <input id="l-rep-date" type="date" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface tabular-nums" disabled>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="l-rep-tz" class="font-label text-label-sm text-text-secondary">Timezone</label>
+              <select id="l-rep-tz" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+                <option selected>Asia/Aden (UTC+03)</option>
+                <option>UTC</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="l-rep-network" class="font-label text-label-sm text-text-secondary">Network</label>
+              <select id="l-rep-network" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+                <option selected>All Permitted</option>
+                <option>NET-101 (Aden Central)</option>
+                <option>NET-104 (Al-Mansoora)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="l-rep-router" class="font-label text-label-sm text-text-secondary">Router</label>
+              <select id="l-rep-router" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+                <option selected>All Routers</option>
+                <option>RTR-01 (MikroTik-CCR)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="l-rep-batch" class="font-label text-label-sm text-text-secondary">Batch</label>
+              <select id="l-rep-batch" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+                <option selected>All Batches</option>
+                <option>BCH-204</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="l-rep-version" class="font-label text-label-sm text-text-secondary">Version</label>
+              <select id="l-rep-version" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+                <option selected>v4.0 (Stable)</option>
+                <option>v3.9 (Archive)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="l-rep-state" class="font-label text-label-sm text-text-secondary">State</label>
+              <select id="l-rep-state" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+                <option selected>Accepted Only</option>
+                <option>Provisional / Held</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-sm pt-xs border-t border-border">
+            <span class="font-label text-label-sm text-text-secondary">Authoritative source: accepted totals separated from provisional/held and bytes separated from currency.</span>
+            <div class="flex items-center gap-sm">
+              <button type="reset" class="inline-flex items-center justify-center min-h-[40px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Reset</button>
+              <button type="button" class="inline-flex items-center justify-center min-h-[40px] px-md rounded border border-primary bg-primary-soft text-on-primary-soft hover:bg-surface-canvas font-label text-label-sm font-medium" disabled>Apply Filters</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div class="px-lg py-md border-b border-border flex flex-wrap items-center justify-between gap-sm">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">Usage &amp; Sessions Preview</h2>
+              <p class="font-body text-body-sm text-text-secondary">Stable revision <span class="tabular-nums">rev-2026.12.23-04</span> • Display timezone Asia/Aden</p>
+            </div>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums">Showing 3 of 3 permitted networks</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border font-label text-label-sm text-text-secondary">
+                  <th class="py-sm px-md text-start">Network / Scope</th>
+                  <th class="py-sm px-md text-start">Sessions</th>
+                  <th class="py-sm px-md text-start">Usage (Bytes)</th>
+                  <th class="py-sm px-md text-start">Duration (Sec)</th>
+                  <th class="py-sm px-md text-start">Accepted (YER)</th>
+                  <th class="py-sm px-md text-start">State</th>
+                  <th class="py-sm px-md text-end">Details</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">Aden Central Network</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">NET-101 • RTR-01</div>
+                  </td>
+                  <td class="py-sm px-md tabular-nums">1,284</td>
+                  <td class="py-sm px-md tabular-nums">428,910,400,512</td>
+                  <td class="py-sm px-md tabular-nums">3,412,800</td>
+                  <td class="py-sm px-md font-medium tabular-nums">184,250.00 YER</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Accepted</span></td>
+                  <td class="py-sm px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a class="inline-flex items-center justify-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Usage Report</a>
+                      <a class="inline-flex items-center justify-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Statement</a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">Al-Mansoora Network</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">NET-104 • RTR-04</div>
+                  </td>
+                  <td class="py-sm px-md tabular-nums">842</td>
+                  <td class="py-sm px-md tabular-nums">215,440,128,000</td>
+                  <td class="py-sm px-md tabular-nums">1,984,200</td>
+                  <td class="py-sm px-md font-medium tabular-nums">96,400.50 YER</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Accepted</span></td>
+                  <td class="py-sm px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a class="inline-flex items-center justify-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Usage Report</a>
+                      <a class="inline-flex items-center justify-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Statement</a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">Khormaksar Network</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">NET-108 • RTR-09</div>
+                  </td>
+                  <td class="py-sm px-md text-text-muted">— (Unconfirmed)</td>
+                  <td class="py-sm px-md text-text-muted">— (Awaiting sync)</td>
+                  <td class="py-sm px-md text-text-muted">—</td>
+                  <td class="py-sm px-md text-text-muted">0.00 YER (Held)</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">Unknown</span></td>
+                  <td class="py-sm px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a class="inline-flex items-center justify-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Inspect</a>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

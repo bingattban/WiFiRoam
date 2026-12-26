@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>التحقق من الاستعادة — الجوال | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm min-w-0">
+        <a aria-label="العودة" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface shrink-0" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+        <div class="min-w-0">
+          <div class="font-title text-title-sm text-on-surface truncate">التحقق من الاستعادة</div>
+          <div class="font-label text-label-sm text-text-secondary truncate" dir="ltr">2026-12-23 20:48 Asia/Aden</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-xs shrink-0">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <!-- RPO / RTO & Environment -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="font-label text-label-sm text-text-secondary" dir="ltr">rst-20261223-2042</span>
+          <span class="inline-flex px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">إثبات مخبري معزول</span>
+        </div>
+        <div class="grid grid-cols-2 gap-sm pt-xs border-t border-border">
+          <div>
+            <div class="font-label text-label-sm text-text-secondary">RPO (≤ 15د)</div>
+            <div class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">00:08:12</div>
+            <span class="font-label text-label-sm text-on-status-success">ضمن الهدف</span>
+          </div>
+          <div>
+            <div class="font-label text-label-sm text-text-secondary">RTO (≤ 60د)</div>
+            <div class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">00:24:18</div>
+            <span class="font-label text-label-sm text-on-status-success">ضمن الهدف</span>
+          </div>
+        </div>
+        <div class="text-body-sm text-text-secondary pt-xs border-t border-border">
+          البيئة: <span class="text-on-surface" dir="ltr">staging-isolated-01</span> • إعادة فتح الإنتاج تتطلب موافقات منفصلة.
+        </div>
+      </section>
+
+      <!-- Stages Summary -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface">مراحل الاستعادة وإعادة التشغيل</h2>
+        <div class="flex flex-col divide-y divide-border text-body-sm">
+          <div class="py-xs flex items-center justify-between gap-sm">
+            <span>1. البصمة والتشفير</span>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">محقّق</span>
+          </div>
+          <div class="py-xs flex items-center justify-between gap-sm">
+            <span>2. لقطة قاعدة البيانات</span>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">محقّق</span>
+          </div>
+          <div class="py-xs flex items-center justify-between gap-sm">
+            <span>3. إعادة التشغيل (Replay)</span>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">محقّق</span>
+          </div>
+          <div class="py-xs flex items-center justify-between gap-sm">
+            <span>4. التطبيق وخدمة AAA</span>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">محقّق</span>
+          </div>
+          <div class="py-xs flex items-center justify-between gap-sm">
+            <span>5. الجلسات والحصص والأرشيف</span>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">محقّق</span>
+          </div>
+          <div class="py-xs flex items-center justify-between gap-sm">
+            <span>6. إعادة فتح الإنتاج</span>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">يتطلب موافقات</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Before / After Reconciliation Cards -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">مطابقة قبل وبعد الاستعادة</h2>
+          <a class="font-label text-label-sm text-primary" aria-disabled="true">الاستثناءات</a>
+        </div>
+        <div class="flex flex-col divide-y divide-border text-body-sm">
+          <div class="py-xs flex justify-between"><span class="text-text-secondary">قاعدة البيانات</span><span class="tabular-nums text-on-surface" dir="ltr">142,880 / 142,880</span></div>
+          <div class="py-xs flex justify-between"><span class="text-text-secondary">التطبيق و AAA</span><span class="tabular-nums text-on-surface" dir="ltr">v4.0.12 • 18 NAS</span></div>
+          <div class="py-xs flex justify-between"><span class="text-text-secondary">الجلسات</span><span class="tabular-nums text-on-surface" dir="ltr">412 / 412</span></div>
+          <div class="py-xs flex justify-between"><span class="text-text-secondary">الحصص</span><span class="tabular-nums text-on-surface" dir="ltr">1,842,500,000 B</span></div>
+          <div class="py-xs flex justify-between"><span class="text-text-secondary">دفتر الأستاذ</span><span class="tabular-nums text-on-surface" dir="ltr">18,450,250.00 YER</span></div>
+          <div class="py-xs flex justify-between"><span class="text-text-secondary">الأرشيف</span><span class="tabular-nums text-on-surface" dir="ltr">64 / 64</span></div>
+        </div>
+      </section>
+
+      <!-- Actions -->
+      <section class="flex flex-col gap-sm">
+        <button type="button" class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>
+          اعتماد النطاق المحقّق
+        </button>
+        <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          سجل المهام
+        </a>
+        <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          جاهزية الإصدار
+        </a>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

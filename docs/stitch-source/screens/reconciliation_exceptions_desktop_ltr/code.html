@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Reconciliation Exceptions | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign Out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin Main Navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Vouchers</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a data-stitch-href="#hotspot" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">5</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System &amp; Monitor</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">Internal Precision</div>
+          <div class="font-label text-label-sm text-on-surface tabular-nums mt-0.5">DECIMAL(18,4) • YER</div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <!-- Back Link & Title Row -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center gap-sm">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Financial Ledger</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">Reconciliation Exceptions</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                Read-only by default • No auto-repair or blanket hold • As-of: <span class="tabular-nums font-medium text-on-surface">2026-12-23 20:02 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a data-stitch-href="#ui-077-financial-audit" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="file-search" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Independent Audit Report</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="landmark" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Network Statement</span>
+              </a>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+                <i data-lucide="folder-search" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Open Evidence Drawer</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters Toolbar -->
+        <section aria-label="Filter Reconciliation Exceptions" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md">
+            <div class="flex flex-col gap-1">
+              <label for="f-type-ltr" class="font-label text-label-sm text-on-surface">Discrepancy Type</label>
+              <select id="f-type-ltr" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+                <option selected>All Types</option>
+                <option>Accepted Unassigned</option>
+                <option>Unresolved Attribution</option>
+                <option>Duplicate / Late / Reset</option>
+                <option>Held Entitlement</option>
+                <option>Unresolved Grant</option>
+                <option>Ledger Mismatch</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="f-severity-ltr" class="font-label text-label-sm text-on-surface">Severity</label>
+              <select id="f-severity-ltr" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+                <option selected>All</option>
+                <option>Critical</option>
+                <option>High</option>
+                <option>Medium</option>
+                <option>Low</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="f-scope-ltr" class="font-label text-label-sm text-on-surface">Scope / Network</label>
+              <select id="f-scope-ltr" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+                <option selected>All Authorized Networks</option>
+                <option>Al-Noor Net — Al-Mansoora</option>
+                <option>Al-Rayan Net — Crater</option>
+                <option>Al-Sahel Net — Mukalla</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="f-cutoff-ltr" class="font-label text-label-sm text-on-surface">Cutoff (Asia/Aden)</label>
+              <input id="f-cutoff-ltr" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" disabled>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="f-state-ltr" class="font-label text-label-sm text-on-surface">State</label>
+              <select id="f-state-ltr" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+                <option selected>All States</option>
+                <option>Open</option>
+                <option>Under Review</option>
+                <option>Scoped Hold</option>
+                <option>Unknown</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-sm pt-xs border-t border-border">
+            <div class="font-body text-body-sm text-text-secondary">
+              Unit Separation: <strong class="font-medium text-on-surface">Integer Bytes</strong> vs <strong class="font-medium text-on-surface">Money (YER)</strong>
+            </div>
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+              <i data-lucide="rotate-ccw" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Reset Filters</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Exceptions Table -->
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden flex flex-col">
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-surface-canvas">
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">ID &amp; Discrepancy Type</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">Severity &amp; State</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">Scope</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">Expected / Actual</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">Difference</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">References</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface tabular-nums">EXC-2026-019</div>
+                    <div class="text-text-secondary">Ledger Mismatch</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">Critical • Open</span>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Al-Noor Net — Al-Mansoora</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">48,500.00 YER</div>
+                    <div class="tabular-nums text-text-secondary">48,350.00 YER</div>
+                  </td>
+                  <td class="py-md px-md font-medium tabular-nums text-on-status-danger">-150.00 YER</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">JRN-2026-12029</div>
+                    <div class="tabular-nums text-text-secondary">SET-2026-1219</div>
+                  </td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Evidence</button>
+                      <a class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Correction</a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface tabular-nums">EXC-2026-018</div>
+                    <div class="text-text-secondary">Accepted Unassigned</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">High • Open</span>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Al-Rayan Net — Crater</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">1,250,000,000 B</div>
+                    <div class="tabular-nums text-text-secondary">0 B assigned</div>
+                  </td>
+                  <td class="py-md px-md font-medium tabular-nums text-on-status-warning">+1,250,000,000 B</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">SES-2026-88412</div>
+                    <div class="text-text-secondary">Money: — (unattributed)</div>
+                  </td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Evidence</button>
+                      <a class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Session</a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface tabular-nums">EXC-2026-017</div>
+                    <div class="text-text-secondary">Unresolved Attribution</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">High • Under Review</span>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Al-Sahel Net — Mukalla</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">180.00 YER</div>
+                    <div class="tabular-nums text-text-secondary">0.00 YER</div>
+                  </td>
+                  <td class="py-md px-md font-medium tabular-nums text-on-status-danger">-180.00 YER</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">SES-2026-88390</div>
+                    <div class="tabular-nums text-text-secondary">420,000,000 B</div>
+                  </td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Evidence</button>
+                      <a class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Statement</a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface tabular-nums">EXC-2026-016</div>
+                    <div class="text-text-secondary">Duplicate / Late / Reset</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">Medium • Scoped Hold</span>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Al-Noor Net — Al-Mansoora</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">150.00 YER</div>
+                    <div class="tabular-nums text-text-secondary">300.00 YER</div>
+                  </td>
+                  <td class="py-md px-md font-medium tabular-nums text-on-status-warning">+150.00 YER</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">JRN-2026-12029</div>
+                    <div class="tabular-nums text-text-secondary">EVD-2026-0891</div>
+                  </td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Evidence</button>
+                      <a class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Correction</a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface tabular-nums">EXC-2026-015</div>
+                    <div class="text-text-secondary">Held Entitlement / Unresolved Grant</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">Low • Unknown</span>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Al-Rayan Net — Crater</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">2,400.00 YER</div>
+                    <div class="tabular-nums text-text-secondary">— (held)</div>
+                  </td>
+                  <td class="py-md px-md font-medium tabular-nums text-text-secondary">—</td>
+                  <td class="py-md px-md">
+                    <div class="tabular-nums text-on-surface">500,000,000 B</div>
+                    <div class="tabular-nums text-text-secondary">GRN-2026-041</div>
+                  </td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Evidence</button>
+                      <a data-stitch-href="#ui-077-financial-audit" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Audit</a>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="px-md py-sm border-t border-border bg-surface-canvas flex flex-wrap items-center justify-between gap-sm font-body text-body-sm text-text-secondary">
+            <span>Matching exceptions: <strong class="font-medium text-on-surface tabular-nums">5</strong> of <span class="tabular-nums">5</span></span>
+            <div class="flex items-center gap-xs">
+              <button type="button" disabled class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border bg-surface text-text-muted cursor-not-allowed font-label text-label-sm">Previous</button>
+              <span class="px-sm tabular-nums text-on-surface font-medium">1 / 1</span>
+              <button type="button" disabled class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border bg-surface text-text-muted cursor-not-allowed font-label text-label-sm">Next</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Inline Evidence & Scoped Action Drawer -->
+        <section id="evidence-drawer-ltr" class="bg-surface border border-border-strong rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm border-b border-border pb-sm">
+            <div class="flex items-center gap-sm">
+              <i data-lucide="file-search" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+              <h2 class="font-title text-title-sm text-on-surface">Evidence Drawer &amp; Scoped Action — <span class="tabular-nums">EXC-2026-019</span></h2>
+            </div>
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Close Drawer</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">Immutable Reference &amp; Source</span>
+              <span class="font-title text-title-sm text-on-surface tabular-nums">JRN-2026-12029</span>
+              <span class="font-body text-body-sm text-text-secondary">Mismatch against <span class="tabular-nums">SET-2026-1219</span></span>
+            </div>
+
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">Bytes vs Money Separation</span>
+              <span class="font-title text-title-sm text-on-surface tabular-nums">0 B / -150.00 YER</span>
+              <span class="font-body text-body-sm text-text-secondary">Money-only variance (no byte discrepancy)</span>
+            </div>
+
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">Safety Guardrails</span>
+              <span class="font-body text-body-sm text-on-surface">Scoped hold/review restricted to <span class="tabular-nums">NET-ADEN-014</span> only; no blanket hold or auto-repair.</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-sm pt-xs border-t border-border">
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Open Financial Correction</a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Session Detail</a>
+              <a data-stitch-href="#ui-077-financial-audit" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Independent Audit Report</a>
+            </div>
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-danger text-on-danger hover:bg-danger-hover font-label text-label-sm" disabled>Scoped Hold (Exception Only)</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

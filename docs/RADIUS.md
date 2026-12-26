@@ -1,9 +1,9 @@
 # Wi-Fi Roam (تجوال واي فاي) — FreeRADIUS Integration & Phase 07.9 PoC Specification
 
 **Phase:** 04 — Software Architecture Design (Steps 04.7, 04.8)  
-**Version:** 1.2.0  
-**Date:** 2026-12-20  
-**Upstream Reference:** FreeRADIUS `v3.2.x` (verified stable `3.2.11`, GPL-2.0 standalone daemon)  
+**Version:** 1.3.0  
+**Date:** 2026-12-23  
+**Upstream Reference:** FreeRADIUS `v3.2.x` (upstream stable `3.2.11`, GPL-2.0 standalone daemon; current `infra/freeradius/Dockerfile` pin `3.2.6-alpine` tracked for upgrade/CVE-2024-3596 verification in `docs/REFERENCE_ANALYSIS.md` §2.3)  
 **Governing Decisions:** `A09`, `A13`, `A18`, `A19`, `A20`, `A21`, `A23`, `A40`, `OD-20261220` (`300s` Interim-Update)
 
 ---
@@ -70,6 +70,9 @@ Before any production feature module is built (Phase 09+), **Phase 07.9** execut
 5. **Fixture 5 — Concurrent Login & Global Single-Session Lock (`A21`):** Two parallel `radtest` calls for the same voucher result in exactly 1 `Access-Accept` and 1 `Access-Reject` (or controlled handover) — zero double grants.
 6. **Fixture 6 — `3 + 2 + 5 GB` Multi-Network Roaming & Exhaustion Rejection (`A01`, `A19`):** Single synthetic `10 GB` voucher consumes `3 GB` on synthetic NAS-A (`7 GB` left), `2 GB` on synthetic NAS-B (`5 GB` left), and `5 GB` on synthetic NAS-C (`0` left); any subsequent `Access-Request` returns `Access-Reject` (`VOUCHER_EXHAUSTED`).
 7. **Fixture 7 — Fail-Closed Outage (`A09`):** Stopping the Laravel REST endpoint causes FreeRADIUS to return `Access-Reject` immediately rather than granting unverified access.
+8. **Fixture 8 — CoA / `Disconnect-Request` & Timeout Handling (`A21`, `A22`):** Synthetic `radclient` / mock NAS exercises `ACK` (session closed cleanly, handover unblocked), `NAK`, and `TIMEOUT` (prior session transitions to `UNCERTAIN` with `recovery_grant_hold`, blocking new grants fail-closed).
+
+> **Isolated Executable Kit & Ch. 53 Scope Limit:** The synthetic PoC harness lives in `infra/poc-radius-07-9/` (`run_poc.sh`, `poc_rest_server.php`, `freeradius_conf/radiusd.conf`) with zero dependency on production networks or real customer vouchers. Per `v4.0 Ch. 53`, Level 1 synthetic PoC results validate protocol framing only and **never** substitute for independent RouterOS v6 vs. v7 physical capability qualification (Level 3, Phases 15 & 27–28).
 
 ### 4.2 Evidence-Level Distinctions (Strict Honesty Gate)
 | Evidence Level | Environment | What It Proves | What It Does NOT Prove |

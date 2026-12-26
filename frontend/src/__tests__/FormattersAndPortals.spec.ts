@@ -28,6 +28,14 @@ describe('Wi-Fi Roam Formatters & Multi-Portal UI (Phases 09.7, 20-21)', () => {
     expect(wrapper.text()).toContain('تجوال واي فاي');
     expect(wrapper.text()).toContain('الاستعلام المباشر عن الكرت الموحد');
     expect(wrapper.find('#guest-voucher-password').exists()).toBe(true);
+    expect(wrapper.find('[data-portal="customer"]').exists()).toBe(true);
+    await wrapper.find('button[data-portal="customer"]').trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('customer');
+    expect(wrapper.find('[data-testid="portal-sign-in"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="customer-auth-tabs"]').exists()).toBe(true);
+    await wrapper.find('[data-testid="customer-register-tab"]').trigger('click');
+    expect(wrapper.find('[data-testid="customer-register-form"]').exists()).toBe(true);
 
     // Switch to Partner Portal
     await wrapper.find('button[data-portal="partner"]').trigger('click');

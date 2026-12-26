@@ -21,7 +21,9 @@ GDRIVE_BINLOG_REMOTE="${GDRIVE_BINLOG_REMOTE:-}"
 BINLOG_RECOVERY_SNAPSHOT="${BINLOG_RECOVERY_SNAPSHOT:-}"
 BACKUP_ENCRYPTION_KEY_FILE="${BACKUP_ENCRYPTION_KEY_FILE:-}"
 BACKUP_ENCRYPTION_PASSPHRASE="${BACKUP_ENCRYPTION_PASSPHRASE:-}"
-LOCK_FILE="${LOCK_FILE:-/tmp/wifi_roam_binlog_ship.lock}"
+LOCK_FILE="${LOCK_FILE:-${BINLOG_ARCHIVE_DIR}/.wifi_roam_binlog_ship.lock}"
+BINLOG_RECEIPT_FILE="${BINLOG_RECEIPT_FILE:-${BINLOG_ARCHIVE_DIR}/latest-host-receipt.json}"
+BINLOG_HOST_ID="${BINLOG_HOST_ID:-$(hostname -f 2>/dev/null || hostname 2>/dev/null || echo unknown-host)}"
 BINLOG_RETENTION_DAYS="${BINLOG_RETENTION_DAYS:-7}"
 
 umask 077
@@ -34,7 +36,16 @@ if ! flock -n 9; then
 fi
 
 PASS_ARG=()
-if [[ -n "${BACKUP_ENCRYPTION_KEY_FILE}" && -r "${BACKUP_ENCRYPTION_KEY_FILE}" ]]; then
+if [[ -n "${BACKUP_ENCRYPTION_KEY_FILE}" ]]; then
+  if [[ ! -f "${BACKUP_ENCRYPTION_KEY_FILE}" || ! -r "${BACKUP_ENCRYPTION_KEY_FILE}" || ! -s "${BACKUP_ENCRYPTION_KEY_FILE}" ]]; then
+    echo "ERROR: BACKUP_ENCRYPTION_KEY_FILE is missing, unreadable, or empty." >&2
+    exit 1
+  fi
+  key_mode="$(stat -c '%a' "${BACKUP_ENCRYPTION_KEY_FILE}" 2>/dev/null || echo '777')"
+  if (( (8#${key_mode} & 0007) != 0 )); then
+    echo "ERROR: BACKUP_ENCRYPTION_KEY_FILE must not be world-readable (mode ${key_mode})." >&2
+    exit 1
+  fi
   PASS_ARG=("-pass" "file:${BACKUP_ENCRYPTION_KEY_FILE}")
 elif [[ -n "${BACKUP_ENCRYPTION_PASSPHRASE}" ]]; then
   PASS_ARG=("-pass" "env:BACKUP_ENCRYPTION_PASSPHRASE")
@@ -230,8 +241,20 @@ if [[ -n "${GDRIVE_BINLOG_REMOTE}" ]] && (( SHIPPED_COUNT > 0 )); then
   done
   OFF_SERVER_SYNCED=true
 fi
-echo "BINLOG_SHIP_OK active=${ACTIVE_BINLOG} archived=${ARCHIVED_COUNT} shipped=${SHIPPED_COUNT} retained_first_sequence=${first_sequence} retained_last_sequence=${last_sequence} off_server_synced=${OFF_SERVER_SYNCED} local_prune_held=${LOCAL_PRUNE_HELD}"
+# A remotely verified segment range alone is not a snapshot-to-terminal
+# recovery chain. Only publish a fresh signed recovery checkpoint when the
+# anchored catalog was itself verified by destination readback.
+if [[ "${CHAIN_MANIFEST_SYNCED}" == true ]]; then
+  WR_HOST_ID="${BINLOG_HOST_ID}" \
+    python3 "${SCRIPT_DIR}/emit-binlog-receipt.py" \
+      "${CHAIN_MANIFEST}" "${CHAIN_MANIFEST_SHA}" "${BINLOG_RECEIPT_FILE}"
+  echo "BINLOG_HOST_RECEIPT file=$(basename "${BINLOG_RECEIPT_FILE}") sha256=${CHAIN_MANIFEST_SHA}"
+elif [[ "${OFF_SERVER_SYNCED}" == true ]]; then
+  echo "BINLOG_HOST_RECEIPT_WITHHELD reason=snapshot_anchored_chain_not_verified"
+fi
 
 if [[ -n "${CHAIN_MANIFEST}" ]]; then
   echo "BINLOG_CHAIN_MANIFEST file=$(basename "${CHAIN_MANIFEST}") sha256=${CHAIN_MANIFEST_SHA} next_active=${ACTIVE_BINLOG} destination_readback=${CHAIN_MANIFEST_SYNCED}"
 fi
+
+echo "BINLOG_SHIP_OK active=${ACTIVE_BINLOG} archived=${ARCHIVED_COUNT} shipped=${SHIPPED_COUNT} retained_first_sequence=${first_sequence} retained_last_sequence=${last_sequence} off_server_synced=${OFF_SERVER_SYNCED} local_prune_held=${LOCAL_PRUNE_HELD}"

@@ -1,9 +1,9 @@
 # Wi-Fi Roam (تجوال واي فاي) — MikroTik RouterOS v6 & v7 Integration, Coexistence & Page Delivery Design
 
 **Phase:** 04 — Software Architecture Design (Step 04.7)  
-**Version:** 1.2.0  
-**Date:** 2026-12-20  
-**Governing Invariants:** `A04`, `A05`, `A06`, `A07`, `A08`, `A09`, `OD-20261220` (`300s` Interim-Update), `OD-20261220-HOTSPOT` (`LP-01`–`LP-07`, `ADR-014`)
+**Version:** 1.3.0  
+**Date:** 2026-12-23  
+**Governing Invariants:** `A04`, `A05`, `A06`, `A07`, `A08`, `A09`, `OD-20261220` (`300s` Interim-Update), `OD-20261220-HOTSPOT` (`LP-01`–`LP-07`, `ADR-014`), `v3.0 Ch. 18–20, 40, 44, 47`, `v4.0 Ch. 53–56`
 
 ---
 
@@ -87,3 +87,12 @@ Participating partners operate independent local hotspots alongside Wi-Fi Roam. 
 Every partner onboarding template generated in Phase 15 includes an inverse **1-command rollback script** that:
 1. Removes only the tagged `comment="wifi-roam-managed"` `/radius` entry, `/radius incoming` rule (if newly enabled), and VPN interface/peer, and restores the pre-change HotSpot login baseline if deployed.
 2. Never deletes, overwrites, or resets existing partner `/ip hotspot user`, firewall rules, queues, or local User Manager databases.
+
+---
+
+## 6. Guided Enrollment, Independent Capability Qualification, Diagnostics & Drift Resolution (`v3.0 Ch. 18–20, 40, 44, 47` | `v4.0 Ch. 53–56`)
+
+- **RouterOS v6/v7 Independent Capability Qualification (`v4.0 Ch. 53`):** Each target `(router_id, routeros_major, hotspot_profile_name)` must pass independent observed capability qualification over the secured VPN Connector before entering the allowed deployment matrix. Unqualified firmware/profiles or missing production transport bindings remain fail-closed (`AWAITING_VERIFICATION` / `unsupported`)—never silently promoted to `VERIFIED`.
+- **Elimination of Caller-Forged Qualification & Independent Read-Back (`v4.0 Ch. 56`):** Profile qualification and pre-change baseline capture must originate from verified device read-back via `HotspotDiscoveryTransportInterface` and `HotspotDeploymentTransportInterface`, **never** from caller-supplied `original_login_html` payloads in HTTP/UI clients. *(Forensic handoff tracked for Phase 10 Connector & Phase 21 UI: production transport implementations remain to be bound over `null` defaults, and `frontend/src/api/client.ts:1320` `original_login_html` must be retired in favor of server-observed discovery.)*
+- **Scoped Read-Only Diagnostics & Incident Triage (`v3.0 Ch. 18–20, 40` | `v4.0 Ch. 54`):** Network diagnostics collect typed, read-only VPN tunnel, RADIUS Auth/Acct, CoA `3799`, heartbeat, and observed-page revision telemetry correlated with `DiscoveryAndAnomalyVisibilityService`—strictly tenant-scoped for read-only partners and with zero raw interactive router CLI shells.
+- **Scoped Reversible Drift Resolution & Safe Retry (`v3.0 Ch. 44, 47` | `v4.0 Ch. 55`):** Any divergence between `desired_release_id` and `observed_release_id` marks the specific `(router_id, hotspot_profile_name)` as `DRIFT_DETECTED` or `RECOVERY_REQUIRED`; operators resolve drift strictly per-target via reversible `restore` (immutable pre-change baseline) or idempotent re-application of an approved release, preserving existing local topology and local vouchers.

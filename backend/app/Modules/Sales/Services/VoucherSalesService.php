@@ -122,6 +122,13 @@ final class VoucherSalesService
             if ($voucher->status !== 'GENERATED') {
                 throw new DomainException("Voucher must be GENERATED to be sold (current: {$voucher->status}).");
             }
+            if (($voucher->customer_allocated_at_utc ?? null) !== null
+                || DB::table('customer_card_purchases')->where('voucher_id', $voucherId)->exists()) {
+                throw new DomainException("VOUCHER_ALREADY_PURCHASED_BY_CUSTOMER: Voucher #{$voucherId} has already been allocated to a customer purchase.");
+            }
+            if ((bool) ($voucher->customer_purchase_approved ?? false)) {
+                throw new DomainException("VOUCHER_RESERVED_FOR_CUSTOMER_INVENTORY: Voucher #{$voucherId} is approved for customer purchasing inventory and cannot be sold externally.");
+            }
 
             $version = DB::table('package_versions')->where('id', $voucher->package_version_id)->first();
             if (! $version) {

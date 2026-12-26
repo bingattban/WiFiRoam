@@ -246,6 +246,14 @@ final class RoamingQueryAndJourneyTest extends TestCase
         $this->assertSame('UNCERTAIN_RESERVATION_LOCKED', $deny2B['reason_code']);
 
         // Approved reconciliation confirms 1 GB additional usage -> 3 GB total consumed, 7 GB safely released
+        DB::table('coa_requests')->insert([
+            'roaming_session_id' => (int) $auth2A['session_id'],
+            'router_id' => (int) DB::table('roaming_sessions')->where('id', (int) $auth2A['session_id'])->value('router_id'),
+            'request_type' => 'DISCONNECT',
+            'status' => 'ACK',
+            'reason_code' => 'VERIFIED_DISCONNECT_ACK',
+            'created_at_utc' => now('UTC'),
+        ]);
         $roaming->reconcileUncertainSession((int) $auth2A['session_id'], 1_000_000_000, (int) $admin->id, 'VERIFIED_ROUTER_COUNTER_AUDIT');
 
         $auth2B = $roaming->authorize($nas['B'], $voucher2['username'], $voucher2['username'], 'j13-v2-B');

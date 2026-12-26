@@ -9,9 +9,12 @@ use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 final class UsageBillingService
 {
+    public const MAX_OUTBOX_ATTEMPTS = 5;
+
     public function __construct(
         private readonly DoubleEntryLedgerService $ledger,
         private readonly AccountingPeriodService $periods,
@@ -42,6 +45,11 @@ final class UsageBillingService
             // Reject incomplete or unattributed usage records (17.2)
             if (! $usage->partner_id || ! $usage->network_id || ! $usage->voucher_id) {
                 throw new DomainException('INCOMPLETE_USAGE_ATTRIBUTION: Accepted usage record is missing trusted partner, network, or voucher attribution.');
+            }
+
+            $network = DB::table('networks')->where('id', (int) $usage->network_id)->first();
+            if (! $network || (int) $network->partner_id !== (int) $usage->partner_id) {
+                throw new DomainException('MISATTRIBUTED_USAGE_NETWORK: Accepted usage network does not exist or does not belong to the attributed partner.');
             }
 
             $voucher = DB::table('vouchers')->where('id', $usage->voucher_id)->first();
@@ -211,6 +219,9 @@ final class UsageBillingService
                 'rate_per_hour' => $tariff->rate_per_hour !== null ? (string) $tariff->rate_per_hour : null,
                 'commission_rule_version_id' => $commissionRule !== null ? (int) $commissionRule->id : null,
                 'commission_rate_percent' => $commissionRule !== null ? (string) $commissionRule->rate_percent : '0.0000',
+                'commission_fixed_amount' => $commissionRule !== null ? (string) $commissionRule->fixed_amount : '0.0000',
+                'commission_basis' => $commissionRule !== null ? (string) ($commissionRule->commission_basis ?? 'CONSUMPTION') : null,
+                'commission_liable_party' => $commissionRule !== null ? (string) ($commissionRule->liable_party ?? 'PARTNER') : null,
                 'funding_type' => (string) $batch->funding_type,
                 'promotional_budget_id' => $promotionalBudgetId,
                 'sponsor_type' => $sponsorType,
@@ -296,27 +307,63 @@ final class UsageBillingService
             $this->markOutboxCompleted($acceptedUsageId);
 
             return $entitlementId;
-        });
+        }, 3);
     }
 
     /**
-     * Process all pending usage.accepted.v1 outbox events idempotently.
+     * Process all eligible pending usage.accepted.v1 outbox events idempotently,
+     * applying bounded exponential retry backoff and dead-letter isolation on poison events.
      */
     public function processPendingOutbox(): int
     {
+        $nowUtc = Carbon::now('UTC');
         $events = DB::table('outbox_events')
             ->where('event_type', 'usage.accepted.v1')
             ->where('status', 'PENDING')
+            ->where(function ($query) use ($nowUtc): void {
+                $query->where('attempts', 0)
+                    ->orWhere('available_at_utc', '<=', $nowUtc->format('Y-m-d H:i:s'));
+            })
             ->orderBy('id')
             ->get();
 
         $processed = 0;
         foreach ($events as $event) {
-            /** @var array{accepted_usage_id?: int} $payload */
-            $payload = json_decode((string) $event->payload_json, true) ?? [];
-            if (isset($payload['accepted_usage_id'])) {
+            $payload = json_decode((string) $event->payload_json, true);
+            if (! is_array($payload) || ! isset($payload['accepted_usage_id']) || ! is_numeric($payload['accepted_usage_id']) || (int) $payload['accepted_usage_id'] <= 0) {
+                DB::table('outbox_events')
+                    ->where('id', $event->id)
+                    ->update([
+                        'status' => 'DEAD_LETTER',
+                        'attempts' => ((int) ($event->attempts ?? 0)) + 1,
+                        'processed_at_utc' => $nowUtc,
+                    ]);
+
+                continue;
+            }
+
+            try {
                 $this->processAcceptedUsage((int) $payload['accepted_usage_id']);
                 $processed++;
+            } catch (Throwable) {
+                $nextAttempts = ((int) ($event->attempts ?? 0)) + 1;
+                if ($nextAttempts >= self::MAX_OUTBOX_ATTEMPTS) {
+                    DB::table('outbox_events')
+                        ->where('id', $event->id)
+                        ->update([
+                            'status' => 'DEAD_LETTER',
+                            'attempts' => $nextAttempts,
+                            'processed_at_utc' => Carbon::now('UTC'),
+                        ]);
+                } else {
+                    $backoffSeconds = min(300, 10 * (2 ** ($nextAttempts - 1)));
+                    DB::table('outbox_events')
+                        ->where('id', $event->id)
+                        ->update([
+                            'attempts' => $nextAttempts,
+                            'available_at_utc' => Carbon::now('UTC')->addSeconds($backoffSeconds)->format('Y-m-d H:i:s'),
+                        ]);
+                }
             }
         }
 

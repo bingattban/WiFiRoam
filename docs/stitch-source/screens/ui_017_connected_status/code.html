@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالة الاتصال والرصيد | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Router-Local Standalone Header -->
+    <header class="bg-surface border-b border-border">
+      <div class="max-w-[440px] mx-auto px-lg py-md flex items-center justify-between gap-sm">
+        <a class="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+        <span class="px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm shrink-0">متصل الآن</span>
+      </div>
+    </header>
+
+    <!-- Main Router-Local Content (max 440px) -->
+    <main class="flex-1 w-full max-w-[440px] mx-auto px-lg py-lg flex flex-col gap-md">
+      <!-- 1. Title & Context / As-of -->
+      <header class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">حالة الاتصال والرصيد</h1>
+          <button id="refresh-status-btn" type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            
+            <span>تحديث الحالة</span>
+          </button>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+          تفاصيل الجلسة النشطة والرصيد المتبقي وفق آخر تأكيد من النظام.
+        </p>
+        <div class="flex items-center justify-between gap-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            2026-12-23 17:45 Asia/Aden
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            REF: WR-****-4812
+          </span>
+        </div>
+      </header>
+
+      <!-- Refresh Status Inline Notice (Hidden by default) -->
+      <div id="refresh-feedback" hidden role="status" class="bg-status-info text-on-status-info border border-border rounded-lg px-md py-sm font-label text-label-sm">
+        تم تحديث بيانات الجلسة وفق آخر قراءة مؤكدة.
+      </div>
+
+      <!-- 2. Network Name Card -->
+      <section aria-label="الشبكة المتصلة" class="bg-surface border border-border rounded-lg p-md shadow-sm flex items-center justify-between gap-sm">
+        <div class="flex flex-col gap-0.5">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">الشبكة المتصلة</span>
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">شبكة البرق نت — المكلا</span>
+        </div>
+        <span class="px-sm py-0.5 rounded-md bg-primary-soft text-on-primary-soft font-label text-label-sm shrink-0">جلسة نشطة</span>
+      </section>
+
+      <!-- 3. Remaining Data & Validity/Time (Separate) -->
+      <section aria-label="الرصيد والصلاحية" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <!-- Remaining Data with Compact Progress Bar (Finite Allowance) -->
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-baseline justify-between gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">البيانات المتبقية</span>
+            <span data-design-text-token="metric-lg" class="font-headline text-metric-lg text-on-surface tabular-nums" dir="ltr">1.45 GB</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-surface-canvas border border-border overflow-hidden" role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="نسبة البيانات المتبقية">
+            <div class="h-full bg-primary rounded-full"></div>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">من إجمالي الباقة</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">1.45 GB / 2.00 GB</span>
+          </div>
+        </div>
+
+        <hr class="border-border">
+
+        <!-- Validity / Time (Separate) -->
+        <div class="flex items-center justify-between gap-sm">
+          <div class="flex flex-col gap-0.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">الصلاحية المتبقية</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">تنتهي الصلاحية في</span>
+          </div>
+          <div class="flex flex-col items-end gap-0.5">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums">71 ساعة و 45 دقيقة</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-26 17:30 Asia/Aden</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Session Upload / Download / Total + Duration & Last Accounting Update -->
+      <section aria-label="تفاصيل استهلاك الجلسة" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">استهلاك الجلسة الحالية</h2>
+
+        <dl class="grid grid-cols-3 gap-sm text-center">
+          <div class="bg-surface-canvas border border-border rounded-lg p-sm flex flex-col gap-0.5">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">الرفع</dt>
+            <dd data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">84.2 MB</dd>
+          </div>
+          <div class="bg-surface-canvas border border-border rounded-lg p-sm flex flex-col gap-0.5">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">التنزيل</dt>
+            <dd data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">478.6 MB</dd>
+          </div>
+          <div class="bg-surface-canvas border border-border rounded-lg p-sm flex flex-col gap-0.5">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">الإجمالي</dt>
+            <dd data-design-text-token="label-lg" class="font-label text-label-lg text-primary tabular-nums" dir="ltr">562.8 MB</dd>
+          </div>
+        </dl>
+
+        <dl class="divide-y divide-border border-t border-border">
+          <div class="py-sm flex items-center justify-between gap-sm">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">مدة الجلسة</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">02:14:35</dd>
+          </div>
+          <div class="pt-sm flex items-center justify-between gap-sm">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">آخر تحديث محاسبي</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 17:45 Asia/Aden</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- 5. Support Actions (Call / WhatsApp if configured) -->
+      <section aria-label="التواصل مع الدعم" class="grid grid-cols-2 gap-sm">
+        <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          
+          <span>اتصال بالدعم</span>
+        </a>
+        <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          
+          <span>واتساب الدعم</span>
+        </a>
+      </section>
+
+      <!-- 6. Logout at Bottom with Termination Confirmation -->
+      <section aria-label="إنهاء الجلسة" class="pt-xs">
+        <button id="open-logout-confirm" type="button" class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-danger text-on-danger hover:bg-danger-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger" disabled>
+          
+          <span>تسجيل الخروج وإنهاء الجلسة</span>
+        </button>
+      </section>
+
+      <!-- Support Footer -->
+      <footer class="pt-sm border-t border-border flex flex-col gap-xs text-center">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+          يتم احتساب الاستهلاك النهائي بعد تأكيد الراوتر لإنهاء الجلسة.
+        </p>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+          SAMPLE: STATUS-ACTIVE-01
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Termination Confirmation Dialog -->
+  <div id="logout-confirm-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="logout-dialog-title" class="fixed inset-0 z-50 bg-on-surface/50 flex items-center justify-center p-lg">
+    <div class="w-full max-w-[380px] bg-surface border border-border rounded-lg p-lg shadow-lg flex flex-col gap-md">
+      <div class="flex flex-col gap-xs">
+        <h2 id="logout-dialog-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">تأكيد إنهاء الجلسة</h2>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+          سيتم قطع اتصال الإنترنت عن هذا الجهاز فور تأكيد الخادم. يمكنك إعادة الدخول لاحقاً إذا بقي رصيد أو صلاحية.
+        </p>
+      </div>
+      <div class="bg-surface-canvas border border-border rounded-lg p-sm flex items-center justify-between gap-sm">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">الجلسة المستهدفة</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums" dir="ltr">WR-****-4812</span>
+      </div>
+      <div class="flex items-center justify-between gap-sm pt-xs">
+        <button id="cancel-logout-btn" type="button" class="flex-1 inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>إلغاء</button>
+        <a id="confirm-logout-link" class="flex-1 inline-flex items-center justify-center min-h-[44px] px-md rounded bg-danger text-on-danger hover:bg-danger-hover font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger" aria-disabled="true">تأكيد الإنهاء</a>
+      </div>
+    </div>
+  </div>
+
+  
+
+
+</body></html>

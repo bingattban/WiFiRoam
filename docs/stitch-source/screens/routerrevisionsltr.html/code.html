@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Router Revisions &amp; Drift | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight" data-design-text-token="title-sm">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="rtl" data-design-text-token="label-sm">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">AR</span>
+        </a>
+
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Operations Manager</div>
+          </div>
+          <a aria-label="Sign out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin main navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Dashboard</span>
+          </a>
+
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-current="page" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Partners &amp; Networks</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface text-on-primary-soft font-label text-label-sm tabular-nums">24</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Unified Cards</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Sessions &amp; Usage</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Finance</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Hotspot Pages</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Reports</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Support</span>
+          </a>
+
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">5</span>
+          </a>
+
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">System &amp; Monitor</span>
+            </a>
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Identity &amp; Roles</span>
+            </a>
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-1">
+          <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Shared Connector: Connected</span>
+          <span class="font-label text-label-sm text-text-muted tabular-nums" data-design-text-token="label-sm">SAMPLE • REVISIONS-01</span>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 min-w-0 p-lg lg:p-xl flex flex-col gap-xl">
+        <div class="flex flex-col gap-md">
+          <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-xs text-text-secondary font-label text-label-sm">
+            <a class="inline-flex items-center gap-1 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span data-design-text-token="label-sm">Router Detail</span>
+            </a>
+            <span aria-hidden="true">/</span>
+            <span data-design-text-token="label-sm">MikroTik Routers</span>
+            <span aria-hidden="true">/</span>
+            <span class="tabular-nums" data-design-text-token="label-sm">Router A</span>
+            <span aria-hidden="true">/</span>
+            <span class="text-on-surface" data-design-text-token="label-sm">Router Revisions &amp; Drift</span>
+          </nav>
+
+          <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <div class="flex flex-wrap items-center gap-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Router Revisions &amp; Drift</h1>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">
+                  <i data-lucide="alert-circle" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                  <span data-design-text-token="label-sm">Drift Detected</span>
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-lg gap-y-xs font-body text-body-sm text-text-secondary">
+                <span data-design-text-token="body-sm">Device: <strong class="text-on-surface font-label">Router A (RTR-014)</strong> — Al-Nukhba Telecom</span>
+                <span data-design-text-token="body-sm">Observed as of: <span class="tabular-nums">2026-12-23 14:20</span> (Asia/Aden)</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm" data-design-text-token="label-sm">SAMPLE</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="shield-alert" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Incident Detail</span>
+              </a>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="archive" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Original Baselines</span>
+              </a>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="file-cog" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Prepare Authorized Remediation Plan</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desired vs Observed -->
+        <section aria-labelledby="desired-observed-ltr" class="flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-md">
+            <h2 id="desired-observed-ltr" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Desired vs. Observed Revision</h2>
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="git-compare" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span data-design-text-token="label-md">View Diff</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+            <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm border-b border-border pb-sm">
+                <div class="flex items-center gap-sm">
+                  <i data-lucide="check-circle-2" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+                  <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Desired Approved Revision</h3>
+                </div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm" data-design-text-token="label-sm">Server Approved</span>
+              </div>
+              <dl class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+                <div class="flex flex-col gap-1">
+                  <dt class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Revision</dt>
+                  <dd class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">rev-2026.12.18-04</dd>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <dt class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Hash</dt>
+                  <dd class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">sha256:8f4c...e19a</dd>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <dt class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Approved Time</dt>
+                  <dd class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">2026-12-18 09:15 (Asia/Aden)</dd>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <dt class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Authorized Scope</dt>
+                  <dd class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Managed Hotspot &amp; AAA Scope</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm border-b border-border pb-sm">
+                <div class="flex items-center gap-sm">
+                  <i data-lucide="radar" class="w-5 h-5 text-on-status-warning" aria-hidden="true"></i>
+                  <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Observed Device State</h3>
+                </div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm" data-design-text-token="label-sm">Drift</span>
+              </div>
+              <dl class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+                <div class="flex flex-col gap-1">
+                  <dt class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Observed Version</dt>
+                  <dd class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">rev-2026.12.18-04+local</dd>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <dt class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Observed Hash</dt>
+                  <dd class="font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">sha256:3b19...7d02</dd>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <dt class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Observation Time</dt>
+                  <dd class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">2026-12-23 14:20 (Asia/Aden)</dd>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <dt class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Classification</dt>
+                  <dd class="font-body text-body-sm text-on-status-warning" data-design-text-token="body-sm">Unapproved Local Drift</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+            <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Separate Operational Dimensions</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md pt-xs">
+              <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Tunnel Reachability</span>
+                <span class="inline-flex w-fit items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm" data-design-text-token="label-sm">Connected</span>
+              </div>
+              <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Management Identity</span>
+                <span class="inline-flex w-fit items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm" data-design-text-token="label-sm">Verified</span>
+              </div>
+              <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">AAA Auth</span>
+                <span class="inline-flex w-fit items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm" data-design-text-token="label-sm">Active (Modified)</span>
+              </div>
+              <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Accounting</span>
+                <span class="inline-flex w-fit items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm" data-design-text-token="label-sm">Observed</span>
+              </div>
+              <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Eligibility</span>
+                <span class="inline-flex w-fit items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm" data-design-text-token="label-sm">Restricted (Drift)</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Redacted Diff -->
+        <section id="redacted-diff-panel" class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-sm border-b border-border pb-md">
+            <div class="flex flex-col gap-1">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Redacted Diff, Provenance &amp; Scope</h2>
+              <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">Raw RouterOS scripts, secrets, and private management addresses are redacted.</p>
+            </div>
+            <span class="inline-flex w-fit items-center gap-1.5 px-2.5 py-1 rounded-md bg-status-info text-on-status-info font-label text-label-sm" data-design-text-token="label-sm">No Automatic Overwrite</span>
+          </div>
+
+          <div class="border border-border rounded-lg overflow-hidden">
+            <div class="divide-y divide-border">
+              <div class="p-md flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+                <div class="flex flex-col gap-1">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">AAA Interim Update Interval</span>
+                  <span class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">Desired: 300s — Observed: 600s</span>
+                </div>
+                <span class="inline-flex w-fit items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm" data-design-text-token="label-sm">Value Drift</span>
+              </div>
+              <div class="p-md flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+                <div class="flex flex-col gap-1">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Local Walled Garden Entry</span>
+                  <span class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">[REDACTED_LOCAL_ENTRY]</span>
+                </div>
+                <span class="inline-flex w-fit items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm" data-design-text-token="label-sm">Local Change</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Original Baseline Separate -->
+        <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Original Baseline (Separate)</h2>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm" data-design-text-token="label-sm">Isolated from Revisions</span>
+            </div>
+            <p class="font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">ID: BSL-2026-11-02-01 • sha256:1a04...9c22 • Captured 2026-11-02 10:05</p>
+          </div>
+          <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">Open Baselines</a>
+        </section>
+
+        <!-- Revision List -->
+        <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Revision History</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-surface-canvas">
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Revision &amp; Hash</th>
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Actor</th>
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Job ID</th>
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Time (Asia/Aden)</th>
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Result</th>
+                  <th scope="col" class="py-sm px-md text-end font-label text-label-sm text-text-secondary">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <tr>
+                  <td class="py-md px-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">rev-2026.12.18-04+local</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums" data-design-text-token="label-sm">sha256:3b19...7d02</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Local Device Observation</td>
+                  <td class="py-md px-md font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">—</td>
+                  <td class="py-md px-md font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">2026-12-23 14:20</td>
+                  <td class="py-md px-md"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm" data-design-text-token="label-sm">Drift</span></td>
+                  <td class="py-md px-md text-end"><button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>View Diff</button></td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">rev-2026.12.18-04</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums" data-design-text-token="label-sm">sha256:8f4c...e19a</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Ahmed Bawazir</td>
+                  <td class="py-md px-md font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">JOB-4102</td>
+                  <td class="py-md px-md font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">2026-12-18 09:15</td>
+                  <td class="py-md px-md"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm" data-design-text-token="label-sm">Verified</span></td>
+                  <td class="py-md px-md text-end"><button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>Restore Revision</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Restore Confirmation (Hidden) -->
+        <section id="restore-confirm-panel" hidden class="bg-surface border border-danger rounded-lg shadow-sm p-lg flex flex-col gap-md">
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Confirm Approved Revision Restore</h2>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">Target: <strong class="text-on-surface font-label">Router A (RTR-014)</strong> • Revision <strong id="restore-target-rev" class="tabular-nums">rev-2026.12.18-04</strong> (<span id="restore-target-hash" class="tabular-nums">sha256:8f4c...e19a</span>)</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-1">
+              <label for="restore-reason-ltr" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Reason</label>
+              <input id="restore-reason-ltr" type="text" placeholder="Enter reason for restore" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="restore-mfa-ltr" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">MFA Reauthentication</label>
+              <input id="restore-mfa-ltr" type="text" placeholder="000000" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            </div>
+          </div>
+          <div class="flex items-center justify-between pt-sm border-t border-border">
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded border border-border-strong bg-surface text-on-surface font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>Cancel</button>
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-danger text-on-danger font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>Confirm Restore Request</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

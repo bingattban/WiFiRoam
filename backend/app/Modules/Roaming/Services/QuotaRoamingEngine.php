@@ -15,10 +15,27 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 final class QuotaRoamingEngine
 {
+    public const EVIDENCE_COA_DISCONNECT_ACK = 'COA_DISCONNECT_ACK';
+
+    public const EVIDENCE_VERIFIED_STOP_OBSERVATION = 'VERIFIED_STOP_OBSERVATION';
+
+    public const EVIDENCE_DEVICE_RETURN_ABSENCE = 'DEVICE_RETURN_ABSENCE';
+
+    public const EVIDENCE_CONSERVATIVE_FULL_FORFEIT = 'CONSERVATIVE_FULL_FORFEIT';
+
+    /** @var list<string> */
+    public const ALLOWED_TERMINATION_EVIDENCE_TYPES = [
+        self::EVIDENCE_COA_DISCONNECT_ACK,
+        self::EVIDENCE_VERIFIED_STOP_OBSERVATION,
+        self::EVIDENCE_DEVICE_RETURN_ABSENCE,
+        self::EVIDENCE_CONSERVATIVE_FULL_FORFEIT,
+    ];
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly FundingEligibilityService $eligibility,
@@ -27,7 +44,8 @@ final class QuotaRoamingEngine
     ) {}
 
     /**
-     * Authorize a unified roaming voucher synchronously with MariaDB row locking (A13, A18-A22).
+     * Authorize a unified roaming voucher synchronously with MariaDB row locking (A13, A18-A22, 12.1-12.9).
+     * Canonical lock order: vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
      *
      * @return array{
      *   decision: 'ACCEPT'|'REJECT',
@@ -119,7 +137,24 @@ final class QuotaRoamingEngine
 
             $nowUtc = Carbon::now('UTC');
             if ($voucher->expires_at_utc !== null && $nowUtc->greaterThanOrEqualTo(Carbon::parse($voucher->expires_at_utc, 'UTC'))) {
-                DB::table('vouchers')->where('id', $voucher->id)->update(['status' => 'EXPIRED', 'updated_at' => $nowUtc]);
+                $prevStatus = (string) $voucher->status;
+                if ($prevStatus !== 'EXPIRED') {
+                    DB::table('vouchers')->where('id', $voucher->id)->update(['status' => 'EXPIRED', 'updated_at' => $nowUtc]);
+                    $this->audit->record(
+                        action: 'voucher.expired',
+                        actorUserId: null,
+                        actorRole: 'system_radius',
+                        partnerId: (int) $router->partner_id,
+                        targetType: 'voucher',
+                        targetId: (string) $voucher->id,
+                        reasonCode: 'VOUCHER_VALIDITY_EXPIRED',
+                        metadata: [
+                            'previous_status' => $prevStatus,
+                            'expires_at_utc' => (string) $voucher->expires_at_utc,
+                            'nas_identifier' => (string) $router->nas_identifier,
+                        ],
+                    );
+                }
 
                 return ['decision' => 'REJECT', 'reason_code' => 'VOUCHER_EXPIRED'];
             }
@@ -133,6 +168,7 @@ final class QuotaRoamingEngine
             $existingReservation = DB::table('quota_reservations')
                 ->where('voucher_id', $voucher->id)
                 ->whereIn('state', ['ACTIVE', 'UNCERTAIN'])
+                ->lockForUpdate()
                 ->first();
 
             if ($existingReservation) {
@@ -142,6 +178,7 @@ final class QuotaRoamingEngine
 
                 $existingSession = DB::table('roaming_sessions')
                     ->where('reservation_id', $existingReservation->id)
+                    ->lockForUpdate()
                     ->first();
 
                 if ($existingSession && (string) $existingSession->state === SessionStateMachine::STATE_DISCONNECT_REQUESTED) {
@@ -196,10 +233,28 @@ final class QuotaRoamingEngine
                 - (int) $quota->uncertain_seconds_locked;
 
             if ($safelyAvailableBytes <= 0 || $safelyAvailableSeconds <= 0) {
-                if ((int) $quota->uncertain_bytes_locked > 0) {
+                if ((int) $quota->uncertain_bytes_locked > 0 || (int) $quota->uncertain_seconds_locked > 0) {
                     return ['decision' => 'REJECT', 'reason_code' => 'UNCERTAIN_RESERVATION_LOCKED'];
                 }
-                DB::table('vouchers')->where('id', $voucher->id)->update(['status' => 'EXHAUSTED', 'updated_at' => $nowUtc]);
+                $prevStatus = (string) $voucher->status;
+                if ($prevStatus !== 'EXHAUSTED') {
+                    DB::table('vouchers')->where('id', $voucher->id)->update(['status' => 'EXHAUSTED', 'updated_at' => $nowUtc]);
+                    $this->audit->record(
+                        action: 'voucher.exhausted',
+                        actorUserId: null,
+                        actorRole: 'system_radius',
+                        partnerId: (int) $router->partner_id,
+                        targetType: 'voucher',
+                        targetId: (string) $voucher->id,
+                        reasonCode: 'QUOTA_EXHAUSTED',
+                        metadata: [
+                            'previous_status' => $prevStatus,
+                            'confirmed_bytes_consumed' => (int) $quota->confirmed_bytes_consumed,
+                            'total_bytes_granted' => (int) $quota->total_bytes_granted,
+                            'nas_identifier' => (string) $router->nas_identifier,
+                        ],
+                    );
+                }
 
                 return ['decision' => 'REJECT', 'reason_code' => 'QUOTA_EXHAUSTED'];
             }
@@ -223,20 +278,53 @@ final class QuotaRoamingEngine
                 return ['decision' => 'REJECT', 'reason_code' => 'GLOBAL_SINGLE_SESSION_CONFLICT'];
             }
 
-            // Immutable first-use validity activation (A18)
-            $activatedAt = $voucher->activated_at_utc
-                ? Carbon::parse($voucher->activated_at_utc, 'UTC')
-                : $nowUtc;
-            $expiresAt = $voucher->expires_at_utc
-                ? Carbon::parse($voucher->expires_at_utc, 'UTC')
-                : $activatedAt->copy()->addSeconds((int) $version->validity_duration_seconds);
+            // Immutable first-use validity activation (A18): set activated_at_utc & expires_at_utc exactly once
+            $isFirstActivation = $voucher->activated_at_utc === null;
+            if ($isFirstActivation) {
+                $activatedAt = $nowUtc;
+                $expiresAt = $activatedAt->copy()->addSeconds((int) $version->validity_duration_seconds);
 
-            DB::table('vouchers')->where('id', $voucher->id)->update([
-                'status' => 'ACTIVE',
-                'activated_at_utc' => $activatedAt->format('Y-m-d H:i:s.u'),
-                'expires_at_utc' => $expiresAt->format('Y-m-d H:i:s.u'),
-                'updated_at' => $nowUtc,
-            ]);
+                DB::table('vouchers')
+                    ->where('id', $voucher->id)
+                    ->whereNull('activated_at_utc')
+                    ->update([
+                        'status' => 'ACTIVE',
+                        'activated_at_utc' => $activatedAt->format('Y-m-d H:i:s.u'),
+                        'expires_at_utc' => $expiresAt->format('Y-m-d H:i:s.u'),
+                        'updated_at' => $nowUtc,
+                    ]);
+
+                $this->audit->record(
+                    action: 'voucher.activated',
+                    actorUserId: null,
+                    actorRole: 'system_radius',
+                    partnerId: (int) $router->partner_id,
+                    targetType: 'voucher',
+                    targetId: (string) $voucher->id,
+                    reasonCode: 'FIRST_VERIFIED_AUTH_ACCEPT',
+                    metadata: [
+                        'previous_status' => (string) $voucher->status,
+                        'activated_at_utc' => $activatedAt->format('Y-m-d H:i:s.u'),
+                        'expires_at_utc' => $expiresAt->format('Y-m-d H:i:s.u'),
+                        'validity_duration_seconds' => (int) $version->validity_duration_seconds,
+                        'router_id' => (int) $router->id,
+                        'nas_identifier' => (string) $router->nas_identifier,
+                        'acct_session_id' => $acctSessionId,
+                    ],
+                );
+            } else {
+                $activatedAt = Carbon::parse($voucher->activated_at_utc, 'UTC');
+                $expiresAt = $voucher->expires_at_utc
+                    ? Carbon::parse($voucher->expires_at_utc, 'UTC')
+                    : $activatedAt->copy()->addSeconds((int) $version->validity_duration_seconds);
+
+                if ((string) $voucher->status !== 'ACTIVE') {
+                    DB::table('vouchers')->where('id', $voucher->id)->update([
+                        'status' => 'ACTIVE',
+                        'updated_at' => $nowUtc,
+                    ]);
+                }
+            }
 
             DB::table('voucher_quotas')->where('voucher_id', $voucher->id)->update([
                 'active_bytes_reserved' => (int) $quota->active_bytes_reserved + $safelyAvailableBytes,
@@ -307,22 +395,43 @@ final class QuotaRoamingEngine
 
     /**
      * Conservatively lock an unconfirmed session as UNCERTAIN without releasing quota (A22).
+     * Canonical lock order: vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
      */
     public function markSessionUncertain(int $sessionId, string $reason = 'NAS_UNREACHABLE'): void
     {
         DB::transaction(function () use ($sessionId, $reason): void {
+            $meta = DB::table('roaming_sessions')
+                ->where('id', $sessionId)
+                ->select('voucher_id', 'reservation_id')
+                ->first();
+
+            if (! $meta) {
+                throw new DomainException('Active, stale, or disconnecting session not found.');
+            }
+
+            // Acquire locks in canonical deadlock-free order matching authorize()
+            DB::table('vouchers')->where('id', $meta->voucher_id)->lockForUpdate()->first();
+            $quota = DB::table('voucher_quotas')->where('voucher_id', $meta->voucher_id)->lockForUpdate()->first();
+            $reservation = DB::table('quota_reservations')->where('id', $meta->reservation_id)->lockForUpdate()->first();
             $session = DB::table('roaming_sessions')->where('id', $sessionId)->lockForUpdate()->first();
+
             $allowedSourceStates = [
                 SessionStateMachine::STATE_ACTIVE,
                 SessionStateMachine::STATE_DISCONNECT_REQUESTED,
                 SessionStateMachine::STATE_STALE,
             ];
-            if (! $session || ! in_array((string) $session->state, $allowedSourceStates, true)) {
+            if (! $session || ! $reservation || ! $quota) {
+                throw new DomainException('Active, stale, or disconnecting session not found.');
+            }
+            // A second recovery/lifecycle event must not re-lock a completed
+            // session or roll back other successfully persisted observations.
+            if ($this->stateMachine->isTerminal((string) $session->state) || (string) $session->state === SessionStateMachine::STATE_UNCERTAIN) {
+                return;
+            }
+            if (! in_array((string) $session->state, $allowedSourceStates, true)) {
                 throw new DomainException('Active, stale, or disconnecting session not found.');
             }
 
-            $reservation = DB::table('quota_reservations')->where('id', $session->reservation_id)->lockForUpdate()->first();
-            $quota = DB::table('voucher_quotas')->where('voucher_id', $session->voucher_id)->lockForUpdate()->first();
             $nowUtc = now('UTC');
 
             DB::table('quota_reservations')->where('id', $reservation->id)->update([
@@ -347,6 +456,7 @@ final class QuotaRoamingEngine
                 'uncertain_bytes_locked' => (int) $quota->uncertain_bytes_locked + (int) $reservation->reserved_bytes,
                 'active_seconds_reserved' => max(0, (int) $quota->active_seconds_reserved - (int) $reservation->reserved_seconds),
                 'uncertain_seconds_locked' => (int) $quota->uncertain_seconds_locked + (int) $reservation->reserved_seconds,
+                'version' => (int) $quota->version + 1,
                 'updated_at' => $nowUtc,
             ]);
 
@@ -363,7 +473,20 @@ final class QuotaRoamingEngine
     }
 
     /**
-     * Explicit audited reconciliation of an UNCERTAIN session releasing only verified unused balance (A22).
+     * Explicit audited reconciliation of an UNCERTAIN session releasing unused balance ONLY when
+     * authenticated termination evidence tied to (session, router, reservation) is verified in MariaDB,
+     * OR when full conservative forfeit releases zero unused quota (A22, File 005).
+     *
+     * @return array{
+     *   session_id: int,
+     *   status: string,
+     *   evidence_type: string,
+     *   evidence_reference: string,
+     *   confirmed_additional_bytes: int,
+     *   confirmed_additional_seconds: int,
+     *   released_bytes: int,
+     *   released_seconds: int
+     * }
      */
     public function reconcileUncertainSession(
         int $sessionId,
@@ -371,19 +494,60 @@ final class QuotaRoamingEngine
         int $actorUserId,
         string $reasonCode,
         int $confirmedAdditionalSeconds = 0,
-    ): void {
-        DB::transaction(function () use ($sessionId, $confirmedAdditionalBytes, $confirmedAdditionalSeconds, $actorUserId, $reasonCode): void {
-            $session = DB::table('roaming_sessions')->where('id', $sessionId)->lockForUpdate()->first();
-            if (! $session || (string) $session->state !== SessionStateMachine::STATE_UNCERTAIN) {
+        ?string $evidenceType = null,
+        ?string $evidenceReference = null,
+    ): array {
+        if ($confirmedAdditionalBytes < 0 || $confirmedAdditionalSeconds < 0) {
+            throw new DomainException('INVALID_RECONCILE_COUNTER: Confirmed additional bytes and seconds must be non-negative integers.');
+        }
+
+        if ($evidenceType !== null && ! in_array($evidenceType, self::ALLOWED_TERMINATION_EVIDENCE_TYPES, true)) {
+            throw new DomainException("INVALID_EVIDENCE_TYPE: Unsupported termination evidence type {$evidenceType}.");
+        }
+
+        return DB::transaction(function () use (
+            $sessionId,
+            $confirmedAdditionalBytes,
+            $confirmedAdditionalSeconds,
+            $actorUserId,
+            $reasonCode,
+            $evidenceType,
+            $evidenceReference,
+        ): array {
+            $meta = DB::table('roaming_sessions')
+                ->where('id', $sessionId)
+                ->select('voucher_id', 'reservation_id')
+                ->first();
+
+            if (! $meta) {
                 throw new DomainException('Uncertain session not found.');
             }
 
-            $reservation = DB::table('quota_reservations')->where('id', $session->reservation_id)->lockForUpdate()->first();
-            $quota = DB::table('voucher_quotas')->where('voucher_id', $session->voucher_id)->lockForUpdate()->first();
-            $nowUtc = now('UTC');
+            // Acquire locks in canonical deadlock-free order matching authorize()
+            DB::table('vouchers')->where('id', $meta->voucher_id)->lockForUpdate()->first();
+            $quota = DB::table('voucher_quotas')->where('voucher_id', $meta->voucher_id)->lockForUpdate()->first();
+            $reservation = DB::table('quota_reservations')->where('id', $meta->reservation_id)->lockForUpdate()->first();
+            $session = DB::table('roaming_sessions')->where('id', $sessionId)->lockForUpdate()->first();
 
-            $appliedBytes = min(max(0, $confirmedAdditionalBytes), (int) $reservation->reserved_bytes);
-            $appliedSeconds = min(max(0, $confirmedAdditionalSeconds), (int) $reservation->reserved_seconds);
+            if (! $session || ! $reservation || ! $quota || (string) $session->state !== SessionStateMachine::STATE_UNCERTAIN) {
+                throw new DomainException('Uncertain session not found.');
+            }
+
+            $appliedBytes = min($confirmedAdditionalBytes, (int) $reservation->reserved_bytes);
+            $appliedSeconds = min($confirmedAdditionalSeconds, (int) $reservation->reserved_seconds);
+            $releasedBytes = max(0, (int) $reservation->reserved_bytes - $appliedBytes);
+            $releasedSeconds = max(0, (int) $reservation->reserved_seconds - $appliedSeconds);
+
+            // File 005: Never release uncertain quota from a manually typed number without verified DB termination evidence
+            $verifiedEvidence = $this->resolveVerifiedTerminationEvidence(
+                session: $session,
+                releasedBytes: $releasedBytes,
+                releasedSeconds: $releasedSeconds,
+                requestedEvidenceType: $evidenceType,
+                requestedEvidenceReference: $evidenceReference,
+            );
+
+            $nowUtc = now('UTC');
             $newConfirmedBytes = (int) $quota->confirmed_bytes_consumed + $appliedBytes;
             $newConfirmedSeconds = (int) $quota->confirmed_seconds_consumed + $appliedSeconds;
 
@@ -397,12 +561,17 @@ final class QuotaRoamingEngine
                 toState: SessionStateMachine::STATE_CLOSED_RECONCILED,
                 reasonCode: $reasonCode,
                 evidence: [
+                    'evidence_type' => $verifiedEvidence['type'],
+                    'evidence_reference' => $verifiedEvidence['reference'],
                     'confirmed_additional_bytes' => $appliedBytes,
                     'confirmed_additional_seconds' => $appliedSeconds,
+                    'released_bytes' => $releasedBytes,
+                    'released_seconds' => $releasedSeconds,
                 ],
                 actorUserId: $actorUserId,
                 extraSessionColumns: [
                     'stopped_at_utc' => $nowUtc->format('Y-m-d H:i:s.u'),
+                    'last_accepted_octets' => (int) $session->last_accepted_octets + $appliedBytes,
                     'last_accepted_seconds' => (int) $session->last_accepted_seconds + $appliedSeconds,
                 ],
                 overrideReservationState: 'RECONCILED_CONSERVATIVE',
@@ -413,6 +582,7 @@ final class QuotaRoamingEngine
                 'confirmed_seconds_consumed' => $newConfirmedSeconds,
                 'uncertain_bytes_locked' => max(0, (int) $quota->uncertain_bytes_locked - (int) $reservation->reserved_bytes),
                 'uncertain_seconds_locked' => max(0, (int) $quota->uncertain_seconds_locked - (int) $reservation->reserved_seconds),
+                'version' => (int) $quota->version + 1,
                 'updated_at' => $nowUtc,
             ]);
 
@@ -427,8 +597,8 @@ final class QuotaRoamingEngine
                 'voucher_id' => $session->voucher_id,
                 'reservation_id' => $reservation->id,
                 'entry_type' => 'RECONCILE',
-                'bytes_delta' => max(0, (int) $reservation->reserved_bytes - $appliedBytes),
-                'seconds_delta' => max(0, (int) $reservation->reserved_seconds - $appliedSeconds),
+                'bytes_delta' => $releasedBytes,
+                'seconds_delta' => $releasedSeconds,
                 'reason' => $reasonCode,
                 'created_at_utc' => $nowUtc,
             ]);
@@ -441,10 +611,116 @@ final class QuotaRoamingEngine
                 targetId: (string) $sessionId,
                 reasonCode: $reasonCode,
                 metadata: [
+                    'evidence_type' => $verifiedEvidence['type'],
+                    'evidence_reference' => $verifiedEvidence['reference'],
                     'confirmed_additional_bytes' => $appliedBytes,
                     'confirmed_additional_seconds' => $appliedSeconds,
+                    'released_bytes' => $releasedBytes,
+                    'released_seconds' => $releasedSeconds,
                 ],
             );
+
+            return [
+                'session_id' => $sessionId,
+                'status' => SessionStateMachine::STATE_CLOSED_RECONCILED,
+                'evidence_type' => $verifiedEvidence['type'],
+                'evidence_reference' => $verifiedEvidence['reference'],
+                'confirmed_additional_bytes' => $appliedBytes,
+                'confirmed_additional_seconds' => $appliedSeconds,
+                'released_bytes' => $releasedBytes,
+                'released_seconds' => $releasedSeconds,
+            ];
         }, 3);
+    }
+
+    /**
+     * Verify DB-backed termination evidence tied to (session, router, acct_session_id) before releasing
+     * any uncertain reservation balance. Rejects unverified manual release attempts fail-closed.
+     *
+     * @return array{type: string, reference: string}
+     */
+    private function resolveVerifiedTerminationEvidence(
+        object $session,
+        int $releasedBytes,
+        int $releasedSeconds,
+        ?string $requestedEvidenceType,
+        ?string $requestedEvidenceReference,
+    ): array {
+        $checkOrder = $requestedEvidenceType !== null
+            ? [$requestedEvidenceType]
+            : [
+                self::EVIDENCE_COA_DISCONNECT_ACK,
+                self::EVIDENCE_VERIFIED_STOP_OBSERVATION,
+                self::EVIDENCE_DEVICE_RETURN_ABSENCE,
+                self::EVIDENCE_CONSERVATIVE_FULL_FORFEIT,
+            ];
+
+        foreach ($checkOrder as $candidateType) {
+            if ($candidateType === self::EVIDENCE_COA_DISCONNECT_ACK) {
+                $ack = DB::table('coa_requests')
+                    ->where('roaming_session_id', $session->id)
+                    ->where('router_id', $session->router_id)
+                    ->where('request_type', 'DISCONNECT')
+                    ->where('status', 'ACK')
+                    ->orderByDesc('id')
+                    ->first();
+
+                if ($ack !== null && ($requestedEvidenceReference === null || $requestedEvidenceReference === 'coa_request:'.$ack->id)) {
+                    return [
+                        'type' => self::EVIDENCE_COA_DISCONNECT_ACK,
+                        'reference' => 'coa_request:'.$ack->id,
+                    ];
+                }
+            }
+
+            if ($candidateType === self::EVIDENCE_VERIFIED_STOP_OBSERVATION && Schema::hasTable('raw_accounting_observations')) {
+                $stop = DB::table('raw_accounting_observations')
+                    ->where('router_id', $session->router_id)
+                    ->where('roaming_session_id', $session->id)
+                    ->where('acct_session_id', $session->acct_session_id)
+                    ->where('status_type', 'Stop')
+                    ->where('processing_status', 'ACCEPTED')
+                    ->whereNull('anomaly_flag')
+                    ->orderByDesc('id')
+                    ->first();
+
+                if ($stop !== null && ($requestedEvidenceReference === null || $requestedEvidenceReference === 'raw_acct_obs:'.$stop->id)) {
+                    return [
+                        'type' => self::EVIDENCE_VERIFIED_STOP_OBSERVATION,
+                        'reference' => 'raw_acct_obs:'.$stop->id,
+                    ];
+                }
+            }
+
+            if ($candidateType === self::EVIDENCE_DEVICE_RETURN_ABSENCE && Schema::hasTable('session_state_transitions')) {
+                $absence = DB::table('session_state_transitions')
+                    ->where('roaming_session_id', $session->id)
+                    ->where('reason_code', 'DEVICE_RETURN_MISSING_SESSION')
+                    ->orderByDesc('id')
+                    ->first();
+
+                if ($absence !== null && ($requestedEvidenceReference === null || $requestedEvidenceReference === 'session_transition:'.$absence->id)) {
+                    return [
+                        'type' => self::EVIDENCE_DEVICE_RETURN_ABSENCE,
+                        'reference' => 'session_transition:'.$absence->id,
+                    ];
+                }
+            }
+
+            if ($candidateType === self::EVIDENCE_CONSERVATIVE_FULL_FORFEIT) {
+                if ($releasedBytes === 0 && $releasedSeconds === 0
+                    && ($requestedEvidenceReference === null || $requestedEvidenceReference === 'conservative_zero_release:session:'.$session->id)) {
+                    return [
+                        'type' => self::EVIDENCE_CONSERVATIVE_FULL_FORFEIT,
+                        'reference' => 'conservative_zero_release:session:'.$session->id,
+                    ];
+                }
+            }
+        }
+
+        throw new DomainException(
+            'UNVERIFIED_TERMINATION_EVIDENCE: Cannot release uncertain quota without verified router termination evidence '
+            .'(COA_DISCONNECT_ACK, VERIFIED_STOP_OBSERVATION, or DEVICE_RETURN_ABSENCE) or full conservative forfeit (zero release).'
+        );
     }
 }

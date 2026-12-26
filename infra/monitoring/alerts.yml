@@ -1,0 +1,47 @@
+groups:
+  - name: wifi_roam_operational_alerts
+    rules:
+      - alert: WiFiRoamBinlogRpoBreach
+        expr: wifi_roam_backup_binlog_rpo_breach > 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MariaDB binlog RPO objective (>15m) breached"
+          description: "Verified off-host MariaDB binlog shipping lag exceeded the 15-minute RPO target."
+
+      - alert: WiFiRoamBinlogChainBroken
+        expr: wifi_roam_backup_binlog_chain_broken > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "MariaDB binlog checkpoint chain integrity broken"
+          description: "One or more MariaDB binlog checkpoints failed chain continuity verification."
+
+      - alert: WiFiRoamActiveBillingAnomalyHolds
+        expr: wifi_roam_billing_anomaly_holds_active > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Active billing anomaly holds require finance review"
+          description: "Usage anomaly hold(s) are active and blocking payout release until reviewed."
+
+      - alert: WiFiRoamUncertainSessionsPending
+        expr: wifi_roam_sessions_total{state="uncertain"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uncertain roaming sessions pending reconciliation"
+          description: "Locked UNCERTAIN sessions require post-disconnect or post-restore reconciliation."
+
+      - alert: WiFiRoamOutboxBacklog
+        expr: wifi_roam_outbox_pending > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Durable billing outbox backlog growing"
+          description: "More than 50 pending outbox events are queued for ledger posting."

@@ -9,6 +9,21 @@ use Illuminate\Support\Facades\DB;
 
 final class PartnerStatementProjectionService
 {
+    public function __construct(private readonly NetworkPaymentAllocationService $networkAllocations) {}
+
+    /**
+     * Compute non-negative DECIMAL(18,4) outstanding balance from authoritative net payable and paid totals.
+     */
+    public function calculateOutstandingBalance(string|int $netPayableAmount, string|int $paidAmount): string
+    {
+        $outstanding = bcsub((string) $netPayableAmount, (string) $paidAmount, 4);
+        if (bccomp($outstanding, '0.0000', 4) < 0) {
+            return '0.0000';
+        }
+
+        return $outstanding;
+    }
+
     /**
      * Compute live partner-level and per-network monthly statement projections strictly from accepted usage,
      * entitlements, optional customer links, adjustments, holds, and payments (Step 19.2, A31).
@@ -63,6 +78,8 @@ final class PartnerStatementProjectionService
                 'pe.id AS entitlement_id',
                 'pe.status AS entitlement_status',
                 'pe.billable_bytes',
+                'pe.gross_amount',
+                'pe.platform_commission_amount',
                 'pe.net_partner_amount',
                 'pe.journal_entry_id',
                 'aur.voucher_id',
@@ -75,6 +92,8 @@ final class PartnerStatementProjectionService
             ->get();
 
         $totalConfirmedBytes = 0;
+        $grossConsumption = '0.0000';
+        $platformCommission = '0.0000';
         $grossEntitlement = '0.0000';
         $provisionalTotal = '0.0000';
 
@@ -95,6 +114,8 @@ final class PartnerStatementProjectionService
             $voucherId = (int) $row->voucher_id;
             $customerUserId = $row->customer_user_id !== null ? (int) $row->customer_user_id : null;
             $bytes = (int) $row->billable_bytes;
+            $grossAmt = bcadd((string) $row->gross_amount, '0', 4);
+            $commAmt = bcadd((string) $row->platform_commission_amount, '0', 4);
             $amount = bcadd((string) $row->net_partner_amount, '0', 4);
 
             $evidenceEntitlements[] = [
@@ -121,6 +142,8 @@ final class PartnerStatementProjectionService
                     'vouchers' => [],
                     'customers' => [],
                     'guest_vouchers' => [],
+                    'gross_consumption_amount' => '0.0000',
+                    'platform_commission_amount' => '0.0000',
                     'confirmed_entitlement_amount' => '0.0000',
                     'provisional_amount' => '0.0000',
                 ];
@@ -128,8 +151,12 @@ final class PartnerStatementProjectionService
 
             if ($status === 'CONFIRMED') {
                 $totalConfirmedBytes += $bytes;
+                $grossConsumption = bcadd($grossConsumption, $grossAmt, 4);
+                $platformCommission = bcadd($platformCommission, $commAmt, 4);
                 $grossEntitlement = bcadd($grossEntitlement, $amount, 4);
                 $byNetwork[$netId]['accepted_bytes'] += $bytes;
+                $byNetwork[$netId]['gross_consumption_amount'] = bcadd($byNetwork[$netId]['gross_consumption_amount'], $grossAmt, 4);
+                $byNetwork[$netId]['platform_commission_amount'] = bcadd($byNetwork[$netId]['platform_commission_amount'], $commAmt, 4);
                 $byNetwork[$netId]['confirmed_entitlement_amount'] = bcadd(
                     $byNetwork[$netId]['confirmed_entitlement_amount'],
                     $amount,
@@ -166,6 +193,8 @@ final class PartnerStatementProjectionService
                 'distinct_vouchers_count' => count($net['vouchers']),
                 'known_registered_customers_count' => count($net['customers']),
                 'guest_vouchers_count' => count($net['guest_vouchers']),
+                'gross_consumption_amount' => $net['gross_consumption_amount'],
+                'platform_commission_amount' => $net['platform_commission_amount'],
                 'confirmed_entitlement_amount' => $net['confirmed_entitlement_amount'],
                 'provisional_amount' => $net['provisional_amount'],
                 'currency_code' => $currencyCode,
@@ -218,6 +247,7 @@ final class PartnerStatementProjectionService
 
             $paidRow = DB::table('settlement_payments')
                 ->where('monthly_statement_id', $statementId)
+                ->whereIn('payment_status', ['EXECUTED', 'MATCHED'])
                 ->selectRaw('COALESCE(SUM(amount), 0) AS total_paid')
                 ->first();
             $paidAmount = bcadd((string) ($paidRow->total_paid ?? '0'), '0', 4);
@@ -228,10 +258,7 @@ final class PartnerStatementProjectionService
             $netPayable = '0.0000';
         }
 
-        $outstandingBalance = bcsub($netPayable, $paidAmount, 4);
-        if (bccomp($outstandingBalance, '0.0000', 4) < 0) {
-            $outstandingBalance = '0.0000';
-        }
+        $outstandingBalance = $this->calculateOutstandingBalance($netPayable, $paidAmount);
 
         $fingerprintPayload = json_encode([
             'partner_id' => $partnerId,
@@ -250,6 +277,8 @@ final class PartnerStatementProjectionService
             'distinct_vouchers_count' => count($partnerVouchers),
             'known_registered_customers_count' => count($partnerCustomers),
             'guest_vouchers_count' => count($partnerGuestVouchers),
+            'gross_consumption_amount' => $grossConsumption,
+            'platform_commission_amount' => $platformCommission,
             'gross_entitlement_amount' => $grossEntitlement,
             'provisional_amount' => $provisionalTotal,
             'adjustments_amount' => $adjustmentsAmount,
@@ -330,14 +359,26 @@ final class PartnerStatementProjectionService
             ->where('monthly_statement_id', $statementId)
             ->first();
 
-        $outstanding = bcsub((string) $statement->net_payable_amount, (string) $statement->paid_amount, 4);
-        if (bccomp($outstanding, '0.0000', 4) < 0) {
-            $outstanding = '0.0000';
+        $outstanding = $this->calculateOutstandingBalance($statement->net_payable_amount, $statement->paid_amount);
+        $allocationProjection = $this->networkAllocations->project($statement);
+        $projectionByNetwork = [];
+        foreach ($allocationProjection['network_allocations'] as $networkAllocation) {
+            $projectionByNetwork[$networkAllocation['network_id']] = $networkAllocation;
         }
+        $networkLines = array_map(static function (object $line) use ($projectionByNetwork): object {
+            $allocation = $projectionByNetwork[(int) $line->network_id] ?? null;
+            $line->allocated_paid_amount = $allocation['allocated_paid_amount'] ?? '0.0000';
+            $line->remaining_payable_balance = $allocation['remaining_payable_balance'] ?? null;
+            $line->allocation_status = $allocation['allocation_status'] ?? 'REVIEW_REQUIRED';
+
+            return $line;
+        }, $networkLines);
 
         return [
             'statement' => $statement,
             'outstanding_balance' => $outstanding,
+            'unallocated_legacy_paid_amount' => $allocationProjection['unallocated_legacy_paid_amount'],
+            'network_allocation_review_required' => $allocationProjection['network_allocation_review_required'],
             'networks' => $networkLines,
             'holds' => $holds,
             'adjustments' => $adjustments,

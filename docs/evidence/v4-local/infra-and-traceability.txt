@@ -1,0 +1,59 @@
+=== python3 infra/scripts/verify-openapi-sync.py
+OPENAPI_SYNC_PASS: 132 paths, 142 operations 100% matched.
+RESULT=0
+=== python3 infra/scripts/audit-v4-traceability.py ../../prompts --output docs/V4_STEP_COVERAGE.tsv
+V4_TRACEABILITY_PASS: 322 verified input checksums, 30 phases, 91 parts, 275 matched IDs, 184 screen mappings, 160 safety mappings; 0 missing suggested inspection paths.
+Historical classifications (not current test results): {'IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION': 24, 'COMPLETED_AND_VERIFIED_LOCALLY': 214, 'PREPARED_LOCALLY_GATED': 37}
+Acceptance and implementation correctness are NOT established by this check.
+RESULT=0
+=== python3 infra/tests/radius-rest-json-contract.py
+test_all_custom_data_expansions_have_safe_types (__main__.RadiusRestContract.test_all_custom_data_expansions_have_safe_types) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+RESULT=0
+=== bash infra/tests/production-env-integrity.sh
+PRODUCTION_ENV_INTEGRITY_PASS
+RESULT=0
+=== bash infra/network/verify-templates.sh
+=== Verifying Step 25.7 Secure Network Templates ===
+OK: Zero live keys or secrets detected across all 6 templates.
+OK: Balanced braces verified for Nginx TLS, nftables, and strongSwan IKEv2 templates.
+OK: Firewall template enforces zero public DB/Valkey/RADIUS/monitoring exposure, VPN/IPsec RADIUS, and scoped CoA egress.
+OK: RouterOS v7 (WireGuard), v6 (IKEv2/IPsec), and strongSwan central gateway invariants passed.
+INFO: Native nft binary not installed in this environment (skipped; runs in Linux CI).
+INFO: Native nginx binary not installed in this environment (skipped; runs in Linux CI).
+NETWORK_TEMPLATES_VERIFICATION_PASS
+RESULT=0
+=== python3 infra/tests/release-artifact-integrity.py
+test_unqualified_rollback_cannot_execute_or_report_success (__main__.HostRollbackBoundaryTest.test_unqualified_rollback_cannot_execute_or_report_success) ... ok
+test_changed_archive (__main__.IntegrityTest.test_changed_archive) ... ok
+test_changed_signed_manifest (__main__.IntegrityTest.test_changed_signed_manifest) ... ok
+test_incomplete_release (__main__.IntegrityTest.test_incomplete_release) ... ok
+test_unsafe_path_and_symlink (__main__.IntegrityTest.test_unsafe_path_and_symlink) ... ok
+test_verified_archive_and_no_overwrite (__main__.IntegrityTest.test_verified_archive_and_no_overwrite) ... ok
+test_world_writable_trust_key_refused (__main__.IntegrityTest.test_world_writable_trust_key_refused) ... ok
+test_wrong_source_and_repository (__main__.IntegrityTest.test_wrong_source_and_repository) ... ok
+test_wrong_tag (__main__.IntegrityTest.test_wrong_tag) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 2.152s
+
+OK
+RESULT=0
+=== bash infra/tests/backup-mirror-integrity.sh
+BACKUP_VERIFY_PASS: synthetic_Thursday_2026-12-24_06-43-00_Asia-Aden__UTC-20261224T034300Z.sql.gz.enc (sha256=61641ec13ef74b1c07d47688a076a2fdd7c601095ef67241e269776701b7f420, hmac=ok, gzip=ok)
+BACKUP_VERIFY_PASS: synthetic_Thursday_2026-12-24_06-43-00_Asia-Aden__UTC-20261224T034300Z.sql.gz.enc (sha256=61641ec13ef74b1c07d47688a076a2fdd7c601095ef67241e269776701b7f420, hmac=ok, gzip=ok)
+BACKUP_VERIFY_PASS: synthetic_Thursday_2026-12-24_06-43-06_Asia-Aden__UTC-20261224T034306Z.sql.gz.enc (sha256=0e6b91939b03510d4b4efda94b1e73559f7aa7f199664564a366a0e279b261ce, hmac=ok, gzip=ok)
+ERROR: Missing or unreadable SHA-256 checksum for /tmp/tmp.v9obIgAufn/mirror/synthetic_Thursday_2026-12-24_06-43-06_Asia-Aden__UTC-20261224T034306Z.sql.gz.enc.
+BACKUP_MIRROR_INTEGRITY_PASS (synthetic dump)
+RESULT=0
+=== bash infra/tests/binlog-shipping-integrity.sh
+BINLOG_RECOVERY_CHAIN_VERIFIED
+BINLOG_RECOVERY_CHAIN_VERIFIED
+BINLOG_SHIPPING_INTEGRITY_PASS (simulated transport)
+RESULT=0
+=== bash -c find . -type d \( -name vendor -o -name node_modules -o -name dist \) -prune -o -type f -name "*.sh" -print0 | xargs -0 -r -n1 bash -n
+RESULT=0

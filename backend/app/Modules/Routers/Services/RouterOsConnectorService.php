@@ -8,12 +8,21 @@ use InvalidArgumentException;
 
 final class RouterOsConnectorService
 {
-    private const CENTRAL_VPN_RADIUS_IP = '10.250.0.1';
+    public const CENTRAL_VPN_RADIUS_IP = '10.250.0.1';
 
     public const INTERIM_UPDATE_SECONDS = 300;
 
+    public const REDACTED_SECRET_PLACEHOLDER = '<REDACTED_DELIVER_VIA_PROTECTED_CHANNEL>';
+
+    private const ALLOWED_COEXISTENCE_MODES = [
+        'LOCAL_HOTSPOT_USERS',
+        'LOCAL_USER_MANAGER',
+        'LOCAL_FREERADIUS',
+        'HYBRID',
+    ];
+
     /**
-     * Generate non-destructive RouterOS v6 or v7 onboarding and 1-command rollback scripts (A04-A09, OD-20261220).
+     * Generate non-destructive RouterOS v6 or v7 onboarding and 1-command rollback scripts (A04-A09, 10.1-10.8, 15.6, OD-20261220).
      *
      * @param  array{
      *   nas_identifier: string,
@@ -23,7 +32,12 @@ final class RouterOsConnectorService
      *   radius_secret: string,
      *   coa_port: int,
      *   coexistence_mode: string,
-     *   radius_realm_prefix: ?string
+     *   radius_realm_prefix: ?string,
+     *   hotspot_profile_name?: ?string,
+     *   vpn_endpoint_host?: ?string,
+     *   vpn_server_public_key?: ?string,
+     *   ipsec_identity_ref?: ?string,
+     *   include_secret?: bool
      * }  $router
      * @return array{
      *   routeros_generation: string,
@@ -34,76 +48,169 @@ final class RouterOsConnectorService
      *   local_vouchers_preserved_during_outage: bool,
      *   new_unified_fails_closed_during_outage: bool,
      *   hardware_verification_required: bool,
+     *   secret_included: bool,
+     *   configuration_ready: bool,
+     *   missing_inputs: list<string>,
+     *   requires_operator_review: bool,
+     *   global_listener_review_reasons: list<string>,
      *   hotspot_login_snippet: string,
      *   onboarding_script: string,
-     *   rollback_script: string
+     *   rollback_script: string,
+     *   freeradius_client_stanza: string
      * }
      */
     public function generateScripts(array $router): array
     {
-        $gen = strtoupper($router['routeros_generation']);
-        $nasId = $router['nas_identifier'];
-        $vpnIp = $router['nas_vpn_ip'];
-        $secret = $router['radius_secret'];
+        $gen = strtoupper(trim($router['routeros_generation']));
+        $vpnTransport = strtoupper(trim($router['vpn_transport_type']));
+        $nasId = $this->assertSafeRouterOsToken($router['nas_identifier'], 'nas_identifier');
+        $vpnIp = $this->assertValidNasVpnIp($router['nas_vpn_ip']);
+        $secret = $this->assertSafeRouterOsToken($router['radius_secret'], 'radius_secret');
         $coaPort = $router['coa_port'];
-        $coexistenceMode = strtoupper($router['coexistence_mode']);
-        $realmPrefix = $router['radius_realm_prefix'] ? trim($router['radius_realm_prefix']) : null;
+        $coexistenceMode = strtoupper(trim($router['coexistence_mode']));
+        $realmPrefix = isset($router['radius_realm_prefix']) && trim($router['radius_realm_prefix']) !== ''
+            ? $this->assertSafeRouterOsToken($router['radius_realm_prefix'], 'radius_realm_prefix')
+            : null;
+        $includeSecret = (bool) ($router['include_secret'] ?? false);
 
-        if (in_array($coexistenceMode, ['LOCAL_USER_MANAGER', 'LOCAL_FREERADIUS'], true) && ($realmPrefix === null || $realmPrefix === '')) {
+        if (! in_array($gen, ['V6', 'V7'], true)) {
+            throw new InvalidArgumentException("Unsupported RouterOS generation: {$gen}");
+        }
+
+        if ($gen === 'V6' && $vpnTransport === 'WIREGUARD') {
+            throw new InvalidArgumentException('RouterOS v6 does not support WireGuard; select IPSEC_IKEV2 or L2TP_IPSEC.');
+        }
+
+        // Only these two version/transport combinations have templates in this
+        // adapter. Do not render a different, mislabeled tunnel for other pairs.
+        if (($gen === 'V7' && $vpnTransport !== 'WIREGUARD')
+            || ($gen === 'V6' && $vpnTransport !== 'IPSEC_IKEV2')) {
+            throw new InvalidArgumentException('No supported connector template exists for this RouterOS generation and VPN transport.');
+        }
+
+        if ($coaPort < 1024 || $coaPort > 65535) {
+            throw new InvalidArgumentException("Invalid CoA port: {$coaPort}. Expected range 1024-65535.");
+        }
+
+        if (! in_array($coexistenceMode, self::ALLOWED_COEXISTENCE_MODES, true)) {
+            throw new InvalidArgumentException("Unsupported coexistence_mode: {$coexistenceMode}");
+        }
+
+        if (in_array($coexistenceMode, ['LOCAL_USER_MANAGER', 'LOCAL_FREERADIUS'], true) && $realmPrefix === null) {
             throw new InvalidArgumentException("Coexistence mode {$coexistenceMode} requires a non-empty radius_realm_prefix to prevent credential namespace collision (A08, Step 15.7).");
         }
 
-        $domainClause = $realmPrefix
+        $missingInputs = [];
+
+        $hotspotProfile = isset($router['hotspot_profile_name']) && trim((string) $router['hotspot_profile_name']) !== ''
+            ? $this->assertSafeRouterOsToken((string) $router['hotspot_profile_name'], 'hotspot_profile_name')
+            : null;
+        if ($hotspotProfile === null) {
+            $missingInputs[] = 'hotspot_profile_name';
+        }
+
+        $vpnEndpointHost = isset($router['vpn_endpoint_host']) && trim((string) $router['vpn_endpoint_host']) !== ''
+            ? $this->assertSafeRouterOsToken((string) $router['vpn_endpoint_host'], 'vpn_endpoint_host')
+            : null;
+        if ($vpnEndpointHost === null) {
+            $missingInputs[] = 'vpn_endpoint_host';
+        }
+
+        $wgServerPubKey = isset($router['vpn_server_public_key']) && trim((string) $router['vpn_server_public_key']) !== ''
+            ? $this->assertSafeRouterOsToken((string) $router['vpn_server_public_key'], 'vpn_server_public_key')
+            : null;
+
+        $ipsecIdentityRef = isset($router['ipsec_identity_ref']) && trim((string) $router['ipsec_identity_ref']) !== ''
+            ? $this->assertSafeRouterOsToken((string) $router['ipsec_identity_ref'], 'ipsec_identity_ref')
+            : null;
+
+        if ($gen === 'V7' && $wgServerPubKey === null) {
+            $missingInputs[] = 'vpn_server_public_key';
+        }
+        if ($gen === 'V6' && $ipsecIdentityRef === null) {
+            $missingInputs[] = 'ipsec_identity_ref';
+        }
+
+        $renderedSecret = $includeSecret ? $secret : self::REDACTED_SECRET_PLACEHOLDER;
+
+        $domainClause = $realmPrefix !== null
             ? ' domain="'.$realmPrefix.'"'
             : '';
 
         if ($gen === 'V7') {
+            $endpointToken = $vpnEndpointHost ?? '<REQUIRED_CENTRAL_VPN_ENDPOINT>';
+            $pubKeyToken = $wgServerPubKey ?? '<REQUIRED_CENTRAL_WG_PUBLIC_KEY>';
+            $vpnMissingNote = ($vpnEndpointHost === null || $wgServerPubKey === null)
+                ? '# ACTION REQUIRED: Supply verified central vpn_endpoint_host and vpn_server_public_key before applying peer.'
+                : '# Verified central WireGuard endpoint and public key supplied.';
+
             $vpnBlock = implode("\n", [
                 '# RouterOS v7 WireGuard control-plane tunnel ONLY (100% local Internet egress preserved - A04)',
                 '/interface wireguard add name=wg-wifi-roam listen-port=51820 comment="wifi-roam-managed"',
                 '/ip address add address='.$vpnIp.'/32 interface=wg-wifi-roam network='.self::CENTRAL_VPN_RADIUS_IP.' comment="wifi-roam-managed"',
                 '# Peer allowed-address restricted strictly to central RADIUS /32 (no 0.0.0.0/0 default route)',
-                '/interface wireguard peers add interface=wg-wifi-roam allowed-address='.self::CENTRAL_VPN_RADIUS_IP.'/32 endpoint-port=51820 persistent-keepalive=25s comment="wifi-roam-managed"',
+                $vpnMissingNote,
+                '/interface wireguard peers add interface=wg-wifi-roam public-key="'.$pubKeyToken.'" endpoint-address='.$endpointToken.' endpoint-port=51820 allowed-address='.self::CENTRAL_VPN_RADIUS_IP.'/32 persistent-keepalive=25s comment="wifi-roam-managed"',
             ]);
             $vpnRollback = implode("\n", [
                 '/interface wireguard peers remove [find comment="wifi-roam-managed"]',
                 '/ip address remove [find comment="wifi-roam-managed"]',
                 '/interface wireguard remove [find comment="wifi-roam-managed"]',
             ]);
-        } elseif ($gen === 'V6') {
+        } else {
+            $endpointToken = $vpnEndpointHost ?? '<REQUIRED_CENTRAL_VPN_ENDPOINT>';
+            $ikeSecretToken = ($includeSecret && $ipsecIdentityRef !== null)
+                ? $ipsecIdentityRef
+                : ($ipsecIdentityRef !== null ? self::REDACTED_SECRET_PLACEHOLDER : '<REQUIRED_IPSEC_IDENTITY_REF>');
+            $vpnMissingNote = ($vpnEndpointHost === null || $ipsecIdentityRef === null)
+                ? '# ACTION REQUIRED: Supply verified central vpn_endpoint_host and ipsec_identity_ref before applying IPsec peer/identity.'
+                : '# Verified central IPsec/IKEv2 endpoint and identity reference supplied.';
+
             $vpnBlock = implode("\n", [
                 '# RouterOS v6 Validated Encrypted VPN Adapter (IPsec/IKEv2 control-plane ONLY - hardware verification required in Phase 15/27)',
                 '# Preserves 100% local Internet egress (A04) and existing local Hotspot Users / User Manager (A06-A07)',
+                $vpnMissingNote,
                 '/ip ipsec profile add name=wifi-roam-ikev2 hash-algorithm=sha256 enc-algorithm=aes-256 dh-group=modp2048 comment="wifi-roam-managed"',
-                '/ip ipsec policy add dst-address='.self::CENTRAL_VPN_RADIUS_IP.'/32 src-address='.$vpnIp.'/32 action=encrypt tunnel=yes comment="wifi-roam-managed"',
+                '/ip ipsec proposal add name=wifi-roam-ikev2 auth-algorithms=sha256 enc-algorithms=aes-256-cbc pfs-group=modp2048 comment="wifi-roam-managed"',
+                '/ip ipsec peer add name=wifi-roam-central address='.$endpointToken.' profile=wifi-roam-ikev2 exchange-mode=ike2 send-initial-contact=yes comment="wifi-roam-managed"',
+                '/ip ipsec identity add peer=wifi-roam-central auth-method=pre-shared-key secret="'.$ikeSecretToken.'" my-id=fqdn:'.$nasId.' comment="wifi-roam-managed"',
+                '/ip ipsec policy add peer=wifi-roam-central dst-address='.self::CENTRAL_VPN_RADIUS_IP.'/32 src-address='.$vpnIp.'/32 action=encrypt tunnel=yes proposal=wifi-roam-ikev2 comment="wifi-roam-managed"',
             ]);
             $vpnRollback = implode("\n", [
                 '/ip ipsec policy remove [find comment="wifi-roam-managed"]',
+                '/ip ipsec identity remove [find comment="wifi-roam-managed"]',
+                '/ip ipsec peer remove [find comment="wifi-roam-managed"]',
+                '/ip ipsec proposal remove [find comment="wifi-roam-managed"]',
                 '/ip ipsec profile remove [find comment="wifi-roam-managed"]',
             ]);
-        } else {
-            throw new InvalidArgumentException("Unsupported RouterOS generation: {$gen}");
         }
 
         if ($gen === 'V7') {
-            $radiusAddLine = '/radius add service=hotspot address='.self::CENTRAL_VPN_RADIUS_IP.' secret="'.$secret.'" src-address='.$vpnIp.' require-message-authenticator=yes timeout=1500ms'.$domainClause.' comment="wifi-roam-managed"';
+            $radiusAddLine = '/radius add service=hotspot address='.self::CENTRAL_VPN_RADIUS_IP.' secret="'.$renderedSecret.'" src-address='.$vpnIp.' require-message-authenticator=yes timeout=1500ms'.$domainClause.' comment="wifi-roam-managed"';
             $radiusNote = '# RouterOS v7.15+ supports require-message-authenticator; verify exact value on target v7 build in Phase 15/27';
         } else {
-            $radiusAddLine = '/radius add service=hotspot address='.self::CENTRAL_VPN_RADIUS_IP.' secret="'.$secret.'" src-address='.$vpnIp.' timeout=1500ms'.$domainClause.' comment="wifi-roam-managed"';
+            $radiusAddLine = '/radius add service=hotspot address='.self::CENTRAL_VPN_RADIUS_IP.' secret="'.$renderedSecret.'" src-address='.$vpnIp.' timeout=1500ms'.$domainClause.' comment="wifi-roam-managed"';
             $radiusNote = '# RouterOS v6.49.x omits require-message-authenticator; RADIUS is protected inside encrypted IPsec VPN + per-NAS secret';
         }
+
+        $hotspotProfileLine = $hotspotProfile !== null
+            ? '/ip hotspot profile set [find name="'.$hotspotProfile.'"] use-radius=yes radius-accounting=yes radius-interim-update=00:05:00'
+            : '# ACTION REQUIRED: Supply verified hotspot_profile_name before running: /ip hotspot profile set [find name="<verified-hotspot-profile>"] use-radius=yes radius-accounting=yes radius-interim-update=00:05:00';
 
         $radiusBlock = implode("\n", [
             '# Non-destructive RADIUS client entry (existing /system identity, local /ip hotspot user & local RADIUS preserved)',
             '# NAS Identity mapped server-side via unique VPN src-address='.$vpnIp.' (expected NAS-Identifier: '.$nasId.')',
             $radiusNote,
             $radiusAddLine,
+            '# OPERATOR REVIEW REQUIRED: /radius incoming is a global listener; restrict UDP '.$coaPort.' strictly to '.self::CENTRAL_VPN_RADIUS_IP,
+            '/ip firewall filter add chain=input protocol=udp dst-port='.$coaPort.' src-address='.self::CENTRAL_VPN_RADIUS_IP.' action=accept place-before=0 comment="wifi-roam-managed"',
             '/radius incoming set accept=yes port='.$coaPort,
             '# OD-20261220: Configure RADIUS Interim-Update at 300s (00:05:00) on the target unified HotSpot profile (reporting cadence only; NOT local enforcement interval)',
-            '/ip hotspot profile set [find name="<unified-hotspot-profile>"] use-radius=yes radius-accounting=yes radius-interim-update=00:05:00',
+            $hotspotProfileLine,
         ]);
 
         $radiusRollback = implode("\n", [
+            '/ip firewall filter remove [find comment="wifi-roam-managed"]',
             '/radius remove [find comment="wifi-roam-managed"]',
         ]);
 
@@ -114,23 +221,76 @@ final class RouterOsConnectorService
             default => '# Coexistence (A07/A08): Local voucher isolation preserved.',
         };
 
-        $hotspotLoginSnippet = $realmPrefix
+        $hotspotLoginSnippet = $realmPrefix !== null
             ? '<input type="hidden" name="domain" value="'.htmlspecialchars($realmPrefix, ENT_QUOTES, 'UTF-8').'" /> <!-- Optional unified realm toggle; no customer registration required (A13, 15.7) -->'
             : '<!-- Standard MikroTik Hotspot login form (username/code only or username+password); no customer registration required (A13, 15.7) -->';
 
+        $stanza = $this->renderFreeRadiusClientStanza([
+            'nas_identifier' => $nasId,
+            'nas_vpn_ip' => $vpnIp,
+            'routeros_generation' => $gen,
+            'radius_secret' => $secret,
+        ], $includeSecret);
+
         return [
             'routeros_generation' => $gen,
-            'vpn_transport_type' => $router['vpn_transport_type'],
+            'vpn_transport_type' => $vpnTransport,
             'coexistence_mode' => $coexistenceMode,
             'interim_update_seconds' => self::INTERIM_UPDATE_SECONDS,
             'local_egress_preserved' => true,
             'local_vouchers_preserved_during_outage' => true,
             'new_unified_fails_closed_during_outage' => true,
             'hardware_verification_required' => true,
+            'secret_included' => $includeSecret,
+            'configuration_ready' => $missingInputs === [],
+            'missing_inputs' => $missingInputs,
+            'requires_operator_review' => true,
+            'global_listener_review_reasons' => [
+                'Global /radius incoming listener enabled on UDP '.$coaPort.'; verify firewall input rule order on target router.',
+                'Verify HotSpot profile coexistence with existing local vouchers before applying in production.',
+            ],
             'hotspot_login_snippet' => $hotspotLoginSnippet,
             'onboarding_script' => $coexistenceNote."\n".$vpnBlock."\n\n".$radiusBlock,
             'rollback_script' => "# 1-command safe rollback (zero impact on local partner vouchers)\n".$radiusRollback."\n".$vpnRollback,
+            'freeradius_client_stanza' => $stanza,
         ];
+    }
+
+    /**
+     * Render a deterministic per-NAS FreeRADIUS clients.d stanza (coordinated with File 007).
+     * Never emits a shared subnet secret; binds 1:1 to unique nas_vpn_ip/32.
+     *
+     * @param  array{
+     *   nas_identifier: string,
+     *   nas_vpn_ip: string,
+     *   routeros_generation: string,
+     *   radius_secret: string
+     * }  $router
+     */
+    public function renderFreeRadiusClientStanza(array $router, bool $includeSecret = false): string
+    {
+        $gen = strtoupper(trim($router['routeros_generation']));
+        $nasId = $this->assertSafeRouterOsToken($router['nas_identifier'], 'nas_identifier');
+        $vpnIp = $this->assertValidNasVpnIp($router['nas_vpn_ip']);
+        $secret = $this->assertSafeRouterOsToken($router['radius_secret'], 'radius_secret');
+
+        if (! in_array($gen, ['V6', 'V7'], true)) {
+            throw new InvalidArgumentException("Unsupported RouterOS generation: {$gen}");
+        }
+
+        $clientSlug = preg_replace('/[^A-Za-z0-9_]+/', '_', strtolower($nasId)) ?: 'nas';
+        $requireMessageAuth = $gen === 'V7' ? 'yes' : 'no';
+        $renderedSecret = $includeSecret ? $secret : self::REDACTED_SECRET_PLACEHOLDER;
+
+        return implode("\n", [
+            'client nas_'.$clientSlug.' {',
+            '    ipaddr = '.$vpnIp.'/32',
+            '    shortname = '.$nasId,
+            '    nas_type = other',
+            '    secret = "'.$renderedSecret.'"',
+            '    require_message_authenticator = '.$requireMessageAuth,
+            '}',
+        ]);
     }
 
     /**
@@ -164,5 +324,33 @@ final class RouterOsConnectorService
                 'pending_verification' => 'Phase 27-28 physical RouterOS v6.49.x field qualification',
             ],
         ];
+    }
+
+    private function assertValidNasVpnIp(string $ip): string
+    {
+        $clean = trim($ip);
+        if (filter_var($clean, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            throw new InvalidArgumentException("Invalid IPv4 nas_vpn_ip: {$clean}");
+        }
+
+        if ($clean === self::CENTRAL_VPN_RADIUS_IP) {
+            throw new InvalidArgumentException('nas_vpn_ip cannot collide with central VPN RADIUS IP '.self::CENTRAL_VPN_RADIUS_IP.'.');
+        }
+
+        return $clean;
+    }
+
+    private function assertSafeRouterOsToken(string $value, string $field): string
+    {
+        $clean = trim($value);
+        if ($clean === '') {
+            throw new InvalidArgumentException("Missing required RouterOS connector field: {$field}");
+        }
+
+        if (preg_match('/["\\\\$`\[\];\r\n]/', $clean) === 1) {
+            throw new InvalidArgumentException("Field {$field} contains unsafe RouterOS CLI characters.");
+        }
+
+        return $clean;
     }
 }

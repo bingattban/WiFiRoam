@@ -1,0 +1,4 @@
+Note: Using configuration file /workspace/scratch/bc184684836c/work/WiFiRoam-main/backend/phpstan.neon.
+
+ [OK] No errors                                                                 
+

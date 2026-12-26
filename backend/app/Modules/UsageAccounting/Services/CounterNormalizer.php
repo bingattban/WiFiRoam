@@ -33,8 +33,18 @@ final class CounterNormalizer
             throw new InvalidArgumentException('Gigawords counters cannot be negative.');
         }
 
+        // PHP integers are signed. Reject unrepresentable RADIUS counters before
+        // multiplication/addition can silently become a floating-point value.
+        if ($inputGigawords > intdiv(PHP_INT_MAX - $inputOctets, self::UINT32_MODULO)
+            || $outputGigawords > intdiv(PHP_INT_MAX - $outputOctets, self::UINT32_MODULO)) {
+            throw new InvalidArgumentException('Gigawords exceed the supported signed integer range.');
+        }
+
         $in64 = ($inputGigawords * self::UINT32_MODULO) + $inputOctets;
         $out64 = ($outputGigawords * self::UINT32_MODULO) + $outputOctets;
+        if ($in64 > PHP_INT_MAX - $out64) {
+            throw new InvalidArgumentException('Aggregate accounting counters exceed the supported signed integer range.');
+        }
 
         return [
             'input_octets_64' => $in64,

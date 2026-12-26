@@ -65,4 +65,25 @@ final class CoexistenceAndQualificationTest extends TestCase
         $this->assertStringContainsString('domain="roam"', $localRadius['onboarding_script']);
         $this->assertStringContainsString('name="domain" value="roam"', $localRadius['hotspot_login_snippet']);
     }
+
+    public function test_connector_does_not_render_wrong_transport_for_unimplemented_adapter(): void
+    {
+        $connector = app(RouterOsConnectorService::class);
+        foreach ([['V6', 'L2TP_IPSEC'], ['V7', 'IPSEC_IKEV2'], ['V7', 'L2TP_IPSEC']] as [$generation, $transport]) {
+            try {
+                $connector->generateScripts([
+                    'nas_identifier' => 'nas-unsupported',
+                    'nas_vpn_ip' => '10.250.20.8',
+                    'routeros_generation' => $generation,
+                    'vpn_transport_type' => $transport,
+                    'radius_secret' => 'sec-unsupported',
+                    'coa_port' => 3799,
+                    'coexistence_mode' => 'LOCAL_HOTSPOT_USERS',
+                ]);
+                $this->fail('Expected unsupported generation/transport pair to be rejected.');
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('No supported connector template', $e->getMessage());
+            }
+        }
+    }
 }

@@ -35,6 +35,61 @@
         text-decoration: none;
         font-weight: 700;
       }
+
+      /* Stitch visual tokens, local only; all RouterOS actions and substitutions unchanged. */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        line-height: 1.55;
+        font-size: 14px;
+        padding: 16px;
+      }
+      .card {
+        min-width: 0;
+        max-width: 440px;
+        border-color: #e2e8f0;
+        border-top: 4px solid #0f766e;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        overflow-wrap: anywhere;
+      }
+      .card h1 {
+        line-height: 1.45;
+        letter-spacing: normal;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #0f766e;
+        outline-offset: 2px;
+      }
+      @media (max-width: 360px) {
+        body { padding: 12px; }
+        .card { padding: 16px; }
+      }
+
+      .card h1 {
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        border-radius: 8px;
+        padding: 12px;
+      }
+      a.btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        border-radius: 8px;
+      }
+      a.btn:hover { background: #115e59; }
+
+      .card { border-top-color: #be123c; }
     </style>
   </head>
   <body>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إضافة أو تعديل شبكة (الحالات) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-md" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" dir="ltr" disabled>EN</button>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: NET-FORM-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <section aria-label="مبدّل حالات نموذج الشبكة" class="bg-surface border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-col gap-0.5">
+            <h1 class="font-headline text-headline-md text-on-surface">حالات نموذج إضافة أو تعديل شبكة</h1>
+            <p class="font-body text-body-sm text-text-secondary">معاينة أخطاء التحقق (تكرار الهوية، نقص الاتفاقية) وحالة الحفظ المؤكد.</p>
+          </div>
+          <div role="tablist" aria-label="اختر الحالة" class="flex flex-wrap items-center gap-xs">
+            <button type="button" role="tab" aria-selected="true" class="state-tab min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>تكرار هوية الشبكة</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>نقص الاتفاقية</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>تم الحفظ (جاهز للتسجيل)</button>
+          </div>
+        </section>
+
+        <section id="panel-duplicate" role="tabpanel" class="flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-lg flex items-start gap-md">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <h2 class="font-title text-title-sm text-on-status-danger">تعذر الحفظ: رمز الشبكة مستخدم مسبقاً (<span dir="ltr" class="tabular-nums">NET-204</span>)</h2>
+              <p class="font-body text-body-sm text-on-status-danger">رمز الشبكة المدخل مسجل بالفعل لشبكة أخرى ضمن المنصة. يرجى اختيار رمز فريد غير مستخدم وإعادة المحاولة.</p>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-center justify-between border-b border-border pb-sm">
+              <h3 class="font-title text-title-sm text-on-surface">هوية الشبكة ورمزها</h3>
+              <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">تعارض في الرمز</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+              <div class="flex flex-col gap-xs">
+                <label class="font-label text-label-sm text-on-surface">اسم الشبكة (بالعربية)</label>
+                <input type="text" readonly class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <label class="font-label text-label-sm text-on-surface">اسم الشبكة (بالإنجليزية)</label>
+                <input type="text" dir="ltr" readonly class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <label class="font-label text-label-sm text-on-status-danger">رمز الشبكة الفريد *</label>
+                <input type="text" dir="ltr" aria-invalid="true" class="h-11 px-md rounded border-2 border-danger bg-status-danger text-body-md text-on-status-danger tabular-nums" disabled>
+                <span class="font-body text-body-sm text-on-status-danger">هذا الرمز مستخدم مسبقاً لشبكة «شبكة المنصورة السريعة».</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-agreement" role="tabpanel" hidden class="flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-lg flex items-start gap-md">
+            <i data-lucide="file-warning" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <h2 class="font-title text-title-sm text-on-status-warning">الاتفاقية التجارية المعتمدة مطلوبة</h2>
+              <p class="font-body text-body-sm text-on-status-warning">لا يمكن حفظ الشبكة أو تأهيلها تجارياً قبل إرفاق مرجع الاتفاقية الموقعة وتأكيد مراجعتها القانونية.</p>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-center justify-between border-b border-border pb-sm">
+              <h3 class="font-title text-title-sm text-on-surface">الاتفاقية المعتمدة</h3>
+              <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">بيانات ناقصة</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+              <div class="flex flex-col gap-xs">
+                <label class="font-label text-label-sm text-on-status-warning">مرجع الاتفاقية *</label>
+                <input type="text" placeholder="مثال: AGR-2026-048" dir="ltr" aria-invalid="true" class="h-11 px-md rounded border-2 border-danger bg-status-danger text-body-md text-on-surface" disabled>
+                <span class="font-body text-body-sm text-on-status-danger">يرجى إدخال رقم مرجع الاتفاقية المعتمدة من الشؤون القانونية.</span>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <label class="font-label text-label-sm text-on-surface">نسبة العمولة (%)</label>
+                <input type="text" dir="ltr" readonly class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums" disabled>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-saved" role="tabpanel" hidden class="flex flex-col gap-md">
+          <div class="bg-status-success border border-border rounded-lg p-lg flex flex-wrap items-center justify-between gap-md">
+            <div class="flex items-start gap-md">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-on-status-success shrink-0 mt-0.5" aria-hidden="true"></i>
+              <div class="flex flex-col gap-xs">
+                <h2 class="font-title text-title-sm text-on-status-success">تم حفظ سجل الشبكة بنجاح (<span dir="ltr" class="tabular-nums">NET-264</span>)</h2>
+                <p class="font-body text-body-sm text-on-status-success">تم تأكيد السجل من الخادم؛ لا يعني الحفظ تفعيلاً تلقائياً. يمكنك الآن الانتقال لتسجيل أجهزة التوجيه.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-sm">
+              <a data-stitch-href="#ui-030-network-detail-264" class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" aria-disabled="true">فتح تفاصيل الشبكة</a>
+              <a data-stitch-href="#ui-034-router-enrollment-264" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" aria-disabled="true">
+                <i data-lucide="router" class="w-4 h-4" aria-hidden="true"></i>
+                <span>تسجيل جهاز توجيه</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm grid grid-cols-1 md:grid-cols-3 gap-md">
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-text-secondary">رمز الشبكة</span>
+              <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">NET-264</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-text-secondary">المالك والطلب</span>
+              <span class="font-body text-body-md text-on-surface">سالم عمر بن محفوظ (<span dir="ltr" class="tabular-nums">APP-2026-0112</span>)</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-text-secondary">حالة الجاهزية</span>
+              <span class="inline-flex items-center w-fit px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">مسجلة — بانتظار تسجيل الأجهزة</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  
+
+
+</body></html>

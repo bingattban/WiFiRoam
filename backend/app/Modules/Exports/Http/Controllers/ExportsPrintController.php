@@ -29,7 +29,7 @@ final class ExportsPrintController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'format' => ['required', 'in:pdf,xlsx,PDF,XLSX'],
+            'format' => ['required', 'in:pdf,csv,xlsx,PDF,CSV,XLSX'],
             'ttl_minutes' => ['sometimes', 'integer', 'min:1', 'max:60'],
         ]);
 
@@ -47,6 +47,8 @@ final class ExportsPrintController extends Controller
             return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', $e->getMessage(), 403, [], $request);
         } catch (InvalidArgumentException $e) {
             return ApiResponse::error('INVALID_EXPORT_REQUEST', $e->getMessage(), 422, [], $request);
+        } catch (RuntimeException $e) {
+            return $this->pdfRuntimeErrorResponse($e, $request);
         }
 
         return ApiResponse::ok($result, 201, $request);
@@ -80,6 +82,9 @@ final class ExportsPrintController extends Controller
             'Content-Type' => $file['mime_type'],
             'Content-Disposition' => 'attachment; filename="'.$file['file_name'].'"',
             'X-Content-SHA256' => $file['content_sha256'],
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+            'Pragma' => 'no-cache',
+            'Referrer-Policy' => 'no-referrer',
         ]);
     }
 
@@ -107,8 +112,27 @@ final class ExportsPrintController extends Controller
             return ApiResponse::error('FORBIDDEN_VOUCHER_PRINT', $e->getMessage(), 403, [], $request);
         } catch (InvalidArgumentException $e) {
             return ApiResponse::error('INVALID_PRINT_REQUEST', $e->getMessage(), 422, [], $request);
+        } catch (RuntimeException $e) {
+            return $this->pdfRuntimeErrorResponse($e, $request);
         }
 
-        return ApiResponse::ok($result, 200, $request);
+        return ApiResponse::ok($result, 200, $request)
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0')
+            ->header('Referrer-Policy', 'no-referrer');
+    }
+
+    private function pdfRuntimeErrorResponse(RuntimeException $e, Request $request): JsonResponse
+    {
+        $msg = $e->getMessage();
+        if (str_starts_with($msg, 'PDF_RENDERER_UNAVAILABLE:')) {
+            return ApiResponse::error('PDF_RENDERER_UNAVAILABLE', $msg, 503, [], $request);
+        }
+        if (str_starts_with($msg, 'PDF_RENDERING_FAILED:')) {
+            return ApiResponse::error('PDF_RENDERING_FAILED', $msg, 503, [], $request);
+        }
+
+        return ApiResponse::error('EXPORT_RENDER_ERROR', $msg, 500, [], $request);
     }
 }

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إضافة وتعديل العمولة — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-6xl mx-auto flex flex-col p-xl gap-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between gap-md border-b border-border pb-md">
+      <div class="flex items-center gap-sm">
+        
+        <div>
+          <h1 class="font-headline text-headline-md text-on-surface">إضافة وتعديل العمولة — حالات التحقق والمنع</h1>
+          <p class="font-body text-body-sm text-text-secondary">غياب الأساس أو الاتفاقية، التداخل الزمني، السياسة غير المعتمدة، ومنع التعديل بأثر رجعي.</p>
+        </div>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة للمحرر</a>
+    </header>
+
+    <!-- 1. Missing Basis or Agreement -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">1. غياب أساس الاحتساب أو الاتفاقية المعتمدة</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+        <div class="flex flex-col gap-1">
+          <label for="err-basis" class="font-label text-label-md text-on-surface">أساس الاحتساب</label>
+          <select id="err-basis" class="h-11 rounded border border-danger bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+            <option selected>— غير محدد —</option>
+          </select>
+          <span class="font-label text-label-sm text-danger">يجب اختيار أساس احتساب معتمد قبل حفظ القاعدة.</span>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label for="err-agreement" class="font-label text-label-md text-on-surface">النطاق والاتفاقية</label>
+          <input id="err-agreement" type="text" readonly class="h-11 rounded border border-danger bg-surface-canvas text-on-surface font-body text-body-sm px-sm" disabled>
+          <span class="font-label text-label-sm text-danger">يتعذر الحفظ لعدم وجود اتفاقية شراكة سارية للنطاق.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Overlap Blocked -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">2. منع الاعتماد بسبب التداخل الزمني (Overlap)</h2>
+      <div class="bg-status-warning border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-warning">
+          <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">تاريخ البدء <span class="tabular-nums" dir="ltr">2026-12-15 00:00 Asia/Aden</span> يتداخل مع الإصدار النشط v3</span>
+            <span class="font-body text-body-sm">لا يُسمح بأي تعديل بأثر رجعي أو تداخل زمني؛ حدد تاريخاً مستقبلياً يبدأ بعد إغلاق الإصدار الحالي.</span>
+          </div>
+        </div>
+        <button type="button" disabled class="min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary font-label text-label-sm cursor-not-allowed">اعتماد (محجوب)</button>
+      </div>
+    </section>
+
+    <!-- 3. Unapproved Policy Blocked & No Retroactive Edits -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">3. حظر السياسة غير المعتمدة ومنع التعديل بأثر رجعي</h2>
+      <div class="bg-status-danger border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-danger">
+          <i data-lucide="ban" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">سياسة العمولة غير معتمدة — مرجع الاعتماد مفقود أو منتهي الصلاحية</span>
+            <span class="font-body text-body-sm">لا يمكن تفعيل القاعدة بدون مرجع اعتماد إداري صالح، كما يُمنع إعادة احتساب أي تسوية تاريخية مغلقة.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mutation Status Variants: Pending / Failed / Verified -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+        <div class="border border-border rounded-lg p-md bg-status-info text-on-status-info flex items-center gap-sm">
+          <i data-lucide="loader" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span class="font-label text-label-sm">قيد التحقق من الخادم...</span>
+        </div>
+        <div class="border border-border rounded-lg p-md bg-status-danger text-on-status-danger flex items-center gap-sm">
+          <i data-lucide="x-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span class="font-label text-label-sm">فشل الحفظ: تعارض صلاحية أو تداخل</span>
+        </div>
+        <div class="border border-border rounded-lg p-md bg-status-success text-on-status-success flex items-center gap-sm">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span class="font-label text-label-sm">تم الاعتماد المستقبلي (v4)</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+
+
+</body></html>

@@ -4,17 +4,31 @@ declare(strict_types=1);
 
 namespace App\Modules\Exports\Services;
 
+use Illuminate\Support\Facades\File;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 
 /**
- * Phase 22.5: Arabic RTL PDF renderer.
- * Renders standards-compliant HTML (dir="rtl", Noto Sans Arabic, Western digits 0-9, A4 @page)
- * to binary PDF via headless Chromium when available, with a valid pure-PHP PDF 1.4 fallback.
+ * Phase 22.5: Authoritative Arabic RTL PDF Renderer.
+ *
+ * Renders standards-compliant Arabic RTL HTML (dir="rtl", Noto Sans Arabic / DejaVu Sans embedded fonts,
+ * Western digits 0-9, LTR isolation for identifiers/numbers, multi-page A4 @page pagination with repeated headers)
+ * to binary PDF exclusively via headless Chromium (HarfBuzz/ICU shaping).
+ *
+ * Never emits lossy ASCII-stripped or truncated fallback PDFs; fails explicitly with
+ * PDF_RENDERER_UNAVAILABLE or PDF_RENDERING_FAILED when real PDF rendering cannot succeed.
  */
 final class ArabicRtlPdfRenderer
 {
+    public const LICENSED_FONT_PROVENANCE = [
+        'Noto Sans Arabic' => 'SIL Open Font License 1.1 (Debian package: fonts-noto-core)',
+        'Noto Naskh Arabic' => 'SIL Open Font License 1.1 (Debian package: fonts-noto-core)',
+        'Noto Kufi Arabic' => 'SIL Open Font License 1.1 (Debian package: fonts-noto-core)',
+        'DejaVu Sans' => 'Bitstream Vera / Arev License (Debian package: fonts-dejavu-core)',
+    ];
+
     /**
-     * Render a structured Arabic RTL report into HTML.
+     * Render a structured Arabic RTL report into print-ready multi-page HTML.
      *
      * @param  list<string>  $headers
      * @param  list<list<string|int|float|null>>  $rows
@@ -33,7 +47,7 @@ final class ArabicRtlPdfRenderer
 
         $metaHtml = '';
         foreach ($meta as $k => $v) {
-            $metaHtml .= '<span class="meta-chip"><strong>'.$e($k).':</strong> '.$e($v).'</span>';
+            $metaHtml .= '<span class="meta-chip"><strong>'.$e($k).':</strong> <span class="bidi-isolate">'.$e($v).'</span></span>';
         }
 
         $headerCells = '';
@@ -45,7 +59,13 @@ final class ArabicRtlPdfRenderer
         foreach ($rows as $row) {
             $bodyRows .= '<tr>';
             foreach ($row as $cell) {
-                $bodyRows .= '<td>'.$e($cell === null ? '—' : (string) $cell).'</td>';
+                if ($cell === null || $cell === '') {
+                    $bodyRows .= '<td>—</td>';
+                } elseif (is_int($cell) || is_float($cell) || preg_match('/^-?\d+(?:\.\d+)?$/', (string) $cell) === 1) {
+                    $bodyRows .= '<td class="num-cell"><span dir="ltr" class="bidi-isolate">'.$e((string) $cell).'</span></td>';
+                } else {
+                    $bodyRows .= '<td>'.$e((string) $cell).'</td>';
+                }
             }
             $bodyRows .= '</tr>';
         }
@@ -54,7 +74,7 @@ final class ArabicRtlPdfRenderer
         if ($summaryTotals !== []) {
             $totalsHtml .= '<section class="totals"><h2>ملخص الإجماليات المعتمدة / Authoritative Totals</h2><div class="totals-grid">';
             foreach ($summaryTotals as $k => $v) {
-                $totalsHtml .= '<div class="total-card"><div class="total-label">'.$e((string) $k).'</div><div class="total-value">'.$e((string) $v).'</div></div>';
+                $totalsHtml .= '<div class="total-card"><div class="total-label">'.$e((string) $k).'</div><div class="total-value"><span dir="ltr" class="bidi-isolate">'.$e((string) $v).'</span></div></div>';
             }
             $totalsHtml .= '</div></section>';
         }
@@ -64,17 +84,24 @@ final class ArabicRtlPdfRenderer
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
 <title>{$e($titleAr)} — Wi-Fi Roam</title>
 <style>
-  @page { size: A4 landscape; margin: 14mm; }
+  @page {
+    size: A4 landscape;
+    margin: 14mm 12mm 16mm 12mm;
+  }
   * { box-sizing: border-box; }
   body {
-    font-family: 'Noto Sans Arabic', 'Noto Kufi Arabic', 'DejaVu Sans', sans-serif;
+    font-family: 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Noto Kufi Arabic', 'DejaVu Sans', sans-serif;
     color: #0f172a;
     background: #ffffff;
     font-size: 11px;
     line-height: 1.5;
     margin: 0;
+  }
+  .bidi-isolate {
+    unicode-bidi: isolate;
   }
   .header {
     display: flex;
@@ -83,6 +110,8 @@ final class ArabicRtlPdfRenderer
     border-bottom: 2px solid #1e3a5f;
     padding-bottom: 10px;
     margin-bottom: 14px;
+    break-after: avoid;
+    page-break-after: avoid;
   }
   .brand { font-size: 16px; font-weight: 700; color: #1e3a5f; }
   .subtitle { font-size: 11px; color: #475569; }
@@ -100,6 +129,13 @@ final class ArabicRtlPdfRenderer
     margin-bottom: 14px;
     font-variant-numeric: tabular-nums;
   }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
   th {
     background: #1e3a5f;
     color: #ffffff;
@@ -112,8 +148,19 @@ final class ArabicRtlPdfRenderer
     padding: 5px 8px;
     border: 1px solid #cbd5e1;
     text-align: right;
+    vertical-align: top;
+  }
+  td.num-cell {
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   tr:nth-child(even) td { background: #f8fafc; }
+  .totals {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    margin-top: 10px;
+  }
   .totals h2 { font-size: 13px; color: #1e3a5f; margin: 0 0 8px 0; }
   .totals-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .total-card {
@@ -141,7 +188,7 @@ final class ArabicRtlPdfRenderer
       <div class="brand">تجوال واي فاي | Wi-Fi Roam</div>
       <div class="subtitle">{$e($titleAr)} — {$e($titleEn)}</div>
     </div>
-    <div class="subtitle">Authoritative Export · UTC</div>
+    <div class="subtitle"><span dir="ltr" class="bidi-isolate">Authoritative Export · UTC</span></div>
   </header>
   <div class="meta">{$metaHtml}</div>
   <table>
@@ -151,7 +198,7 @@ final class ArabicRtlPdfRenderer
   {$totalsHtml}
   <footer class="footer">
     <span>Wi-Fi Roam | تجوال واي فاي — صادر من البيانات المعتمدة والدفتر المالي</span>
-    <span>Western Digits (0-9) · RTL</span>
+    <span dir="ltr" class="bidi-isolate">Western Digits (0-9) · RTL</span>
   </footer>
 </body>
 </html>
@@ -159,23 +206,51 @@ HTML;
     }
 
     /**
-     * Convert HTML document to a real binary PDF (%PDF-1.4+).
+     * Convert Arabic RTL HTML document to a real binary PDF (%PDF-1.4+) with embedded fonts via Chromium.
+     *
+     * Fails explicitly (never returns lossy ASCII-stripped fallback PDFs) if Chromium is unavailable or fails.
+     *
+     * @throws RuntimeException
      */
     public function htmlToPdf(string $html, string $fallbackTitle = 'Wi-Fi Roam Export'): string
     {
-        $chromium = $this->findChromiumBinary();
-        if ($chromium !== null && (bool) config('wifi_roam.exports.use_chromium_pdf', ! app()->runningUnitTests())) {
-            $rendered = $this->renderWithChromium($chromium, $html);
-            if ($rendered !== null && str_starts_with($rendered, '%PDF-')) {
-                return $rendered;
-            }
+        $enabled = function_exists('config')
+            ? (bool) config('wifi_roam.exports.use_chromium_pdf', true)
+            : true;
+
+        if (! $enabled) {
+            throw new RuntimeException(
+                'PDF_RENDERER_UNAVAILABLE: Headless Chromium PDF rendering is disabled; lossy ASCII fallback PDFs are forbidden.'
+            );
         }
 
-        return $this->buildMinimalFallbackPdf($fallbackTitle, strip_tags($html));
+        $chromium = $this->findChromiumBinary();
+        if ($chromium === null) {
+            throw new RuntimeException(
+                'PDF_RENDERER_UNAVAILABLE: Headless Chromium binary not found. Install chromium + fonts-noto-core for faithful Arabic RTL PDF rendering.'
+            );
+        }
+
+        $rendered = $this->renderWithChromium($chromium, $html);
+        if ($rendered === null || ! str_starts_with($rendered, '%PDF-') || strlen($rendered) < 512) {
+            throw new RuntimeException(
+                "PDF_RENDERING_FAILED: Headless Chromium failed to render valid PDF output for '{$fallbackTitle}'."
+            );
+        }
+
+        return $rendered;
     }
 
-    private function findChromiumBinary(): ?string
+    public function findChromiumBinary(): ?string
     {
+        $configured = function_exists('config')
+            ? trim((string) config('wifi_roam.exports.chromium_binary', ''))
+            : '';
+
+        if ($configured !== '') {
+            return (is_file($configured) && is_executable($configured)) ? $configured : null;
+        }
+
         foreach (['/usr/bin/chromium', '/usr/bin/google-chrome', '/usr/bin/chromium-browser'] as $path) {
             if (is_file($path) && is_executable($path)) {
                 return $path;
@@ -187,73 +262,49 @@ HTML;
 
     private function renderWithChromium(string $binary, string $html): ?string
     {
-        $tmpHtml = tempnam(sys_get_temp_dir(), 'wfr_pdf_in_');
-        $tmpPdf = tempnam(sys_get_temp_dir(), 'wfr_pdf_out_');
-        if ($tmpHtml === false || $tmpPdf === false) {
+        // A private directory protects both source and generated financial/voucher
+        // exports, including temporary Chromium profile files, until cleanup.
+        $directory = sys_get_temp_dir().'/wr_pdf_'.bin2hex(random_bytes(16));
+        if (! mkdir($directory, 0700)) {
             return null;
         }
 
-        $htmlPath = $tmpHtml.'.html';
-        $pdfPath = $tmpPdf.'.pdf';
-        @unlink($tmpHtml);
-        @unlink($tmpPdf);
+        $htmlPath = $directory.'/source.html';
+        $pdfPath = $directory.'/output.pdf';
 
-        file_put_contents($htmlPath, $html);
+        try {
+            if (file_put_contents($htmlPath, $html, LOCK_EX) === false || ! chmod($htmlPath, 0600)) {
+                return null;
+            }
 
-        $cmd = sprintf(
-            'timeout 12 %s --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --disable-crash-reporter --no-first-run --print-to-pdf=%s --no-pdf-header-footer %s 2>/dev/null',
-            escapeshellcmd($binary),
-            escapeshellarg($pdfPath),
-            escapeshellarg('file://'.$htmlPath),
-        );
+            $process = new Process([
+                $binary,
+                '--headless=new',
+                '--no-sandbox',
+                '--disable-gpu',
+                '--disable-dev-shm-usage',
+                '--disable-crash-reporter',
+                '--no-first-run',
+                '--disable-background-networking',
+                '--disable-extensions',
+                '--disable-sync',
+                '--disable-default-apps',
+                '--user-data-dir='.$directory.'/profile',
+                '--print-to-pdf='.$pdfPath,
+                '--no-pdf-header-footer',
+                'file://'.$htmlPath,
+            ]);
+            $process->setTimeout(30);
+            $process->disableOutput();
+            $process->run();
 
-        @exec($cmd, $output, $exitCode);
-        $pdf = ($exitCode === 0 && is_file($pdfPath)) ? file_get_contents($pdfPath) : false;
+            $pdf = $process->isSuccessful() && is_file($pdfPath) ? file_get_contents($pdfPath) : false;
 
-        @unlink($htmlPath);
-        @unlink($pdfPath);
-
-        return is_string($pdf) && $pdf !== '' ? $pdf : null;
-    }
-
-    /**
-     * Valid PDF 1.4 fallback when headless browser is not installed.
-     */
-    private function buildMinimalFallbackPdf(string $title, string $plainText): string
-    {
-        $cleanTitle = preg_replace('/[^\x20-\x7E]/', ' ', $title) ?? 'Wi-Fi Roam Export';
-        $snippet = mb_substr(preg_replace('/\s+/', ' ', preg_replace('/[^\x20-\x7E]/', ' ', $plainText) ?? '') ?? '', 0, 120);
-        $escape = static fn (string $s): string => str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $s);
-
-        $stream = "BT\n/F1 14 Tf\n50 760 Td\n(".$escape($cleanTitle).") Tj\n0 -24 Td\n/F1 10 Tf\n(".$escape($snippet).") Tj\nET\n";
-        $objects = [
-            1 => '<< /Type /Catalog /Pages 2 0 R >>',
-            2 => '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            3 => '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-            4 => '<< /Length '.strlen($stream)." >>\nstream\n".$stream.'endstream',
-            5 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-        ];
-
-        $pdf = "%PDF-1.4\n";
-        $offsets = [0 => 0];
-        foreach ($objects as $id => $body) {
-            $offsets[$id] = strlen($pdf);
-            $pdf .= "{$id} 0 obj\n{$body}\nendobj\n";
+            return is_string($pdf) && $pdf !== '' ? $pdf : null;
+        } catch (\Throwable) {
+            return null;
+        } finally {
+            File::deleteDirectory($directory);
         }
-
-        $xrefOffset = strlen($pdf);
-        $pdf .= 'xref'."\n".'0 '.(count($objects) + 1)."\n";
-        $pdf .= "0000000000 65535 f \n";
-        foreach ($objects as $id => $_) {
-            $pdf .= sprintf("%010d 00000 n \n", $offsets[$id]);
-        }
-
-        $pdf .= "trailer\n<< /Size ".(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF\n";
-
-        if (! str_starts_with($pdf, '%PDF-')) {
-            throw new RuntimeException('Fallback PDF generation failed.');
-        }
-
-        return $pdf;
     }
 }

@@ -7,6 +7,7 @@ cd "$ROOT"
 SECRETS_DIR="${WIFI_ROAM_SECRETS_DIR:-/etc/wifi-roam}"
 APP_ENV_FILE="${WIFI_ROAM_APP_ENV_FILE:-$SECRETS_DIR/app.env}"
 DB_ENV_FILE="${WIFI_ROAM_DB_ENV_FILE:-$SECRETS_DIR/mariadb.env}"
+BACKUP_KEY_FILE="${WIFI_ROAM_BACKUP_KEY_FILE:-$SECRETS_DIR/backup.key}"
 PROJECT="${WIFI_ROAM_COMPOSE_PROJECT:-wifi-roam}"
 ADMIN_EMAIL=""
 DRY=false
@@ -24,7 +25,7 @@ for arg in "$@"; do
   esac
 done
 [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]] || fail 'Invalid Compose project name.'
-for path in "$SECRETS_DIR" "$APP_ENV_FILE" "$DB_ENV_FILE"; do
+for path in "$SECRETS_DIR" "$APP_ENV_FILE" "$DB_ENV_FILE" "$BACKUP_KEY_FILE"; do
   [[ "$path" == /* && "$path" != *$'\n'* ]] || fail 'Protected paths must be absolute.'
   [[ ! -L "$path" ]] || fail 'Symbolic link is not allowed for protected paths.'
 done
@@ -49,7 +50,7 @@ for f in infra/freeradius/prod/clients.conf infra/freeradius/prod/mods-enabled/r
 done
 # Prevent ambient shell variables from overriding the protected Compose file.
 unset RADIUS_REST_INTERNAL_TOKEN WIFI_ROAM_RADIUS_CLIENT_SECRET WIFI_ROAM_WG_SUBNET WG_BIND_IP COMPOSE_PROFILES
-export WIFI_ROAM_APP_ENV_FILE="$APP_ENV_FILE" WIFI_ROAM_DB_ENV_FILE="$DB_ENV_FILE"
+export WIFI_ROAM_APP_ENV_FILE="$APP_ENV_FILE" WIFI_ROAM_DB_ENV_FILE="$DB_ENV_FILE" WIFI_ROAM_BACKUP_KEY_FILE="$BACKUP_KEY_FILE"
 dc() { docker compose -p "$PROJECT" --env-file "$APP_ENV_FILE" -f compose.yaml "$@"; }
 # shellcheck source=infra/scripts/migrate-with-binlog.sh
 source "$ROOT/infra/scripts/migrate-with-binlog.sh"
@@ -134,6 +135,18 @@ if [[ ! -e "$APP_ENV_FILE" && ! -e "$DB_ENV_FILE" ]]; then
   printf 'MARIADB_ROOT_PASSWORD=%s\nMARIADB_ROOT_HOST=localhost\nMARIADB_DATABASE=wifi_roam\nMARIADB_USER=wifi_roam_app\nMARIADB_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$pass" > "$db_tmp"
   ln "$app_tmp" "$APP_ENV_FILE"
   ln "$db_tmp" "$DB_ENV_FILE"
+  if [[ ! -e "$BACKUP_KEY_FILE" ]]; then
+    protected_dir "$(dirname "$BACKUP_KEY_FILE")" || fail 'Create owned 0700 backup key directory first.'
+    key_tmp="$(mktemp "$(dirname "$BACKUP_KEY_FILE")/.wr-backup-key-XXXXXX")"
+    openssl rand -hex 32 > "$key_tmp"
+    if [[ "$(id -u)" -eq 0 ]]; then
+      chown 0:33 "$key_tmp" && chmod 0640 "$key_tmp"
+    else
+      chmod 0600 "$key_tmp"
+    fi
+    ln "$key_tmp" "$BACKUP_KEY_FILE"
+    rm -f "$key_tmp"
+  fi
   unset pass dump_pass app_key radius_token radius_secret metrics_token
 fi
 verify_files

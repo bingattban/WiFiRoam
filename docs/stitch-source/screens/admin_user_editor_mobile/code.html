@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إدارة حساب وصلاحيات موظف — الجوال | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm min-w-0">
+        <a aria-label="العودة" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface shrink-0" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+        <div class="min-w-0">
+          <div class="font-title text-title-sm text-on-surface truncate">إدارة حساب وصلاحيات موظف</div>
+          <div class="font-label text-label-sm text-text-secondary truncate tabular-nums" dir="ltr">ADM-2041 • 2026-12-23 21:05 Asia/Aden</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-xs shrink-0">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <!-- 1. Name & Contact -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">1. الاسم وبيانات التواصل</h2>
+          <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">نشط</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="m-name" class="font-label text-label-sm text-on-surface">الاسم الكامل</label>
+          <input id="m-name" type="text" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface" disabled>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="m-email" class="font-label text-label-sm text-on-surface">البريد الإلكتروني</label>
+          <input id="m-email" type="email" dir="ltr" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface text-start" disabled>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="m-phone" class="font-label text-label-sm text-on-surface">رقم الهاتف</label>
+          <input id="m-phone" type="tel" dir="ltr" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface tabular-nums text-start" disabled>
+        </div>
+      </section>
+
+      <!-- 2. Approved Role -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">2. الدور الوظيفي المعتمد</h2>
+          <a class="font-label text-label-sm text-primary" aria-disabled="true">المصفوفة</a>
+        </div>
+        <select aria-label="الدور المعيّن" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface" disabled>
+          <option selected>مدير عمليات</option>
+          <option>مدير مالي</option>
+          <option>دعم فني</option>
+          <option>مراقب قراءة فقط</option>
+        </select>
+        <p class="font-label text-label-sm text-text-secondary">يُمنع تصعيد الصلاحيات أو إضعاف المدير العام الأخير.</p>
+      </section>
+
+      <!-- 3. Explicit Network Scopes -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface">3. نطاق الشبكات الصريح</h2>
+        <div class="flex flex-col gap-xs">
+          <label class="flex items-center gap-sm p-sm rounded border border-primary bg-primary-soft min-h-[44px]">
+            <input type="checkbox" checked class="rounded border-border-strong text-primary" disabled>
+            <span class="font-label text-label-sm text-on-surface">شبكة عدن الرئيسي (NET-101)</span>
+          </label>
+          <label class="flex items-center gap-sm p-sm rounded border border-primary bg-primary-soft min-h-[44px]">
+            <input type="checkbox" checked class="rounded border-border-strong text-primary" disabled>
+            <span class="font-label text-label-sm text-on-surface">شبكة المنصورة (NET-104)</span>
+          </label>
+          <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface min-h-[44px]">
+            <input type="checkbox" class="rounded border-border-strong text-primary" disabled>
+            <span class="font-label text-label-sm text-on-surface">شبكة المعلا (NET-108)</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 4. Account Status & 5. MFA / Sessions -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">4. الحالة و MFA والجلسات</h2>
+          <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">MFA مفعّل</span>
+        </div>
+        <div class="p-sm rounded bg-surface-canvas border border-border text-body-sm flex items-center justify-between">
+          <span class="text-text-secondary">آخر تحقق MFA</span>
+          <span class="tabular-nums text-on-surface" dir="ltr">19:42 Asia/Aden</span>
+        </div>
+        <div class="p-sm rounded border border-border flex items-center justify-between gap-sm">
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-on-surface" dir="ltr">SES-9081 • Chrome</span>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">10.24.8.14</span>
+          </div>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-danger text-danger font-label text-label-sm" disabled>إلغاء</button>
+        </div>
+      </section>
+
+      <!-- 6. Privilege Preview & Risk -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">5. معاينة الصلاحيات والمخاطر</h2>
+          <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">مخاطر متوسطة</span>
+        </div>
+        <p class="font-body text-body-sm text-text-secondary">وصول تشغيلي لشبكتين، بدون صلاحيات مالية أو ترقية أدوار.</p>
+      </section>
+
+      <!-- Actions -->
+      <section class="flex flex-col gap-sm pt-xs">
+        <button type="button" class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>
+          <i data-lucide="save" class="w-4 h-4" aria-hidden="true"></i>
+          <span>حفظ التغييرات</span>
+        </button>
+        <div class="grid grid-cols-2 gap-sm">
+          <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">إلغاء</a>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-danger bg-surface text-danger font-label text-label-sm" disabled>تعطيل الحساب</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>UI-001 — الموقع التعريفي | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- 01-Public Shell Header (White, 64px, max-w-6xl centered) -->
+    <header class="bg-surface border-b border-border sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto h-16 px-xl flex items-center justify-between gap-lg">
+        <!-- Brand Mark (36px teal rounded-lg [12px] + white Wi-Fi icon + wordmark) -->
+        <a data-stitch-href="#home" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+
+        <!-- Public Nav + Language + Join + Sign In -->
+        <nav aria-label="التنقل العام" class="flex items-center gap-sm md:gap-md">
+          <a data-stitch-href="#networks" class="inline-flex items-center min-h-11 px-md rounded text-text-secondary hover:text-on-surface hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">الشبكات المتاحة</a>
+
+          <a data-stitch-href="#partner-apply" class="inline-flex items-center min-h-11 px-md rounded text-text-secondary hover:text-on-surface hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">انضم إلينا</a>
+
+          <a data-stitch-href="#sign-in" class="inline-flex items-center justify-center min-h-11 px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">تسجيل الدخول</a>
+
+          <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-11 px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+            <span dir="ltr">EN</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Public Content (max-w-6xl, 24px padding) -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-xl py-2xl flex flex-col gap-2xl">
+      <!-- Restrained Hero Intro -->
+      <section class="bg-surface border border-border rounded-lg p-2xl shadow-sm flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm max-w-prose">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">الموقع التعريفي</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary text-pretty">
+            منظومة تجوال واي فاي تتيح استخدام بطاقة واحدة موحّدة عبر شبكات واي فاي محلية مستقلة، مع احتساب دقيق للاستخدام المؤكد وفصل تام بين صلاحيات المستخدمين وملاك الشبكات.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-md pt-xs">
+          <!-- Primary Action: Check voucher balance -> UI-003 -->
+          <a data-stitch-href="#voucher-lookup" class="inline-flex items-center justify-center gap-sm min-h-11 px-lg py-sm rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="search" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">التحقق من رصيد البطاقة</span>
+          </a>
+
+          <!-- Secondary Action: Join us -> UI-008 -->
+          <a data-stitch-href="#partner-apply" class="inline-flex items-center justify-center gap-sm min-h-11 px-lg py-sm rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">انضم إلينا كشريك</span>
+          </a>
+
+          <!-- Ghost/Outline Link: Find networks -> UI-002 -->
+          <a data-stitch-href="#networks" class="inline-flex items-center justify-center gap-xs min-h-11 px-md rounded text-primary hover:bg-primary-soft font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <span>استكشف الشبكات المتاحة</span>
+            <i data-lucide="arrow-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          </a>
+        </div>
+      </section>
+
+      <!-- Separate Owner / User Explanation -->
+      <section aria-label="لمن صُممت المنصة" class="grid grid-cols-1 md:grid-cols-2 gap-xl items-stretch">
+        <article class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md h-full">
+          <div class="flex items-center gap-sm">
+            <i data-lucide="ticket" class="w-5 h-5 text-primary shrink-0" aria-hidden="true"></i>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">لمستخدمي البطاقات الموحّدة</h2>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary text-pretty">
+            استخدم بطاقتك في أي نقطة اتصال تابعة للشبكات المشاركة دون الحاجة لإنشاء حساب شخصي أو التسجيل عبر الإنترنت. يمكنك التحقق من الرصيد والحالة مباشرة عبر رمز البطاقة.
+          </p>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md h-full">
+          <div class="flex items-center gap-sm">
+            <i data-lucide="network" class="w-5 h-5 text-primary shrink-0" aria-hidden="true"></i>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">لملاك الشبكات والشركاء</h2>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary text-pretty">
+            اربط شبكتك المستقلة بمنظومة التجوال مع الحفاظ على استقلالية إدارتك المحلية، ومتابعة الجلسات والموجهات وكشوف الحساب الخاصة بشبكتك عبر بوابة الشريك للقراءة فقط.
+          </p>
+        </article>
+      </section>
+
+      <!-- Confirmed-Usage Earning Explanation -->
+      <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md">
+        <div class="flex items-center gap-sm">
+          <i data-lucide="shield-check" class="w-5 h-5 text-primary shrink-0" aria-hidden="true"></i>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">كيف يُحتسب العائد للشبكات الشريكة</h2>
+        </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary max-w-prose text-pretty">
+          تعتمد التسويات المالية على <strong class="text-on-surface">الاستخدام المؤكد</strong> المسجّل في سجلات المحاسبة المعتمدة (<span dir="ltr">RADIUS</span>) فقط. يتم فصل الرصد المؤقت أو المعلّق عن المستحقات النهائية بالريال اليمني (<span dir="ltr">YER</span>) لضمان دقة كشوف الحساب قبل اعتماد أي دفعة.
+        </p>
+      </section>
+
+      <!-- Joining Steps -->
+      <section class="flex flex-col gap-lg">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">خطوات انضمام شبكة جديدة</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-lg items-stretch">
+          <article class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-sm h-full">
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">تقديم طلب الانضمام</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+              تعبئة نموذج طلب الشريك ببيانات المالك والشبكة والموقع الجغرافي للمراجعة الأولية.
+            </p>
+          </article>
+
+          <article class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-sm h-full">
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">المراجعة الفنية وربط الموجه</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+              التحقق من أهلية الشبكة وتهيئة إعدادات الربط الآمن مع خادم المحاسبة (<span dir="ltr">RADIUS</span>).
+            </p>
+          </article>
+
+          <article class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-sm h-full">
+            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">التفعيل ومتابعة الكشوف</h3>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+              بدء استقبال جلسات التجوال الموحّدة ومتابعة الاستخدام المؤكد والمستحقات عبر بوابة الشريك.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- About Section -->
+      <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-sm">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">عن تجوال واي فاي</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary max-w-prose text-pretty">
+          بنية تشغيلية موحّدة لربط شبكات الواي فاي المحلية المستقلة، تركز على استقرار الاتصال، وضوح القياس، ودقة التسوية بين الشبكات المشاركة دون وسطاء إضافيين.
+        </p>
+      </section>
+    </main>
+
+    <!-- Contact Footer (max-w-6xl) -->
+    <footer class="bg-surface border-t border-border mt-auto">
+      <div class="max-w-6xl mx-auto px-xl py-xl flex flex-col md:flex-row md:items-center md:justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">تجوال واي فاي — <span dir="ltr">Wi-Fi Roam</span></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">قنوات التواصل الرسمية المعتمدة (بيانات معاينة SAMPLE)</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-lg">
+          <a class="inline-flex items-center gap-xs text-text-secondary hover:text-primary font-label text-label-md" aria-disabled="true">
+            <i data-lucide="phone" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="tabular-nums" dir="ltr">+967 00 000 000</span>
+          </a>
+
+          <a data-stitch-href="#whatsapp" class="inline-flex items-center gap-xs text-text-secondary hover:text-primary font-label text-label-md" aria-disabled="true">
+            <i data-lucide="message-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>واتساب الدعم</span>
+          </a>
+
+          <a class="inline-flex items-center gap-xs text-text-secondary hover:text-primary font-label text-label-md" aria-disabled="true">
+            <i data-lucide="mail" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span dir="ltr">support@wifiroam.example</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+
+
+</body></html>

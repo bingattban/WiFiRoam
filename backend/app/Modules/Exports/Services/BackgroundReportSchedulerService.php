@@ -60,6 +60,10 @@ final class BackgroundReportSchedulerService
             throw new InvalidArgumentException('idempotency_key is required for safe background report scheduling.');
         }
 
+        if (! $user->isActiveAccount() || $user->portalLayer() === null) {
+            throw new AuthorizationException('Account access is disabled in this release.');
+        }
+
         // Pre-verify authorization & filter validity immediately before queueing
         $this->reports->generate($user, $reportType, array_merge($filters, ['page' => 1, 'per_page' => 1]));
 
@@ -153,8 +157,16 @@ final class BackgroundReportSchedulerService
         try {
             /** @var User|null $requester */
             $requester = User::query()->find((int) $job->requested_by_user_id);
-            if ($requester === null || (string) $requester->status !== 'ACTIVE') {
-                throw new AuthorizationException('Requesting user is no longer active.');
+            if ($requester === null || ! $requester->isActiveAccount() || $requester->portalLayer() === null) {
+                throw new AuthorizationException('Requesting user is no longer active or authorized for portal access.');
+            }
+
+            if (! $requester->hasGlobalTenantAccess() && $job->allowed_partner_ids_json !== null) {
+                $queuedPartnerIds = array_map('intval', (array) json_decode((string) $job->allowed_partner_ids_json, true));
+                $currentPartnerIds = $requester->authorizedPartnerIds();
+                if ($queuedPartnerIds !== [] && array_diff($queuedPartnerIds, $currentPartnerIds) !== []) {
+                    throw new AuthorizationException('Requesting user tenant scope changed before background job execution.');
+                }
             }
 
             /** @var array<string, mixed> $filters */
@@ -162,10 +174,28 @@ final class BackgroundReportSchedulerService
             $reportType = (string) ($job->report_type ?? 'statements');
             $format = strtoupper((string) ($job->format ?? 'XLSX'));
 
-            $report = $this->reports->generate($requester, $reportType, array_merge($filters, ['page' => 1, 'per_page' => 100]));
-
-            /** @var list<object> $rows */
-            $rows = is_array($report['rows'] ?? null) ? $report['rows'] : [];
+            $perPage = 100;
+            $maxPages = 100;
+            $page = 1;
+            $rows = [];
+            $report = null;
+            while ($page <= $maxPages) {
+                $pageResult = $this->reports->generate($requester, $reportType, array_merge($filters, [
+                    'page' => $page,
+                    'per_page' => $perPage,
+                ]));
+                if ($report === null) {
+                    $report = $pageResult;
+                }
+                $pageRows = is_array($pageResult['rows'] ?? null) ? $pageResult['rows'] : [];
+                foreach ($pageRows as $r) {
+                    $rows[] = $r;
+                }
+                if (count($pageRows) < $perPage) {
+                    break;
+                }
+                $page++;
+            }
             /** @var array<string, string|int|float> $totals */
             $totals = is_array($report['totals'] ?? null) ? $report['totals'] : [];
 

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات تفاصيل شبكة الشريك | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Partner Header -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-md" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+      <div class="flex items-center gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة لتفاصيل الشبكة</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto p-lg lg:p-xl flex flex-col gap-lg">
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">حالات شاشة تفاصيل شبكة الشريك</h1>
+        <p class="font-body text-body-sm text-text-secondary">نماذج الحالات التشغيلية المعتمدة: التحميل، البيانات القديمة، الفراغ المؤكد، تعذر الجلب، ومنع الصلاحية خارج النطاق.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Stale / Offline with actual observation time -->
+        <section aria-label="حالة بيانات قديمة" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">بيانات قديمة (تعذر المزامنة)</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">غير محدّث</span>
+          </div>
+          <div class="p-md rounded bg-status-warning text-on-status-warning font-body text-body-sm">
+            آخر رصد فعلي للشبكة كان في <span class="tabular-nums font-medium" dir="ltr">2026-12-23 11:15 Asia/Aden</span>. القيم المعروضة تاريخية وليست لحظية.
+          </div>
+          <div>
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-sm" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+              <span>إعادة المزامنة</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. Confirmed Empty -->
+        <section aria-label="حالة فراغ مؤكد" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">لا توجد أجهزة أو كشوفات مسجلة</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">فارغ مؤكد</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance">هذه الشبكة مملوكة لك لكنها لا تحتوي على أجهزة مرتبطة أو كشوفات مالية معتمدة حتى الآن.</p>
+          <div>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">طلب ربط أو دعم فني</a>
+          </div>
+        </section>
+
+        <!-- 3. Error / Retry -->
+        <section aria-label="حالة تعذر الجلب" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">تعذر تحميل ملخص الشبكة</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">خطأ اتصال</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance">لم يستجب الخادم الموثوق لطلب قراءة تفاصيل الشبكة. لم يتم تعديل أي بيانات.</p>
+          <div class="flex flex-wrap items-center gap-sm">
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-sm" disabled>إعادة المحاولة</button>
+            <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">العودة لشبكاتي</a>
+          </div>
+        </section>
+
+        <!-- 4. Permission Denied / Out-of-Scope -->
+        <section aria-label="حالة منع الصلاحية" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">غير مصرح بعرض هذه الشبكة</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">خارج النطاق</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance">الشبكة المطلوبة لا تتبع نطاق ملكيتك المعتمد، أو تم سحب صلاحية الوصول من الإدارة.</p>
+          <div>
+            <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">العودة إلى شبكاتي المصرح بها</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

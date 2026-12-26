@@ -44,7 +44,7 @@ final class BillingQueryService
     }
 
     /**
-     * Return scoped historical entitlements and network-level summaries with posting references.
+     * Return scoped historical entitlements, active hold counts, and network-level summaries with posting references.
      *
      * @param  list<int>|null  $allowedPartnerIds  null means global admin access; non-null strictly scopes to those partner IDs
      * @return array<string, mixed>
@@ -84,6 +84,8 @@ final class BillingQueryService
                     'entitlements' => [],
                     'network_summaries' => [],
                     'confirmed_total_net' => '0.0000',
+                    'held_total_net' => '0.0000',
+                    'reversed_total_net' => '0.0000',
                     'provisional_unposted_usage_count' => 0,
                 ];
             }
@@ -98,17 +100,36 @@ final class BillingQueryService
         }
 
         $rows = $query->get();
+        $entitlementIds = $rows->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+        $activeHoldCounts = $entitlementIds !== []
+            ? DB::table('billing_anomaly_holds')
+                ->whereIn('partner_entitlement_id', $entitlementIds)
+                ->where('status', 'ACTIVE_HOLD')
+                ->selectRaw('partner_entitlement_id, COUNT(*) AS cnt')
+                ->groupBy('partner_entitlement_id')
+                ->pluck('cnt', 'partner_entitlement_id')
+                ->map(static fn ($c): int => (int) $c)
+                ->all()
+            : [];
+
         $entitlements = [];
         $byNetwork = [];
         $confirmedNet = '0.0000';
+        $heldNet = '0.0000';
+        $reversedNet = '0.0000';
 
         foreach ($rows as $r) {
             $gross = bcadd((string) $r->gross_amount, '0', 4);
             $fee = bcadd((string) ($r->platform_commission_amount ?? '0'), '0', 4);
             $net = bcadd((string) ($r->net_partner_amount ?? $r->gross_amount), '0', 4);
+            $status = (string) $r->status;
 
-            if ((string) $r->status === 'CONFIRMED') {
+            if ($status === 'CONFIRMED') {
                 $confirmedNet = bcadd($confirmedNet, $net, 4);
+            } elseif ($status === 'HELD_FOR_REVIEW') {
+                $heldNet = bcadd($heldNet, $net, 4);
+            } elseif ($status === 'REVERSED') {
+                $reversedNet = bcadd($reversedNet, $net, 4);
             }
 
             $entitlements[] = [
@@ -128,25 +149,30 @@ final class BillingQueryService
                 'net_partner_amount' => $net,
                 'currency_code' => (string) $r->currency_code,
                 'journal_entry_id' => (int) $r->journal_entry_id,
-                'status' => (string) $r->status,
+                'status' => $status,
+                'active_hold_count' => $activeHoldCounts[(int) $r->id] ?? 0,
             ];
 
-            $nKey = (string) ($r->network_id ?? 'unassigned');
-            if (! isset($byNetwork[$nKey])) {
-                $byNetwork[$nKey] = [
-                    'network_id' => $r->network_id !== null ? (int) $r->network_id : null,
-                    'network_code' => $r->network_code,
-                    'partner_id' => (int) $r->partner_id,
-                    'billable_bytes' => 0,
-                    'gross_amount' => '0.0000',
-                    'net_partner_amount' => '0.0000',
-                    'entitlement_count' => 0,
-                ];
+            if ($status === 'CONFIRMED') {
+                $nKey = (string) ($r->network_id ?? 'unassigned');
+                if (! isset($byNetwork[$nKey])) {
+                    $byNetwork[$nKey] = [
+                        'network_id' => $r->network_id !== null ? (int) $r->network_id : null,
+                        'network_code' => $r->network_code,
+                        'partner_id' => (int) $r->partner_id,
+                        'billable_bytes' => 0,
+                        'gross_amount' => '0.0000',
+                        'platform_commission_amount' => '0.0000',
+                        'net_partner_amount' => '0.0000',
+                        'entitlement_count' => 0,
+                    ];
+                }
+                $byNetwork[$nKey]['billable_bytes'] += (int) $r->billable_bytes;
+                $byNetwork[$nKey]['gross_amount'] = bcadd($byNetwork[$nKey]['gross_amount'], $gross, 4);
+                $byNetwork[$nKey]['platform_commission_amount'] = bcadd($byNetwork[$nKey]['platform_commission_amount'], $fee, 4);
+                $byNetwork[$nKey]['net_partner_amount'] = bcadd($byNetwork[$nKey]['net_partner_amount'], $net, 4);
+                $byNetwork[$nKey]['entitlement_count']++;
             }
-            $byNetwork[$nKey]['billable_bytes'] += (int) $r->billable_bytes;
-            $byNetwork[$nKey]['gross_amount'] = bcadd($byNetwork[$nKey]['gross_amount'], $gross, 4);
-            $byNetwork[$nKey]['net_partner_amount'] = bcadd($byNetwork[$nKey]['net_partner_amount'], $net, 4);
-            $byNetwork[$nKey]['entitlement_count']++;
         }
 
         $unpostedQuery = DB::table('accepted_usage_records as u')
@@ -165,6 +191,8 @@ final class BillingQueryService
             'entitlements' => $entitlements,
             'network_summaries' => array_values($byNetwork),
             'confirmed_total_net' => $confirmedNet,
+            'held_total_net' => $heldNet,
+            'reversed_total_net' => $reversedNet,
             'provisional_unposted_usage_count' => $unpostedQuery->count(),
         ];
     }

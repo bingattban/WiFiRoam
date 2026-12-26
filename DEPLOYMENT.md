@@ -7,7 +7,7 @@ This document defines the canonical production deployment structure for **Wi-Fi 
 | File | Purpose | Backing Implementation |
 | --- | --- | --- |
 | `compose.yaml` | Production service orchestration (`app`, `nginx`, `mariadb`, `valkey`, `worker`, `queue-reports`, `scheduler`, `freeradius`) | Aligned with `docker-compose.prod.yml` |
-| `Dockerfile` | Multi-stage hardened PHP-FPM `8.2.27-bookworm` backend image (non-root `www-data`, OPcache) | Aligned with `infra/docker/php/Dockerfile` (`infra/docker/nginx/Dockerfile` builds Vue 3 SPA + Nginx `1.27.3-alpine`) |
+| `Dockerfile` | Multi-stage hardened PHP-FPM `8.2.37-bookworm` backend image (non-root `www-data`, OPcache) | Aligned with `infra/docker/php/Dockerfile` (`infra/docker/nginx/Dockerfile` builds Vue 3 SPA + Nginx `1.30.9-alpine`) |
 | `.env.example` | Configuration template without live secrets | Validated by `infra/scripts/validate-env.sh` |
 | `./install.sh` | Idempotent Linux host installation entry point | `infra/scripts/install-ubuntu.sh` |
 | `./update.sh` | Signed staging (default); explicit `--host-execute --config FILE` processes the approved host queue | `infra/scripts/update-platform.sh`, `infra/scripts/host-updater.py` |

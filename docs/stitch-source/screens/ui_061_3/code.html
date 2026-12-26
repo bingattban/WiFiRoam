@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>أسعار الجيجابايت (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>لوحة المالية</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:48 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">أسعار الجيجابايت</h1>
+        <p class="font-body text-body-sm text-text-secondary">قواعد التسعير المعتمدة • <span dir="ltr">YER • REV-2026-12-23</span></p>
+      </header>
+
+      <div class="flex flex-col gap-sm">
+        <a data-stitch-href="#ui-062-tariff-editor" class="inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">إنشاء قاعدة تسعير</a>
+        <button type="button" class="min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>مقارنة النطاقات</button>
+      </div>
+
+      <!-- Filter -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex flex-col gap-1">
+          <label for="m-tariff-search" class="font-label text-label-sm text-on-surface">بحث أو تصفية النوع</label>
+          <input id="m-tariff-search" type="search" placeholder="رقم القاعدة أو الشبكة..." class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+        </div>
+        <select aria-label="نوع القاعدة" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+          <option selected>جميع الأنواع</option>
+          <option>افتراضية عامة</option>
+          <option>مخصصة لشبكة</option>
+          <option>مخصصة لباقة</option>
+        </select>
+      </section>
+
+      <!-- Default Rule -->
+      <section class="bg-surface border border-primary rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="flex justify-between items-center border-b border-border pb-xs">
+          <span class="font-label text-label-md text-primary">القاعدة الافتراضية العامة</span>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">نشطة</span>
+        </div>
+        <div class="flex justify-between"><span class="text-text-secondary">سعر الجيجابايت</span><span class="font-medium tabular-nums" dir="ltr">100.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">المشتق لكل ميجابايت</span><span class="tabular-nums" dir="ltr">0.0977 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">الإصدار</span><span class="tabular-nums" dir="ltr">v3 • 2026-10-01</span></div>
+        <div class="grid grid-cols-2 gap-sm mt-xs">
+          <a data-stitch-href="#ui-062-tariff-editor" class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح الإصدار</a>
+          <a data-stitch-href="#ui-062-tariff-editor" class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تعديل مستقبلي</a>
+        </div>
+      </section>
+
+      <!-- Scoped Rules Cards -->
+      <section class="flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface">القواعد المخصصة</h2>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-start gap-sm border-b border-border pb-xs">
+            <div>
+              <div class="font-label text-label-md text-on-surface">شبكة الميناء اللاسلكية (الشبكة أ)</div>
+              <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">TRF-NET-0142 • v2</div>
+            </div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">نشطة</span>
+          </div>
+          <div class="flex justify-between"><span class="text-text-secondary">لكل جيجابايت</span><span class="font-medium tabular-nums" dir="ltr">95.00 YER</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">لكل ميجابايت</span><span class="tabular-nums" dir="ltr">0.0928 YER</span></div>
+          <a data-stitch-href="#ui-062-tariff-editor" class="mt-xs inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح الإصدار</a>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-start gap-sm border-b border-border pb-xs">
+            <div>
+              <div class="font-label text-label-md text-on-surface">شبكة المنصورة السريعة</div>
+              <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">TRF-NET-0108 • v4</div>
+            </div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">تداخل زمني</span>
+          </div>
+          <div class="flex justify-between"><span class="text-text-secondary">لكل جيجابايت</span><span class="tabular-nums" dir="ltr">92.00 YER</span></div>
+          <div class="text-on-status-warning font-label text-label-sm">تداخل مع الإصدار v3 يمنع التفعيل</div>
+          <a data-stitch-href="#ui-062-tariff-editor" class="mt-xs inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">معالجة التداخل</a>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

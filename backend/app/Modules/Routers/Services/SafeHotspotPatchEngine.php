@@ -195,6 +195,7 @@ final class SafeHotspotPatchEngine
         <button type="submit">اتصال بكرت تجوال واي فاي / Connect</button>
       </form>
       <a class="back" href="login.html">{$returnAr} / {$returnEn}</a>
+      <p class="sub" style="margin-top:12px">دليل الشبكات والباقات ومواقع البيع متاح عبر الموقع العام بعد الاتصال بالإنترنت. / Network, package and sales location directories are available on the public website after connecting to the internet.</p>
     </main>
     <script>
       (function () {
@@ -239,14 +240,15 @@ HTML;
         // Strip any prior managed block first so ADD/UPDATE/MOVE are strictly duplicate-resistant (LP-05)
         $cleanHtml = $this->removeManagedButton($originalOrCurrentHtml);
 
-        $block = "\n".$snippetHtml."\n";
+        if (substr_count($snippetHtml, self::MARKER_START) !== 1 || substr_count($snippetHtml, self::MARKER_END) !== 1
+            || ! str_starts_with($snippetHtml, self::MARKER_START) || ! str_ends_with($snippetHtml, self::MARKER_END)) {
+            throw new DomainException('AMBIGUOUS_MANAGED_BUTTON: Invalid generated snippet boundaries.');
+        }
 
-        return match ($placementAnchor) {
-            'AFTER_BODY_OPEN' => $this->insertAfterPattern($cleanHtml, '/<body[^>]*>/i', $block),
-            'BEFORE_FIRST_FORM' => $this->insertBeforePattern($cleanHtml, '/<form\b/i', $block),
-            'AFTER_FIRST_FORM' => $this->insertAfterPattern($cleanHtml, '/<\/form>/i', $block),
-            default => $this->insertBeforePattern($cleanHtml, '/<\/body>/i', $block),
-        };
+        $block = "\n".$snippetHtml."\n";
+        $offset = $this->qualifiedInsertionOffset($cleanHtml, $placementAnchor);
+
+        return substr($cleanHtml, 0, $offset).$block.substr($cleanHtml, $offset);
     }
 
     /**
@@ -254,10 +256,44 @@ HTML;
      */
     public function removeManagedButton(string $html): string
     {
-        $pattern = '/\r?\n?'.preg_quote(self::MARKER_START, '/').'.*?'.preg_quote(self::MARKER_END, '/').'\r?\n?/s';
-        $stripped = preg_replace($pattern, "\n", $html);
+        $startCount = substr_count($html, self::MARKER_START);
+        $endCount = substr_count($html, self::MARKER_END);
+        if ($startCount === 0 && $endCount === 0) {
+            return $html;
+        }
+        if ($startCount !== 1 || $endCount !== 1) {
+            throw new DomainException('AMBIGUOUS_MANAGED_BUTTON: Expected one complete managed button block.');
+        }
 
-        return is_string($stripped) ? $stripped : $html;
+        $start = strpos($html, self::MARKER_START);
+        $end = strpos($html, self::MARKER_END);
+        if ($start === false || $end === false || $end < $start) {
+            throw new DomainException('AMBIGUOUS_MANAGED_BUTTON: Invalid marker order.');
+        }
+
+        $standaloneMarkers = [];
+        foreach ($this->htmlTokens($html) as [$tag, $offset]) {
+            if ($tag === self::MARKER_START || $tag === self::MARKER_END) {
+                $standaloneMarkers[] = $offset;
+            }
+        }
+        $managedMarkup = substr($html, $start + strlen(self::MARKER_START), $end - $start - strlen(self::MARKER_START));
+        if ($standaloneMarkers !== [$start, $end] || ! str_starts_with($managedMarkup, "\n".'<div id="wifi-roam-managed-entry"')
+            || ! str_ends_with($managedMarkup, "</div>\n")) {
+            throw new DomainException('AMBIGUOUS_MANAGED_BUTTON: Marker content does not match the managed entry structure.');
+        }
+
+        $end += strlen(self::MARKER_END);
+        // applyManagedButtonPatch owns exactly one LF on each side of its block.
+        // Never consume an adjoining CR (part of the original page's bytes).
+        if ($start > 0 && $html[$start - 1] === "\n" && ($html[$end] ?? '') === "\n") {
+            $start--;
+            $end++;
+        } else {
+            throw new DomainException('AMBIGUOUS_MANAGED_BUTTON: Managed block boundaries must be verified before removal.');
+        }
+
+        return substr($html, 0, $start).substr($html, $end);
     }
 
     public function hasManagedButton(string $html): bool
@@ -298,26 +334,66 @@ HTML;
         return ! hash_equals(strtolower($expectedHash), hash('sha256', $observedHtml));
     }
 
-    private function insertBeforePattern(string $html, string $regex, string $insertion): string
+    /**
+     * Locate real HTML tag boundaries without reserializing the partner's page.
+     * Comments and raw-text elements can contain example markup; they are never
+     * valid anchors. Missing or ambiguous structure requires operator review.
+     */
+    private function qualifiedInsertionOffset(string $html, string $anchor): int
     {
-        if (preg_match($regex, $html, $matches, PREG_OFFSET_CAPTURE) === 1) {
-            $pos = $matches[0][1];
+        $bodyOpen = [];
+        $bodyClose = [];
+        $formOpen = [];
+        $formClose = [];
 
-            return substr($html, 0, $pos).$insertion.substr($html, $pos);
+        foreach ($this->htmlTokens($html) as [$tag, $offset]) {
+            if (preg_match('~^<body(?=[\s/>])~i', $tag) === 1) {
+                $bodyOpen[] = [$offset, $offset + strlen($tag)];
+            } elseif (preg_match('/^<\/body\s*>$/i', $tag) === 1) {
+                $bodyClose[] = $offset;
+            } elseif (preg_match('~^<form(?=[\s/>])~i', $tag) === 1) {
+                $formOpen[] = $offset;
+            } elseif (preg_match('/^<\/form\s*>$/i', $tag) === 1) {
+                $formClose[] = [$offset, $offset + strlen($tag)];
+            }
         }
 
-        return $html.$insertion;
+        if (count($bodyOpen) !== 1 || count($bodyClose) !== 1 || $bodyOpen[0][1] > $bodyClose[0]) {
+            throw new DomainException('UNQUALIFIED_PLACEMENT_ANCHOR: A single ordered body is required.');
+        }
+
+        if ($anchor === 'AFTER_BODY_OPEN') {
+            return $bodyOpen[0][1];
+        }
+        if ($anchor === 'BEFORE_BODY_CLOSE') {
+            return $bodyClose[0];
+        }
+
+        if ($formOpen === [] || count($formOpen) !== count($formClose)) {
+            throw new DomainException('UNQUALIFIED_PLACEMENT_ANCHOR: A complete local form is required.');
+        }
+
+        foreach ($formOpen as $i => $offset) {
+            if ($offset < $bodyOpen[0][1] || $offset >= $formClose[$i][0] || $formClose[$i][1] > $bodyClose[0]
+                || (isset($formOpen[$i + 1]) && $formOpen[$i + 1] < $formClose[$i][1])) {
+                throw new DomainException('UNQUALIFIED_PLACEMENT_ANCHOR: Ambiguous local form boundaries.');
+            }
+        }
+
+        return $anchor === 'BEFORE_FIRST_FORM' ? $formOpen[0] : $formClose[0][1];
     }
 
-    private function insertAfterPattern(string $html, string $regex, string $insertion): string
+    /** @return list<array{string, int}> */
+    private function htmlTokens(string $html): array
     {
-        if (preg_match($regex, $html, $matches, PREG_OFFSET_CAPTURE) === 1) {
-            $pos = $matches[0][1] + strlen($matches[0][0]);
-
-            return substr($html, 0, $pos).$insertion.substr($html, $pos);
+        $pattern = <<<'REGEX'
+~<!--.*?(?:-->|\z)|<(script|style|textarea|title|template)(?=[\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>.*?(?:</\1\s*>|\z)|</?[a-z][a-z0-9:-]*(?:\s+(?:[^>"']|"[^"]*"|'[^']*')*)?\s*/?>~is
+REGEX;
+        if (preg_match_all($pattern, $html, $matches, PREG_OFFSET_CAPTURE) === false) {
+            throw new DomainException('UNQUALIFIED_PLACEMENT_ANCHOR: Unable to inspect original HTML.');
         }
 
-        return $html.$insertion;
+        return $matches[0];
     }
 
     private function assertSafePlainString(string $field, string $value): void

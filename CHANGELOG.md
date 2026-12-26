@@ -1,4 +1,47 @@
+## [Unreleased] - 2026-12-25 — Stage 14 Final Verification, CI/CD & Release Qualification (Stages 01–14)
+
+### Added & Verified
+- **Financial Ledger Integrity & Independent Reconciliation (Stage 06)**: Verified consumption-only accounting (`DECIMAL(18,4)` / BCMath, `YER`-only), liability-to-card transfer on purchase, and `IndependentFinancialReconciliationService` (`status=RECONCILED`, `0` discrepancies).
+- **Customer Catalog & Secure Checkout (Stage 07)**: Completed bilingual Arabic RTL / English LTR catalog search, sorting, validated quantity selection, authoritative server pricing, pre/post wallet balance preview, first-auth validity notice, and confirmation dialog (`CustomerCatalogAndCheckoutStage07.spec.ts` 10/10 PASS).
+- **Customer Access Control & Application Security (Stage 08)**: Enforced deny-by-default server-side RBAC, unified username/password login, self-registration without mandatory email/phone verification, mandatory 2FA for admins/partner owners, optional 2FA for customers, and anti-privilege-escalation protections.
+- **Voucher Lifecycle, Ownership, Activation & Resale Prevention (Stage 09)**: Enforced server-side state machine, approval-gated customer inventory, FIFO allocation, single-activation on first authorized RADIUS auth, approved non-resetting gifting, and commercial resale prevention.
+- **Network Financial Reporting & Settlement Integrity (Stage 10)**: Verified tenant-scoped partner consumption, gross value, historical commission snapshots (percentage/fixed/compound), net entitlement, and settlement state separation.
+- **QA, FreeRADIUS & MikroTik Qualification (Stages 11–12)**: Verified `Stage12RadiusMikrotikQualificationTest` + `Phase15RealRadclientDisconnectTest` (`48/48` Tier 1 tests PASS) and live FreeRADIUS 3.2.1 + `radclient` UDP 1812/1813 (`infra/freeradius/verify_stage12_customer_roaming.sh` 11/11 PASS; physical RouterOS v6/v7 hardware explicitly `BLOCKED`).
+- **Performance, Failure Recovery, Backup & DR (Stage 13)**: Added `infra/loadtest/k6-stage13-workload.js`, `infra/loadtest/run_stage13_benchmark.py` (`138/138` requests, `0.00%` error rate across 7 concurrent workloads on live MariaDB 10.11), `Stage13ReliabilityAndRecoveryTest.php`, and updated `infra/scripts/backup-recovery-bundle.sh` to include `backend/storage/app/private/wallet_recharge_evidence` with SHA-256 manifest. Verified actual AES-256-CBC encrypted DB + vault backup and isolated restore into `wifi_roam_dr_verify` (`0.857 s` test-dataset RTO, `0` bytes snapshot RPO, `RECONCILED` with `0` discrepancies).
+- **Final Release Qualification (Stage 14)**: Freshly verified Backend Core (Pint 284 files PASS, Larastan L5 0 errors, PHPUnit 294/296 PASS with 2 sandbox Chromium-blocked PDF tests, `composer audit` 0 advisories), Frontend Core (Prettier PASS, ESLint 0 errors, `vue-tsc` 0 errors, Vitest 22/22 / 80/80 PASS, Vite build 1,696 modules PASS, `npm audit --omit=dev` 0 vulnerabilities), Infra/Contract gates (24 shell scripts `bash -n`, OpenAPI 164 paths/180 ops 100% matched, Step 25.4/25.7/06.5/backup-mirror PASS), and Linux release tarball + provenance manifest integrity. Remote GitHub CI, Docker/Trivy/Compose smoke, live Google Drive OAuth, and physical MikroTik hardware remain `BLOCKED` pending owner/staging execution.
+
+## [Unreleased] — Customer Accounts, Restricted Wallets & Consumption Accounting Hardening (v3)
+- **Backend Security & Rate Limiting**: Added rate-limiting middleware (`throttle:30,1` on card purchases; `throttle:15,1` on wallet recharge and account modification requests) in `backend/routes/customer_portal_auth.php`.
+- **Frontend Customer Portal Completeness (`CustomerPortal.vue`)**: Wired `GET /api/v1/customer/cards/{packageId}` (Card Details view) and `GET /api/v1/customer/purchases/{purchaseId}` (Purchased Card Details view with copy-code action), added explicit Purchase Failure state with direct Recharge CTA, added Wallet Transaction direction filters (`ALL`/`CREDIT`/`DEBIT`), displayed approved recharge amounts/timestamps in recharge history, and aligned password change validation with the backend 12-character minimum policy.
+- **Frontend Admin Controls (`CustomerManagementPanel.vue`)**: Replaced hardcoded review notes and amounts with editable per-request `approved_amount` and `review_notes` inputs for wallet recharge approvals/rejections (requiring rejection reason) and editable `review_notes` for customer modification reviews.
+- **Automated Verification & Documentation**: Expanded `CustomerWalletAndAccountingTest.php` to 10 tests (198 assertions) and `CustomerPortalAndAccounting.spec.ts` to 6 tests (70/70 frontend tests passing); synchronized `docs/DATABASE.md`, `docs/API.md`, `docs/BUSINESS_RULES.md`, `docs/TRACEABILITY_MATRIX.md`, and `PROJECT_STATUS.md`.
+
 # Changelog
+
+## [Unreleased] - 2026-12-25 — Customer Accounts, Restricted Wallets, Atomic Card Purchasing & Consumption-Only Financial Accounting
+
+### Added
+- **Restricted Customer Layer**: Public customer self-registration (`POST /api/v1/auth/customer/register`) from the login page without mandatory email or phone verification, strictly isolated on the backend (`CUSTOMER` portal layer & `EnsureReleasePortalAccess` allowlist) while keeping existing roaming-card authentication optional and independent.
+- **Customer Restricted Internal Wallet & Recharge Workflow**:
+  - Database schema (`2026_12_25_000001_create_customer_wallets_and_purchases_tables.php`) creating `customer_profiles`, `customer_wallets`, `customer_wallet_transactions`, `customer_wallet_recharge_requests`, `customer_card_purchases`, and `customer_account_modification_requests`.
+  - Controlled administrative wallet funding (`POST /api/v1/admin/customers/{id}/wallet/fund`) and idempotent recharge-request approval/rejection (`CustomerWalletService`) with pessimistic locking (`lockForUpdate()`), unique idempotency keys, immutable ledger entries, and zero negative balances or self-credits/withdrawals/transfers.
+- **Atomic Internet Card Purchasing**:
+  - Server-side authoritative pricing (`package_versions.list_price`), pessimistic wallet row locking, idempotency enforcement, atomic voucher generation/assignment, and ledger-backed FreeRADIUS roaming eligibility (`CustomerCardPurchaseService`, `FundingEligibilityService`).
+- **Consumption-Only Financial Accounting & Settlement Integrity**:
+  - Strict accounting separation between non-revenue prepaid liabilities (wallet funding, card purchases, generated/unused card nominal values) and consumption-recognized service revenue (`CONFIRMED` `partner_entitlements`).
+  - Authoritative Platform Accounting Dashboard (`GET /api/v1/admin/finance/accounting-dashboard`) and Network Owner Financial Dashboard (`GET /api/v1/partner/financial-dashboard`) via `FinancialAccountingDashboardService`, exposing actual consumption, recognized consumption value, commission rules & amounts, net earned, settled amounts, and unpaid outstanding balances (excluding completed settlements and supporting partial settlements).
+  - Fixed `BillingQueryService::queryEntitlements()` and enhanced `PartnerStatementProjectionService::computeForPartnerPeriod()` for consumption-only network summaries and gross/commission visibility.
+- **Frontend (Vue 3 + TypeScript + Arabic RTL / English LTR)**:
+  - Public customer sign-in & self-registration tabs in `PortalSignIn.vue` and `/customer` portal routing in `App.vue`, `PortalNav.vue`, `router/index.ts`, and `sessionStore.ts`.
+  - New `CustomerPortal.vue`, `CustomerManagementPanel.vue` (`/admin/customers`), `ConsumptionAccountingDashboard.vue` (Finance tab), `PartnerFinancialDashboard.vue` (Partner Portal), and typed `api/customerPortal.ts`.
+- **Post-Audit Defect Remediation & Hardening (2026-12-25)**:
+  - Unified `customer_accounts_enabled` default to `true` across `User.php`, `EnsureReleasePortalAccess.php`, and `config/wifi_roam.php`.
+  - Fixed customer portal recharge payment method options in `CustomerPortal.vue` to match backend `CustomerWalletService::ALLOWED_PAYMENT_METHODS` (`BANK_TRANSFER`, `CASH`, `EXCHANGE_OFFICE`, `MOBILE_WALLET_AGENT`, `OTHER`), added missing `requested_email` input, and aligned transaction reference rendering.
+  - Fixed admin customer status & detail API/UI contracts (`CustomerAccountService::getCustomerProfile()`, `AdminCustomerController::indexCustomers()` & `showCustomer()`, `CustomerManagementPanel.vue`) to expose `status`, `currency_code`, `purchases_count`, `pending_recharge_requests_count`, `transactions`, and full wallet/recharge/modification `audit_events`.
+  - Enhanced `FinancialAccountingDashboardService::getPartnerFinancialDashboard()`, `PartnerFinancialDashboard.vue`, `ConsumptionAccountingDashboard.vue`, and `customerPortal.ts` with `YYYY-MM` period filtering, `statement_status`/`payment_status`/`payment_id` contract alignment, and legacy unallocated settlement warning banners.
+- **Automated Verification**:
+  - Backend: `CustomerWalletAndAccountingTest.php` (7/7 tests, 159 assertions — including mid-transaction InnoDB atomic purchase rollback, duplicate RADIUS Stop idempotency, historical commission immutability, and multi-network same-owner settlement separation), OpenAPI sync (`161 paths, 177 operations 100% matched`), Laravel Pint (`254 files PASS`), and PHPStan Level 5 (`0 errors`).
+  - Frontend: `CustomerPortalAndAccounting.spec.ts` (4/4 tests; full Vitest suite 21/21 files, 68/68 tests), `vue-tsc --noEmit`, `vite build`, and ESLint (`0 errors`).
 
 ## [Unreleased — container security refresh] - 2026-12-21
 

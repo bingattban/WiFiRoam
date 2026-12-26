@@ -1,0 +1,5 @@
+# Owner-supplied execution guidance v4.0
+
+These are unchanged copies of the English screen and safety implementation guidance and cross-reference maps from the owner-supplied v4.0 archive. The original 275 canonical steps, 91 parts, and existing approvals remain authoritative. The guidance does not authorize new commercial scope, remote mutations, physical-device changes or production deployment. It contains historical audit context; no historical result transfers to the current candidate.
+
+Use the separate original v4.0 execution archive for all individually numbered prompts and its original SHA-256 manifest. Run `python3 infra/scripts/audit-v4-traceability.py /path/to/extracted/v4.0 --output docs/V4_STEP_COVERAGE.tsv` from the project root to regenerate the structural cross-reference. The output proves matching IDs, reference integrity and inspection-path availability, not implementation correctness or acceptance. See the current local audit report for the actual remediation and verification evidence.

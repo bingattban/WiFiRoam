@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>متابعة طلب الانضمام | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- 01-Public Shell Header -->
+    <header class="bg-surface border-b border-border sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto h-16 px-xl flex items-center justify-between gap-lg">
+        <a class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+
+        <nav aria-label="التنقل العام" class="flex items-center gap-sm md:gap-md">
+          <a class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">الشبكات المتاحة</a>
+
+          <a class="inline-flex items-center min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">انضم إلينا</a>
+
+          <a class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">تسجيل الدخول</a>
+
+          <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+            <span dir="ltr">EN</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Centered Application Pending Card (520px) -->
+    <main class="flex-1 w-full max-w-[520px] mx-auto px-xl py-2xl flex flex-col gap-md">
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded text-text-secondary hover:text-on-surface hover:bg-surface font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>العودة إلى الرئيسية</span>
+        </a>
+      </div>
+
+      <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+        <header class="flex flex-col gap-xs">
+          <div class="flex items-start justify-between gap-sm">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">متابعة طلب الانضمام</h1>
+            <span class="px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm shrink-0">قيد المراجعة</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+            حالة الطلب المقدم للانضمام كشريك في منظومة تجوال واي فاي وفق آخر تحديث معتمد.
+          </p>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            2026-12-23 17:27 Asia/Aden
+          </span>
+        </header>
+
+        <!-- 1. Reference, 2. Submitted Date, 3. Status -->
+        <dl class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">رقم مرجع الطلب</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">APP-2026-0842</dd>
+          </div>
+          <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">تاريخ التقديم</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums" dir="ltr">2026-12-23 17:25 Asia/Aden</dd>
+          </div>
+          <div class="flex items-center justify-between gap-sm pt-xs border-t border-border">
+            <dt data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">الحالة الحالية</dt>
+            <dd>
+              <span class="px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">قيد المراجعة</span>
+            </dd>
+          </div>
+        </dl>
+
+        <!-- 4. Concise Next Steps (No internal reviewer notes, no invented progress) -->
+        <div class="p-md rounded-lg bg-surface border border-border flex flex-col gap-sm">
+          <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">الخطوات التالية</h2>
+          <ul class="flex flex-col gap-xs text-body-sm text-text-secondary list-disc list-inside">
+            <li>تتم مراجعة بيانات الشبكة والتحقق من الجاهزية الفنية وفق الإجراءات المعتمدة.</li>
+            <li>سيصلك إشعار بالنتيجة أو بأي متطلبات إضافية عبر وسيلة الاتصال المسجلة.</li>
+            <li>لا يُعد قبول الطلب تفعيلاً تجارياً مباشراً؛ يتطلب التشغيل الفعلي استكمال إجراءات الربط والاعتماد النهائي.</li>
+          </ul>
+        </div>
+
+        <!-- Bottom Action Row -->
+        <div class="pt-sm border-t border-border flex items-center justify-between gap-md">
+          <a class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">التواصل عبر القناة المعتمدة</a>
+
+          <a class="inline-flex items-center justify-center min-h-[44px] px-xl rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">العودة للرئيسية</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

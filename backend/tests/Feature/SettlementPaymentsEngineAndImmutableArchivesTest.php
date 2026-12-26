@@ -32,6 +32,8 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
 
     private User $financeAdmin;
 
+    private User $generalManager;
+
     private User $partnerAUser;
 
     private User $partnerBUser;
@@ -62,6 +64,18 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
         DB::table('role_user')->insert([
             'user_id' => $this->financeAdmin->id,
             'role_id' => $financeRoleId,
+        ]);
+
+        $this->generalManager = User::create([
+            'name' => 'General Manager 19P2',
+            'email' => 'gm19p2@wifi-roam.test',
+            'password' => Hash::make('AdminPass!2026'),
+            'status' => 'ACTIVE',
+        ]);
+        $gmRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        DB::table('role_user')->insert([
+            'user_id' => $this->generalManager->id,
+            'role_id' => $gmRoleId,
         ]);
 
         $this->partnerAId = DB::table('partners')->insertGetId([
@@ -211,6 +225,7 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
                 paymentReference: 'ADV-UNAPPROVED-1',
                 idempotencyKey: 'key-unapproved-1',
                 actorUserId: (int) $this->financeAdmin->id,
+                networkAllocations: [['network_id' => $this->networkAId, 'amount' => '150.0000']],
             );
             $this->fail('Expected unapproved OPEN statement payment to fail.');
         } catch (DomainException $e) {
@@ -229,6 +244,7 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
             approvalNotes: 'Approved mid-month advance',
             paidAtUtc: $novUtc->copy()->addHour(),
             allowOpenPeriodAllocation: true,
+            networkAllocations: [['network_id' => $this->networkAId, 'amount' => '150.0000']],
         );
 
         $novRow = DB::table('monthly_statements')->where('id', $novStmtId)->first();
@@ -246,9 +262,42 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
             paymentSource: 'BANK_TRANSFER',
             approvedByUserId: (int) $this->financeAdmin->id,
             allowOpenPeriodAllocation: true,
+            networkAllocations: [['network_id' => $this->networkAId, 'amount' => '150.0000']],
         );
         $this->assertSame($payId1, $payIdReplay);
         $this->assertSame('150.0000', (string) DB::table('monthly_statements')->where('id', $novStmtId)->value('paid_amount'));
+
+        // An idempotency key cannot masquerade as success for a different payment or statement.
+        foreach ([
+            ['statement_id' => $novStmtId, 'amount' => '151.0000', 'reference' => 'BANK-ADV-2026-11-01', 'source' => 'BANK_TRANSFER'],
+            ['statement_id' => $octStmtId, 'amount' => '150.0000', 'reference' => 'BANK-ADV-2026-11-01', 'source' => 'BANK_TRANSFER'],
+            ['statement_id' => $novStmtId, 'amount' => '150.0000', 'reference' => 'OTHER-REF', 'source' => 'BANK_TRANSFER'],
+            ['statement_id' => $novStmtId, 'amount' => '150.0000', 'reference' => 'BANK-ADV-2026-11-01', 'source' => 'CASH'],
+        ] as $conflict) {
+            try {
+                $engine->allocateApprovedPayment(
+                    statementId: $conflict['statement_id'],
+                    amount: $conflict['amount'],
+                    paymentReference: $conflict['reference'],
+                    idempotencyKey: 'key-nov-adv-1',
+                    actorUserId: (int) $this->financeAdmin->id,
+                    paymentSource: $conflict['source'],
+                    approvedByUserId: (int) $this->financeAdmin->id,
+                    allowOpenPeriodAllocation: true,
+                    networkAllocations: [['network_id' => $this->networkAId, 'amount' => $conflict['amount']]],
+                );
+                $this->fail('Expected inconsistent payment replay to be rejected.');
+            } catch (DomainException $e) {
+                $this->assertStringContainsString('IDEMPOTENCY_CONFLICT', $e->getMessage());
+            }
+        }
+        $this->assertDatabaseCount('settlement_payments', 1);
+        $this->assertSame('150.0000', (string) DB::table('monthly_statements')->where('id', $novStmtId)->value('paid_amount'));
+        $this->assertSame('0.0000', (string) DB::table('monthly_statements')->where('id', $octStmtId)->value('paid_amount'));
+        $this->assertSame(
+            DB::table('monthly_statements')->where('id', $octStmtId)->value('reconciled_snapshot_hash'),
+            $engine->calculatePayableSummary($octStmtId)['reconciled_snapshot_hash'],
+        );
 
         // Distinct idempotency_key reusing the SAME payment_reference is rejected (no double balance alteration)
         try {
@@ -261,6 +310,7 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
                 paymentSource: 'BANK_TRANSFER',
                 approvedByUserId: (int) $this->financeAdmin->id,
                 allowOpenPeriodAllocation: true,
+                networkAllocations: [['network_id' => $this->networkAId, 'amount' => '150.0000']],
             );
             $this->fail('Expected duplicate payment_reference to be rejected.');
         } catch (DomainException $e) {
@@ -328,9 +378,13 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
             ->assertJsonPath('data.payable.derived_payment_status', 'UNPAID')
             ->assertJsonPath('data.payable.execution_mode', SettlementEngineService::EXECUTION_MODE_RECORD_ONLY);
 
+        // Stage 10: General Manager executes settlement payments
+        Sanctum::actingAs($this->generalManager);
+
         // Attempting to pay 401 YER (touching held/excess amount) is rejected with 422
         $this->postJson("/api/v1/admin/statements/{$stmtId}/payments", [
             'amount' => 401,
+            'network_allocations' => [['network_id' => $this->networkAId, 'amount' => '401.0000']],
             'payment_reference' => 'EXCESS-001',
             'idempotency_key' => 'excess-1',
             'payment_source' => 'BANK_TRANSFER',
@@ -340,6 +394,7 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
         // Partial payment 150 YER -> PARTIAL, remaining 250 YER
         $this->postJson("/api/v1/admin/statements/{$stmtId}/payments", [
             'amount' => 150,
+            'network_allocations' => [['network_id' => $this->networkAId, 'amount' => '150.0000']],
             'payment_reference' => 'BANK-195-001',
             'idempotency_key' => 'pay-195-1',
             'payment_source' => 'BANK_TRANSFER',
@@ -352,6 +407,7 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
         // Final payment 250 YER -> PAID, remaining 0.0000
         $this->postJson("/api/v1/admin/statements/{$stmtId}/payments", [
             'amount' => 250,
+            'network_allocations' => [['network_id' => $this->networkAId, 'amount' => '250.0000']],
             'payment_reference' => 'EXCH-195-002',
             'idempotency_key' => 'pay-195-2',
             'payment_source' => 'EXCHANGE_OFFICE',
@@ -464,6 +520,93 @@ final class SettlementPaymentsEngineAndImmutableArchivesTest extends TestCase
         $this->getJson("/api/v1/partner/archives/{$archiveId}")
             ->assertStatus(403)
             ->assertJsonPath('error.code', 'FORBIDDEN_TENANT_SCOPE');
+    }
+
+    /**
+     * File 009 (Steps 19.4, 19.5, 17.9, 23.6): An anomaly hold placed AFTER statement generation
+     * must cause payment allocation to fail closed with STALE_STATEMENT_TOTALS instead of paying
+     * stale totals, overlapping holds must not double-count in payable summary, and stale
+     * expected_snapshot_hash must be rejected with STALE_STATEMENT_VERSION.
+     */
+    public function test_anomaly_hold_after_statement_generation_blocks_stale_payout_and_deduplicates_overlapping_holds(): void
+    {
+        $periods = app(AccountingPeriodService::class);
+        $settlement = app(MonthlySettlementService::class);
+        $engine = app(SettlementEngineService::class);
+        $holds = app(BillingAnomalyHoldService::class);
+
+        $obsUtc = Carbon::parse('2026-12-05 10:00:00', 'UTC');
+        $period = $periods->resolveOrCreateForUtc($obsUtc);
+
+        $v1 = $this->createFundedVoucher('F009-A');
+        $v2 = $this->createFundedVoucher('F009-B');
+        $this->postUsageAndBill($v1, 3_000_000_000, $obsUtc); // 300 YER
+        $ent2Id = $this->postUsageAndBill($v2, 2_000_000_000, $obsUtc->copy()->addMinutes(5)); // 200 YER
+
+        // Statement generated while both entitlements are CONFIRMED -> stored gross = 500 YER
+        $stmtId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $period->id, 'YER');
+        $settlement->transitionLifecycle($stmtId, 'UNDER_REVIEW', (int) $this->financeAdmin->id);
+        $reconciled = $settlement->transitionLifecycle($stmtId, 'RECONCILED', (int) $this->financeAdmin->id);
+
+        // Place TWO overlapping anomaly holds on ent2 AFTER statement reconciliation
+        $holds->placeHoldOnEntitlement($ent2Id, BillingAnomalyHoldService::CLASS_SESSION_ANOMALY, 'LATE_ANOM_A', 'Post-statement hold A.', [], (int) $this->financeAdmin->id);
+        $holds->placeHoldOnEntitlement($ent2Id, BillingAnomalyHoldService::CLASS_DISCREPANCY_REVIEW, 'LATE_ANOM_B', 'Post-statement hold B.', [], (int) $this->financeAdmin->id);
+
+        // Payable summary detects staleness and deduplicates overlapping holds (200 YER, NOT 400 YER)
+        $summary = $engine->calculatePayableSummary($stmtId);
+        $this->assertTrue($summary['statement_is_stale']);
+        $this->assertSame('300.0000', $summary['live_confirmed_entitlement_amount']);
+        $this->assertSame('200.0000', $summary['anomaly_holds_amount']);
+        $this->assertSame(2, $summary['unresolved_anomaly_holds_count']);
+        $this->assertSame(1, $summary['unresolved_anomaly_entitlements_count']);
+
+        // Attempting to pay against stale statement fails closed with STALE_STATEMENT_TOTALS
+        try {
+            $engine->allocateApprovedPayment(
+                statementId: $stmtId,
+                amount: '100.0000',
+                paymentReference: 'STALE-PAY-001',
+                idempotencyKey: 'stale-pay-key-1',
+                actorUserId: (int) $this->financeAdmin->id,
+                networkAllocations: [['network_id' => $this->networkAId, 'amount' => '100.0000']],
+            );
+            $this->fail('Expected STALE_STATEMENT_TOTALS rejection.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('STALE_STATEMENT_TOTALS', $e->getMessage());
+        }
+
+        // Stale expected_snapshot_hash is rejected with STALE_STATEMENT_VERSION
+        try {
+            $engine->allocateApprovedPayment(
+                statementId: $stmtId,
+                amount: '100.0000',
+                paymentReference: 'STALE-HASH-001',
+                idempotencyKey: 'stale-hash-key-1',
+                actorUserId: (int) $this->financeAdmin->id,
+                expectedSnapshotHash: str_repeat('0', 64),
+                networkAllocations: [['network_id' => $this->networkAId, 'amount' => '100.0000']],
+            );
+            $this->fail('Expected STALE_STATEMENT_VERSION rejection.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('STALE_STATEMENT_VERSION', $e->getMessage());
+        }
+
+        // Invalidate reconciliation & re-reconcile with live 300 YER -> payout now succeeds up to 300 YER
+        $this->assertTrue($settlement->invalidateReconciliationIfMaterialChange($stmtId, (int) $this->financeAdmin->id));
+        $freshReconciled = $settlement->transitionLifecycle($stmtId, 'RECONCILED', (int) $this->financeAdmin->id);
+        $this->assertNotSame((string) $reconciled->reconciled_snapshot_hash, (string) $freshReconciled->reconciled_snapshot_hash);
+
+        $payId = $engine->allocateApprovedPayment(
+            statementId: $stmtId,
+            amount: '300.0000',
+            paymentReference: 'FRESH-PAY-001',
+            idempotencyKey: 'fresh-pay-key-1',
+            actorUserId: (int) $this->financeAdmin->id,
+            expectedSnapshotHash: (string) $freshReconciled->reconciled_snapshot_hash,
+            networkAllocations: [['network_id' => $this->networkAId, 'amount' => '300.0000']],
+        );
+        $this->assertGreaterThan(0, $payId);
+        $this->assertSame('PAID', (string) DB::table('monthly_statements')->where('id', $stmtId)->value('payment_status'));
     }
 
     private function createFundedVoucher(string $ref): int

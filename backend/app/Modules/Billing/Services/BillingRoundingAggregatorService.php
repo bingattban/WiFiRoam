@@ -10,8 +10,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Exact Cumulative Rounding & Usage Aggregation Service (Phase 17.4).
  * Computes incremental entitlements as exact_cumulative(before + delta) - already_billed,
- * guaranteeing that splitting 1 GB into any number of small interim increments yields
- * the exact policy-consistent total with ZERO artificial rounding gain or loss.
+ * excluding REVERSED entitlements so corrections never distort subsequent cumulative rounding.
  */
 final class BillingRoundingAggregatorService
 {
@@ -39,6 +38,7 @@ final class BillingRoundingAggregatorService
             ->where('voucher_id', $voucherId)
             ->where('partner_id', $partnerId)
             ->where('tariff_version_id', $tariffVersionId)
+            ->where('status', '!=', 'REVERSED')
             ->selectRaw('COALESCE(SUM(billable_bytes), 0) AS prior_bytes, COALESCE(SUM(gross_amount), 0) AS prior_gross')
             ->first();
 
@@ -82,6 +82,7 @@ final class BillingRoundingAggregatorService
             ->where('voucher_id', $voucherId)
             ->where('partner_id', $partnerId)
             ->where('tariff_version_id', $tariffVersionId)
+            ->where('status', '!=', 'REVERSED')
             ->selectRaw('COALESCE(SUM(billable_seconds), 0) AS prior_seconds, COALESCE(SUM(gross_amount), 0) AS prior_gross')
             ->first();
 
@@ -136,6 +137,7 @@ final class BillingRoundingAggregatorService
                 ->where('partner_id', $partnerId)
                 ->where('tariff_version_id', $tariffVersionId)
                 ->where('commission_rule_version_id', (int) $commissionRule->id)
+                ->where('status', '!=', 'REVERSED')
                 ->selectRaw('COALESCE(SUM(platform_commission_amount), 0) AS prior_fee')
                 ->value('prior_fee');
 

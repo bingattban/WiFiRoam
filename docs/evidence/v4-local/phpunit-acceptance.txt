@@ -1,0 +1,271 @@
+
+   PASS  Tests\Unit\CoreValueObjectsTest
+  ✓ byte quantity decimal gb and mikrotik 64bit split
+  ✓ byte quantity 32bit unsigned boundaries
+  ✓ duration seconds clamps at zero
+  ✓ money amount exact decimal arithmetic display and currency guard
+  ✓ utc to asia aden month boundary conversion
+  ✓ durable job contract enforces scope bounded retry and failure states
+  ✓ secret redactor strips nested sensitive keys including backup and oauth
+
+   PASS  Tests\Unit\ExampleTest
+  ✓ that true is true                                                    0.01s  
+
+   PASS  Tests\Unit\NetworkPaymentAllocationTest
+  ✓ exact four decimal split is sorted and conserves payment             0.01s  
+  ✓ missing duplicate out of precision or mismatched network amounts are rejected
+
+   PASS  Tests\Unit\SafeHotspotPatchEngineTest
+  ✓ patch ignores example markup and preserves original bytes            0.02s  
+  ✓ missing form anchor cannot silently append to original
+  ✓ incomplete marker cannot be removed or duplicated
+  ✓ marker inside script cannot erase original content
+  ✓ duplicate managed markers are not silently erased
+
+   PASS  Tests\Feature\AccountingEventsDiagnosticsAndCumulativeExampleTest
+  ✓ cumulative 100 50 0 50 example and crash recovery outbox replay      8.95s  
+  ✓ accounting metrics and diagnostics reconcile ledger and flag review… 0.15s  
+  ✓ file006 late after close valid monotonic usage is billed via outbox… 0.09s  
+  ✓ late correction cannot double spend new reservation and time only d… 0.08s  
+
+   PASS  Tests\Feature\AccountingIdempotencyAndFinalizationTest
+  ✓ deduplication out of order quarantine and fresh new session baselin… 0.11s  
+  ✓ historical partner attribution for guest voucher and transactional…  0.07s  
+  ✓ time accounting finalization missing stop and idempotent reconcilia… 0.20s  
+
+   PASS  Tests\Feature\AccountingIngestionAndCountersTest
+  ✓ accounting ingestion validates auth malformed unknown nas and nas l… 0.06s  
+  ✓ durable raw receipt 64bit gigawords rollover and non negative reset… 0.17s  
+  ✓ counter normalizer rejects signed integer overflow without float co… 0.10s  
+  ✓ distinct nas restarts with same session identity are not deduplicat… 0.06s  
+
+   PASS  Tests\Feature\AgentInventoryAndSalesLifecycleTest
+  ✓ agent manager enforces status package scope role separation and pre… 0.22s  
+  ✓ atomic inventory allocation prevents cross agent sale and duplicate… 0.14s  
+  ✓ sale does not activate validity and posting failure cannot leave un… 0.16s  
+
+   PASS  Tests\Feature\BackupAndRecoveryGoogleDriveTest
+  ✓ adr013 policy cap encrypted backup binlog oauth non destructive di… 11.35s  
+  ✓ backup key file provisioning fails closed on missing or world reada… 1.09s  
+  ✓ authenticated host binlog receipt ingestion rejects forged stale re… 0.04s  
+  ✓ independent external recovery retrieval verifies bytes hmac decrypt… 2.98s  
+
+   PASS  Tests\Feature\BillingPostingReconciliationAndViewsTest
+  ✓ failed posting leaves no false entitlement and durable recovery rep… 0.15s  
+  ✓ authorized tariff management and strict partner tenant isolation     0.37s  
+
+   PASS  Tests\Feature\BillingScenarioAndAnomalyHoldTest
+  ✓ illustrative 10gb 1000yer 20pct commission roaming and ledger scena… 0.82s  
+  ✓ funding budget exposure blocks unfunded and over budget consumption  0.26s  
+  ✓ anomaly hold excludes only affected payable and authorized release…  0.43s  
+  ✓ overlapping active holds keep entitlement held until all released a… 0.19s  
+
+   PASS  Tests\Feature\BillingTariffsRatingAndRoundingTest
+  ✓ tariff manager blocks unapproved open plan and preserves history     0.05s  
+  ✓ partner differing rates platform commission and zero drift cumulati… 0.17s  
+
+   PASS  Tests\Feature\CoexistenceAndQualificationTest
+  ✓ coexistence modes guard namespace collision and preserve local vouc… 0.01s  
+  ✓ connector does not render wrong transport for unimplemented adapter  0.03s  
+
+   PASS  Tests\Feature\CommissionsRefundsAndRewardsTest
+  ✓ agent commission version change idempotent payout and linked revers… 0.26s  
+  ✓ permitted rejected and partial refunds enforce active session guard… 0.21s  
+  ✓ funded rewards manager issues within budget and blocks suspended or… 0.17s  
+
+   PASS  Tests\Feature\CoreSettingsAndErrorHandlingTest
+  ✓ typed system settings separates financial authority validates value… 0.33s  
+  ✓ typed commercial and backup policy contracts are fail closed and se… 0.09s  
+  ✓ invalid timezone is rejected by typed settings service               0.10s  
+  ✓ api returns standardized error envelope with correlation id and no…  0.14s  
+  ✓ outbox relay artisan command executes cleanly                        0.13s  
+
+   PASS  Tests\Feature\ExampleTest
+  ✓ the application returns a successful response                        0.03s  
+
+   PASS  Tests\Feature\FinanceBillingSalesSettlementTest
+  ✓ double entry ledger enforces balance idempotency and asia aden peri… 0.14s  
+  ✓ end to end sales usage billing tariffs promo funding settlement hol… 0.80s  
+  ✓ approved stock roams and settles confirmed usage without any sale    1.00s  
+
+   PASS  Tests\Feature\FinancialLedgerFoundationTest
+  ✓ chart of accounts enforces entity links and rejects incompatible de… 0.06s  
+  ✓ double entry journal atomicity period guard and metadata             0.12s  
+  ✓ exact monetary arithmetic rounding cumulative and large amounts      0.05s  
+  ✓ financial categories templates separate sale from consumption and b… 0.15s  
+
+   PASS  Tests\Feature\HealthEndpointTest
+  ✓ health endpoint reports live mariadb and defaults                    0.05s  
+
+   PASS  Tests\Feature\HotspotLoginPageManagementTest
+  ✓ full lp01 to lp07 lifecycle security rollback and partner isolation  0.50s  
+  ✓ file010 hotspot discovery baseline security and encrypted readback   0.16s  
+  ✓ file011 staging independent readback rollback canary and spoof reje… 0.11s  
+
+   PASS  Tests\Feature\IdentityAndTenantIsolationTest
+  ✓ role seeder is idempotent and seeds all eight roles and defaults     0.03s  
+  ✓ sanctum login me logout and redacted failed login audit              0.05s  
+  ✓ server side tenant isolation blocks cross partner access             0.05s  
+  ✓ guest voucher contract requires no account while protected routes d… 0.03s  
+  ✓ suspended account totp mfa enforcement and expired sanctum token     0.07s  
+  ✓ rbac separates finance network ops support and read only partner ro… 0.13s  
+  ✓ login endpoint enforces rate limiting against brute force            0.07s  
+  ✓ identity admin api manages accounts and roles for super admin only   0.06s  
+  ✓ guest voucher contract enforces proof across all three credential m… 0.08s  
+
+   PASS  Tests\Feature\LedgerIdempotencyCorrectionsAndQueriesTest
+  ✓ idempotent posting returns single journal entry with no duplicates   0.04s  
+  ✓ reversal and adjustment preserve original and link closed period     0.07s  
+  ✓ ledger queries reconcile with journal lines and deny unauthorized r… 0.10s  
+
+   PASS  Tests\Feature\LedgerQualificationAndFundedPathTest
+  ✓ interrupted transaction leaves zero partial postings and replays cl… 0.07s  
+  ✓ funded commercial and promotional ledger path gates first use autho… 0.13s  
+
+   PASS  Tests\Feature\MonthlyPeriodsStatementsAndLifecycleTest
+  ✓ monthly periods boundary opening concurrency timezone versioning an… 0.06s  
+  ✓ partner monthly statement aggregates multiple networks excludes oth… 0.25s  
+  ✓ four statement states reject unreconciled archive invalidate on mat… 0.08s  
+  ✓ material new evidence invalidates reconciliation before archival an… 0.27s  
+
+   PASS  Tests\Feature\Od20261220PolicyAndUpdaterTest
+  ✓ adr012 supports four package models and keeps deferred models fail…  0.04s  
+  ✓ step 25 4 updater verifies real on disk artifact sha256 inside trus… 0.11s  
+
+   PASS  Tests\Feature\PackageVoucherFundingTest
+  ✓ generates all three credential modes without activation and support… 0.13s  
+  ✓ promotional vouchers reject unfunded grants and reserve funded budg… 0.08s  
+  ✓ package manager publishes immutable versions blocks disabled open p… 0.17s  
+  ✓ radius authorize rejects empty and wrong passwords for equal and di… 0.27s  
+  ✓ voucher lifecycle suspend reactivate cancel package disable and fil… 0.16s  
+  ✓ funding eligibility service blocks quota reservation when promo bud… 0.04s  
+  ✓ deferred models fail closed at voucher issuance and unlimited speed… 0.07s  
+
+   PASS  Tests\Feature\PartnerNetworkConnectorTest
+  ✓ admin provisions partners networks v6 v7 routers and tenant isolati… 0.18s  
+  ✓ partner profile status multiple networks and router conflict guards  0.14s  
+  ✓ device credential rotation revocation and availability diagnostics   0.12s  
+  ✓ partner scoped read only network and router views deny cross tenant… 0.11s  
+  ✓ file003 connector hardening redacted preview reserved ip and comple… 0.10s  
+
+   PASS  Tests\Feature\Phase09AccountRecoveryAndMfaTest
+  ✓ account recovery is anti enumerating redacts tokens and revokes act… 0.09s  
+  ✓ authenticated password change rotates secret and revokes other toke… 0.07s  
+  ✓ privileged role reports mfa requirement and restricts token when en… 0.06s  
+  ✓ active mfa account cannot silently downgrade via enroll endpoint     0.04s  
+  ✓ super admin cannot self suspend or demote and role switch syncs ten… 0.11s  
+
+   PASS  Tests\Feature\Phase15RealRadclientDisconnectTest
+  ✓ mikrotik attribute mapper emits 300s interim and unlimited speed se… 0.02s  
+  ✓ prod clients conf eliminates shared subnet secret and uses clients…  0.03s  
+  ✓ freeradius per nas client sync isolates active routers excludes rev… 0.01s  
+  ✓ real radclient binary sends rfc5176 disconnect and parses ack and n… 0.43s  
+
+   PASS  Tests\Feature\Phase18SalesApiEndpointsTest
+  ✓ finance admin registers agent allocates batch and agent records sal… 0.54s  
+
+   PASS  Tests\Feature\Phase19MonthlyCycleAndCorrectionsTest
+  ✓ post archival late corrections are idempotent preserve archive and…  0.16s  
+  ✓ cross month sessions preserve measured split vs unsplit and route l… 0.19s  
+  ✓ partner read only statements payments archives and exports enforce…  0.33s  
+  ✓ complete monthly accounting cycle qualification reconciles usage qu… 0.37s  
+  ✓ explicit network allocations reject cross scope and mismatches and…  0.39s  
+
+   PASS  Tests\Feature\Phase22Part1NotificationsAndReportsTest
+  ✓ notifications dispatch idempotency retry privacy redaction and user… 0.07s  
+  ✓ usage threshold and expiry alerts trigger once across repeated inte… 0.10s  
+  ✓ authoritative reports and unified scoped filters enforce isolation…  0.37s  
+
+   PASS  Tests\Feature\Phase22Part2ExportsAndVoucherPrintTest
+  ✓ pdf and xlsx exports render arabic rtl and exact financial totals    0.85s  
+  ✓ voucher printing all three credential modes qr codes audit redactio… 2.54s  
+  ✓ scoped partner export denies manipulated filters cross partner down… 0.09s  
+  ✓ file004 agent voucher print fails closed when release access disabl… 0.04s  
+  ✓ file012 forced pdf renderer failure returns 503 and never fake pdf   0.03s  
+  ✓ file012 spreadsheet formula injection safeguards in xlsx and csv     0.02s  
+
+   PASS  Tests\Feature\Phase22Part3DiscoveryAndScheduledReportsTest
+  ✓ public discovery shows only active approved networks and anomaly vi… 0.06s  
+  ✓ background scheduled reports are idempotent under retry enforce sco… 0.07s  
+
+   PASS  Tests\Feature\Phase24Part1HealthLogsAndMetricsTest
+  ✓ public liveness readiness and protected deep health checks           0.05s  
+  ✓ structured json logging redacts secrets and attaches correlation an… 0.04s  
+  ✓ operations metrics alerts backup status and protected prometheus en… 0.40s  
+  ✓ active hold outbox radius and backup binlog alerts with dedup and r… 0.21s  
+
+   PASS  Tests\Feature\Phase24Part3RecoveryReconciliationTest
+  ✓ post restore reconciliation locks open sessions preserves spent quo… 0.10s  
+  ✓ recovery reconciliation detects corrupted hotspot baseline snapshot  0.07s  
+  ✓ ingest isolated recovery drill receipt verifies hmac grades rpo rto… 0.05s  
+
+   PASS  Tests\Feature\Phase25Part1BootstrapTest
+  ✓ production env validation rejects debug and weak radius token        0.03s  
+  ✓ production env validation enforces governance invariants and harden… 0.02s  
+  ✓ bootstrap creates first super admin with 0600 password file and ref… 0.05s  
+  ✓ existing password output is not overwritten and no account is creat… 0.03s  
+  ✓ missing output directory leaves no admin                             0.04s  
+  ✓ failed account creation removes only new credential file             0.03s  
+  ✓ reference seeder preserves existing system settings                  0.05s  
+
+   PASS  Tests\Feature\Phase25Part2UpdaterAndRollbackTest
+  ✓ unauthorized roles cannot access updater or rollback                 0.06s  
+  ✓ invalid artifact provenance path and unencrypted backup are rejecte… 0.06s  
+  ✓ unqualified production host never reports cached version as deploye… 0.04s  
+  ✓ concurrent update lock blocks overlapping update                     0.06s  
+  ✓ successful versioned upgrade updates version and records verified a… 0.08s  
+  ✓ injected migration failure preserves data and blocks new grants unt… 0.09s  
+  ✓ rollback distinguishes image rollback from schema recovery and bloc… 0.10s  
+
+   PASS  Tests\Feature\Phase25Part3UpgradeAndRecoveryQualificationTest
+  ✓ clean install bootstrap supported upgrade failure injection and rec… 0.26s  
+  ✓ two real versioned artifacts preserve login page baselines jobs and… 0.14s  
+
+   PASS  Tests\Feature\PlatformServicesTest
+  ✓ optional customer voucher binding notifications tenant scoped expor… 0.10s  
+
+   PASS  Tests\Feature\QuotaRoamingAccountingRadiusTest
+  ✓ full roaming lifecycle single session cumulative delta outbox and e… 0.15s  
+  ✓ uncertain session locks quota conservatively until audited reconcil… 0.29s  
+  ✓ reused acct session id after router reboot does not combine unrelat… 0.19s  
+  ✓ mariadb check unique and transaction rollback enforce authoritative… 0.05s  
+  ✓ quota ledger records reserve consume release and prevents double re… 0.08s  
+  ✓ effective session timeout utc expiration and idempotent reconciliat… 0.11s  
+  ✓ suspended partner network rejected and repeat authorize is idempote… 0.08s  
+
+   PASS  Tests\Feature\RadiusAccountingDisconnectVpnTest
+  ✓ radius accounting rejects spoofed nas source ip and accepts trusted… 0.07s  
+  ✓ radius disconnect adapter correlates ack nak and timeout safely      0.09s  
+  ✓ secure vpn profiles and v6 v7 capability matrix                      0.03s  
+
+   PASS  Tests\Feature\RadiusGatewayAndMikrotikMappingTest
+  ✓ three guest modes access accept reject and 10gb mikrotik v6 v7 attr… 0.22s  
+  ✓ strict nas source ip enforcement and spoofing rejection on authoriz… 0.09s  
+  ✓ interim interval cannot be overridden by configuration               0.05s  
+
+   PASS  Tests\Feature\ReleasePortalAccessTest
+  ✓ current release blocks agent sales customer login and partner mutat… 0.17s  
+
+   PASS  Tests\Feature\RoamingQueryAndJourneyTest
+  ✓ partner scoped session queries and statistics separate verified cus… 0.13s  
+  ✓ logical roaming journey 10gb across networks a b c denies d and han… 0.14s  
+
+   PASS  Tests\Feature\SalesPromotionsViewsAndQualificationTest
+  ✓ partner sponsored promotional usage preserves serving partner entit… 0.08s  
+  ✓ agent views enforce strict isolation and full sales promotions qual… 0.49s  
+
+   PASS  Tests\Feature\SessionStateMachineHandoverRecoveryTest
+  ✓ session state machine enforces transitions and blocks reopening on…  0.06s  
+  ✓ safe handover requires verified stop after disconnect ack and locks… 0.08s  
+  ✓ stale sweep admin disconnect and device return retain uncertain res… 0.11s  
+  ✓ file005 admin reconcile rejects unverified manual release and permi… 0.07s  
+
+   PASS  Tests\Feature\SettlementPaymentsEngineAndImmutableArchivesTest
+  ✓ independent payment status preserves archived unpaid open partial a… 0.13s  
+  ✓ settlement engine excludes anomaly and payout holds rejects excess…  0.22s  
+  ✓ immutable archive manager preserves snapshot against later usage ra… 0.30s  
+  ✓ anomaly hold after statement generation blocks stale payout and ded… 0.22s  
+
+  Tests:    171 passed (2416 assertions)
+  Duration: 49.78s
+

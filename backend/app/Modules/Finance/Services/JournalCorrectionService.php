@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Immutable Journal Reversal & Adjustment Service (Phase 16.6 / A27, A28, A34).
- * Never mutates posted journal entries; links reversals and adjustments to original entries
- * and records an immutable audit trail.
+ * Never mutates posted journal entries; locks original entry inside a transaction before reversing
+ * to prevent concurrent double-reversals, links reversals/adjustments, and records an immutable audit trail.
  */
 final class JournalCorrectionService
 {
@@ -30,38 +30,47 @@ final class JournalCorrectionService
             throw new DomainException('A reversal reason is strictly required.');
         }
 
-        $existingByKey = DB::table('journal_entries')->where('idempotency_key', $idempotencyKey)->first();
-        if ($existingByKey) {
-            return (int) $existingByKey->id;
-        }
+        return DB::transaction(function () use ($originalEntryId, $idempotencyKey, $trimmedReason, $actorUserId, $targetOpenPeriodId): int {
+            $existingByKey = DB::table('journal_entries')
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+            if ($existingByKey) {
+                return (int) $existingByKey->id;
+            }
 
-        $original = DB::table('journal_entries')->where('id', $originalEntryId)->first();
-        if (! $original) {
-            throw new DomainException('Original journal entry not found.');
-        }
+            // Lock original entry before checking reversal existence to eliminate concurrent double-reversal races
+            $original = DB::table('journal_entries')
+                ->where('id', $originalEntryId)
+                ->lockForUpdate()
+                ->first();
+            if (! $original) {
+                throw new DomainException('Original journal entry not found.');
+            }
 
-        $alreadyReversed = DB::table('journal_entries')
-            ->where('reverses_journal_entry_id', $originalEntryId)
-            ->exists();
-        if ($alreadyReversed) {
-            throw new DomainException("Journal entry #{$originalEntryId} has already been reversed.");
-        }
+            $alreadyReversed = DB::table('journal_entries')
+                ->where('reverses_journal_entry_id', $originalEntryId)
+                ->exists();
+            if ($alreadyReversed) {
+                throw new DomainException("Journal entry #{$originalEntryId} has already been reversed.");
+            }
 
-        $reversalId = $this->ledger->reverseEntry(
-            originalEntryId: $originalEntryId,
-            idempotencyKey: $idempotencyKey,
-            reason: $trimmedReason,
-            actorUserId: $actorUserId,
-            targetOpenPeriodId: $targetOpenPeriodId,
-        );
+            $reversalId = $this->ledger->reverseEntry(
+                originalEntryId: $originalEntryId,
+                idempotencyKey: $idempotencyKey,
+                reason: $trimmedReason,
+                actorUserId: $actorUserId,
+                targetOpenPeriodId: $targetOpenPeriodId,
+            );
 
-        $this->recordAudit('finance.journal.reversed', $actorUserId, $reversalId, [
-            'original_entry_id' => $originalEntryId,
-            'reversal_entry_id' => $reversalId,
-            'reason' => $trimmedReason,
-        ]);
+            $this->recordAudit('finance.journal.reversed', $actorUserId, $reversalId, [
+                'original_entry_id' => $originalEntryId,
+                'reversal_entry_id' => $reversalId,
+                'reason' => $trimmedReason,
+            ]);
 
-        return $reversalId;
+            return $reversalId;
+        });
     }
 
     /**

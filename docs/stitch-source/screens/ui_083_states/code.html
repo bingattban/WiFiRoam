@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات صحة الخدمة | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">حالات صحة الخدمة</span>
+          </div>
+        </a>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى صحة الخدمة</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-xl max-w-6xl w-full mx-auto flex flex-col gap-lg">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-on-surface">حالات صحة الخدمة والفحوصات</h1>
+        <p class="font-body text-body-sm text-text-secondary">
+          التفريق بين العينة المفقودة وتوقف الخدمة، المقام غير المعروف، ومنع إعادة التشغيل الوهمية — <span class="tabular-nums" dir="ltr">2026-12-23 20:18 Asia/Aden</span>
+        </p>
+      </div>
+
+      <div class="rounded-lg border border-border bg-status-info p-md flex items-center gap-sm text-on-status-info">
+        <i data-lucide="shield" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+        <span class="font-body text-body-sm font-medium">لا يُسمح بإعادة تشغيل وهمية للخدمة: هذه الشاشة مخصصة للفحص القرائي فقط وفتح الحوادث المعتمدة.</span>
+      </div>
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-md">
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">عينة مفقودة (Missing Sample)</span>
+            <h2 class="font-title text-title-sm text-on-surface">الخدمة لم ترسل نبضة حديثة</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">القيمة: <span class="font-medium">—</span> (لا يعني توقف الخدمة بالضرورة؛ قد يكون وكيل الجمع متأخراً).</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تشغيل فحص قراءة فقط</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-danger rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">توقف مؤكد (Down)</span>
+            <h2 class="font-title text-title-sm text-on-surface">فشل فحص المنفذ أو العملية</h2>
+            <p class="font-body text-body-sm text-text-secondary">تم رصد انقطاع فعلي من مصدر التحقق النشط عند <span class="tabular-nums" dir="ltr">20:18:10 Asia/Aden</span>.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح الحادث</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">مقام غير معروف (Unknown Denominator)</span>
+            <h2 class="font-title text-title-sm text-on-surface">تعذر تحديد السعة الكلية</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">العمليات النشطة: <span class="tabular-nums font-medium" dir="ltr">4 / —</span> (إجمالي العمال المتوقع غير متاح من المزود).</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة للمراقبة</a>
+          </div>
+        </article>
+      </section>
+
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <h2 class="font-title text-title-sm text-on-surface">حالات تنفيذ فحص القراءة فقط</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <div class="p-md rounded-lg border border-border bg-surface-canvas flex flex-col gap-xs">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قيد التنفيذ (Pending)</span>
+            <div class="font-body text-body-sm text-on-surface">جارٍ تنفيذ فحص القراءة فقط عبر الوكيل المصرّح...</div>
+          </div>
+          <div class="p-md rounded-lg border border-danger bg-status-danger flex flex-col gap-xs">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-surface text-on-status-danger font-label text-label-sm">فشل (Failed)</span>
+            <div class="font-body text-body-sm text-on-status-danger">انتهت مهلة الفحص قبل استلام استجابة موثوقة.</div>
+          </div>
+          <div class="p-md rounded-lg border border-border bg-status-success flex flex-col gap-xs">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-surface text-on-status-success font-label text-label-sm">محقّق (Verified)</span>
+            <div class="font-body text-body-sm text-on-status-success">تم استلام نتيجة الفحص وتحديث وقت الرصد.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

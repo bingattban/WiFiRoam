@@ -11,19 +11,21 @@
     "repository": "https://github.com/bingattban/WiFiRoam",
     "baseline_pr1_commit": "37766c10fbe0fd025273cb3e9fcbc3089bb5c493",
     "source_status": "LOCAL_AUDITED_CANDIDATE_AWAITING_OWNER_PUSH_AND_CI_RUN",
-    "branch_protection_status": "PENDING_OWNER_GITHUB_CONFIGURATION"
+    "branch_protection_status": "PENDING_OWNER_GITHUB_CONFIGURATION",
+    "signing_authority": "EPHEMERAL_CI_LAB_ONLY_UNTIL_OWNER_RELEASE_KEY",
+    "owner_release_signed": false
   },
   "runtime_stack": {
     "php": "8.2.36/8.2.37",
     "mariadb": "10.11.19",
     "node": "18.20.4",
     "cache": "valkey/valkey:8.0-alpine (BSD-3-Clause)",
-    "nginx": "nginx:1.27.3-alpine",
+    "nginx": "nginx:1.30.9-alpine",
     "freeradius": "freeradius/freeradius-server:3.2.6-alpine (unmodified 3.2.x)"
   },
   "schema_and_migrations": {
-    "migration_files_count": 31,
-    "latest_migration": "2026_12_20_120000_create_backup_and_recovery_tables.php",
+    "migration_files_count": 33,
+    "latest_migration": "2026_12_22_130000_add_backup_remote_catalog.php",
     "compatible_upgrade_from": [
       "1.0.0-alpha.0",
       "0.9.x"
@@ -46,11 +48,12 @@
     "physical_routeros_v6_v7_field_status": "PENDING_PHYSICAL_HARDWARE_QUALIFICATION"
   },
   "container_images_pinned": {
-    "php_fpm_base": "php:8.2.27-fpm-bookworm",
+    "php_fpm_base": "php:8.2.37-fpm-bookworm",
     "node_build_base": "node:18.20.4-alpine",
-    "nginx_base": "nginx:1.27.3-alpine",
+    "nginx_base": "nginx:1.30.9-alpine",
     "mariadb": "mariadb:10.11.19",
-    "valkey": "valkey/valkey:8.0-alpine"
+    "valkey": "valkey/valkey:8.0-alpine",
+    "freeradius_base": "freeradius/freeradius-server:3.2.6-alpine"
   },
   "verification_evidence": {
     "baseline_2026_12_20_live_mariadb": {

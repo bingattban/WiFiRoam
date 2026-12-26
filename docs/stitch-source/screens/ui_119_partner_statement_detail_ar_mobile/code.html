@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>كشف حساب الشريك التفصيلي — الجوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Partner Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح قائمة تنقل الشريك" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <a data-stitch-href="#partner-dashboard" class="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight">بوابة الشريك</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-xs">
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" dir="ltr" disabled>EN</button>
+
+        <a data-stitch-href="#partner-notifications" aria-label="الإشعارات (2 غير مقروءة)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" dir="ltr">2</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Mobile Content (16px padding, 360px-safe, no horizontal overflow) -->
+    <main class="flex-1 p-lg flex flex-col gap-lg min-w-0">
+      <!-- Back Link Above Title -->
+      <div class="flex flex-col gap-xs">
+        <a data-stitch-href="#ui-118-partner-statements" class="inline-flex items-center gap-xs min-h-[44px] self-start text-primary hover:text-primary-hover font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>العودة إلى كشوف الشريك والسداد</span>
+        </a>
+
+        <div class="flex flex-wrap items-center gap-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">كشف حساب الشريك التفصيلي</h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-xs">
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+            <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+            <span>قراءة فقط</span>
+          </span>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">
+            <span>مسدد جزئياً</span>
+          </span>
+        </div>
+
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+          <strong class="text-on-surface font-medium tabular-nums" dir="ltr">STL-2026-12-15</strong> · <span class="tabular-nums" dir="ltr">Rev #4</span> · شبكة المنصورة (<span class="tabular-nums" dir="ltr">NET-104</span>)
+        </p>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">
+          As of 2026-12-23 16:55 Asia/Aden
+        </span>
+      </div>
+
+      <!-- Read-only Actions -->
+      <div class="grid grid-cols-2 gap-sm">
+        <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>
+          <i data-lucide="shield-check" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+          <span>PDF المحمي</span>
+        </button>
+
+        <a data-stitch-href="#ui-122-partner-support" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" aria-disabled="true">
+          <i data-lucide="life-buoy" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+          <span>استفسار للدعم</span>
+        </a>
+      </div>
+
+      <!-- 1. Own Selected Network & Read-only Filter -->
+      <section aria-label="تصفية تفاصيل الكشف" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <label for="m-detail-net" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">الشبكة المختارة (نطاق الشريك)</label>
+          <select id="m-detail-net" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+            <option selected>شبكة المنصورة اللاسلكية (NET-104)</option>
+            <option>شبكة خور مكسر (NET-118)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="m-detail-type" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">نوع البند</label>
+          <select id="m-detail-type" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+            <option selected>جميع البنود</option>
+            <option>استحقاقات</option>
+            <option>تسويات</option>
+            <option>مدفوعات مخصصة</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 2. Statement Financial Summary + Separate Bytes Card -->
+      <section aria-label="ملخص أرصدة الكشف" class="flex flex-col gap-sm">
+        <div class="bg-surface border border-primary/40 rounded-lg p-lg shadow-sm flex items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-primary">الرصيد الختامي المستحق</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">بعد التسويات والمدفوعات</span>
+          </div>
+          <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">27,600.00 YER</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">الافتتاحي</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums whitespace-nowrap" dir="ltr">0.00 YER</span>
+          </article>
+          <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">استحقاق الفترة</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums whitespace-nowrap" dir="ltr">+122,400.00 YER</span>
+          </article>
+          <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">التسويات</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-status-warning tabular-nums whitespace-nowrap" dir="ltr">-2,400.00 YER</span>
+          </article>
+          <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">المدفوعات المخصصة</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-status-success tabular-nums whitespace-nowrap" dir="ltr">-92,400.00 YER</span>
+          </article>
+        </div>
+
+        <!-- Separate Bytes & Tariff Card -->
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">حجم البيانات المحتسب (منفصل عن المبالغ)</span>
+          <div class="flex items-baseline justify-between gap-sm">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">840.20 GB</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">902,158,336,000 B</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">Tariff Snapshot: Rev v4 · 15.00%</span>
+        </article>
+      </section>
+
+      <!-- 3. Statement Lines (Mobile Cards) -->
+      <section aria-label="بنود الكشف" class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">بنود الكشف (6)</h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">Rev #4</span>
+        </div>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">LIN-1215-02</span>
+            <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">استحقاق</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">المبلغ</span>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">+56,100.00 YER</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">البيانات</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface tabular-nums" dir="ltr">412,304,112,000 B</span>
+          </div>
+          <div class="pt-xs border-t border-border flex items-center justify-between gap-sm text-text-muted">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums" dir="ltr">2026-12-07 23:59</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums" dir="ltr">Bal: 56,100.00 YER</span>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">LIN-1215-03</span>
+            <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">تسوية</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">المبلغ</span>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-status-warning tabular-nums" dir="ltr">-2,400.00 YER</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">المرجع</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface tabular-nums" dir="ltr">ADJ-2026-12-11 (SLA)</span>
+          </div>
+          <div class="pt-xs border-t border-border flex items-center justify-between gap-sm text-text-muted">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums" dir="ltr">2026-12-11 14:20</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums" dir="ltr">Bal: 53,700.00 YER</span>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">LIN-1215-04</span>
+            <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">استحقاق</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">المبلغ</span>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">+66,300.00 YER</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">البيانات</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface tabular-nums" dir="ltr">489,854,224,000 B</span>
+          </div>
+          <div class="pt-xs border-t border-border flex items-center justify-between gap-sm text-text-muted">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums" dir="ltr">2026-12-15 23:59</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums" dir="ltr">Bal: 120,000.00 YER</span>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">LIN-1215-05</span>
+            <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">دفعة مخصصة</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">المبلغ</span>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-status-success tabular-nums" dir="ltr">-60,000.00 YER</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">مرجع السداد</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface tabular-nums" dir="ltr">PAY-2026-12-18-014</span>
+          </div>
+          <div class="pt-xs border-t border-border flex items-center justify-between gap-sm text-text-muted">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums" dir="ltr">2026-12-18 11:20</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums" dir="ltr">Bal: 60,000.00 YER</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- 4. Historical Statement & Payment References -->
+      <section aria-label="المراجع التاريخية" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">مراجع السداد والكشوف السابقة</h2>
+        <div class="flex items-center justify-between py-xs border-b border-border">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface tabular-nums" dir="ltr">PAY-2026-12-21-009</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-status-success tabular-nums" dir="ltr">32,400.00 YER</span>
+        </div>
+        <div class="flex items-center justify-between py-xs">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface tabular-nums" dir="ltr">STL-2026-11-30 (Rev #3)</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary tabular-nums" dir="ltr">104,500.00 YER</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

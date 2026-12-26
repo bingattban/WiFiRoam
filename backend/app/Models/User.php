@@ -37,11 +37,16 @@ class User extends Authenticatable
         'backups.run' => ['super_admin', 'network_ops'],
         'backups.verify' => ['super_admin', 'network_ops'],
         'backups.restore' => ['super_admin', 'network_ops'],
+        'branding.view' => ['super_admin', 'general_manager'],
+        'branding.manage' => ['super_admin', 'general_manager'],
+        'branding.publish' => ['super_admin', 'general_manager'],
     ];
 
-    public const ADMINISTRATION_ROLES = ['super_admin', 'finance_admin', 'network_ops', 'support_agent'];
+    public const ADMINISTRATION_ROLES = ['super_admin', 'general_manager', 'finance_admin', 'network_ops', 'support_agent'];
 
     public const PARTNER_ROLES = ['partner_owner', 'partner_operator'];
+
+    public const CUSTOMER_ROLES = ['customer_account', 'customer'];
 
     /** @return list<string> */
     public static function availablePortalRoles(): array
@@ -50,7 +55,7 @@ class User extends Authenticatable
         if (config('wifi_roam.release_access.agent_sales_enabled', false) === true) {
             $roles[] = 'sales_agent';
         }
-        if (config('wifi_roam.release_access.customer_accounts_enabled', false) === true) {
+        if (config('wifi_roam.release_access.customer_accounts_enabled', true) === true) {
             $roles[] = 'customer_account';
         }
 
@@ -83,8 +88,8 @@ class User extends Authenticatable
         if (config('wifi_roam.release_access.agent_sales_enabled', false) === true && in_array('sales_agent', $roles, true)) {
             return 'DEFERRED_AGENT';
         }
-        if (config('wifi_roam.release_access.customer_accounts_enabled', false) === true && array_intersect($roles, ['customer_account', 'customer']) !== []) {
-            return 'DEFERRED_CUSTOMER';
+        if (config('wifi_roam.release_access.customer_accounts_enabled', true) === true && array_intersect($roles, self::CUSTOMER_ROLES) !== []) {
+            return 'CUSTOMER';
         }
 
         return null;
@@ -184,6 +189,7 @@ class User extends Authenticatable
     {
         return $this->hasAnyRole([
             'super_admin',
+            'general_manager',
             'finance_admin',
             'network_ops',
             'support_agent',
@@ -191,6 +197,38 @@ class User extends Authenticatable
     }
 
     public function canManageFinance(): bool
+    {
+        return $this->hasAnyRole(['super_admin', 'general_manager', 'finance_admin']);
+    }
+
+    /**
+     * Stage 10: Settlement payment execution & status transitions are strictly restricted
+     * to the approved General Manager role (super_admin / general_manager).
+     */
+    public function canExecuteSettlementPayments(): bool
+    {
+        return $this->hasAnyRole(['super_admin', 'general_manager']);
+    }
+
+    /**
+     * Phase VIS-01: Global branding management is strictly restricted to General Manager (super_admin / general_manager).
+     */
+    public function canManageBranding(): bool
+    {
+        return $this->hasAnyRole(['super_admin', 'general_manager']);
+    }
+
+    public function isCustomerAccount(): bool
+    {
+        return $this->portalLayer() === 'CUSTOMER';
+    }
+
+    public function canManageCustomers(): bool
+    {
+        return $this->hasAnyRole(['super_admin', 'finance_admin', 'support_agent']);
+    }
+
+    public function canFundCustomerWallets(): bool
     {
         return $this->hasAnyRole(['super_admin', 'finance_admin']);
     }
@@ -221,10 +259,13 @@ class User extends Authenticatable
     public function authorizedPartnerIds(): array
     {
         return DB::table('tenant_memberships')
-            ->where('user_id', $this->id)
-            ->where('status', 'ACTIVE')
-            ->whereNotNull('partner_id')
-            ->pluck('partner_id')
+            ->join('roles', 'roles.id', '=', 'tenant_memberships.role_id')
+            ->where('tenant_memberships.user_id', $this->id)
+            ->where('tenant_memberships.status', 'ACTIVE')
+            ->whereNotNull('tenant_memberships.partner_id')
+            ->whereIn('roles.slug', self::PARTNER_ROLES)
+            ->distinct()
+            ->pluck('tenant_memberships.partner_id')
             ->map(static fn (mixed $id): int => (int) $id)
             ->values()
             ->all();

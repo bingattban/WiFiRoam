@@ -14,3 +14,6 @@ Lightweight, zero-external-CDN, mobile-compatible Arabic (`rtl`) and English (`l
 - **No Secrets in URLs or Logs**: Forms submit strictly via `POST` (`method="post"`), and client scripts never log credentials or append them to query strings.
 - **Local Coexistence Preserved**: Local MikroTik Hotspot users and User Manager profiles remain untouched. If the central RADIUS cloud is unreachable, only new unified roaming logins fail cleanly while local hotspot cards continue operating normally.
 - **Hardware Verification Status**: Pages are versioned and statically verified in this repository; live physical MikroTik hardware verification is tracked under Group G (Phases 26–29).
+
+## Stitch catalog follow-up
+The centrally generated managed unified login page and the local template provide safe pre-authentication guidance. The original local login must not be replaced or modified outside its validated managed button block. The public website provides current published network and sales-location directories and the approved package catalog. An authorized admin can generate a static HTML snapshot in **Router revisions & recovery**; it is an export for review, not a deployed file or proof of availability. No walled-garden access, internet forwarding or automatic file deployment is added by this feature.

@@ -1,0 +1,251 @@
+(node:5) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> wifi-roam-frontend@0.1.0 test
+> vitest run
+
+(node:18) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ RUN  v2.1.9 <workspace>/work/WiFiRoam-main/frontend
+
+(node:49) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:57) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:83) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:52) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:68) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:76) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/__tests__/Phase22Integration.spec.ts (3 tests) 388ms
+ ✓ src/__tests__/StitchPublicIntegration.spec.ts (4 tests) 429ms
+ ✓ src/__tests__/Phase21Part2.spec.ts (3 tests) 573ms
+   ✓ Phase 21 Part 02 (Steps 21.4–21.6) > 21.4: Agent portal loads own stock/sales/commissions, prints customer receipt reference, and denies unauthorized agent access 318ms
+(node:214) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:220) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:230) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/__tests__/V4SafetyIntegration.spec.ts (5 tests) 974ms
+   ✓ V4 safety and integration contracts > requires exact explicit multi-network splits and attestation; refresh failure never repeats a committed payment 334ms
+   ✓ V4 safety and integration contracts > reads server-scoped network balances and displays unknown legacy allocation without guessing; failed refresh removes stale data 404ms
+stderr | src/__tests__/StitchAdminIntegration.spec.ts > Stitch admin screens connected to the current backend contract > uses the admin shell, real registry data, PATCH edit and accepted-session counters
+[Vue warn]: Invalid prop: type check failed for prop "value". Expected String with value "undefined", got Undefined  
+  at <MetricTile label="Default Currency" value=undefined > 
+  at <BaseCard key=1 title="Administration dashboard" subtitle="Live service health, network/voucher/session operations, identity administration, and finance governance." > 
+  at <AdminOperationsPortal messages= {
+  title: 'Platform Admin & Finance Operations',
+  subtitle: 'Live service health, network/voucher/session operations, identity administration, and finance governance.',
+  healthTitle: 'Core & Database Health',
+  currencyLabel: 'Default Currency',
+  timezoneLabel: 'Accounting Timezone',
+  lifecycleRule: 'Strict manual statement lifecycle: OPEN -> UNDER_REVIEW -> RECONCILED -> ARCHIVED (SHA-256 immutable snapshot).',
+  auditNotice: 'All privileged actions are recorded in append-only redacted audit logs.',
+  refreshOpsButton: 'Refresh Live Admin Operations',
+  activeSessionsMetric: 'Active Sessions',
+  distinctVouchersMetric: 'Distinct Vouchers',
+  partnersMetric: 'Registered Partners',
+  archivesMetric: 'Verified Archives',
+  operationsTitle: 'Central Operations (Networks, Voucher Batches & Sessions)',
+  createNetworkHeading: 'Create Partner Network',
+  partnerIdLabel: 'Partner ID',
+  networkCodeLabel: 'Network Code',
+  networkNameLabel: 'Network Name',
+  createNetworkButton: 'Create Network',
+  networkCreatedSuccess: 'Network created through authorized backend service.',
+  createBatchHeading: 'Issue Unified Voucher Batch',
+  packageVersionIdLabel: 'Package Version ID',
+  quantityLabel: 'Quantity',
+  credentialModeLabel: 'Credential Mode',
+  createBatchButton: 'Issue Batch',
+  batchCreatedSuccess: 'Voucher batch issued successfully.',
+  sessionsHeading: 'Unified Sessions (Authorized Disconnect)',
+  disconnectButton: 'Disconnect',
+  disconnectConfirmTitle: 'Confirm Authorized Session Disconnect',
+  disconnectConfirmDescription: 'This issues an authorized disconnect command and logs an auditable record.',
+  disconnectSuccess: 'Authorized disconnect dispatched and audited.',
+  entitlementsHeading: 'Authoritative Partner Entitlements',
+  emptySessions: 'No unified sessions loaded yet.',
+  emptyEntitlements: 'No partner entitlements loaded yet.',
+  identityTitle: 'Account & Role Management (Super Admin)',
+  identitySubtitle: 'Create accounts and assign roles with independent server-side RBAC enforcement.',
+  nameLabel: 'Full Name',
+  emailLabel: 'Email Address',
+  passwordLabel: 'Password (min 10 chars)',
+  roleLabel: 'Assigned Role',
+  createAccountButton: 'Create Account',
+  loadAccountsButton: 'Refresh Accounts',
+  unauthorizedNotice: 'Viewing or modifying accounts and roles requires a Super Admin session.',
+  accountCreatedSuccess: 'Account created and role assigned with redacted audit trail.',
+  accountActionError: 'Operation failed. Verify Super Admin authorization and input fields.',
+  emptyAccounts: 'No accounts loaded yet. Sign in as Super Admin and refresh.',
+  tabOperations: 'Operations',
+  tabFinance: 'Finance',
+  tabSupport: 'Support',
+  tabMonitor: 'Monitor',
+  tabIdentity: 'Identity',
+  tabLoginPages: 'Login Pages',
+  tabBackups: 'Backups'
+} common= {
+  skipToContent: 'Skip to main content',
+  openMenu: 'Open Menu',
+  closeMenu: 'Close Menu',
+  all: 'All',
+  active: 'Active',
+  suspended: 'Suspended',
+  sync: 'Sync',
+  retry: 'Retry',
+  loading: 'Loading...',
+  printReport: 'Print Report',
+  networkName: 'Network',
+  networkCode: 'Code',
+  status: 'Status',
+  chartTitle: 'Networks & Routers Status Breakdown',
+  chartSubtitle: 'Chart updates dynamically from live API data and active filters.',
+  activeNetworksLabel: 'Active Networks',
+  suspendedNetworksLabel: 'Suspended Networks',
+  onlineRoutersLabel: 'Online Routers',
+  offlineRoutersLabel: 'Offline Routers',
+  unknownRoutersLabel: 'Routers with unverified status',
+  logout: 'Sign Out'
+} locale="en"  ... > 
+  at <VTUROOT>
+[Vue warn]: Invalid prop: type check failed for prop "value". Expected String with value "undefined", got Undefined  
+  at <MetricTile label="Accounting Timezone" value=undefined > 
+  at <BaseCard key=1 title="Administration dashboard" subtitle="Live service health, network/voucher/session operations, identity administration, and finance governance." > 
+  at <AdminOperationsPortal messages= {
+  title: 'Platform Admin & Finance Operations',
+  subtitle: 'Live service health, network/voucher/session operations, identity administration, and finance governance.',
+  healthTitle: 'Core & Database Health',
+  currencyLabel: 'Default Currency',
+  timezoneLabel: 'Accounting Timezone',
+  lifecycleRule: 'Strict manual statement lifecycle: OPEN -> UNDER_REVIEW -> RECONCILED -> ARCHIVED (SHA-256 immutable snapshot).',
+  auditNotice: 'All privileged actions are recorded in append-only redacted audit logs.',
+  refreshOpsButton: 'Refresh Live Admin Operations',
+  activeSessionsMetric: 'Active Sessions',
+  distinctVouchersMetric: 'Distinct Vouchers',
+  partnersMetric: 'Registered Partners',
+  archivesMetric: 'Verified Archives',
+  operationsTitle: 'Central Operations (Networks, Voucher Batches & Sessions)',
+  createNetworkHeading: 'Create Partner Network',
+  partnerIdLabel: 'Partner ID',
+  networkCodeLabel: 'Network Code',
+  networkNameLabel: 'Network Name',
+  createNetworkButton: 'Create Network',
+  networkCreatedSuccess: 'Network created through authorized backend service.',
+  createBatchHeading: 'Issue Unified Voucher Batch',
+  packageVersionIdLabel: 'Package Version ID',
+  quantityLabel: 'Quantity',
+  credentialModeLabel: 'Credential Mode',
+  createBatchButton: 'Issue Batch',
+  batchCreatedSuccess: 'Voucher batch issued successfully.',
+  sessionsHeading: 'Unified Sessions (Authorized Disconnect)',
+  disconnectButton: 'Disconnect',
+  disconnectConfirmTitle: 'Confirm Authorized Session Disconnect',
+  disconnectConfirmDescription: 'This issues an authorized disconnect command and logs an auditable record.',
+  disconnectSuccess: 'Authorized disconnect dispatched and audited.',
+  entitlementsHeading: 'Authoritative Partner Entitlements',
+  emptySessions: 'No unified sessions loaded yet.',
+  emptyEntitlements: 'No partner entitlements loaded yet.',
+  identityTitle: 'Account & Role Management (Super Admin)',
+  identitySubtitle: 'Create accounts and assign roles with independent server-side RBAC enforcement.',
+  nameLabel: 'Full Name',
+  emailLabel: 'Email Address',
+  passwordLabel: 'Password (min 10 chars)',
+  roleLabel: 'Assigned Role',
+  createAccountButton: 'Create Account',
+  loadAccountsButton: 'Refresh Accounts',
+  unauthorizedNotice: 'Viewing or modifying accounts and roles requires a Super Admin session.',
+  accountCreatedSuccess: 'Account created and role assigned with redacted audit trail.',
+  accountActionError: 'Operation failed. Verify Super Admin authorization and input fields.',
+  emptyAccounts: 'No accounts loaded yet. Sign in as Super Admin and refresh.',
+  tabOperations: 'Operations',
+  tabFinance: 'Finance',
+  tabSupport: 'Support',
+  tabMonitor: 'Monitor',
+  tabIdentity: 'Identity',
+  tabLoginPages: 'Login Pages',
+  tabBackups: 'Backups'
+} common= {
+  skipToContent: 'Skip to main content',
+  openMenu: 'Open Menu',
+  closeMenu: 'Close Menu',
+  all: 'All',
+  active: 'Active',
+  suspended: 'Suspended',
+  sync: 'Sync',
+  retry: 'Retry',
+  loading: 'Loading...',
+  printReport: 'Print Report',
+  networkName: 'Network',
+  networkCode: 'Code',
+  status: 'Status',
+  chartTitle: 'Networks & Routers Status Breakdown',
+  chartSubtitle: 'Chart updates dynamically from live API data and active filters.',
+  activeNetworksLabel: 'Active Networks',
+  suspendedNetworksLabel: 'Suspended Networks',
+  onlineRoutersLabel: 'Online Routers',
+  offlineRoutersLabel: 'Offline Routers',
+  unknownRoutersLabel: 'Routers with unverified status',
+  logout: 'Sign Out'
+} locale="en"  ... > 
+  at <VTUROOT>
+
+(node:274) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/__tests__/StitchAdminIntegration.spec.ts (4 tests) 1182ms
+   ✓ Stitch admin screens connected to the current backend contract > uses the admin shell, real registry data, PATCH edit and accepted-session counters 912ms
+ ✓ src/__tests__/DesignSystemPart2.spec.ts (4 tests) 1025ms
+   ✓ Phase 20 Part 02 (Steps 20.4–20.6) > 20.6: navigates portal routes via Vue Router and purges cached partner data in Pinia on logout/switch 421ms
+ ✓ src/__tests__/Phase21Part1.spec.ts (3 tests) 1300ms
+   ✓ Phase 21 Part 01 (Steps 21.1–21.3) > 21.1: Admin portal loads live stats, creates network & voucher batch, and runs confirmed session disconnect 957ms
+(node:294) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:295) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:310) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/__tests__/Phase21Part4.spec.ts (2 tests) 1752ms
+   ✓ Phase 21 Part 04 (Steps 21.10–21.11) > 21.10 (A42): enforces role-segmented unified administration — support denied finance, partner denied central admin 1011ms
+   ✓ Phase 21 Part 04 (Steps 21.10–21.11) > 21.11: exercises end-to-end Admin -> Voucher Batch -> Guest Balance -> Partner Statement -> Finance Trial Balance journey 739ms
+(node:354) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/__tests__/StitchPartnerFinance.spec.ts (3 tests) 560ms
+(node:374) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/__tests__/Phase21Part3.spec.ts (3 tests) 712ms
+   ✓ Phase 21 Part 03 (Steps 21.7–21.9) > 21.7: SupportSection investigates vouchers/NAS/accounting with privacy scope and denies unauthorized access 395ms
+ ✓ src/__tests__/SystemUpdaterPanel.spec.ts (3 tests) 210ms
+(node:394) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/__tests__/DesignSystemPart1.spec.ts (4 tests) 259ms
+ ✓ src/__tests__/DesignSystemPart3.spec.ts (3 tests) 701ms
+   ✓ Phase 20 Part 03 (Steps 20.7–20.8) > 20.8: consolidates AdminOperationsPortal and AgentPortal onto shared UI components without losing input on error 553ms
+(node:417) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:402) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:415) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/__tests__/LoginPagesAndBackupPanels.spec.ts (4 tests) 351ms
+(node:474) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ src/__tests__/App.spec.ts (1 test) 146ms
+ ✓ src/__tests__/FormattersAndPortals.spec.ts (2 tests) 294ms
+(node:482) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  16 passed (16)
+      Tests  51 passed (51)
+   Start at  12:57:36
+   Duration  11.41s (transform 9.17s, setup 0ms, collect 40.94s, tests 10.86s, environment 12.49s, prepare 7.31s)
+

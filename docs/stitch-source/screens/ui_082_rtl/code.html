@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مراقبة النظام | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" dir="ltr" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>EN</span>
+        </a>
+
+        <a aria-label="التنبيهات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">أحمد باوزير</div>
+            <div class="font-label text-label-sm text-text-secondary">مدير العمليات</div>
+          </div>
+          <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الكروت الموحدة</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الجلسات والاستهلاك</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">المالية</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">صفحات الهوتسبوت</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">التقارير</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الدعم</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">التنبيهات والعمليات</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">5</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">النظام والمراقبة</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الهوية والأدوار</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الإعدادات</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">عقدة النظام</div>
+          <div class="font-label text-label-sm text-on-surface tabular-nums mt-0.5" dir="ltr">node-prod-ye-01</div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <!-- Title & Action Toolbar -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">مراقبة النظام</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                العقدة: <span class="tabular-nums font-medium text-on-surface" dir="ltr">node-prod-ye-01</span> • وقت الرصد: <span class="tabular-nums font-medium text-on-surface" dir="ltr">2026-12-23 20:18:10 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="activity" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>مركز العمليات</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="database-backup" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>النسخ الاحتياطية</span>
+              </a>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>إعدادات العتبات المصرحة</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+                <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+                <span>تحديث</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Refresh Feedback Banner -->
+        <div id="refresh-status-banner" class="hidden rounded-lg border border-border bg-status-info p-md text-on-status-info text-body-sm">
+          تم تحديث قراءات النظام والخدمات من المراقب عند <span class="tabular-nums font-medium" dir="ltr">2026-12-23 20:18:24 Asia/Aden</span>.
+        </div>
+
+        <!-- 1. Health Summary with Observation Time -->
+        <section aria-label="ملخص صحة النظام" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+          <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-text-secondary">الحالة العامة</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">متدهور جزئياً</span>
+            </div>
+            <div class="font-headline text-headline-md text-on-surface mt-1">تنبيه طابور المهام</div>
+            <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">As-of 20:18:10 Asia/Aden</div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-1">
+            <div class="font-label text-label-sm text-on-status-success">خدمات سليمة</div>
+            <div class="font-headline text-headline-md text-on-status-success tabular-nums mt-1" dir="ltr">8 / 10</div>
+            <div class="font-label text-label-sm text-text-secondary">Docker, MariaDB, Nginx, FreeRADIUS</div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-1">
+            <div class="font-label text-label-sm text-on-status-warning">خدمات متدهورة</div>
+            <div class="font-headline text-headline-md text-on-status-warning tabular-nums mt-1" dir="ltr">1 / 10</div>
+            <div class="font-label text-label-sm text-text-secondary">طابور المهام (تراكم 142 مهمة)</div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-1">
+            <div class="font-label text-label-sm text-text-secondary">حداثة AAA والمحاسبة</div>
+            <div class="font-headline text-headline-md text-on-surface tabular-nums mt-1" dir="ltr">12s</div>
+            <div class="font-label text-label-sm text-on-status-success">ضمن الحد المسموح (≤ 60s)</div>
+          </div>
+        </section>
+
+        <!-- 2. Resource Chart: CPU / RAM / Disk / Uptime -->
+        <section aria-label="مؤشرات الموارد" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-md border-b border-border pb-md">
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-sm text-on-surface">موارد الخادم ووقت التشغيل</h2>
+              <span class="font-label text-label-sm text-text-secondary">قراءات العقدة المباشرة دون صدفة تحكم عشوائية</span>
+            </div>
+            <div class="flex items-center gap-sm">
+              <span class="font-label text-label-sm text-text-secondary">وقت التشغيل (Uptime):</span>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-status-info text-on-status-info font-label text-label-sm tabular-nums" dir="ltr">42d 11h 18m</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+            <!-- CPU -->
+            <div class="flex flex-col gap-sm p-md rounded-lg bg-surface-canvas border border-border">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface">المعالج (CPU)</span>
+                <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">38%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-border overflow-hidden">
+                <div class="h-full bg-primary rounded-full"></div>
+              </div>
+              <div class="flex justify-between font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+                <span>8 vCPU • Load 1.42</span>
+                <span>Threshold: 85%</span>
+              </div>
+            </div>
+
+            <!-- RAM -->
+            <div class="flex flex-col gap-sm p-md rounded-lg bg-surface-canvas border border-border">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface">الذاكرة (RAM)</span>
+                <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">64%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-border overflow-hidden">
+                <div class="h-full bg-primary rounded-full"></div>
+              </div>
+              <div class="flex justify-between font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+                <span>20.5 / 32.0 GB</span>
+                <span>Threshold: 85%</span>
+              </div>
+            </div>
+
+            <!-- Disk -->
+            <div class="flex flex-col gap-sm p-md rounded-lg bg-surface-canvas border border-border">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-on-surface">مساحة القرص (Disk)</span>
+                <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">51%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-border overflow-hidden">
+                <div class="h-full bg-primary rounded-full"></div>
+              </div>
+              <div class="flex justify-between font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+                <span>163 / 320 GB NVMe</span>
+                <span>Threshold: 80%</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Authorized Threshold Settings Panel (Collapsible) -->
+        <section id="threshold-settings-panel" class="hidden bg-surface border border-border-strong rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-md border-b border-border pb-sm">
+            <h2 class="font-title text-title-sm text-on-surface">إعدادات العتبات المصرحة للتنبيه</h2>
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إغلاق</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="cpu-threshold" class="font-label text-label-sm text-on-surface">عتبة المعالج (%)</label>
+              <input id="cpu-threshold" type="number" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm tabular-nums" dir="ltr" disabled>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="ram-threshold" class="font-label text-label-sm text-on-surface">عتبة الذاكرة (%)</label>
+              <input id="ram-threshold" type="number" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm tabular-nums" dir="ltr" disabled>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="aaa-threshold" class="font-label text-label-sm text-on-surface">تأخر المحاسبة (ثانية)</label>
+              <input id="aaa-threshold" type="number" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm tabular-nums" dir="ltr" disabled>
+            </div>
+          </div>
+          <div class="flex justify-end gap-sm pt-xs">
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إلغاء</button>
+            <button type="button" class="min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>حفظ العتبات</button>
+          </div>
+        </section>
+
+        <!-- 3. Service Rows Table -->
+        <section aria-label="حالة الخدمات الأساسية" class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <header class="px-lg py-md border-b border-border flex flex-wrap items-center justify-between gap-md">
+            <h2 class="font-title text-title-sm text-on-surface">الخدمات الأساسية وحداثة المحاسبة</h2>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">10 Services • No Arbitrary Shell</span>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border font-label text-label-sm text-text-secondary">
+                  <th class="py-sm px-lg text-start">الخدمة</th>
+                  <th class="py-sm px-md text-start">الحالة</th>
+                  <th class="py-sm px-md text-start">حداثة الرصد</th>
+                  <th class="py-sm px-md text-start">السبب / المصدر</th>
+                  <th class="py-sm px-lg text-end">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface" dir="ltr">Docker</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">20:18:09 Asia/Aden</td>
+                  <td class="py-sm px-md text-text-secondary">مقبس المحرك نشط (9 حاويات تعمل)</td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تفاصيل الصحة</a></td>
+                </tr>
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface" dir="ltr">MariaDB</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">20:18:09 Asia/Aden</td>
+                  <td class="py-sm px-md text-text-secondary">اتصالات نشطة <span class="tabular-nums" dir="ltr">24/200</span> • النسخ المتماثل متزامن</td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تفاصيل الصحة</a></td>
+                </tr>
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface" dir="ltr">Laravel</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">20:18:10 Asia/Aden</td>
+                  <td class="py-sm px-md text-text-secondary">استجابة <span class="tabular-nums" dir="ltr">HTTP 200 (18ms)</span> عبر مراقب التطبيق</td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تفاصيل الصحة</a></td>
+                </tr>
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface" dir="ltr">Nginx</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">20:18:10 Asia/Aden</td>
+                  <td class="py-sm px-md text-text-secondary">البوابة العكسية تستقبل الطلبات دون أخطاء <span class="tabular-nums" dir="ltr">5xx</span></td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تفاصيل الصحة</a></td>
+                </tr>
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface" dir="ltr">FreeRADIUS</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">20:18:08 Asia/Aden</td>
+                  <td class="py-sm px-md text-text-secondary">منافذ <span class="tabular-nums" dir="ltr">1812/1813</span> تستجيب لطلبات المصادقة</td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تفاصيل الصحة</a></td>
+                </tr>
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface" dir="ltr">VPN</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">20:18:05 Asia/Aden</td>
+                  <td class="py-sm px-md text-text-secondary">أنفاق الموجهات متصلة (<span class="tabular-nums" dir="ltr">14/14</span>)</td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تفاصيل الصحة</a></td>
+                </tr>
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface">طابور المهام (<span dir="ltr">Queue</span>)</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">متدهور</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">20:18:10 Asia/Aden</td>
+                  <td class="py-sm px-md text-on-status-warning">تراكم <span class="tabular-nums" dir="ltr">142</span> مهمة في طابور الإشعارات (مراقب الطابور)</td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تفاصيل الصحة</a></td>
+                </tr>
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface">شهادات <span dir="ltr">TLS</span></td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">20:15:00 Asia/Aden</td>
+                  <td class="py-sm px-md text-text-secondary">متبقٍ <span class="tabular-nums" dir="ltr">54</span> يوماً قبل التجديد التلقائي</td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تفاصيل الصحة</a></td>
+                </tr>
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface">النسخ الاحتياطي (<span dir="ltr">Backup</span>)</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">03:00:12 Asia/Aden</td>
+                  <td class="py-sm px-md text-text-secondary">آخر نسخة يومية مشفّرة ومحقّقة البصمة</td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">عرض النسخ</a></td>
+                </tr>
+                <tr>
+                  <td class="py-sm px-lg font-medium text-on-surface">حداثة <span dir="ltr">AAA</span> والمحاسبة</td>
+                  <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">غير معروف (عقدة ثانوية)</span></td>
+                  <td class="py-sm px-md tabular-nums text-text-secondary" dir="ltr">— (20:17:58)</td>
+                  <td class="py-sm px-md text-text-secondary">العقدة الأساسية <span class="tabular-nums" dir="ltr">12s</span> • بانتظار نبضة العقدة الاحتياطية</td>
+                  <td class="py-sm px-lg text-end"><a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تفاصيل الصحة</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

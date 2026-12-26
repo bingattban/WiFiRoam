@@ -112,3 +112,27 @@ python3 infra/scripts/recovery-binlog-chain.py verify \
 - An optional host `wifi-roam-binlog.timer` invokes the existing encrypted shipper every five minutes, using the authorized `/etc/wifi-roam/backup.env`, MariaDB log source, protected rclone configuration and independently authenticated snapshot anchor. It is not installed or activated by the repository change. Confirm the service's worst-case duration and off-host readback in the lab; its cadence alone is not RPO proof. The protected independent terminal/catalog evidence, log pruning hold and capacity checks remain applicable.
 - Official references consulted: [Google OAuth web-server token refresh](https://developers.google.com/identity/protocols/oauth2/web-server), [Google Drive account identity](https://developers.google.com/workspace/drive/api/guides/user-info), [Drive files resource](https://developers.google.com/workspace/drive/api/reference/rest/v3/files).
 - Verification: extend the existing ADR-013 feature scenario with scheduling, token renewal, verified account-scoped retention, failed upload preservation and account change/disconnect. The mocked HTTP transport does not establish actual provider qualification; the existing disposable MariaDB recovery scenario remains mandatory. Actual independent provider access/capacity, protected off-host terminal evidence, authenticated replay and representative measured RPO/RTO, and router baseline restore remain phase-gate conditions. No production access or activation is authorized by this implementation.
+
+## Isolated PITR Recovery Evidence Import & Safety-Hold Runbook (File 018 / Steps 24.8-24.10, 25.5)
+
+1. **Preflight vs. Isolated Restore Boundary**:
+   - The web UI drill trigger (`runIsolatedRecoveryDrill`) executes **preflight snapshot integrity verification only** (`environment_type=PREFLIGHT_ONLY`, `status=BLOCKED`, `measured_rpo_seconds=null`, `measured_rto_seconds=null`).
+   - UI preflight or manually entered flags **never** release authorization/payout safety holds and **never** establish RPO/RTO compliance.
+2. **Isolated Lab Execution (`infra/scripts/restore-mariadb-pitr.sh`)**:
+   - Run exclusively against a fresh, disposable loopback MariaDB `10.11.19` lab (`WR_ISOLATED_RECOVERY_TARGET=true`, `DB_HOST=127.0.0.1`, `DB_PORT!=3306`, unique `WR_RECOVERY_TARGET_SERVER_ID`, non-world-readable `BACKUP_ENCRYPTION_KEY_FILE`).
+   - Run post-restore reconciliation against the isolated database before releasing traffic:
+     ```bash
+     php artisan wifi-roam:verify-recovery-state --lock-open-sessions
+     ```
+     This checks double-entry `journal_entries`/`journal_lines`, `voucher_quotas`, immutable `statement_archives` SHA-256 parity, `partner_entitlements` non-negative & journal-reference invariants, `router_page_snapshots` `ORIGINAL_BASELINE` metadata/immutability, and locks open `ACTIVE` sessions/reservations into `UNCERTAIN`.
+3. **Authenticated Recovery Receipt Import**:
+   - Setting `WR_RECOVERY_RECEIPT_OUT=/var/lib/wifi-roam/recovery-drill-receipt.json` emits a `0600` HMAC-SHA256 authenticated `wifi-roam.recovery-drill-receipt.v1` JSON receipt using domain-separated key `SHA-256("wifi-roam:recovery-drill-receipt-v1\0" || backup_key)`.
+   - Import the receipt into the control plane via:
+     ```bash
+     php artisan wifi-roam:ingest-recovery-drill-receipt /var/lib/wifi-roam/recovery-drill-receipt.json
+     ```
+   - Ingestion verifies schema, UUID anti-replay, HMAC-SHA256, `database_restored=true`, `binlogs_replayed=true`, `reconciliation_passed=true`, and grades RPO `<= 900s` (15 min) and RTO `<= 3600s` (60 min).
+   - `safety_hold_released` remains `false`; production cutover and payout/authorization release require separate operator review and explicit sign-off.
+4. **Failure, Abort, and Rollback Response**:
+   - On any manifest digest mismatch, broken binlog chain, wrong independent key, world-readable key file, target server ID mismatch, existing database collision, or failed reconciliation invariant: **abort immediately**.
+   - Keep the failed production source untouched and read-only for forensic preservation; destroy only the disposable isolated lab container/volume; never force-overwrite a live schema or release `UNCERTAIN` session locks until post-snapshot RADIUS accounting evidence is reconciled.

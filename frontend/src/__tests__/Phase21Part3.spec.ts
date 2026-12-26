@@ -51,9 +51,14 @@ describe('Phase 21 Part 03 (Steps 21.7–21.9)', () => {
         return new Response(
           JSON.stringify({
             data: {
-              uncertain_sessions_count: 1,
-              missing_stop_count: 2,
-              stale_interim_count: 0,
+              diagnostics: {
+                unresolved_sessions: [
+                  { session_id: 1, state: 'UNCERTAIN', reason_code: 'MISSING_STOP_OR_STALE' },
+                  { session_id: 2, state: 'STALE', reason_code: 'MISSING_STOP_OR_STALE' },
+                ],
+                suspicious_observations: [],
+                reconciliation: { discrepancy_bytes: 0, is_consistent: true },
+              },
             },
           }),
           { status: 200 },

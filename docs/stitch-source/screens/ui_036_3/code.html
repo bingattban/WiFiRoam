@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات رابط الربط الخاص بالمالك | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="bg-surface border-b border-border sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto h-16 px-xl flex items-center justify-between gap-lg">
+        <div class="flex items-center gap-sm">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </div>
+        <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" disabled>EN</button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-lg py-xl flex flex-col items-center min-w-0">
+      <div class="w-full max-w-[640px] flex flex-col gap-lg min-w-0">
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface">حالات رابط الربط الخاص بالمالك</h1>
+            <p class="font-body text-body-sm text-text-secondary">معاينة انتهاء الصلاحية، الإلغاء، وعدم الاتصال أو عدم الدعم دون إدارة أجهزة أخرى.</p>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" class="min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>منتهي الصلاحية</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>ملغى</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>غير مدعوم / غير متصل</button>
+          </div>
+        </div>
+
+        <!-- State 1: Expired -->
+        <section id="state-expired" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="clock-alert" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">انتهت صلاحية رابط الربط</span>
+              <span class="font-body text-body-sm text-on-status-danger">انتهت المهلة الزمنية للرابط (<span dir="ltr">ENR-264-••••-8F3A</span>) في <span dir="ltr">2026-12-24 18:34 Asia/Aden</span>. تم تعطيل النسخ والتنزيل ولا يمكن إدارة أي أجهزة أخرى من هذا الرابط.</span>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>طلب إعادة إصدار من المشرف</button>
+          </div>
+        </section>
+
+        <!-- State 2: Revoked -->
+        <section id="state-revoked" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="ban" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">تم إلغاء رابط الربط من قبل المشرف</span>
+              <span class="font-body text-body-sm text-on-status-danger">لم يعد هذا الرابط صالحاً لتنفيذ الربط على جهاز <span dir="ltr">Router A</span>. تواصل مع مشرف العمليات للحصول على رابط جديد عند الحاجة.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 3: Unsupported / Not Connected -->
+        <section id="state-unsupported" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="wifi-off" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-warning">الجهاز غير متصل أو الإصدار غير مدعوم</span>
+              <span class="font-body text-body-sm text-on-status-warning">لم يظهر اتصال من <span dir="ltr">Router A</span> بعد، أو أن إصدار RouterOS المرصود لا يستوفي متطلبات النقل الآمن.</span>
+            </div>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="font-label text-label-sm text-text-secondary">لا يتيح هذا الرابط إدارة أجهزة أخرى.</span>
+            <a data-stitch-href="#ui-037-router-enrollment-progress" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">مراجعة سجل التقدم</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

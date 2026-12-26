@@ -1,16 +1,21 @@
 [Unit]
-Description=Wi-Fi Roam Encrypted MariaDB Backup Service (Phase 24.7)
+Description=Wi-Fi Roam Encrypted MariaDB Backup Service (Phase 24.7 — Optional Host-Mode Alternative)
+# Single scheduling authority rule: enable ONLY on bare-metal/host-scheduled deployments.
+# In Docker Compose deployments, the `scheduler` container (`wifi-roam:run-scheduled-backup`) is the sole authority.
 After=network-online.target mariadb.service
 Wants=network-online.target
+ConditionPathExists=!/run/wifi-roam/docker-scheduler.active
 
 [Service]
 Type=oneshot
 User=root
 Group=root
+UMask=0077
 EnvironmentFile=/etc/wifi-roam/backup.env
-ExecStart=/var/www/wifi-roam/infra/scripts/backup-mariadb.sh
+ExecStart=/usr/bin/env bash /var/www/wifi-roam/infra/scripts/backup-mariadb.sh
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=6
 ProtectHome=true
+PrivateTmp=true
 NoNewPrivileges=true

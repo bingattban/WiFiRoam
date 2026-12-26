@@ -228,6 +228,10 @@ final class NotificationDispatchService
         );
 
         $query = DB::table('notifications')->where('user_id', $user->id);
+        if ($user->portalLayer() === 'PARTNER_READ_ONLY') {
+            $query->where(static fn ($q) => $q->whereNull('partner_id')->orWhereIn('partner_id', $user->authorizedPartnerIds()));
+        }
+        $unreadQuery = clone $query;
 
         if (isset($input['category']) && is_string($input['category']) && trim($input['category']) !== '') {
             $query->where('category', strtoupper(trim($input['category'])));
@@ -258,8 +262,7 @@ final class NotificationDispatchService
             perPage: $resolved['per_page'],
         );
 
-        $unreadCount = (int) DB::table('notifications')
-            ->where('user_id', $user->id)
+        $unreadCount = (int) $unreadQuery
             ->whereNull('read_at_utc')
             ->count();
 

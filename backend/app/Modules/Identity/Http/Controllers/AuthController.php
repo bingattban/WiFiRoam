@@ -29,8 +29,10 @@ final class AuthController
             'totp_code' => ['nullable', 'string', 'size:6'],
         ]);
 
+        $email = strtolower(trim((string) $validated['email']));
+
         /** @var User|null $user */
-        $user = User::query()->where('email', $validated['email'])->first();
+        $user = User::query()->where('email', $email)->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             $this->audit->record(
@@ -191,37 +193,44 @@ final class AuthController
         ]);
 
         $email = strtolower(trim((string) $validated['email']));
-        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
+        // Lock the token from validation through consumption. A concurrent
+        // recovery cannot reuse an already consumed token or delete a newer token.
+        $user = DB::transaction(function () use ($email, $validated): ?User {
+            $record = DB::table('password_reset_tokens')->where('email', $email)->lockForUpdate()->first();
+            if (! $record || ! is_string($record->token)) {
+                return null;
+            }
 
-        if (! $record || ! is_string($record->token)) {
-            return ApiResponse::error('INVALID_RECOVERY_TOKEN', 'Recovery token is invalid or expired.', 422, [], $request);
-        }
+            $ttlMinutes = max(5, (int) config('wifi_roam.password_recovery_ttl_minutes', 60));
+            $createdAt = $record->created_at ? Carbon::parse((string) $record->created_at, 'UTC') : null;
+            if (! $createdAt || $createdAt->copy()->addMinutes($ttlMinutes)->isPast()) {
+                DB::table('password_reset_tokens')->where('email', $email)->delete();
 
-        $ttlMinutes = max(5, (int) config('wifi_roam.password_recovery_ttl_minutes', 60));
-        $createdAt = $record->created_at ? Carbon::parse((string) $record->created_at, 'UTC') : null;
-        if (! $createdAt || $createdAt->copy()->addMinutes($ttlMinutes)->isPast()) {
+                return null;
+            }
+
+            $expectedHash = hash('sha256', (string) $validated['token']);
+            if (! hash_equals($record->token, $expectedHash)) {
+                return null;
+            }
+
+            /** @var User|null $target */
+            $target = User::query()->where('email', $email)->lockForUpdate()->first();
+            if (! $target || ! $target->isActiveAccount() || $target->portalLayer() === null) {
+                return null;
+            }
+
+            $target->password = (string) $validated['new_password'];
+            $target->save();
+            $target->tokens()->delete();
             DB::table('password_reset_tokens')->where('email', $email)->delete();
 
+            return $target;
+        }, 3);
+
+        if ($user === null) {
             return ApiResponse::error('INVALID_RECOVERY_TOKEN', 'Recovery token is invalid or expired.', 422, [], $request);
         }
-
-        $expectedHash = hash('sha256', (string) $validated['token']);
-        if (! hash_equals($record->token, $expectedHash)) {
-            return ApiResponse::error('INVALID_RECOVERY_TOKEN', 'Recovery token is invalid or expired.', 422, [], $request);
-        }
-
-        /** @var User|null $user */
-        $user = User::query()->where('email', $email)->first();
-        if (! $user || ! $user->isActiveAccount() || $user->portalLayer() === null) {
-            return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
-        }
-
-        DB::transaction(function () use ($user, $email, $validated): void {
-            $user->password = (string) $validated['new_password'];
-            $user->save();
-            $user->tokens()->delete();
-            DB::table('password_reset_tokens')->where('email', $email)->delete();
-        });
 
         $this->audit->record(
             action: 'auth.recovery_completed',
@@ -284,6 +293,24 @@ final class AuthController
     {
         /** @var User $user */
         $user = $request->user();
+        if ($user->mfa_enabled) {
+            $this->audit->record(
+                action: 'auth.mfa_reenroll_blocked',
+                actorUserId: $user->id,
+                actorRole: $user->roleSlugs()[0] ?? null,
+                reasonCode: 'MFA_ALREADY_ENABLED',
+                request: $request,
+            );
+
+            return ApiResponse::error(
+                'MFA_ALREADY_ENABLED',
+                'MFA is already active for this account and cannot be overwritten without verified rotation.',
+                409,
+                [],
+                $request,
+            );
+        }
+
         $secret = $this->totp->generateSecret();
         $user->mfa_secret_encrypted = $this->totp->encryptSecret($secret);
         $user->mfa_enabled = false;
@@ -323,14 +350,35 @@ final class AuthController
         $user->mfa_enabled = true;
         $user->save();
 
+        // Revoke all other active sessions on MFA enablement; if enrolled using a restricted
+        // mfa:enroll token, revoke that restricted token as well so a fresh MFA-verified login is required.
+        $currentToken = $user->currentAccessToken();
+        $currentTokenId = $currentToken->id ?? null;
+        $abilities = $currentToken->abilities ?? [];
+        $wasEnrollmentOnlyToken = $abilities === ['mfa:enroll'];
+
+        if ($currentTokenId !== null && ! $wasEnrollmentOnlyToken) {
+            $user->tokens()->where('id', '!=', $currentTokenId)->delete();
+        } else {
+            $user->tokens()->delete();
+        }
+
         $this->audit->record(
             action: 'auth.mfa_enabled',
             actorUserId: $user->id,
             actorRole: $user->roleSlugs()[0] ?? null,
+            metadata: [
+                'other_sessions_revoked' => true,
+                'relogin_required' => $wasEnrollmentOnlyToken,
+            ],
             request: $request,
         );
 
-        return ApiResponse::ok(['mfa_enabled' => true], 200, $request);
+        return ApiResponse::ok([
+            'mfa_enabled' => true,
+            'other_sessions_revoked' => true,
+            'relogin_required' => $wasEnrollmentOnlyToken,
+        ], 200, $request);
     }
 
     public function me(Request $request): JsonResponse

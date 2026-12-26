@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'outline'
+  | 'text'
+  | 'ghost'
+  | 'danger'
+  | 'icon';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const props = withDefaults(
@@ -12,6 +19,7 @@ const props = withDefaults(
     loading?: boolean;
     disabled?: boolean;
     block?: boolean;
+    ariaLabel?: string;
   }>(),
   {
     type: 'button',
@@ -20,6 +28,7 @@ const props = withDefaults(
     loading: false,
     disabled: false,
     block: false,
+    ariaLabel: undefined,
   },
 );
 
@@ -28,17 +37,25 @@ const isDisabled = computed(() => props.disabled || props.loading);
 const variantClass = computed(() => {
   switch (props.variant) {
     case 'secondary':
-      return 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 focus-visible:ring-slate-400';
+      return 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 active:bg-slate-100 focus-visible:ring-slate-400';
+    case 'outline':
+      return 'border border-wr-primary bg-transparent text-wr-primary hover:bg-wr-primary-soft active:bg-teal-100 focus-visible:ring-teal-600';
+    case 'text':
     case 'ghost':
-      return 'bg-transparent text-slate-700 hover:bg-slate-100 focus-visible:ring-slate-400';
+      return 'bg-transparent text-slate-700 hover:bg-slate-100 active:bg-slate-200 focus-visible:ring-slate-400';
+    case 'icon':
+      return 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 active:bg-slate-200 focus-visible:ring-teal-600 min-w-11 px-0';
     case 'danger':
-      return 'bg-rose-700 text-white hover:bg-rose-800 focus-visible:ring-rose-500';
+      return 'bg-rose-700 text-white hover:bg-rose-800 active:bg-rose-900 focus-visible:ring-rose-500';
     default:
-      return 'bg-wr-primary text-white hover:bg-wr-primary-hover focus-visible:ring-teal-600';
+      return 'bg-wr-primary text-white hover:bg-wr-primary-hover active:bg-teal-900 focus-visible:ring-teal-600';
   }
 });
 
 const sizeClass = computed(() => {
+  if (props.variant === 'icon') {
+    return 'h-11 w-11 p-2';
+  }
   switch (props.size) {
     case 'sm':
       return 'px-3 py-1.5 text-xs';
@@ -55,7 +72,8 @@ const sizeClass = computed(() => {
     :type="type"
     :disabled="isDisabled"
     :aria-busy="loading ? 'true' : undefined"
-    class="inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+    :aria-label="ariaLabel"
+    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg font-semibold transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
     :class="[variantClass, sizeClass, block ? 'w-full' : '']"
   >
     <span

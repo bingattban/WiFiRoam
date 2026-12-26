@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تفاصيل الشبكة (الحالات) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-md" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" dir="ltr" disabled>EN</button>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: NET-DETAIL-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <section aria-label="مبدّل حالات تفاصيل الشبكة" class="bg-surface border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-col gap-0.5">
+            <h1 class="font-headline text-headline-md text-on-surface">حالات شاشة تفاصيل الشبكة</h1>
+            <p class="font-body text-body-sm text-text-secondary">معاينة حالات الجهاز غير المعروف، انحراف التهيئة، المنحة غير المحلولة، ورفض الصلاحية.</p>
+          </div>
+          <div role="tablist" aria-label="اختر الحالة" class="flex flex-wrap items-center gap-xs">
+            <button type="button" role="tab" aria-selected="true" class="state-tab min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>جهاز غير معروف</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>انحراف التهيئة</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>منحة/دفع معلق</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>رفض الصلاحية</button>
+          </div>
+        </section>
+
+        <!-- State 1: Unknown Router -->
+        <section id="panel-unknown" role="tabpanel" class="flex flex-col gap-md">
+          <div class="bg-status-unknown border border-border rounded-lg p-lg flex items-start gap-md">
+            <i data-lucide="help-circle" class="w-5 h-5 text-on-status-unknown shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <h2 class="font-title text-title-sm text-on-status-unknown">حالة جهاز توجيه غير معروف (<span dir="ltr" class="tabular-nums">RTR-264-03</span>)</h2>
+              <p class="font-body text-body-sm text-on-status-unknown">لم يرد تأكيد قياس عن بُعد من الجهاز منذ التسجيل؛ لا يمكن استنتاج الجاهزية أو تفعيل الشبكة قبل اكتمال الفحص.</p>
+            </div>
+          </div>
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm grid grid-cols-1 md:grid-cols-3 gap-md">
+            <div><span class="font-label text-label-sm text-text-secondary block">حالة الجهاز</span><span class="inline-flex items-center mt-1 px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">غير معروف</span></div>
+            <div><span class="font-label text-label-sm text-text-secondary block">آخر نبضة</span><span class="font-body text-body-md text-text-secondary">— (بانتظار أول اتصال RADIUS)</span></div>
+            <div><span class="font-label text-label-sm text-text-secondary block">الإجراء</span><a data-stitch-href="#ui-040-network-diagnostics-264" class="inline-flex items-center mt-1 min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">فحص الشبكة الآن</a></div>
+          </div>
+        </section>
+
+        <!-- State 2: Configuration Drift -->
+        <section id="panel-drift" role="tabpanel" hidden class="flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-lg flex items-start gap-md">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <h2 class="font-title text-title-sm text-on-status-warning">رصد انحراف في التهيئة (<span dir="ltr">Config Drift</span>)</h2>
+              <p class="font-body text-body-sm text-on-status-warning">تختلف إعدادات بوابة الهوتسبوت المحلية على <span dir="ltr" class="tabular-nums">RTR-264-01</span> عن الملف المعتمد في المنصة.</p>
+            </div>
+          </div>
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex items-center justify-between gap-md">
+            <span class="font-body text-body-sm text-on-surface">يجب مطابقة التهيئة وإعادة الفحص قبل السماح بالتفعيل التجاري.</span>
+            <a data-stitch-href="#ui-041-qualification-matrix-264" class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" aria-disabled="true">مراجعة مصفوفة التأهيل</a>
+          </div>
+        </section>
+
+        <!-- State 3: Unresolved Grant & Payment Refresh Pending -->
+        <section id="panel-grant" role="tabpanel" hidden class="flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-lg flex items-start gap-md">
+            <i data-lucide="clock" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <h2 class="font-title text-title-sm text-on-status-warning">منحة غير محلولة وتحديث دفع معلق</h2>
+              <p class="font-body text-body-sm text-on-status-warning">توجد منحة تمويل غير محسومة وتحديث رصيد قيد المراجعة؛ تم تعطيل التفعيل حتى ورود تأكيد الخادم.</p>
+            </div>
+          </div>
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-wrap items-center justify-between gap-md">
+            <span class="font-body text-body-sm text-text-secondary">آخر محاولة تحديث دفع: <span dir="ltr" class="tabular-nums">2026-12-23 17:58 Asia/Aden</span></span>
+            <button type="button" disabled class="inline-flex items-center min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary opacity-60 cursor-not-allowed font-label text-label-md">تفعيل الشبكة (مغلق لحين التأكيد)</button>
+          </div>
+        </section>
+
+        <!-- State 4: Permission Denied -->
+        <section id="panel-denied" role="tabpanel" hidden class="bg-status-danger border border-border rounded-lg p-lg flex items-start gap-md">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs">
+            <h2 class="font-title text-title-sm text-on-status-danger">تم رفض الوصول (خارج نطاق الصلاحية)</h2>
+            <p class="font-body text-body-sm text-on-status-danger">لا يملك حسابك صلاحية عرض تفاصيل هذه الشبكة أو إجراء تعديلات ضمن نطاق المستأجر المحدد.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  
+
+
+</body></html>

@@ -40,7 +40,8 @@ touch "$RCLONE_CONFIG"
 export BINLOG_SOURCE_DIR="$TMP/source" BINLOG_ARCHIVE_DIR="$TMP/archive"
 export GDRIVE_BINLOG_REMOTE="$TMP/remote" LOCK_FILE="$TMP/lock"
 export BACKUP_ENCRYPTION_KEY_FILE="$TMP/key" BACKUP_ENCRYPTION_PASSPHRASE=''
-export DB_PASS='' TEST_ACTIVE_BINLOG='wifi-bin.000002'
+export DB_PASS='' TEST_ACTIVE_BINLOG='wifi-bin.000002' BINLOG_HOST_ID='isolated-recovery.test'
+receipt="$TMP/archive/latest-host-receipt.json"
 openssl rand -hex 32 > "$BACKUP_ENCRYPTION_KEY_FILE"
 chmod 600 "$BACKUP_ENCRYPTION_KEY_FILE"
 printf '\376binclosed log payload' > "$TMP/source/wifi-bin.000001"
@@ -53,11 +54,12 @@ if bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null 2>&1; then
   echo 'FAIL: partial binlog transfer reported success' >&2
   exit 1
 fi
-[[ -f "$dest" && -f "$dest.hmac" && ! -e "$remote.hmac" ]]
+[[ -f "$dest" && -f "$dest.hmac" && ! -e "$remote.hmac" && ! -e "$receipt" ]]
 # Source may have been rotated out after its local archive was created.
 rm "$TMP/source/wifi-bin.000001"
 export TEST_UPLOAD_FAIL=false
 bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null
+[[ ! -e "$receipt" ]] || { echo "FAIL: unanchored shipment published recovery receipt" >&2; exit 1; }
 [[ -f "$remote.hmac" ]] || { echo 'FAIL: retry omitted existing archive' >&2; exit 1; }
 cmp "$dest" "$remote"
 cmp "$dest.sha256" "$remote.sha256"
@@ -122,6 +124,28 @@ verify_chain() {
   python3 "$ROOT/infra/scripts/recovery-binlog-chain.py" verify "$snapshot" "$1" "$2" "$3" "$4"
 }
 verify_chain "$TMP/remote" "$TEST_ACTIVE_BINLOG" "$remote_manifest" "$digest"
+# Validate the actual host-produced receipt independently, including the
+# terminal coordinate, snapshot-anchored digest, and domain-separated HMAC.
+python3 - "$receipt" "$manifest" "$BACKUP_ENCRYPTION_KEY_FILE" <<'CHECK_RECEIPT'
+import hashlib, hmac, json, os, stat, sys
+from pathlib import Path
+receipt, manifest, key_file = map(Path, sys.argv[1:])
+payload = json.loads(receipt.read_text())
+tag = payload.pop("hmac_sha256")
+key = hashlib.sha256(b"wifi-roam:binlog-host-receipt-v1\x00" + key_file.read_bytes().rstrip(b"\r\n")).digest()
+canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+catalog = json.loads(manifest.read_text())
+assert hmac.compare_digest(tag, hmac.new(key, canonical, hashlib.sha256).hexdigest())
+assert payload["schema_version"] == "wifi-roam.binlog-receipt.v1"
+assert payload["host_id"] == "isolated-recovery.test"
+assert payload["manifest_sha256"] == payload["remote_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest()
+assert payload["destination_readback_verified"] is True
+assert (payload["first_sequence"], payload["last_sequence"], payload["shipped_count"]) == (2, 3, 2)
+assert payload["binlog_file"] == catalog["segments"][-1]["name"]
+assert payload["binlog_position"] == catalog["segments"][-1]["plaintext_bytes"]
+assert stat.S_IMODE(receipt.stat().st_mode) == 0o600
+CHECK_RECEIPT
+
 
 # Independently authenticated individual triplets can be relabelled; the
 # snapshot-to-name/digest catalog must reject that substitution.
@@ -148,19 +172,23 @@ if verify_chain "$TMP/remote" "$TEST_ACTIVE_BINLOG" "$bad_manifest" "$bad_digest
 fi
 # Retry is idempotent and refuses to overwrite a conflicting manifest.
 bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null
+receipt_sha="$(sha256sum "$receipt")"
 printf 'conflicting remote manifest' > "$remote_manifest"
 if bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null 2>&1; then
   echo 'FAIL: conflicting remote manifest accepted' >&2
   exit 1
 fi
 [[ "$(cat "$remote_manifest")" == 'conflicting remote manifest' && -f "$manifest" ]]
+[[ "$(sha256sum "$receipt")" == "$receipt_sha" ]]
 cp "$manifest" "$remote_manifest"
 verify_chain "$TMP/remote" "$TEST_ACTIVE_BINLOG" "$remote_manifest" "$digest"
 unset BINLOG_RECOVERY_SNAPSHOT
+receipt_sha="$(sha256sum "$receipt")"
 rm "$TMP/source/wifi-bin.000002"
 touch -d '10 days ago' "$TMP/archive/wifi-bin.000002.gz.enc"
 output="$(bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh")"
 [[ "$output" == *'local_prune_held=true'* && -f "$TMP/archive/wifi-bin.000002.gz.enc" ]]
+[[ "$output" == *BINLOG_HOST_RECEIPT_WITHHELD* && "$(sha256sum "$receipt")" == "$receipt_sha" ]]
 export TEST_ACTIVE_BINLOG=''
 if bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null 2>&1; then
   echo 'FAIL: missing active binlog identity accepted' >&2

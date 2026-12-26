@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تفاصيل الحادثة — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <a class="flex items-center gap-md" aria-disabled="true">
+        
+        <span class="flex flex-col">
+          <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+          <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+        </span>
+      </a>
+      <span class="px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">حالات المعالجة</span>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="القائمة الرئيسية" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="arrow-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">مركز العمليات</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="file-warning" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">تفاصيل الحادثة</span>
+          </a>
+        </nav>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: INCIDENT-STATES-01</span>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg">
+        <nav aria-label="حالات الحادثة" class="bg-surface border border-border rounded-lg p-xs inline-flex gap-xs self-start">
+          <button type="button" class="min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft font-label text-label-md" disabled>نفاد المحاولات</button>
+          <button type="button" class="min-h-[44px] px-md rounded bg-surface text-text-secondary hover:bg-surface-canvas font-label text-label-md" disabled>تراجع معلق</button>
+          <button type="button" class="min-h-[44px] px-md rounded bg-surface text-text-secondary hover:bg-surface-canvas font-label text-label-md" disabled>تعافي مؤكد</button>
+        </nav>
+
+        <header class="flex items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <h1 class="font-headline text-headline-lg text-on-surface">تفاصيل الحادثة (<span dir="ltr" class="tabular-nums">INC-2041</span>)</h1>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 17:54 Asia/Aden</span>
+          </div>
+          <a class="min-h-[44px] px-lg inline-flex items-center rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" aria-disabled="true">العودة للتفاصيل</a>
+        </header>
+
+        <!-- State 1: Exhausted Retries -->
+        <section id="panel-exhausted" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger rounded-lg p-md flex items-start gap-md">
+            <i data-lucide="x-octagon" class="w-6 h-6 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <h2 class="font-title text-title-sm text-on-status-danger">تم استنفاد جميع محاولات إعادة التشغيل الآمنة (3 / 3)</h2>
+              <p class="font-body text-body-md text-on-status-danger">لا يمكن إرسال محاولات تلقائية إضافية. يجب الانتقال إلى تشخيص الشبكة أو تصعيد التذكرة لمشغل الموقع.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm">
+            <button type="button" disabled class="min-h-[44px] px-lg rounded border border-border bg-surface-canvas text-text-muted font-label text-label-md cursor-not-allowed">إعادة محاولة آمنة (0 متبقية)</button>
+            <a data-stitch-href="#diagnostics" class="min-h-[44px] px-lg inline-flex items-center rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">فتح تشخيص الشبكة</a>
+          </div>
+        </section>
+
+        <!-- State 2: Rollback Pending -->
+        <section id="panel-rollback" hidden class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-warning rounded-lg p-md flex items-start gap-md">
+            <i data-lucide="rotate-ccw" class="w-6 h-6 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <h2 class="font-title text-title-sm text-on-status-warning">تراجع معلق بانتظار تأكيد الراوتر</h2>
+              <p class="font-body text-body-md text-on-status-warning">تم إرسال أمر التراجع عن التعديل الأخير إلى <span dir="ltr" class="tabular-nums">RTR-MKL-04</span> ولم يصل الإقرار النهائي بعد. يُمنع إغلاق الحادثة قبل تأكيد العودة.</p>
+            </div>
+          </div>
+          <button type="button" disabled class="self-start min-h-[44px] px-lg rounded border border-border bg-surface-canvas text-text-muted font-label text-label-md cursor-not-allowed">تحديد كمحلول (التراجع معلق)</button>
+        </section>
+
+        <!-- State 3: Verified Recovery -->
+        <section id="panel-verified" hidden class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-success rounded-lg p-md flex items-start gap-md">
+            <i data-lucide="check-circle-2" class="w-6 h-6 text-on-status-success shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <h2 class="font-title text-title-sm text-on-status-success">تم التحقق من استعادة الخدمة فعلياً</h2>
+              <p class="font-body text-body-md text-on-status-success">نجحت 3 فحوصات متتالية لمزامنة RADIUS بزمن استجابة <span dir="ltr" class="tabular-nums">42ms</span> عند <span dir="ltr" class="tabular-nums">17:53 Asia/Aden</span>.</p>
+            </div>
+          </div>
+          <button type="button" class="self-start min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>تحديد كمحلول وإغلاق الحادثة</button>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  
+
+
+</body></html>

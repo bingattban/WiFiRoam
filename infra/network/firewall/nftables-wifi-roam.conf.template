@@ -9,8 +9,9 @@
 #
 # Invariants enforced:
 #   - Zero public exposure of MariaDB (3306), Valkey (6379), FreeRADIUS (1812/1813/3799),
-#     Prometheus (9090), or Uptime Kuma (3001).
-#   - RADIUS auth/acct/CoA traffic accepted ONLY over <VPN_IFACE> (WireGuard or IPsec).
+#     Prometheus (9090), or Uptime Kuma (3001) over IPv4 or IPv6.
+#   - RADIUS auth/acct traffic accepted ONLY over <VPN_IFACE> (WireGuard v7) or verified IPsec (IKEv2 v6).
+#   - CoA/Disconnect (UDP 3799) egress is strictly scoped to <VPN_IFACE> or IPsec policy; unencrypted WAN CoA is dropped.
 #   - Docker bridge traffic is constrained via forward policy so published internal ports
 #     cannot bypass host firewall rules.
 
@@ -32,11 +33,14 @@ table inet wifi_roam_filter {
         # Public HTTPS + ACME HTTP-01 challenge
         iifname "<WAN_IFACE>" tcp dport { 80, 443 } ct state new accept
 
-        # Encrypted VPN tunnel ingress (WireGuard / IKEv2)
+        # Encrypted VPN tunnel ingress: WireGuard (v7) + IKEv2/IPsec (v6)
         iifname "<WAN_IFACE>" udp dport <WG_PORT> ct state new accept
+        iifname "<WAN_IFACE>" udp dport { 500, 4500 } ct state new accept
+        iifname "<WAN_IFACE>" ip protocol esp accept
 
-        # FreeRADIUS Authentication & Accounting ONLY over encrypted VPN tunnel
-        iifname "<VPN_IFACE>" udp dport { 1812, 1813 } ct state new accept
+        # FreeRADIUS Authentication & Accounting ONLY over encrypted WireGuard or IPsec tunnel
+        iifname "<VPN_IFACE>" ip daddr 10.250.0.1 udp dport { 1812, 1813 } ct state new accept
+        meta ipsec exists ip daddr 10.250.0.1 udp dport { 1812, 1813 } ct state new accept
 
         # Explicitly drop public attempts to reach DB, Cache, RADIUS, or Monitoring
         iifname "<WAN_IFACE>" tcp dport { 3306, 6379, 8080, 9090, 3001 } drop
@@ -46,7 +50,27 @@ table inet wifi_roam_filter {
     chain forward {
         type filter hook forward priority -10; policy drop;
 
+        # Deny peer-to-peer forwarding before any broad connection permit.
+        iifname "<VPN_IFACE>" oifname "<VPN_IFACE>" drop
+        iifname "<VPN_IFACE>" rt ipsec exists drop
+        meta ipsec exists oifname "<VPN_IFACE>" drop
+        meta ipsec exists rt ipsec exists drop
+
+        # Ensure container-originated CoA can leave only via WireGuard/IPsec.
+        # The output hook is NOT traversed by a bridged container packet.
+        # rt ipsec checks outbound encryption; meta ipsec checks inbound only.
+        iifname "br-*" oifname "<VPN_IFACE>" ip daddr 10.250.0.0/24 udp dport 3799 accept
+        iifname "br-*" rt ipsec exists ip daddr 10.250.0.0/24 udp dport 3799 accept
+        iifname "docker0" oifname "<VPN_IFACE>" ip daddr 10.250.0.0/24 udp dport 3799 accept
+        iifname "docker0" rt ipsec exists ip daddr 10.250.0.0/24 udp dport 3799 accept
+        iifname "br-*" udp dport 3799 drop
+        iifname "docker0" udp dport 3799 drop
+
         ct state established,related accept
+        # Only central RADIUS published on the VPN address, not arbitrary
+        # partner-to-partner or VPN-to-WAN UDP destinations.
+        iifname "<VPN_IFACE>" oifname "br-*" ct status dnat ct original ip daddr 10.250.0.1 udp dport { 1812, 1813 } ct state new accept
+        meta ipsec exists oifname "br-*" ct status dnat ct original ip daddr 10.250.0.1 udp dport { 1812, 1813 } ct state new accept
         # Allow Docker container egress to WAN, block unsolicited WAN -> container bypass
         iifname "docker0" oifname "<WAN_IFACE>" accept
         iifname "br-*" oifname "<WAN_IFACE>" accept
@@ -56,5 +80,10 @@ table inet wifi_roam_filter {
 
     chain output {
         type filter hook output priority 0; policy accept;
+
+        # Scoped CoA/Disconnect egress: permit ONLY via encrypted VPN/IPsec; drop unencrypted WAN CoA
+        oifname "<VPN_IFACE>" ip daddr 10.250.0.0/24 udp dport 3799 accept
+        rt ipsec exists ip daddr 10.250.0.0/24 udp dport 3799 accept
+        udp dport 3799 drop
     }
 }

@@ -166,31 +166,34 @@ final class SessionOperationsController
             'confirmed_additional_bytes' => ['required', 'integer', 'min:0'],
             'confirmed_additional_seconds' => ['nullable', 'integer', 'min:0'],
             'reason_code' => ['required', 'string', 'max:64'],
+            'evidence_type' => ['sometimes', 'nullable', 'in:COA_DISCONNECT_ACK,VERIFIED_STOP_OBSERVATION,DEVICE_RETURN_ABSENCE,CONSERVATIVE_FULL_FORFEIT'],
+            'evidence_reference' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
         try {
-            $this->roaming->reconcileUncertainSession(
+            $result = $this->roaming->reconcileUncertainSession(
                 sessionId: $sessionId,
                 confirmedAdditionalBytes: (int) $validated['confirmed_additional_bytes'],
                 actorUserId: (int) $user->id,
                 reasonCode: (string) $validated['reason_code'],
                 confirmedAdditionalSeconds: (int) ($validated['confirmed_additional_seconds'] ?? 0),
+                evidenceType: $validated['evidence_type'] ?? null,
+                evidenceReference: $validated['evidence_reference'] ?? null,
             );
         } catch (DomainException $e) {
+            $code = str_contains($e->getMessage(), 'UNVERIFIED_TERMINATION_EVIDENCE')
+                ? 'UNVERIFIED_TERMINATION_EVIDENCE'
+                : 'SESSION_RECONCILE_CONFLICT';
+
             return response()->json([
                 'error' => [
-                    'code' => 'SESSION_RECONCILE_CONFLICT',
+                    'code' => $code,
                     'message' => $e->getMessage(),
                 ],
             ], 409);
         }
 
-        return response()->json([
-            'data' => [
-                'session_id' => $sessionId,
-                'status' => 'CLOSED_RECONCILED',
-            ],
-        ], 200);
+        return response()->json(['data' => $result], 200);
     }
 
     /**

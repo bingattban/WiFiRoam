@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إدارة الشبكات (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Admin Shell Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح قائمة التنقل" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+        </a>
+      </div>
+      <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <main class="flex-1 px-lg py-lg flex flex-col gap-md">
+      <nav aria-label="مسار التنقل" class="flex items-center justify-between gap-xs font-label text-label-sm text-text-secondary">
+        <span>الشركاء / <strong class="text-on-surface font-medium">إدارة الشبكات</strong></span>
+        <span class="tabular-nums" dir="ltr">18:11 Asia/Aden</span>
+      </nav>
+
+      <header class="flex flex-col gap-sm">
+        <div class="flex items-center gap-sm">
+          <h1 class="font-headline text-headline-lg text-on-surface">إدارة الشبكات</h1>
+          <span class="px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm tabular-nums">24 شبكة</span>
+        </div>
+        <div class="grid grid-cols-1 gap-xs">
+          <a data-stitch-href="#ui-029-network-form" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">
+            <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+            <span>إضافة شبكة معتمدة</span>
+          </a>
+          <div class="grid grid-cols-2 gap-xs">
+            <a data-stitch-href="#ui-031-compare-networks" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">مقارنة المحدد (2)</a>
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تحديث</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Stacked Filters -->
+      <section aria-label="تصفية الشبكات" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <input type="search" aria-label="بحث" placeholder="الشبكة، الرمز، أو المالك..." class="h-11 px-md rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+        <div class="grid grid-cols-2 gap-sm">
+          <select aria-label="الصحة" class="h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+            <option>الصحة: الكل</option>
+            <option>سليمة</option>
+            <option>تحذير</option>
+            <option>حرجة</option>
+            <option>غير معروفة</option>
+          </select>
+          <select aria-label="الأهلية التجارية" class="h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+            <option>الأهلية: الكل</option>
+            <option>مؤهلة</option>
+            <option>موقوفة</option>
+            <option>قيد التهيئة</option>
+          </select>
+        </div>
+        <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إعادة ضبط الفلاتر</button>
+      </section>
+
+      <!-- Mobile Labelled Network Cards -->
+      <section aria-label="قائمة الشبكات" class="flex flex-col gap-sm">
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NET-204</span>
+              <h2 class="font-title text-title-sm text-on-surface">شبكة البرق نت</h2>
+              <p class="font-body text-body-sm text-text-secondary">سالم عمر بن محفوظ · المكلا</p>
+            </div>
+            <div class="flex flex-col items-end gap-xs shrink-0">
+              <span class="px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليمة</span>
+              <span class="px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهلة</span>
+            </div>
+          </div>
+          <dl class="grid grid-cols-2 gap-xs text-label-sm border-t border-border pt-sm">
+            <div><dt class="text-text-secondary">الأجهزة / VPN:</dt><dd class="text-on-surface tabular-nums" dir="ltr">6/6 · WG متصل</dd></div>
+            <div><dt class="text-text-secondary">RouterOS:</dt><dd class="text-on-surface tabular-nums" dir="ltr">v7.16.2</dd></div>
+            <div><dt class="text-text-secondary">الكروت / الاستهلاك:</dt><dd class="text-on-surface tabular-nums" dir="ltr">1,240 · 1,420.5 GB</dd></div>
+            <div><dt class="text-text-secondary">التعرفة / العمولة:</dt><dd class="text-on-surface tabular-nums" dir="ltr">100.00 YER · 12%</dd></div>
+          </dl>
+          <a data-stitch-href="#ui-030-network-detail-204" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">فتح التفاصيل</a>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NET-188</span>
+              <h2 class="font-title text-title-sm text-on-surface">شبكة سيئون السريعة</h2>
+              <p class="font-body text-body-sm text-text-secondary">خالد عبدالله الكثيري · سيئون</p>
+            </div>
+            <div class="flex flex-col items-end gap-xs shrink-0">
+              <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرجة</span>
+              <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">موقوفة</span>
+            </div>
+          </div>
+          <p class="font-label text-label-sm text-on-status-danger bg-status-danger px-sm py-1 rounded">السبب: انقطاع RADIUS منذ 3 ساعات</p>
+          <dl class="grid grid-cols-2 gap-xs text-label-sm border-t border-border pt-sm">
+            <div><dt class="text-text-secondary">الأجهزة / VPN:</dt><dd class="text-on-surface tabular-nums" dir="ltr">0/2 · منقطع</dd></div>
+            <div><dt class="text-text-secondary">RouterOS:</dt><dd class="text-on-surface tabular-nums" dir="ltr">v6.49.10</dd></div>
+            <div><dt class="text-text-secondary">الكروت / الاستهلاك:</dt><dd class="text-on-surface tabular-nums" dir="ltr">0 · 612.0 GB</dd></div>
+            <div><dt class="text-text-secondary">التعرفة / العمولة:</dt><dd class="text-on-surface tabular-nums" dir="ltr">110.00 YER · 15%</dd></div>
+          </dl>
+          <a data-stitch-href="#ui-030-network-detail-188" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" aria-disabled="true">فتح التفاصيل</a>
+        </article>
+      </section>
+
+      <nav aria-label="ترقيم الصفحات" class="flex items-center justify-between gap-sm pt-xs">
+        <button type="button" disabled class="min-h-[44px] px-md rounded border border-border bg-surface text-text-secondary opacity-50 font-label text-label-sm">السابق</button>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums">1 / 5</span>
+        <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>التالي</button>
+      </nav>
+    </main>
+  </div>
+
+
+</body></html>

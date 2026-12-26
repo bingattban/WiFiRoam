@@ -45,7 +45,12 @@ final class VoucherBatchFundingService
 
             $vouchers = DB::table('vouchers')->where('batch_id', $batchId)->orderBy('id')->lockForUpdate()->get();
             if ($vouchers->count() !== (int) $batch->quantity || $vouchers->isEmpty()
-                || $vouchers->contains(fn (object $v): bool => $v->status !== 'GENERATED' || $v->sold_at_utc !== null || $v->activated_at_utc !== null || $v->funding_type !== 'COMMERCIAL_PREPAID')) {
+                || $vouchers->contains(fn (object $v): bool => $v->status !== 'GENERATED'
+                    || $v->sold_at_utc !== null
+                    || $v->activated_at_utc !== null
+                    || ($v->customer_allocated_at_utc ?? null) !== null
+                    || (bool) ($v->customer_purchase_approved ?? false)
+                    || $v->funding_type !== 'COMMERCIAL_PREPAID')) {
                 throw new DomainException('Only complete, unused generated commercial batches can be approved.');
             }
 
@@ -53,7 +58,8 @@ final class VoucherBatchFundingService
                 || DB::table('sales_orders')->where(function (Builder $q) use ($reference): void {
                     $q->where('external_source_reference', $reference)->orWhere('payment_reference', $reference)->orWhere('sale_reference', $reference);
                 })->exists()
-                || DB::table('sales_orders')->whereIn('voucher_id', $vouchers->pluck('id'))->exists()) {
+                || DB::table('sales_orders')->whereIn('voucher_id', $vouchers->pluck('id'))->exists()
+                || DB::table('customer_card_purchases')->whereIn('voucher_id', $vouchers->pluck('id'))->exists()) {
                 throw new DomainException('External funding reference or vouchers already recorded.');
             }
 

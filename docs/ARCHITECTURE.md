@@ -1,8 +1,9 @@
 # Wi-Fi Roam (تجوال واي فاي) — Software Architecture Design
 
 **Phase:** 04 — Software Architecture Design (Steps 04.1–04.9)  
-**Version:** 1.4.0  
-**Date:** 2026-12-20  
+**Version:** 1.5.0  
+**Date:** 2026-12-23  
+**Governance Precedence:** `OD-20261221-STOCK-FUNDING` & `OD-20261221-RELEASE-ACCESS` > `OD-20261220` (`ADR-008`–`ADR-013`) & `OD-20261220-HOTSPOT` (`ADR-014`) > `v2.3` Baseline  
 **Related Docs:** [`docs/MODULES.md`](MODULES.md), [`docs/RADIUS.md`](RADIUS.md), [`docs/MIKROTIK.md`](MIKROTIK.md), [`docs/API.md`](API.md), [`docs/SECURITY.md`](SECURITY.md), [`docs/BACKUP_AND_RECOVERY.md`](BACKUP_AND_RECOVERY.md), [`docs/LOGIN_PAGE_MANAGEMENT_SPEC.txt`](LOGIN_PAGE_MANAGEMENT_SPEC.txt)
 
 ---
@@ -18,12 +19,17 @@ Wi-Fi Roam is architected as a **single Laravel 12 Modular Monolith** backed by 
 
 ### 1.1 Login Page Management & Backup & Recovery Inside the Modular Monolith (v1.4 Staged Consistency)
 - **Login Page Management (`LP-01`–`LP-07`, `ADR-014`)**:
-  - Lives inside the existing **`Routers`** module as a **single application/domain service** (`LoginPageDeploymentService`) using the shared **Network Connector** transport over approved VPN and exposed through the existing Admin SPA (`Networks → Login Page Management` 3 tabs + `Router Details → Login Page` tab). **No second router manager or separate portal.**
+  - Lives inside the existing **`Routers`** module as a **single application/domain service** (`LoginPageManagementService` + `SafeHotspotPatchEngine`) using the shared **Network Connector** (`RouterOsConnectorService`) transport over approved VPN and exposed through the existing Admin SPA (`Networks → Login Page Management` 3 tabs + `Router Details → Login Page` tab). **No second router manager or separate portal.**
   - Maintains immutable encrypted pre-change router-file baselines independently of Phase 24 full database backups (`LP-03`), tracks **desired vs. verified observed** router/profile versions (`LP-04`), and fails closed on unconsented or unsupported RouterOS templates/transports (`LP-07`).
 - **Backup & Recovery (`Q23`–`Q29`, `ADR-013`)**:
-  - Lives inside the existing **`Operations`** module (`BackupManagerService`) with Laravel Scheduler/Queue orchestration, a local encrypted AES-256-CBC snapshot store, independently protected recovery key references (stored outside VPS & GitHub), MariaDB binary-log shipping (`<= 15m`), and a pluggable **Google Drive OAuth 2.0 (`drive.file`) storage adapter**.
+  - Lives inside the existing **`Operations`** module (`BackupAndRecoveryService` + `RecoveryReconciliationService`) with Laravel Scheduler/Queue orchestration, a local encrypted AES-256-CBC snapshot store, independently protected recovery key references (stored outside VPS & GitHub), MariaDB binary-log shipping (`<= 15m`), and a pluggable **Google Drive OAuth 2.0 (`drive.file`) storage adapter**.
   - **Baseline vs. Snapshot Separation**: Router original-page baselines and incremental MariaDB binlogs are protected separately and are **never rotated against the 20-copy full database snapshot cap**.
   - **Staged UI/API Contract**: Exposes validated role-restricted UI/API controls (Phase 21) with explicit fail-closed disabled states until full runner/provider execution and isolated restore proof complete (Phase 24). No production access is assumed during local architecture/software design.
+
+### 1.2 Physical Implementation Mapping, Shared-Service Reuse & Release Boundary (`OD-20261221`, `OD-20261225`, `v3.0 Ch. 02, 31–32, 38, 44–49`)
+- **27 Logical Domains -> 19 Physical `backend/app/Modules/*` Directories:** The 27 logical domain modules in `docs/MODULES.md` are consolidated into **19 physical Laravel module directories** (`AccessControl`, `Audit`, `Billing`, `Core`, `Exports`, `Finance`, `Identity`, `Notifications`, `Operations`, `Packages`, `Partners`, `RadiusGateway`, `Roaming`, `Routers`, `Sales`, `Settings`, `Settlement`, `UsageAccounting`, `Vouchers`) to eliminate circular wiring while preserving strict write-ownership boundaries.
+- **Zero Duplicate Core Services (`A03`, `v3.0 Ch. 02, 31–32, 38, 44–49`):** Finance (`DoubleEntryLedgerService`, `FundedIssuanceService`), Quota & Roaming (`QuotaRoamingEngine`, `SafeHandoverService`), Identity/RBAC (`TotpMfaService`, `AccessControl`), Network/Hotspot (`RouterOsConnectorService`, `LoginPageManagementService`), Monitoring/Projections (`ServiceHealthService`, `AuthoritativeReportService`, `PartnerStatementProjectionService`, `DiscoveryAndAnomalyVisibilityService`), and Backup (`BackupAndRecoveryService`, `GoogleDriveOAuthAdapter`) are shared single-authority services across all screens and APIs—never duplicated as parallel ledger, router, or incident services.
+- **Release Access Boundary (`OD-20261221-RELEASE-ACCESS`, `OD-20261221-STOCK-FUNDING`, `OD-20261225-CUSTOMER-ACCESS`):** Agent sales/registration/allocation/commission writes remain disabled. Customer registration and the existing self-service portal are enabled under OD-20261225, including internal-wallet card purchases and recharge requests for review; recharge is not proof of payment or automatic credit. External payment capture/gateways, external checkout, customer refunds, unused-balance refunds and breakage revenue remain prohibited. Preserve authorized stock-funding controls, zero `sales_orders`/`sold_at`/agent side effects for funded issuance, read-only tenant-scoped Partner visibility, and independent Guest voucher status/router AAA.
 
 ---
 
@@ -32,7 +38,8 @@ Wi-Fi Roam is architected as a **single Laravel 12 Modular Monolith** backed by 
 ```text
 +-----------------------------------------------------------------------+
 |  Single Role-Scoped Web SPA (Admin, Networks/Login Pages, Backup,     |
-|  Partner, Agent, Customer, Guest — Vue 3 + TS + Tailwind RTL/LTR)     |
+|  Partner [RO], Guest, approved Customer portal; Agent gated FALSE    |
+|  per OD-20261221 — Vue 3 + TS + Tailwind RTL/LTR, Western 0-9)        |
 +-----------------------------------+-----------------------------------+
                                     | HTTPS (TLS 1.3)
                                     v
@@ -73,17 +80,17 @@ Wi-Fi Roam is architected as a **single Laravel 12 Modular Monolith** backed by 
 ```
 
 ### Layer Rules
-1. **Presentation Layer:** Vue.js 3, TypeScript, Tailwind CSS. Arabic (`ar`, RTL, Western digits `0–9`) default with English (`en`, LTR) support. **Zero business logic, quota math, or monetary calculations in Vue.**
+1. **Presentation Layer:** Vue.js 3, TypeScript, Tailwind CSS. Arabic (`ar`, RTL, Western digits `0–9`) default with English (`en`, LTR) support. **Zero business logic, quota math, monetary calculations, or UI-only authorization in Vue** (all role/tenant/gate checks are enforced server-side).
 2. **Application Layer:** Thin HTTP controllers, FormRequests, Policies, and Use-Case Orchestrators. Enforces Sanctum auth, TOTP MFA, RBAC, tenant scoping, and idempotency keys—no scattered ad-hoc SQL or quota/ledger math in controllers.
 3. **Domain Layer:** Encapsulates all business invariants (`A01`–`A46`, `ADR-008`–`ADR-014`). Modules communicate exclusively via explicit PHP Service Contracts / DTOs and transactional outbox events—**never** by directly mutating another module's database tables.
 4. **Infrastructure Layer:** Eloquent/QueryBuilder repositories, MariaDB transactions, FreeRADIUS REST/CoA adapters, VPN tunnel adapters, Network Connector adapters, Valkey/DB queue workers, structured redacted logging, and encrypted local + Google Drive backup storage.
 
 ### Concrete End-to-End Layer Flows (Step 04.2)
 
-1. **UI-to-DB Flow (Example: Admin Tariff Version Update or Authorized Externally Evidenced Sale Recording):**
+1. **UI-to-DB Flow (Example: Admin Tariff Version Update or Authorized Stock Funding Attestation per `OD-20261221-STOCK-FUNDING`):**
    - **Presentation (`Vue 3 / TS`):** Submits validated form payload over HTTPS with bearer token and client-generated `Idempotency-Key`; performs zero quota or monetary calculation.
    - **Application (`Laravel API`):** Authenticates actor via Sanctum + MFA where required, enforces server-side RBAC policy and `partner_id` tenant guard, validates DTO via `FormRequest`, and invokes the owning domain service.
-   - **Domain (`Tariffs` / `Sales` / `Vouchers` / `Ledger`):** Executes business invariants (`ADR-009`–`ADR-012`), computes exact `DECIMAL(18,4)` balanced double-entry postings, and appends an outbox event.
+   - **Domain (`Tariffs` / `Vouchers` / `Finance (Ledger)`):** Executes business invariants (`ADR-009`–`ADR-012`, `OD-20261221-STOCK-FUNDING`: pristine batch funding attestation with zero `sales_orders`/`sold_at`/agent side effects), computes exact `DECIMAL(18,4)` balanced double-entry postings, and appends an outbox event.
    - **Infrastructure (`MariaDB`):** Commits versioned rows, balanced journal lines, redacted audit log, and `outbox_events` atomically in one InnoDB transaction.
 
 2. **Router Request Flow (Example: Roaming HotSpot Login & Quota Grant):**
@@ -123,6 +130,21 @@ Wi-Fi Roam is architected as a **single Laravel 12 Modular Monolith** backed by 
 [Owner-Held Independent Recovery Key] (Strictly outside primary VPS & GitHub) ◄──────────────────┘
 ```
 
+### 3.3 Service Data Ownership, Read Projections & Independent Financial Verification (`v3.0 Ch. 28, 35–38, 44–47` | `v4.0 Ch. 51, 58`)
+
+| Domain Data Class | Single Authoritative Owner (Write) | Read-Only Projection / Query Interface | Non-Writable / Anti-Duplication Rule |
+| :--- | :--- | :--- | :--- |
+| **Usage & Accounting Deltas** | `UsageAccounting` (`UsageAccountingEngine`) -> `raw_accounting_observations`, `accepted_usage_records` | `AccountingDiagnosticsService`, `AuthoritativeReportService` | Neither UI, cache, nor FreeRADIUS may synthesize or alter accepted usage bytes/seconds |
+| **Partner Entitlements & Holds** | `Billing` (`UsageBillingService`, `BillingAnomalyHoldService`) -> `partner_entitlements`, `anomaly_flags`, `payout_holds` | `BillingQueryService`, `PartnerStatementProjectionService` | Entitlements derive strictly 1:1 from accepted serving-network usage; holds gate payout without altering historic usage |
+| **Statements, Payments & Archives** | `Settlement` (`MonthlySettlementService`, `SettlementEngineService`, `StatementArchiveManagerService`) -> `monthly_statements`, `settlement_payments`, `payment_allocations`, `statement_archives` | `PartnerStatementProjectionService`, `StatementExportService` | Archived snapshots are immutable; post-archive corrections require linked `statement_adjustments` in a later period |
+| **Versioned Revisions (Tariffs, Packages, Login Pages)** | `Billing` (`TariffManagerService`), `Packages` (`PackageManagerService`), `Routers` (`LoginPageManagementService`) | Read-only DTOs & `desired_release_id` vs `observed_release_id` views | Effective-dated append-only revisions; future versions never retroactively mutate historical ratings or baselines |
+| **Incident & Anomaly Correlation** | `Billing` (`BillingAnomalyHoldService`) + `Operations` (`DiscoveryAndAnomalyVisibilityService`, `ServiceHealthService`) | Unified Admin/Ops read projections | Correlates router health, accounting gaps, and billing anomalies without spawning duplicate incident databases |
+| **UI Totals & Dashboard KPIs** | None (computed strictly server-side from authoritative MariaDB tables) | `AuthoritativeReportService`, `OperationsMetricsService`, `LedgerQueryService` | **Zero client-authoritative totals**; Vue renders server-supplied `DECIMAL(18,4)` / 2-decimal `YER` values only |
+
+- **Independent Read-Only Financial Verification (`v4.0 Ch. 51, 58`):**
+  - **Owning Services & Interface (Forensically Verified):** `LedgerQueryService` is strictly read-only (`0` DB writes). `BillingReconciliationService` exposes read-only diagnostics while its sweep delegates postings to `UsageBillingService` and marks only `outbox_events` (`NEEDS_REVIEW`). `RecoveryReconciliationService` exposes read-only checks plus the explicit post-restore safety hold (`POST_RESTORE_RECONCILIATION_LOCK`: transitions `ACTIVE` sessions to `UNCERTAIN` and appends `LOCK_UNCERTAIN` to `quota_ledger_entries`, never mutating financial journals).
+  - **Trust Boundary & Failure Contract:** Independent verification never holds write privileges to financial tables and never auto-adjusts discrepancies; any variance emits an immutable audit event and blocks settlement/recovery sign-off (`RECONCILIATION_MISMATCH` / `HOLD`) until resolved via an authorized compensating journal entry. Schema, implementation, and live verification are handed off to Phases 05, 16, and 24–25.
+
 ---
 
 ## 4. Transactional Boundaries & Reliable Handoffs (Step 04.6)
@@ -135,7 +157,7 @@ Wi-Fi Roam is architected as a **single Laravel 12 Modular Monolith** backed by 
   3. Enforces global single-session invariant (`A21`); checks for active/uncertain sessions (`A22`).
   4. Computes `safely_available_bytes` and `safely_available_seconds` (`A23`).
   5. Reserves allowance, creates session record, sets `activated_at_utc` atomically if null (`A18`), and commits.
-- If a prior active session exists on another NAS, triggers synchronous bounded CoA `Disconnect-Request` (or rejects safely if prior NAS is unreachable, transitioning prior session to `UNCERTAIN` per `A22`).
+- **Zero DB Locks Across Network I/O (`v4.0 Ch. 50`):** MariaDB transactions are **never held open across network calls** (CoA UDP, RouterOS Connector SSH/API, or Google Drive HTTPS). If a prior active session exists on another NAS, TX 1 commits/releases before issuing the bounded CoA `Disconnect-Request`; TX 2 then re-locks and either finalizes the handover or transitions the prior session to `UNCERTAIN` with `recovery_grant_hold` (fail-closed for new grants per `A22`).
 
 ### 4.2 Durable Asynchronous Path (Transactional Outbox, Retry & Deduplication)
 - Every state change requiring downstream side effects (`usage.accepted.v1` -> `FinanceJournalPosting`, `statement.archived.v1` -> `ArchiveChecksumGeneration`, `login_page.job.dispatched.v1` -> `ConnectorWorker`, `backup.snapshot.verified.v1` -> `ExternalMirrorWorker`) writes a row into `outbox_events` **inside the same MariaDB ACID transaction**.
@@ -178,7 +200,7 @@ Wi-Fi Roam is architected as a **single Laravel 12 Modular Monolith** backed by 
 ### 4.4 Backup & Recovery Transactional & Crash-Safe Delivery Handoff (`OD-20261220` | `Q23`–`Q29`, `ADR-013`)
 
 - **Atomic Snapshot Lifecycle & Zero Premature Deletion:**
-  1. **Staging (`STAGING`):** `BackupManagerService` records metadata (`snapshot_name` containing local `Asia/Aden` weekday/date/time + unambiguous UTC timestamp/reference in Western digits `0–9`, non-secret `recovery_key_ref`, `local_state = PENDING`, `external_state = NOT_CONFIGURED | PENDING`) in MariaDB. Incomplete staging artifacts are **never** counted as retained verified snapshots.
+  1. **Staging (`STAGING`):** `BackupAndRecoveryService` records metadata (`snapshot_name` containing local `Asia/Aden` weekday/date/time + unambiguous UTC timestamp/reference in Western digits `0–9`, non-secret `recovery_key_ref`, `local_state = PENDING`, `external_state = NOT_CONFIGURED | PENDING`) in MariaDB. Incomplete staging artifacts are **never** counted as retained verified snapshots.
   2. **Local Verification (`LOCAL_VERIFIED`):** Full MariaDB dump is automatically encrypted with **AES-256-CBC** (zero per-run password prompt; recovery key held independently by the owner outside the primary VPS and GitHub) and verified via SHA-256. Only **after** the replacement local snapshot reaches `LOCAL_VERIFIED` may an older local snapshot beyond the configured cap (`default 6h / 4 per day`, configurable `1..20`, hard cap `<= 20`) be pruned.
   3. **External Mirroring (`EXTERNAL_VERIFIED`):** An async worker mirrors the encrypted artifact to the linked **Google Drive OAuth 2.0 (`drive.file`)** free-quota destination (no paid storage without explicit owner approval). Only **after** remote upload + integrity verification succeed does `external_state` become `VERIFIED` and may the oldest remote snapshot above the cap be pruned.
   4. **Failure & Degraded States:** If OAuth authorization is missing/revoked, quota is full, or upload/verification fails, the system preserves all valid local copies, does **not** delete any older verified snapshot, surfaces `FAILED` / `DEGRADED` (and `unknown` quota rather than invented numbers), **never** marks a local-only backup as external success, and retries safely. Disconnecting or changing the Google Drive account revokes/invalidates authorization while protecting existing backups (no implicit deletion).
@@ -215,6 +237,11 @@ Wi-Fi Roam is architected as a **single Laravel 12 Modular Monolith** backed by 
 - Creating a single-router or fleet Login Page operation (`add`/`update`/`move`/`hide`/`show`/`remove`/`restore`) commits desired state, per-target job rows (`state = PENDING`), partner-consent verification reference, and an outbox event atomically in MariaDB.
 - Before mutating any consented router profile, the Connector worker verifies/captures an immutable encrypted pre-change baseline (`LP-03`); crashes mid-deploy leave the target in `FAILED` or `RECOVERY_REQUIRED` with `observed_version` updated strictly from actual Connector verification—never fabricating `VERIFIED`.
 
+### 4.6 Deterministic Lock Order, Atomic Payment/Funding Allocation & Consistent Read Snapshots (`v3.0 Ch. 36–39, 46–47` | `v4.0 Ch. 50, 51, 58`)
+- **Deterministic Lock Ordering (Deadlock Prevention):** Multi-row InnoDB transactions acquire `SELECT ... FOR UPDATE` locks strictly in canonical order: `voucher_batches` -> `vouchers` -> `voucher_quotas` -> `quota_reservations` -> `roaming_sessions` -> `accepted_usage_records` -> `monthly_statements` -> `journal_entries` -> `outbox_events` (ordered by ascending primary key within each table).
+- **Atomic Journal & Payment/Stock-Funding Allocation (No Duplicate on Lost Response):** Authorized stock funding (`VoucherBatchFundingService` + `FundedIssuanceService`) and settlement payments (`MonthlySettlementService`: `settlement_payments` + `payment_allocations` + balanced `journal_entries`/`journal_lines` + `outbox_events`) commit atomically in a single MariaDB transaction keyed by `UNIQUE(idempotency_key)`. If the client loses the HTTP response after commit and retries with the same `Idempotency-Key`, the server returns the persisted committed result with **zero duplicate payment or journal posting**.
+- **Consistent Read Snapshots & Independent Financial Verification (`v4.0 Ch. 51`):** Read-only reconciliation (`BillingReconciliationService`, `LedgerQueryService`, `RecoveryReconciliationService`) and backup dumps (`mysqldump --single-transaction`) operate on consistent InnoDB MVCC snapshots without holding write locks on live AAA/billing paths; any post-recovery or settlement mismatch raises `RECONCILIATION_MISMATCH` / `HOLD` rather than silently mutating ledger history.
+
 ---
 
 ## 5. Threat Model & Risk Register — Preventive, Detective & Recovery Controls (Step 04.9)
@@ -229,6 +256,7 @@ Critical risks below require verified controls **before the affected module or c
 | **R-04 (Availability / Outage)** | Central VPS, MariaDB, Queue worker, or VPN tunnel outage | Single-VPS hardened baseline (`A46`); fail-closed unified auth (`A09`); local Internet egress (`A04`) & independent local partner vouchers (`A06`/`A07`); transactional `outbox_events` (`FOR UPDATE SKIP LOCKED`) | `/api/v1/health/{live,ready}` probes; `outbox_events` backlog lag (`alert > 60s`); VPN/heartbeat loss timer | Active sessions stay bounded locally on MikroTik; worker restart replays outbox idempotently with zero lost/duplicate finance rows; verified in Phases `14`, `24` |
 | **R-05 (Tampering / Integrity)** | Release updater/migration failure or conflict with immutable archived monthly statements | Pre-update verified MariaDB backup + SHA-256 (`infra/scripts/backup-mariadb.sh`); `maintenance_audit_refs`; immutable `statement_archives` (`A34`) | Archive SHA-256 verification endpoint (`/admin/archives/{id}/verify`); post-migration schema & trial-balance check (`debits == credits`) | Scoped updater rollback (`/admin/system/updates/rollback`); post-archive fixes strictly via linked `statement_adjustments` (`A34`); verified in Phases `19`, `25` |
 | **R-06 (Supply Chain / External Storage)** | Google Drive OAuth token/CSRF theft, free-quota exhaustion, premature backup deletion, or unconsented HotSpot page overwrite/drift | Narrow `drive.file` OAuth scope; single-use CSRF `state`; encrypted tokens at rest; off-VPS/off-GitHub owner recovery key; verify-before-prune (`<= 20` snapshots, `Q23`–`Q28`); explicit partner consent + immutable pre-change page baseline (`LP-03`) | Separate verified local vs. external backup timestamps; `FAILED`/`DEGRADED` status & `unknown` quota telemetry; Login Page `desired` vs. `observed` drift detection (`LP-04`) | Local verified snapshots preserved on external failure; 1-action Login Page `restore` to pre-change baseline; disposable restore & reconciliation drill before commercial release; verified in Phases `21`, `24`, `27–28` |
+| **R-07 (False-Healthy / Stale State / Unqualified Release)** | False-healthy status probes, stale revision overwrites, slow-link partial commits, deferred-portal token replay, or uncertified release promotion (`v3.0 Ch. 32,39,44,47–49` \| `v4.0 Ch. 52,54,57`) | Readiness probes query authenticated live DB/RADIUS/queue state (never static `ok`); optimistic revision guards (`409 CONFLICT`); server-side `OD-20261221` gates default `FALSE` rejecting stale `agent`/`customer` tokens (`403`); least-privilege RBAC (`Ch. 57`) | Scoped diagnostics & incident triage (`Ch. 54`) surfacing `unknown`/`DEGRADED`/`DRIFT_DETECTED` honestly; outbox & binlog lag gauges | Controlled fault injection & disposable DR/reconciliation drills (`Ch. 52`, `RPO <= 15m`, `RTO <= 60m`) before launch; residual risks owned by **Platform Owner** (approvals/keys/tariffs) & **Security/Ops Maintainer** (patching/DR/monitoring) |
 
 ---
 
@@ -254,6 +282,7 @@ Critical risks below require verified controls **before the affected module or c
 ### 6.3 Architectural Decisions (ADRs) — Verification Points & Known Limitations
 All 14 architectural decisions (`ADR-001`–`ADR-014`) are governed in [`docs/DECISIONS.md`](DECISIONS.md):
 - **Core Stack & Licensing (`ADR-001`–`ADR-008`):** Laravel 12 Modular Monolith + MariaDB 10.11 + Vue 3 + Valkey 8.0 + standalone FreeRADIUS 3.2.x; Owner-Controlled Source-Available draft license (`LICENSE` / `NOTICE` pending final owner legal sign-off).
-- **Commercial, Packages & Financial Rules (`ADR-009`–`ADR-012`):** Commercial tariffs & commissions parameterized via admin DB (never hardcoded); external voucher acquisition & zero ordinary customer refunds; `DATA_ONLY` & `DATA_AND_TIME` active while `TIME_ONLY` & `DATA_UNLIMITED` remain fail-closed pending commercial activation policy.
+- **Commercial, Packages & Financial Rules (`ADR-009`–`ADR-012`, `OD-20261225-CUSTOMER-ACCESS`):** Commercial tariffs & commissions parameterized via admin DB (never hardcoded); customer card purchases use the internal wallet only, while external payment capture/checkout, customer refunds, and breakage revenue remain prohibited; `DATA_ONLY` & `DATA_AND_TIME` active while `TIME_ONLY` & `DATA_UNLIMITED` remain fail-closed pending commercial activation policy.
 - **Backup & Recovery (`ADR-013`, `Q23`–`Q29`):** Target `RPO <= 15m` and `RTO <= 60m` remain **uncertified** until live Google Drive OAuth 2.0 qualification and a disposable representative restore/reconciliation drill prove them (Phase 24).
 - **HotSpot Login Page Management (`ADR-014`, `LP-01`–`LP-07`):** Local-first page coexistence, immutable pre-change baselines, and RouterOS v6/v7 delivery remain **pending physical hardware & pilot qualification** in Phases 15 and 27–28.
+- **Stock Funding & Release Access Boundaries (`OD-20261221-STOCK-FUNDING`, `OD-20261221-RELEASE-ACCESS`, `OD-20261225-CUSTOMER-ACCESS`):** Active scope includes Admin issuance/print, attested pristine-batch stock funding (zero `sales_orders`/`sold_at`/agent side effects), read-only tenant-scoped Partner visibility, independent Guest voucher auth/status, and approved Customer registration/self-service portal with internal-wallet purchases and recharge requests for review. Agent access and registration/allocation/sales/commission writes remain disabled; recharge requests never automatically credit wallets.

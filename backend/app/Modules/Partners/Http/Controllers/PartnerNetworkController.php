@@ -16,7 +16,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 final class PartnerNetworkController
 {
@@ -200,7 +202,14 @@ final class PartnerNetworkController
             ->select('id', 'partner_id', 'network_id', 'nas_identifier', 'nas_vpn_ip', 'routeros_generation', 'vpn_transport_type', 'coa_port', 'status', 'created_at', 'updated_at')
             ->orderBy('id')
             ->get()
-            ->all();
+            ->map(function (object $router): array {
+                $diag = $this->availability->diagnostics((int) $router->id);
+
+                return array_merge((array) $router, [
+                    'availability_state' => $diag['availability_state'],
+                    'last_verified_contact_utc' => $diag['last_verified_contact_utc'],
+                ]);
+            })->all();
 
         return ApiResponse::ok(['routers' => $routers], 200, $request);
     }
@@ -215,12 +224,22 @@ final class PartnerNetworkController
 
         $validated = $request->validate([
             'network_id' => ['required', 'integer', 'exists:networks,id'],
-            'nas_identifier' => ['required', 'string', 'max:64', 'unique:routers,nas_identifier'],
-            'nas_vpn_ip' => ['required', 'ip', 'unique:routers,nas_vpn_ip'],
+            'nas_identifier' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9._:-]+$/', 'unique:routers,nas_identifier'],
+            'nas_vpn_ip' => ['required', 'ipv4', 'unique:routers,nas_vpn_ip'],
             'routeros_generation' => ['required', 'in:V6,V7'],
             'vpn_transport_type' => ['required', 'in:WIREGUARD,IPSEC_IKEV2,L2TP_IPSEC'],
             'coa_port' => ['sometimes', 'integer', 'min:1024', 'max:65535'],
         ]);
+
+        if ($validated['nas_vpn_ip'] === RouterOsConnectorService::CENTRAL_VPN_RADIUS_IP) {
+            return ApiResponse::error(
+                'RESERVED_VPN_IP',
+                'nas_vpn_ip cannot collide with central VPN RADIUS IP '.RouterOsConnectorService::CENTRAL_VPN_RADIUS_IP.'.',
+                422,
+                [],
+                $request,
+            );
+        }
 
         if ($validated['routeros_generation'] === 'V6' && $validated['vpn_transport_type'] === 'WIREGUARD') {
             return ApiResponse::error(
@@ -332,6 +351,21 @@ final class PartnerNetworkController
             return ApiResponse::error('FORBIDDEN', 'Platform or network operations administrator role required.', 403, [], $request);
         }
 
+        // The IPsec input is used as PSK material by the existing renderer;
+        // never accept it via the URL, and never issue secrets from a GET.
+        if ($request->query->has('ipsec_identity_ref')
+            || ($request->isMethod('GET') && ($request->boolean('include_secret') || $request->has('ipsec_identity_ref')))) {
+            return ApiResponse::error('USE_PROTECTED_POST', 'Use POST JSON for sensitive connector inputs and protected script delivery.', 422, [], $request);
+        }
+
+        $validated = $request->validate([
+            'include_secret' => ['sometimes', 'boolean'],
+            'hotspot_profile_name' => ['nullable', 'string', 'max:128'],
+            'vpn_endpoint_host' => ['nullable', 'string', 'max:191'],
+            'vpn_server_public_key' => ['nullable', 'string', 'max:128'],
+            'ipsec_identity_ref' => ['nullable', 'string', 'max:128'],
+        ]);
+
         $router = DB::table('routers')
             ->join('networks', 'routers.network_id', '=', 'networks.id')
             ->where('routers.id', $routerId)
@@ -346,18 +380,57 @@ final class PartnerNetworkController
             return ApiResponse::error('ROUTER_REVOKED', 'Cannot deliver connector script for a revoked router.', 409, [], $request);
         }
 
-        $scripts = $this->connector->generateScripts([
-            'nas_identifier' => (string) $router->nas_identifier,
-            'nas_vpn_ip' => (string) $router->nas_vpn_ip,
-            'routeros_generation' => (string) $router->routeros_generation,
-            'vpn_transport_type' => (string) $router->vpn_transport_type,
-            'radius_secret' => Crypt::decryptString((string) $router->radius_secret_encrypted),
-            'coa_port' => (int) $router->coa_port,
-            'coexistence_mode' => (string) $router->coexistence_mode,
-            'radius_realm_prefix' => $router->radius_realm_prefix ? (string) $router->radius_realm_prefix : null,
-        ]);
+        $includeSecret = $request->boolean('include_secret', false);
+        $hotspotProfileName = $validated['hotspot_profile_name'] ?? null;
 
-        return ApiResponse::ok($scripts, 200, $request);
+        if ($hotspotProfileName === null && Schema::hasTable('router_hotspot_profiles')) {
+            $profileRow = DB::table('router_hotspot_profiles')
+                ->where('router_id', $routerId)
+                ->orderByDesc('id')
+                ->value('profile_name');
+            if (is_string($profileRow) && trim($profileRow) !== '') {
+                $hotspotProfileName = $profileRow;
+            }
+        }
+
+        try {
+            $scripts = $this->connector->generateScripts([
+                'nas_identifier' => (string) $router->nas_identifier,
+                'nas_vpn_ip' => (string) $router->nas_vpn_ip,
+                'routeros_generation' => (string) $router->routeros_generation,
+                'vpn_transport_type' => (string) $router->vpn_transport_type,
+                'radius_secret' => Crypt::decryptString((string) $router->radius_secret_encrypted),
+                'coa_port' => (int) $router->coa_port,
+                'coexistence_mode' => (string) $router->coexistence_mode,
+                'radius_realm_prefix' => $router->radius_realm_prefix ? (string) $router->radius_realm_prefix : null,
+                'hotspot_profile_name' => $hotspotProfileName,
+                'vpn_endpoint_host' => $validated['vpn_endpoint_host'] ?? null,
+                'vpn_server_public_key' => $validated['vpn_server_public_key'] ?? null,
+                'ipsec_identity_ref' => $validated['ipsec_identity_ref'] ?? null,
+                'include_secret' => $includeSecret,
+            ]);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error('INVALID_CONNECTOR_INPUT', $e->getMessage(), 422, [], $request);
+        }
+
+        $this->audit->record(
+            action: 'router.connector_script_delivered',
+            actorUserId: $user->id,
+            actorRole: $user->roleSlugs()[0] ?? null,
+            partnerId: (int) $router->partner_id,
+            targetType: 'router',
+            targetId: (string) $routerId,
+            reasonCode: $includeSecret ? 'PROTECTED_SECRET_DELIVERY' : 'PREVIEW_REDACTED',
+            metadata: [
+                'nas_identifier' => (string) $router->nas_identifier,
+                'secret_included' => $includeSecret,
+                'configuration_ready' => $scripts['configuration_ready'],
+                'missing_inputs' => $scripts['missing_inputs'],
+            ],
+            request: $request,
+        );
+
+        return ApiResponse::ok($scripts, 200, $request)->header('Cache-Control', 'no-store, private');
     }
 
     public function partnerNetworks(Request $request): JsonResponse

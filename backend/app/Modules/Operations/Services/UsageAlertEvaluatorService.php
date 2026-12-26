@@ -23,6 +23,15 @@ final class UsageAlertEvaluatorService
         'EXPIRY_HOURS_BEFORE',
     ];
 
+    /** @var list<string> */
+    public const TERMINAL_VOUCHER_STATUSES = [
+        'CANCELLED',
+        'EXHAUSTED',
+        'EXPIRED',
+        'REVOKED',
+        'VOIDED',
+    ];
+
     /** @var list<array{rule_type: string, threshold_value: int}> */
     public const DEFAULT_THRESHOLDS = [
         ['rule_type' => 'QUOTA_DATA_PERCENT', 'threshold_value' => 80],
@@ -132,7 +141,8 @@ final class UsageAlertEvaluatorService
 
     /**
      * Evaluate trusted voucher quota & expiry state and dispatch deduplicated alerts.
-     * Reads strictly from `vouchers` + `voucher_quotas` (never raw Interim packets).
+     * Reads strictly from `vouchers` + `voucher_quotas` (never raw Interim packets)
+     * and suppresses alerts for terminal voucher statuses.
      *
      * @return array{
      *     voucher_id: int,
@@ -147,7 +157,10 @@ final class UsageAlertEvaluatorService
         $nowUtc = $asOfUtc?->copy()->utc() ?? Carbon::now('UTC');
 
         $voucher = DB::table('vouchers')->where('id', $voucherId)->first();
-        if ($voucher === null) {
+        if (
+            $voucher === null
+            || in_array(strtoupper((string) $voucher->status), self::TERMINAL_VOUCHER_STATUSES, true)
+        ) {
             return [
                 'voucher_id' => $voucherId,
                 'evaluated_recipient_user_id' => null,
@@ -319,14 +332,16 @@ final class UsageAlertEvaluatorService
      */
     private function resolveRuleChannels(array $rule): array
     {
+        /** @var list<string> $approvedExternal */
+        $approvedExternal = config('wifi_roam.notifications.approved_external_channels', []);
         $channels = [];
         if ($rule['in_app_enabled']) {
             $channels[] = 'IN_APP';
         }
-        if ($rule['email_enabled']) {
+        if ($rule['email_enabled'] && in_array('EMAIL', $approvedExternal, true)) {
             $channels[] = 'EMAIL';
         }
-        if ($rule['webhook_enabled']) {
+        if ($rule['webhook_enabled'] && in_array('WEBHOOK', $approvedExternal, true)) {
             $channels[] = 'WEBHOOK';
         }
 

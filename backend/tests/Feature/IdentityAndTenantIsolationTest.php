@@ -370,7 +370,7 @@ class IdentityAndTenantIsolationTest extends TestCase
         $this->actingAs($superAdmin, 'sanctum')
             ->getJson('/api/v1/admin/roles')
             ->assertOk()
-            ->assertJsonCount(6, 'data.roles');
+            ->assertJsonCount(7, 'data.roles');
 
         // Super admin creates a new finance account (password redacted in audit log)
         $created = $this->actingAs($superAdmin, 'sanctum')

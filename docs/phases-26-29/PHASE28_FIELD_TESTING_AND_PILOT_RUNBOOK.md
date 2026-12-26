@@ -84,7 +84,7 @@ Using authorized trial contracts (or explicitly labeled illustrative fixtures �
 |---|---|---|
 | **Confirmed Usage -> Voucher Quota** | Authenticated cumulative upload+download deltas match remaining voucher bytes with zero duplicate deduction | `PENDING_PILOT_DATA` |
 | **Usage -> Historical Tariff (`ADR-009`)** | Single unambiguous effective per-GB tariff version applied at `observed_at_utc`; `DECIMAL(18,4)` internal precision, `YER` displayed to 2 decimals with English digits (`0-9`); no implicit FX | `PENDING_PILOT_DATA` |
-| **Commissions (`ADR-010`)** | Platform/agent percent, fixed, or combined commissions applied per recorded agreement; **zero duplicate fixed fee per interim report**; sale-based commission disabled until authorized external sale evidence exists; zero direct customer checkout/recharge | `PENDING_PILOT_DATA` |
+| **Commissions (`ADR-010`)** | Platform/agent percent, fixed, or combined commissions applied per recorded agreement; **zero duplicate fixed fee per interim report**; sale-based commission disabled until authorized external sale evidence exists; customer card purchases limited to the approved internal-wallet flow, with no external checkout/payment capture and no automatic recharge credit | `PENDING_PILOT_DATA` |
 | **Expiry & No-Refund Policy (`ADR-011`)** | Zero customer refunds; unused bytes/time at expiry are non-billable (zero partner payable, zero platform usage revenue, zero breakage revenue); only linked corrections/reversals permitted for erroneous entries | `PENDING_PILOT_DATA` |
 | **Deferred Package Models (`ADR-012`)** | `TIME_ONLY` & `DATA_UNLIMITED` remain disabled/fail-closed by default; only approved `DATA_ONLY` / data-capped `COMBINED` plans active | `PENDING_PILOT_DATA` |
 | **Double-Entry Ledger & Discrepancies** | Global trial balance `total_debits === total_credits`; zero duplicate postings or unfunded liabilities; any discrepancy held (`HELD_FOR_REVIEW`), **never paid** | `PENDING_PILOT_DATA` |
@@ -118,10 +118,10 @@ Within approved safe trial limits (never damaging active partner networks or cla
 ### 3.1 Monitoring, Updater Failure & Production-Equivalent Recovery Drill (Step 28.9 — `A40`, `A41`, `OD-20261220 [B]/[U]`, `OD-20261220-HOTSPOT` `LP-03`–`LP-07`, `v1.4`)
 > **Binding `v1.4` Gate**: Verify actual operational recovery on **controlled isolated recovery resources** using the **real approved Google Drive destination (`drive.file`, free quota initially), owner's independent recovery key, and MariaDB `ROW` binlog chain**. No stable/commercial acceptance is permitted on unmet `RPO <= 15m` / `RTO <= 60m`, missing independent key, or mock-only proof.
 
-- **Backup, Restore & Updater Qualification**:
-  - [ ] Verify real `/admin/monitoring/health` & `/admin/backups` outputs (separate local vs external verified timestamps/status, `unknown` if quota unreadable, disconnect/change Google Drive account without deleting existing backups, `<= 20` full snapshots + `<= 15m` binlogs).
-  - [ ] Conduct panel updater failure & safe rollback drill (`PlatformUpdaterService` + `RollbackRecoveryService`) on isolated recovery resources with representative data while protecting live pilot records.
-  - [ ] Restore encrypted full snapshot + binlogs using independent recovery key -> execute `wifi-roam:verify-recovery-state --lock-open-sessions` -> reconcile intervening events before resuming grants/payments -> record measured `RPO` (`<= 15m`) and `RTO` (`<= 60m`) proving zero reopened/double-spent quota and balanced ledger/archives.
+- **Backup, Restore, Monitoring Alerts & Updater Qualification**:
+  - [ ] Verify real `/admin/monitoring/health`, `/admin/backups`, and Prometheus alert rules (`infra/monitoring/alerts.yml`: DB/RADIUS down, `ACTIVE_HOLD` anomalies, outbox backlog/failures, backup overdue/failed, and binlog RPO breach) — confirming separate local vs external verified timestamps/status, `unknown` if quota unreadable, disconnect/change Google Drive account without deleting existing backups, `<= 20` full snapshots + `<= 15m` binlogs (`wifi-roam:ingest-binlog-receipt`).
+  - [ ] Conduct signed host-updater failure & safe rollback drill (`PlatformUpdaterService` + `HostUpdateCoordinator` + `infra/scripts/host-updater.py`, strictly separating `IMAGE_ROLLBACK` from schema recovery) on isolated recovery resources with representative data while protecting live pilot records.
+  - [ ] Retrieve encrypted external snapshot from Google Drive (`wifi-roam:retrieve-external-backup <snapshot_id> <staging_dir>`) -> restore encrypted full snapshot + binlogs on isolated recovery host via `infra/scripts/restore-mariadb-pitr.sh` with `WR_RECOVERY_RECEIPT_OUT` using the independent recovery key -> execute `wifi-roam:verify-recovery-state --lock-open-sessions` -> ingest authenticated receipt (`wifi-roam:ingest-recovery-drill-receipt`) proving `RPO <= 900s` (`15m`), `RTO <= 3600s` (`60m`), `safety_hold_released=false` until manual reconciliation, zero reopened/double-spent quota, and balanced ledger/archives/baselines.
 - **Targeted Login Page Management Failure & Rollback Drill (`LP-03`–`LP-07`)**:
   - [ ] Exercise **VPN disconnect during stage/verify** -> confirm unreachable target marked `NEEDS_INTERVENTION` (never blind retry or false green on partial batch) and local login remains intact.
   - [ ] Exercise **missing/invalid snapshot or hash mismatch** -> confirm preflight fails closed without activating changes, and failed verification invokes safe recovery.
@@ -136,6 +136,15 @@ Within approved safe trial limits (never damaging active partner networks or cla
   - Exclude unknown or unauthorized targets; **halt expansion immediately** if any defect or drift occurs.
   - Record per-network actual status (`DEPLOYED` / `VERIFIED` / `SKIPPED` / `FAILED` / `RESTORED`), observed local & unified auth results, and partner feedback on widget placement and intact original pages.
 - [ ] **Pilot Log & Exit Criteria**: Zero unresolved P0/P1 incidents, zero imbalanced journal entries, and recorded operator/customer speed, roaming, and finance feedback.
+
+#### Pilot Risk, Incident & Blocked-Gate Register (`28.6`–`28.10`)
+| Gate / Risk ID | Canonical Step(s) | Current Status | Concrete Blocker / Stop Condition |
+|---|---|---|---|
+| `P28-GATE-FINANCE` | `28.6` | `OWNER_DECISION_REQUIRED` / `EXTERNAL_QUALIFICATION_BLOCKED` | Approved commercial/trial tariff & commission rates (`ADR-009`/`ADR-010`) and real pilot serving-network usage events required before live source-to-ledger reconciliation sign-off. |
+| `P28-GATE-SETTLE` | `28.7` | `EXTERNAL_QUALIFICATION_BLOCKED` | Two live trial partner accounts on the deployed VPS required to verify cross-partner `403` isolation, Chromium Arabic RTL PDF/XLSX export totals, archive immutability, and `RECORD_ONLY_NO_AUTO_TRANSFER` settlement lifecycle. |
+| `P28-GATE-LOAD` | `28.8` | `EXTERNAL_QUALIFICATION_BLOCKED` | Approved Phase 26 VPS + representative authorization/300s-interim/report workload required to capture live `p95`, CPU/RAM, MariaDB buffer-pool hit rate, and queue lag against `23.8`/`26.1` thresholds. |
+| `P28-GATE-RECOVERY` | `28.9` | `EXTERNAL_QUALIFICATION_BLOCKED` / `OWNER_DECISION_REQUIRED` | Live Google Drive OAuth (`drive.file`), independent owner recovery key, isolated recovery host, and real signed updater/PITR drill required to measure `RPO <= 900s` & `RTO <= 3600s`. |
+| `P28-GATE-PILOT` | `28.10` | `OWNER_DECISION_REQUIRED` / `EXTERNAL_QUALIFICATION_BLOCKED` | Explicit owner pilot authorization, consented participating networks/routers, agreed support channel, duration, and stop conditions required before starting canary rollout; zero pilot traffic or commercial launch permitted beforehand. |
 
 ---
 

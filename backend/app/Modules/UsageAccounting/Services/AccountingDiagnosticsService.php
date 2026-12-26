@@ -135,6 +135,8 @@ final class AccountingDiagnosticsService
                         'QUARANTINED_CONFLICT',
                         'ORPHAN',
                         'LATE_AFTER_CLOSE',
+                        'LATE_CORRECTION_ACCEPTED',
+                        'LATE_OVERAGE_QUARANTINED',
                     ]);
             });
 

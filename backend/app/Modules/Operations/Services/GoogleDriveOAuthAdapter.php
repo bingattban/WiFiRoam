@@ -37,11 +37,16 @@ final class GoogleDriveOAuthAdapter
         }
 
         $authEndpoint = (string) config('wifi_roam.backup_policy.google_oauth.auth_endpoint', 'https://accounts.google.com/o/oauth2/v2/auth');
+        $scope = trim((string) config('wifi_roam.backup_policy.google_oauth.scope', 'https://www.googleapis.com/auth/drive.file'));
+        if ($scope !== 'https://www.googleapis.com/auth/drive.file') {
+            throw new RuntimeException('GOOGLE_DRIVE_SCOPE_MUST_BE_NARROW_DRIVE_FILE');
+        }
+
         $params = [
             'client_id' => (string) config('wifi_roam.backup_policy.google_oauth.client_id'),
             'redirect_uri' => (string) config('wifi_roam.backup_policy.google_oauth.redirect_uri'),
             'response_type' => 'code',
-            'scope' => (string) config('wifi_roam.backup_policy.google_oauth.scope', 'https://www.googleapis.com/auth/drive.file'),
+            'scope' => $scope,
             'access_type' => 'offline',
             'prompt' => 'consent select_account',
             'state' => $state,
@@ -215,6 +220,13 @@ final class GoogleDriveOAuthAdapter
             ->post($uploadBase.'/files?uploadType=multipart&fields=id,name,sha256Checksum,size');
 
         if (! $response->successful()) {
+            $errBody = strtolower($response->body());
+            if ($response->status() === 401) {
+                throw new RuntimeException('GOOGLE_DRIVE_UNAUTHORIZED_TOKEN');
+            }
+            if ($response->status() === 403 && (str_contains($errBody, 'storagequotaexceeded') || str_contains($errBody, 'quotaexceeded'))) {
+                throw new RuntimeException('GOOGLE_DRIVE_QUOTA_EXCEEDED');
+            }
             throw new RuntimeException('GOOGLE_DRIVE_UPLOAD_FAILED');
         }
 
@@ -235,6 +247,66 @@ final class GoogleDriveOAuthAdapter
             'size_bytes' => isset($json['size']) && is_numeric($json['size'])
                 ? (int) $json['size']
                 : strlen($contents),
+        ];
+    }
+
+    /**
+     * Download an already-encrypted backup or companion artifact from Google Drive into a protected
+     * local staging path (0600) and verify its SHA-256 digest against expected metadata (File 017 / ADR-013).
+     *
+     * @return array{local_path: string, sha256: string, size_bytes: int}
+     */
+    public function downloadEncryptedFile(
+        string $accessToken,
+        string $fileId,
+        string $destinationPath,
+        ?string $expectedSha256 = null,
+    ): array {
+        $base = rtrim((string) config('wifi_roam.backup_policy.google_oauth.drive_api_base', 'https://www.googleapis.com/drive/v3'), '/');
+        $response = Http::withToken($accessToken)
+            ->timeout(120)
+            ->get($base.'/files/'.rawurlencode($fileId), ['alt' => 'media']);
+
+        if (! $response->successful()) {
+            if ($response->status() === 401) {
+                throw new RuntimeException('GOOGLE_DRIVE_UNAUTHORIZED_TOKEN');
+            }
+            if ($response->status() === 404) {
+                throw new RuntimeException('GOOGLE_DRIVE_FILE_NOT_FOUND');
+            }
+            throw new RuntimeException('GOOGLE_DRIVE_DOWNLOAD_FAILED');
+        }
+
+        $bytes = $response->body();
+        if ($bytes === '') {
+            throw new RuntimeException('GOOGLE_DRIVE_DOWNLOAD_EMPTY');
+        }
+
+        $actualSha256 = hash('sha256', $bytes);
+        if ($expectedSha256 !== null && trim($expectedSha256) !== '' && ! hash_equals(strtolower(trim($expectedSha256)), $actualSha256)) {
+            throw new RuntimeException('GOOGLE_DRIVE_RETRIEVAL_CORRUPT_CHECKSUM');
+        }
+
+        $dir = dirname($destinationPath);
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0700, true);
+        }
+
+        $tmpPath = $destinationPath.'.part.'.bin2hex(random_bytes(6));
+        if (file_put_contents($tmpPath, $bytes) === false) {
+            @unlink($tmpPath);
+            throw new RuntimeException('GOOGLE_DRIVE_RETRIEVAL_WRITE_FAILED');
+        }
+        @chmod($tmpPath, 0600);
+        if (! @rename($tmpPath, $destinationPath)) {
+            @unlink($tmpPath);
+            throw new RuntimeException('GOOGLE_DRIVE_RETRIEVAL_RENAME_FAILED');
+        }
+
+        return [
+            'local_path' => $destinationPath,
+            'sha256' => $actualSha256,
+            'size_bytes' => strlen($bytes),
         ];
     }
 

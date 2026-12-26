@@ -19,3 +19,7 @@ This directory is mounted read-only into the isolated development `freeradius` c
 - **Health Checks:** `GET /api/v1/health`, `/api/v1/health/live`, `/api/v1/health/ready` (secret-free readiness/liveness responses).
 - **Backup & Recovery Contract (`OD-20261220` | `Q23`–`Q28`):** Local encrypted AES-256-CBC snapshots (default `6h`, cap `<= 20`) + optional Google Drive OAuth 2.0 (`drive.file`, free quota only, no password capture) + separate `<= 15m` MariaDB binlogs + owner-held off-VPS/off-GitHub recovery key (`docs/BACKUP_AND_RECOVERY.md`; `RPO <= 15m` / `RTO <= 60m` remain uncertified until Phase 24 disposable restore proof).
 - **Scoped Updater Contract:** `/api/v1/admin/system/updates/*` (implemented and verified in Phase 25).
+
+## 4. Disposable Cleanup & Qualification Boundary (Safety Addendum Ch. 53)
+- **Disposable Reset:** Stop and wipe the disposable lab database volume with `docker compose --env-file backend/.env -f docker-compose.yml down -v` (never run `-v` against production `compose.yaml`).
+- **Lab vs. Physical RouterOS Boundary:** Synthetic `radclient` / `dev_loopback_nas` testing validates FreeRADIUS <-> Laravel protocol contracts only and does **not** certify physical MikroTik RouterOS v6 or v7 hardware capability qualification.

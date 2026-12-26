@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>استعادة نسخة احتياطية — الجوال | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm min-w-0">
+        <a aria-label="العودة" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface shrink-0" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+        <div class="min-w-0">
+          <div class="font-title text-title-sm text-on-surface truncate">استعادة نسخة احتياطية</div>
+          <div class="font-label text-label-sm text-text-secondary truncate" dir="ltr">2026-12-23 20:30 Asia/Aden</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-xs shrink-0">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <div class="flex flex-col gap-1">
+          <label for="m-backup" class="font-label text-label-md text-on-surface">1. النسخة ونقطة الاستعادة</label>
+          <select id="m-backup" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+            <option selected>bkp-20261223-2000 (محقّق محلياً)</option>
+            <option>bkp-20261223-0800 (محلي + Drive)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-scope" class="font-label text-label-md text-on-surface">2. نطاق الاستعادة</label>
+          <select id="m-scope" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+            <option selected>بيئة معزولة (الافتراضي الآمن)</option>
+            <option>الإنتاج المحمي (يتطلب تفويضاً أعلى)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-xs pt-xs border-t border-border text-body-sm">
+          <div class="font-title text-title-sm text-on-surface">3. الفحص المسبق</div>
+          <div class="flex justify-between"><span class="text-text-secondary">الإصدار والمخطط</span><span class="text-on-surface" dir="ltr">v4.0.12 • v4.0</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">البصمة والسلسلة</span><span class="text-on-status-success font-medium">محقّق ومتصل</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">مرجع المفتاح</span><span class="text-on-surface" dir="ltr">key-ref-09</span></div>
+        </div>
+
+        <div class="rounded-lg border border-border bg-surface-canvas p-sm text-body-sm text-text-secondary">
+          4–5. الخطة: بيئة <span dir="ltr">staging-isolated-01</span> (~4 دقائق). لا مساس بالإنتاج.
+        </div>
+
+        <div class="flex flex-col gap-sm pt-xs border-t border-border">
+          <a class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">
+            <span>اعتماد الاستعادة المعزولة عبر MFA</span>
+          </a>
+          <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+            إلغاء
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

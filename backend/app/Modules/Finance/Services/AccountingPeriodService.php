@@ -64,7 +64,7 @@ final class AccountingPeriodService
             'updated_at' => $now,
         ]);
 
-        return DB::table('accounting_periods')->where('period_code', $periodCode)->firstOrFail();
+        return DB::table('accounting_periods')->where('period_code', $periodCode)->sharedLock()->firstOrFail();
     }
 
     /**

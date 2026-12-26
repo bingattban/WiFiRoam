@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تقرير الاستهلاك — الحالات | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight" data-design-text-token="title-sm">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr" data-design-text-token="label-sm">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">العودة لتقرير الاستهلاك</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 min-w-0 p-lg lg:p-xl max-w-6xl w-full mx-auto flex flex-col gap-lg">
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">حالات تقرير الاستهلاك</h1>
+        <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">
+          التمييز بين القيمة غير المعروفة (<span dir="ltr">—</span>) والصفر المُقاس (<span dir="ltr">0 B</span>)، مراجعة اللقطة، انعدام الحركة المحلية، ومنع جمع الكروت الفريدة.
+        </p>
+      </div>
+
+      <!-- 1. Unknown vs Measured Zero + Snapshot Revision -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-md">
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">غير معروف (—) مقابل الصفر المُقاس (0 B)</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">فحص سلامة القياس</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border text-text-secondary font-label text-label-sm">
+                  <th class="py-sm px-md text-start font-medium">الشبكة / البوابة</th>
+                  <th class="py-sm px-md text-start font-medium">المقبول (B)</th>
+                  <th class="py-sm px-md text-start font-medium">الحالة والسبب</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr>
+                  <td class="py-md px-md font-medium text-on-surface">شبكة إب الفرعية</td>
+                  <td class="py-md px-md tabular-nums text-on-surface" dir="ltr">0 B</td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">صفر مُقاس — لا توجد جلسات</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md font-medium text-on-surface">بوابة سيئون-2</td>
+                  <td class="py-md px-md tabular-nums text-on-status-unknown font-medium" dir="ltr">—</td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">غير معروف — انقطاع مزامنة المحاسبة المؤقتة</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. Snapshot Revision & Non-Additive Distinct Vouchers -->
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">مراجعة اللقطة ومنع جمع الكروت الفريدة</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm tabular-nums" dir="ltr">REV-2026-12-23-04</span>
+          </div>
+
+          <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-surface font-medium">إصدار اللقطة (Snapshot Revision)</span>
+            <p class="font-body text-body-sm text-text-secondary">
+              تم التجميد عند <span dir="ltr" class="tabular-nums">2026-12-23 14:40 (Asia/Aden)</span> • المراجعة السابقة <span dir="ltr" class="tabular-nums">REV-03</span> كانت تحتوي على <span dir="ltr" class="tabular-nums">12,400,000 B</span> مؤقتة أصبحت مؤكدة الآن.
+            </p>
+          </div>
+
+          <div class="p-md rounded-lg bg-status-info/40 border border-border flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-status-info font-medium">قاعدة عدم جمع الكروت الفريدة</span>
+            <p class="font-body text-body-sm text-on-surface">
+              مجموع صفوف الشبكات (<span dir="ltr" class="tabular-nums">210 + 185 + 94 + 62 = 551</span>) لا يُستخدم كإجمالي؛ القيمة المعتمدة هي <span dir="ltr" class="tabular-nums font-semibold">418</span> كرتاً فريداً لأن <span dir="ltr" class="tabular-nums">133</span> كرتاً تجوّلت عبر أكثر من شبكة.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. No Local Traffic + Empty / Loading / Error States -->
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-md">
+        <!-- No Local Traffic -->
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="w-10 h-10 rounded-lg bg-status-info text-on-status-info flex items-center justify-center">
+            <i data-lucide="route-off" class="w-5 h-5" aria-hidden="true"></i>
+          </div>
+          <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">لا توجد حركة محلية</h3>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">
+            الاستهلاك المحلي المُقاس: <span dir="ltr" class="tabular-nums font-medium text-on-surface">0 B</span>. جميع الجلسات في هذا النطاق هي جلسات تجوال عابرة للشبكات.
+          </p>
+        </div>
+
+        <!-- Loading Skeleton -->
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm" aria-busy="true">
+          <span class="font-label text-label-sm text-text-secondary">حالة التحميل (Loading)</span>
+          <div class="h-6 w-3/4 rounded bg-surface-canvas border border-border"></div>
+          <div class="h-4 w-full rounded bg-surface-canvas border border-border"></div>
+          <div class="h-4 w-2/3 rounded bg-surface-canvas border border-border"></div>
+          <span class="font-label text-label-sm text-text-secondary">جاري احتساب لقطة الاستهلاك...</span>
+        </div>
+
+        <!-- Empty Result -->
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="w-10 h-10 rounded-lg bg-surface-canvas border border-border text-text-secondary flex items-center justify-center">
+            <i data-lucide="search-x" class="w-5 h-5" aria-hidden="true"></i>
+          </div>
+          <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">لا توجد بيانات مطابقة</h3>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">
+            لم تُسجل أي جلسات للباقة وإصدارها المحددين في هذه الفترة.
+          </p>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm mt-auto" aria-disabled="true">مسح الفلاتر</a>
+        </div>
+
+        <!-- Error State -->
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="w-10 h-10 rounded-lg bg-status-danger text-on-status-danger flex items-center justify-center">
+            <i data-lucide="alert-octagon" class="w-5 h-5" aria-hidden="true"></i>
+          </div>
+          <h3 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تعذر تحميل اللقطة</h3>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">
+            انتهت مهلة الاستعلام من سجل المحاسبة المعتمد (<span dir="ltr">TIMEOUT_504</span>).
+          </p>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-danger text-on-danger font-label text-label-sm mt-auto" disabled>إعادة المحاولة</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

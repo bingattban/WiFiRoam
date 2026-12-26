@@ -44,7 +44,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['design_id', 'version_number']);
-            $table->foreign('design_id')->references('id')->on('login_page_designs')->cascadeOnDelete();
+            $table->foreign('design_id')->references('id')->on('login_page_designs')->restrictOnDelete();
             $table->foreign('approved_by_user_id')->references('id')->on('users')->nullOnDelete();
         });
 
@@ -77,9 +77,9 @@ return new class extends Migration
 
             $table->unique(['router_id', 'profile_name']);
             $table->index(['partner_id', 'network_id']);
-            $table->foreign('partner_id')->references('id')->on('partners')->cascadeOnDelete();
-            $table->foreign('network_id')->references('id')->on('networks')->cascadeOnDelete();
-            $table->foreign('router_id')->references('id')->on('routers')->cascadeOnDelete();
+            $table->foreign('partner_id')->references('id')->on('partners')->restrictOnDelete();
+            $table->foreign('network_id')->references('id')->on('networks')->restrictOnDelete();
+            $table->foreign('router_id')->references('id')->on('routers')->restrictOnDelete();
             $table->foreign('desired_release_id')->references('id')->on('login_page_releases')->nullOnDelete();
             $table->foreign('observed_release_id')->references('id')->on('login_page_releases')->nullOnDelete();
         });
@@ -100,7 +100,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['router_hotspot_profile_id', 'snapshot_kind'], 'rps_profile_kind_idx');
-            $table->foreign('router_hotspot_profile_id')->references('id')->on('router_hotspot_profiles')->cascadeOnDelete();
+            $table->foreign('router_hotspot_profile_id')->references('id')->on('router_hotspot_profiles')->restrictOnDelete();
             $table->foreign('captured_by_user_id')->references('id')->on('users')->nullOnDelete();
         });
 
@@ -126,7 +126,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['router_hotspot_profile_id', 'created_at'], 'lpdj_profile_created_idx');
-            $table->foreign('router_hotspot_profile_id')->references('id')->on('router_hotspot_profiles')->cascadeOnDelete();
+            $table->foreign('router_hotspot_profile_id')->references('id')->on('router_hotspot_profiles')->restrictOnDelete();
             $table->foreign('target_release_id')->references('id')->on('login_page_releases')->nullOnDelete();
             $table->foreign('previous_release_id')->references('id')->on('login_page_releases')->nullOnDelete();
             $table->foreign('actor_user_id')->references('id')->on('users')->nullOnDelete();

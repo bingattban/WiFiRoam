@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>أسعار الجيجابايت — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col p-xl gap-lg max-w-6xl mx-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between gap-md border-b border-border pb-md">
+      <div class="flex items-center gap-sm">
+        
+        <div>
+          <h1 class="font-headline text-headline-md text-on-surface">أسعار الجيجابايت — حالات السلامة والمنع</h1>
+          <p class="font-body text-body-sm text-text-secondary">منع التفعيل عند غياب الاتفاقية أو التداخل الزمني، وحالة عدم وجود تعرفة.</p>
+        </div>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة للوضع الافتراضي</a>
+    </header>
+
+    <!-- 1. Overlap or Missing Agreement Blocks Activation -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">1. منع التفعيل بسبب اتفاقية مفقودة أو تداخل زمني</h2>
+      <div class="bg-status-danger border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-danger">
+          <i data-lucide="ban" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">تعذر تفعيل قاعدة التسعير TRF-NET-0190</span>
+            <span class="font-body text-body-sm">لا توجد اتفاقية شراكة سارية للنطاق المحدد أو يوجد تداخل زمني مع القاعدة <span class="tabular-nums font-medium" dir="ltr">TRF-NET-0108 (v3)</span>. لا يمكن استحداث تعرفة تلقائية.</span>
+          </div>
+        </div>
+        <a data-stitch-href="#ui-062-tariff-editor" class="inline-flex items-center min-h-[44px] px-md rounded bg-danger text-on-danger font-label text-label-sm" aria-disabled="true">مراجعة النطاق الزمني</a>
+      </div>
+    </section>
+
+    <!-- 2. No Invented Tariff / Empty Scoped Rules -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col items-center text-center gap-sm">
+      <div class="w-11 h-11 rounded-lg bg-surface-canvas border border-border flex items-center justify-center text-text-secondary">
+        <i data-lucide="scale" class="w-5 h-5" aria-hidden="true"></i>
+      </div>
+      <h2 class="font-title text-title-sm text-on-surface">2. لا توجد قواعد تسعير مخصصة مطابقة للتصفية</h2>
+      <p class="font-body text-body-sm text-text-secondary max-w-md">القيمة الافتراضية غير متوفرة في هذا النطاق (<span dir="ltr">—</span>: لم يتم اعتماد قاعدة تسعير). يمكنك إنشاء قاعدة جديدة وفق الصلاحية المعتمدة.</p>
+      <a data-stitch-href="#ui-062-tariff-editor" class="inline-flex items-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">إنشاء قاعدة تسعير</a>
+    </section>
+
+    <!-- 3. Loading & Permission Denied -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">3. حالة التحميل وتقييد الصلاحية</h2>
+      <div class="bg-status-warning border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-warning">
+          <i data-lucide="lock" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">وضع القراءة فقط — صلاحية التعديل مقيدة</span>
+            <span class="font-body text-body-sm">تم التحقق من دور المستخدم الحالي؛ أزرار الإنشاء والتعديل المستقبلي معطلة لعدم توفر صلاحية تعديل التعرفة.</span>
+          </div>
+        </div>
+        <button type="button" disabled class="min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary font-label text-label-sm cursor-not-allowed">إنشاء قاعدة (غير مصرح)</button>
+      </div>
+    </section>
+  </div>
+
+
+
+</body></html>

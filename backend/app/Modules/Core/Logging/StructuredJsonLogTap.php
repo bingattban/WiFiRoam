@@ -49,7 +49,9 @@ final class StructuredJsonLogTap
 
                 $extra['service'] = 'wifi-roam';
 
-                return $record->with(context: $context, extra: $extra);
+                $safeMessage = SecretRedactor::redactText($record->message) ?? $record->message;
+
+                return $record->with(message: $safeMessage, context: $context, extra: $extra);
             });
         }
 

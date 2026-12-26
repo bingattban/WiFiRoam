@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مراجعة تسوية الاستهلاك — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى مراجعة التسوية</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">مراجعة تسوية الاستهلاك — حالات التعارض والتحقق</h1>
+          <p class="font-body text-body-md text-text-secondary">المعاينة المتقادمة، تداخل الفترات، الأسطر المخصصة مسبقاً، التخصيص الملتبس، وبقاء الاستهلاك الجديد غير مخصص دون أي تحويل نقدي.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:22 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Stale Preview -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">1. معاينة متقادمة (تغيرت المراجعة)</h2><span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">معاينة قديمة</span></div>
+          <p class="font-body text-body-sm text-text-secondary">ورد استهلاك مؤكد جديد بعد المراجعة <span dir="ltr">REV-2026-12-05</span>؛ يلزم تحديث المعاينة قبل الاعتماد. الاستهلاك الجديد يبقى غير مخصص.</p>
+          <div>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تحديث المعاينة</button>
+          </div>
+        </section>
+
+        <!-- 2. Overlap / Already Assigned -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">2. تداخل فترة أو سطر مخصص مسبقاً</h2><span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض من الخادم</span></div>
+          <p class="font-body text-body-sm text-text-secondary">السطر <span dir="ltr">USG-2026-1219-01</span> مخصص مسبقاً في الكشف <span dir="ltr">STM-2026-12-02</span> أو يتداخل مع فترة معتمدة؛ تم إيقاف الاعتماد لمنع الازدواج.</p>
+        </section>
+
+        <!-- 3. Ambiguous Allocation -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">3. تخصيص ملتبس</h2><span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">تعارض تخصيص</span></div>
+          <p class="font-body text-body-sm text-text-secondary">يوجد تعارض في مطابقة إصدار التعرفة أو تقسيم السطر بين فترتين؛ لا يمكن اعتماد التسوية قبل معالجة الاستثناء.</p>
+        </section>
+
+        <!-- 4. Confirmed Empty / Permission Denied -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">4. لا توجد أسطر مؤهلة أو صلاحية مقيدة</h2><span class="px-sm py-0.5 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">غير متاح</span></div>
+          <p class="font-body text-body-sm text-text-secondary">لا توجد أسطر استهلاك مؤكد غير مخصصة لهذه الفترة، أو أن دورك الحالي لا يملك صلاحية اعتماد التسويات المالية.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

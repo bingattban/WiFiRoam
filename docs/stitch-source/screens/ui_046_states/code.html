@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات إصدار كرت أو دفعة | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <div class="flex flex-col">
+          <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+          <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+        </div>
+      </a>
+      <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between">
+        <nav aria-label="القائمة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">إصدار كرت أو دفعة</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">SAMPLE • ISSUE-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface">حالات إصدار كرت أو دفعة</h1>
+            <p class="font-body text-body-sm text-text-secondary">عدم كفاية التمويل، تصادم الرموز، إعادة المحاولة المكررة، والباقة غير المتاحة.</p>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" class="min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>تمويل غير كافٍ</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تصادم الرموز</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إعادة محاولة مكررة</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>باقة غير متاحة</button>
+          </div>
+        </div>
+
+        <!-- State 1: Insufficient Funding -->
+        <section id="state-funding" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="wallet" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">تم رفض الإصدار — الرصيد الممول غير كافٍ</span>
+              <span class="font-body text-body-sm text-on-status-danger">التكلفة المطلوبة <span class="tabular-nums" dir="ltr">150,000.00 YER</span> تتجاوز الرصيد الممول المتاح (<span class="tabular-nums" dir="ltr">125,000.00 YER</span>). لا يُسمح بالإصدار دون تغطية مالية مؤكدة.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 2: Collisions -->
+        <section id="state-collision" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-warning">تصادم في توليد الرموز — لم تُثبت الدفعة</span>
+              <span class="font-body text-body-sm text-on-status-warning">رصد الخادم تعارضاً في نطاق الرموز المقترح للدفعة <span dir="ltr">BATCH-2026-12-23-04</span>. لم يتم خصم أي مبلغ؛ يرجى إعادة التوليد.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 3: Duplicate Retry -->
+        <section id="state-duplicate" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-info border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="copy-check" class="w-5 h-5 text-on-status-info shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-info">إعادة محاولة مكررة — تم إرجاع الدفعة المثبتة مسبقاً</span>
+              <span class="font-body text-body-sm text-on-status-info">مفتاح منع التكرار <span dir="ltr">IDEMP-20261223-04</span> مرتبط بالفعل بالدفعة المثبتة. لم يتم إصدار كروت إضافية أو خصم مكرر.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 4: Unavailable Package -->
+        <section id="state-package" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="ban" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">إصدار الباقة غير متاح حالياً</span>
+              <span class="font-body text-body-sm text-on-status-danger">الباقة المحددة موقوفة أو غير نشطة في هذا النطاق؛ يرجى اختيار إصدار باقة نشط للمتابعة.</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>
