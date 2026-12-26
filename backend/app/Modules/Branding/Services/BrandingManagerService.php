@@ -353,6 +353,7 @@ final class BrandingManagerService
                     ],
                     request: $request,
                 );
+
                 // Commit the conflict audit without changing the active revision.
                 return ['conflict' => "BRANDING_CONFLICT: Expected active revision {$expectedRevisionNumber}, but current active revision is {$currentRevNum}."];
             }

@@ -377,11 +377,21 @@ class IdentityAndTenantIsolationTest extends TestCase
             'role_slug' => 'finance_admin',
         ])->assertStatus(403);
 
-        // Super admin lists only the six current-release roles
-        $this->actingAs($superAdmin, 'sanctum')
+        // Verify exactly the eight enabled portal roles; deferred agent sales remains excluded.
+        $roles = $this->actingAs($superAdmin, 'sanctum')
             ->getJson('/api/v1/admin/roles')
             ->assertOk()
-            ->assertJsonCount(7, 'data.roles');
+            ->assertJsonCount(8, 'data.roles');
+        $this->assertEqualsCanonicalizing([
+            'super_admin',
+            'general_manager',
+            'finance_admin',
+            'network_ops',
+            'support_agent',
+            'partner_owner',
+            'partner_operator',
+            'customer_account',
+        ], array_column($roles->json('data.roles'), 'slug'));
 
         // Super admin creates a new finance account (password redacted in audit log)
         $created = $this->actingAs($superAdmin, 'sanctum')
