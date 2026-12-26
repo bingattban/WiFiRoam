@@ -24,6 +24,7 @@ function readInitialPreference(): ThemePreference {
     if (saved === 'light' || saved === 'dark' || saved === 'system') {
       return saved;
     }
+    if (saved != null) return 'system';
     const legacy = window.localStorage?.getItem(LEGACY_THEME_STORAGE_KEY);
     if (legacy === 'night') return 'dark';
     if (legacy === 'day') return 'light';

@@ -87,7 +87,9 @@ function ariaSortFor(col: TableColumn): 'ascending' | 'descending' | 'none' | un
 
     <table v-else class="w-full divide-y divide-slate-200 text-sm">
       <caption v-if="caption" class="sr-only">
-        {{ caption }}
+        {{
+          caption
+        }}
       </caption>
       <thead class="bg-slate-50">
         <tr>

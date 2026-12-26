@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Languages, Monitor, Moon, Sun } from 'lucide-vue-next';
-import {
-  BRANDING_ASSETS,
-  resolveThemeLogoUrl,
-  type ThemeMode,
-} from '../../config/brandingAssets';
+import { BRANDING_ASSETS, resolveThemeLogoUrl, type ThemeMode } from '../../config/brandingAssets';
 import type { ThemePreference } from '../../composables/useThemeMode';
 
 const props = withDefaults(

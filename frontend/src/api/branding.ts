@@ -1,7 +1,4 @@
-import {
-  hydrateBrandingManifest,
-  type PublicBrandingManifest,
-} from '../config/brandingAssets';
+import { hydrateBrandingManifest, type PublicBrandingManifest } from '../config/brandingAssets';
 
 export interface BrandingSlotContract {
   asset_key: string;

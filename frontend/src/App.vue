@@ -185,7 +185,9 @@ function navigateAdminSection(section: AdminSectionId) {
       :can-access-admin-portal="session.canAccessAdminPortal"
       :can-access-finance="session.canAccessFinance"
       :can-manage-branding="session.hasAnyRole(['super_admin', 'general_manager'])"
-      :can-manage-package-tiers="session.hasAnyRole(['super_admin', 'general_manager', 'finance_admin'])"
+      :can-manage-package-tiers="
+        session.hasAnyRole(['super_admin', 'general_manager', 'finance_admin'])
+      "
       :can-access-support="session.canAccessSupport"
       :can-access-monitor="session.canAccessMonitor"
       :can-manage-identity="session.canManageIdentity"

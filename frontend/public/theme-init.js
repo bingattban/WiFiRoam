@@ -22,7 +22,7 @@
     } else {
       root.classList.remove('dark');
     }
-  } catch (_e) {
+  } catch {
     document.documentElement.setAttribute('data-theme', 'day');
     document.documentElement.setAttribute('data-theme-preference', 'light');
   }

@@ -20,8 +20,14 @@ describe('Phase VIS-02: Unified Design System, 3-Mode Theme & Accessibility', ()
   });
 
   it('supports Light, Dark, and System theme modes with persistence and safe invalid-storage fallback', () => {
-    const { themePreference, themeMode, isDarkMode, setThemePreference, cycleThemePreference, syncFromStorage } =
-      useThemeMode();
+    const {
+      themePreference,
+      themeMode,
+      isDarkMode,
+      setThemePreference,
+      cycleThemePreference,
+      syncFromStorage,
+    } = useThemeMode();
 
     setThemePreference('dark');
     expect(themePreference.value).toBe('dark');

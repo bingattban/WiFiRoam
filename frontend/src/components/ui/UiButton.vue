@@ -2,13 +2,7 @@
 import { computed } from 'vue';
 
 export type ButtonVariant =
-  | 'primary'
-  | 'secondary'
-  | 'outline'
-  | 'text'
-  | 'ghost'
-  | 'danger'
-  | 'icon';
+  'primary' | 'secondary' | 'outline' | 'text' | 'ghost' | 'danger' | 'icon';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const props = withDefaults(

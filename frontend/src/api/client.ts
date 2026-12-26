@@ -2025,6 +2025,27 @@ export async function approveVoucherStock(
   }
 }
 
+async function requestJson<T>(
+  path: string,
+  options: { token: string; method?: string; body?: string },
+): Promise<T> {
+  const response = await fetch(path, {
+    method: options.method ?? 'GET',
+    headers: authHeaders(options.token),
+    body: options.body,
+  });
+  const payload = (await response.json().catch(() => null)) as {
+    data?: T;
+    message?: string;
+    error?: { message?: string };
+  } | null;
+  if (!response.ok) {
+    throw new Error(payload?.error?.message ?? payload?.message ?? `HTTP_${response.status}`);
+  }
+  if (!payload || payload.data === undefined) throw new Error('INVALID_API_RESPONSE');
+  return payload.data;
+}
+
 export interface AdminPackageVersionItem {
   id: number;
   version_number: number;

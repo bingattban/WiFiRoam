@@ -1,22 +1,9 @@
 <script setup lang="ts">
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Inbox,
-  Lock,
-  WifiOff,
-  XCircle,
-} from 'lucide-vue-next';
+import { AlertTriangle, CheckCircle2, Inbox, Lock, WifiOff, XCircle } from 'lucide-vue-next';
 import UiButton from './UiButton.vue';
 
 export type OperationalPanelState =
-  | 'loading'
-  | 'empty'
-  | 'error'
-  | 'success'
-  | 'warning'
-  | 'offline'
-  | 'unauthorized';
+  'loading' | 'empty' | 'error' | 'success' | 'warning' | 'offline' | 'unauthorized';
 
 withDefaults(
   defineProps<{

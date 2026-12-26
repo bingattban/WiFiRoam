@@ -45,12 +45,30 @@ const newCredMode = ref<'CODE_ONLY' | 'EQUAL_CREDENTIALS' | 'DISTINCT_CREDENTIAL
 
 const visualTierOptions = computed<SelectOption[]>(() => [
   { value: 'generic', label: t('القالب العام الافتراضي (generic)', 'Generic Default (generic)') },
-  { value: 'economy_daily', label: t('اقتصادية يومية (economy_daily)', 'Economy Daily (economy_daily)') },
-  { value: 'economy_weekly', label: t('اقتصادية أسبوعية (economy_weekly)', 'Economy Weekly (economy_weekly)') },
-  { value: 'economy_monthly', label: t('اقتصادية شهرية (economy_monthly)', 'Economy Monthly (economy_monthly)') },
-  { value: 'standard_daily', label: t('قياسية يومية (standard_daily)', 'Standard Daily (standard_daily)') },
-  { value: 'standard_weekly', label: t('قياسية أسبوعية (standard_weekly)', 'Standard Weekly (standard_weekly)') },
-  { value: 'standard_monthly', label: t('قياسية شهرية (standard_monthly)', 'Standard Monthly (standard_monthly)') },
+  {
+    value: 'economy_daily',
+    label: t('اقتصادية يومية (economy_daily)', 'Economy Daily (economy_daily)'),
+  },
+  {
+    value: 'economy_weekly',
+    label: t('اقتصادية أسبوعية (economy_weekly)', 'Economy Weekly (economy_weekly)'),
+  },
+  {
+    value: 'economy_monthly',
+    label: t('اقتصادية شهرية (economy_monthly)', 'Economy Monthly (economy_monthly)'),
+  },
+  {
+    value: 'standard_daily',
+    label: t('قياسية يومية (standard_daily)', 'Standard Daily (standard_daily)'),
+  },
+  {
+    value: 'standard_weekly',
+    label: t('قياسية أسبوعية (standard_weekly)', 'Standard Weekly (standard_weekly)'),
+  },
+  {
+    value: 'standard_monthly',
+    label: t('قياسية شهرية (standard_monthly)', 'Standard Monthly (standard_monthly)'),
+  },
 ]);
 
 const credModeOptions = computed<SelectOption[]>(() => [
@@ -73,7 +91,10 @@ async function loadPackages() {
 
 async function handleCreatePackage() {
   if (!newCode.value.trim() || !newNameAr.value.trim() || !newNameEn.value.trim()) {
-    errorMessage.value = t('يرجى تعبئة رمز الباقة والاسمين العربي والإنجليزي.', 'Enter package code, Arabic name, and English name.');
+    errorMessage.value = t(
+      'يرجى تعبئة رمز الباقة والاسمين العربي والإنجليزي.',
+      'Enter package code, Arabic name, and English name.',
+    );
     return;
   }
   busy.value = true;
@@ -94,7 +115,10 @@ async function handleCreatePackage() {
       credential_mode: newCredMode.value,
       list_price: newPrice.value.trim(),
     });
-    statusMessage.value = t('تم إنشاء الباقة بتصنيفها البصري الصريح بنجاح.', 'Package created with explicit visual tier.');
+    statusMessage.value = t(
+      'تم إنشاء الباقة بتصنيفها البصري الصريح بنجاح.',
+      'Package created with explicit visual tier.',
+    );
     newCode.value = '';
     newNameAr.value = '';
     newNameEn.value = '';
@@ -146,16 +170,63 @@ onMounted(() => {
     <!-- Create Package Form + Safe Visual Preview -->
     <div class="grid gap-4 lg:grid-cols-3 mb-6">
       <div class="lg:col-span-2 grid gap-3 sm:grid-cols-2 rounded-xl border border-slate-200 p-4">
-        <UiInput id="pkg-code" v-model="newCode" :label="t('رمز الباقة', 'Package Code')" placeholder="STD_3GB_7D" required />
-        <UiSelect id="pkg-visual-tier" v-model="newVisualTier" :label="t('التصنيف البصري (visual_tier)', 'Visual Tier')" :options="visualTierOptions" />
-        <UiInput id="pkg-name-ar" v-model="newNameAr" :label="t('الاسم بالعربية', 'Arabic Name')" placeholder="باقة 3 جيجا أسبوعية" required />
-        <UiInput id="pkg-name-en" v-model="newNameEn" :label="t('الاسم بالإنجليزية', 'English Name')" placeholder="3GB Weekly Plan" required />
-        <UiInput id="pkg-data-gb" v-model="newDataGb" type="number" :label="t('حجم البيانات (GB)', 'Data Allowance (GB)')" />
-        <UiInput id="pkg-validity-days" v-model="newValidityDays" type="number" :label="t('الصلاحية (أيام)', 'Validity (Days)')" />
-        <UiInput id="pkg-price" v-model="newPrice" type="number" :label="t('السعر (YER)', 'List Price (YER)')" />
-        <UiSelect id="pkg-cred-mode" v-model="newCredMode" :label="t('نمط بيانات الدخول', 'Credential Mode')" :options="credModeOptions" />
+        <UiInput
+          id="pkg-code"
+          v-model="newCode"
+          :label="t('رمز الباقة', 'Package Code')"
+          placeholder="STD_3GB_7D"
+          required
+        />
+        <UiSelect
+          id="pkg-visual-tier"
+          v-model="newVisualTier"
+          :label="t('التصنيف البصري (visual_tier)', 'Visual Tier')"
+          :options="visualTierOptions"
+        />
+        <UiInput
+          id="pkg-name-ar"
+          v-model="newNameAr"
+          :label="t('الاسم بالعربية', 'Arabic Name')"
+          placeholder="باقة 3 جيجا أسبوعية"
+          required
+        />
+        <UiInput
+          id="pkg-name-en"
+          v-model="newNameEn"
+          :label="t('الاسم بالإنجليزية', 'English Name')"
+          placeholder="3GB Weekly Plan"
+          required
+        />
+        <UiInput
+          id="pkg-data-gb"
+          v-model="newDataGb"
+          type="number"
+          :label="t('حجم البيانات (GB)', 'Data Allowance (GB)')"
+        />
+        <UiInput
+          id="pkg-validity-days"
+          v-model="newValidityDays"
+          type="number"
+          :label="t('الصلاحية (أيام)', 'Validity (Days)')"
+        />
+        <UiInput
+          id="pkg-price"
+          v-model="newPrice"
+          type="number"
+          :label="t('السعر (YER)', 'List Price (YER)')"
+        />
+        <UiSelect
+          id="pkg-cred-mode"
+          v-model="newCredMode"
+          :label="t('نمط بيانات الدخول', 'Credential Mode')"
+          :options="credModeOptions"
+        />
         <div class="sm:col-span-2">
-          <UiButton data-testid="create-package-submit" :loading="busy" @click="handleCreatePackage">
+          <UiButton
+            data-testid="create-package-submit"
+            :loading="busy"
+            @click="handleCreatePackage"
+          >
             {{ t('إنشاء الباقة', 'Create Package') }}
           </UiButton>
         </div>
@@ -168,7 +239,9 @@ onMounted(() => {
         <BrandedVoucherCard
           :locale="locale"
           :visual-tier="newVisualTier"
-          :pill-text="(locale === 'ar' ? newNameAr : newNameEn) || t('باقة تجريبية', 'Sample Package')"
+          :pill-text="
+            (locale === 'ar' ? newNameAr : newNameEn) || t('باقة تجريبية', 'Sample Package')
+          "
           primary-text="SAMPLE-0000-DEMO"
           :secondary-text="`${newPrice || '0'} YER`"
           :badge-text="`${newDataGb || '1'} GB`"
@@ -182,16 +255,26 @@ onMounted(() => {
       <table class="min-w-full divide-y divide-slate-200 text-xs">
         <thead class="bg-slate-50">
           <tr>
-            <th class="px-3 py-2 text-start font-semibold text-slate-700">{{ t('الرمز', 'Code') }}</th>
-            <th class="px-3 py-2 text-start font-semibold text-slate-700">{{ t('الباقة', 'Package') }}</th>
-            <th class="px-3 py-2 text-start font-semibold text-slate-700">{{ t('الحالة', 'Status') }}</th>
-            <th class="px-3 py-2 text-start font-semibold text-slate-700">{{ t('التصنيف البصري (visual_tier)', 'Visual Tier') }}</th>
+            <th class="px-3 py-2 text-start font-semibold text-slate-700">
+              {{ t('الرمز', 'Code') }}
+            </th>
+            <th class="px-3 py-2 text-start font-semibold text-slate-700">
+              {{ t('الباقة', 'Package') }}
+            </th>
+            <th class="px-3 py-2 text-start font-semibold text-slate-700">
+              {{ t('الحالة', 'Status') }}
+            </th>
+            <th class="px-3 py-2 text-start font-semibold text-slate-700">
+              {{ t('التصنيف البصري (visual_tier)', 'Visual Tier') }}
+            </th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 bg-white">
           <tr v-for="pkg in packages" :key="pkg.id">
             <td class="wr-num px-3 py-2 font-mono font-semibold text-slate-900">{{ pkg.code }}</td>
-            <td class="px-3 py-2 text-slate-700">{{ locale === 'ar' ? pkg.name_ar : pkg.name_en }}</td>
+            <td class="px-3 py-2 text-slate-700">
+              {{ locale === 'ar' ? pkg.name_ar : pkg.name_en }}
+            </td>
             <td class="px-3 py-2"><StatusBadge :status="pkg.status" /></td>
             <td class="px-3 py-2">
               <select
