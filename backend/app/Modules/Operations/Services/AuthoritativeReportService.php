@@ -6,6 +6,7 @@ namespace App\Modules\Operations\Services;
 
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -241,8 +242,8 @@ final class AuthoritativeReportService
      *     allowed_partner_ids: list<int>|null,
      *     filter_partner_id: int|null,
      *     filter_network_id: int|null,
-     *     date_from_utc: \Illuminate\Support\Carbon|null,
-     *     date_to_utc: \Illuminate\Support\Carbon|null,
+     *     date_from_utc: Carbon|null,
+     *     date_to_utc: Carbon|null,
      *     status: string|null,
      *     search: string|null,
      *     sort_by: string,
