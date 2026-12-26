@@ -9,6 +9,7 @@ use App\Modules\Exports\Services\VoucherPrintService;
 use App\Modules\Packages\Services\PackageManagerService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -87,7 +88,7 @@ final class PhaseVis03FunctionalIntegrationTest extends TestCase
         $this->assertStringContainsString('data-visual-tier="standard_monthly"', $updatedPrint['html']);
 
         // 4. Unauthorized customer cannot print voucher batch
-        $this->expectException(\Illuminate\Auth\Access\AuthorizationException::class);
+        $this->expectException(AuthorizationException::class);
         $printSvc->renderBatchPrint($this->customerUser, (int) $batch['batch_id'], 'A4_GRID', false);
     }
 

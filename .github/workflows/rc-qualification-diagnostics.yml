@@ -1,0 +1,43 @@
+name: RC Qualification Diagnostics
+on:
+  push:
+    branches: ['feat/vis05-rc-candidate-20261226']
+permissions:
+  contents: read
+jobs:
+  frontend-format-diagnostics:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Generate reviewable formatting patch
+        working-directory: frontend
+        run: |
+          npm run format
+          git diff --binary -- src > "$RUNNER_TEMP/vis05-format.patch"
+          base64 -w 1000 "$RUNNER_TEMP/vis05-format.patch" | sed 's/^/WR_FORMAT_PATCH:/'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vis05-format-patch
+          path: ${{ runner.temp }}/vis05-format.patch
+      - name: Lint after formatting
+        if: ${{ always() }}
+        working-directory: frontend
+        run: npm run lint
+      - name: Typecheck after formatting
+        if: ${{ always() }}
+        working-directory: frontend
+        run: npm run typecheck
+      - name: Unit tests after formatting
+        if: ${{ always() }}
+        working-directory: frontend
+        run: npm test

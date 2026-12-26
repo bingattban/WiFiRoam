@@ -95,6 +95,8 @@ const props = withDefaults(
     canManageIdentity?: boolean;
     canManageNetworks?: boolean;
     canAccessFinance?: boolean;
+    canManageBranding?: boolean;
+    canManagePackageTiers?: boolean;
     canAccessSupport?: boolean;
     canAccessMonitor?: boolean;
   }>(),
@@ -108,6 +110,8 @@ const props = withDefaults(
     canManageIdentity: undefined,
     canManageNetworks: true,
     canAccessFinance: true,
+    canManageBranding: false,
+    canManagePackageTiers: false,
     canAccessSupport: true,
     canAccessMonitor: true,
   },
@@ -1287,7 +1291,7 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
         </BaseCard>
 
         <PackageVisualTierManagerPanel
-          v-if="authToken && showSection('finance') && (roles.includes('super_admin') || roles.includes('general_manager') || roles.includes('finance_admin'))"
+          v-if="authToken && showSection('finance') && canManagePackageTiers"
           :auth-token="authToken"
           :locale="locale"
         />
@@ -1329,7 +1333,7 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
         />
 
         <GeneralManagerBrandingPanel
-          v-if="authToken && activeSection === 'settings' && (roles.includes('general_manager') || roles.includes('super_admin'))"
+          v-if="authToken && activeSection === 'settings' && canManageBranding"
           :auth-token="authToken"
           :locale="locale"
         />

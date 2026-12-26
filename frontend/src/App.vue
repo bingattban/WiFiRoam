@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import { LogOut } from 'lucide-vue-next';
 import { useRoute, useRouter } from 'vue-router';
 import AppShell from './components/layout/AppShell.vue';
@@ -22,6 +22,10 @@ const session = useSessionStore();
 const { themeMode, themePreference, toggleThemeMode, cycleThemePreference } = useThemeMode();
 const route = useRoute();
 const router = useRouter();
+
+onMounted(() => {
+  void fetchPublicBrandingManifest();
+});
 
 const activePortal = computed<PortalId>(() => {
   const portal = route.meta?.portalId as PortalId | undefined;
@@ -78,12 +82,14 @@ function navigateAdminSection(section: AdminSectionId) {
     :skip-to-content-label="t.common.skipToContent"
     :dir="session.isRtl ? 'rtl' : 'ltr'"
     :theme-mode="themeMode"
+    :theme-preference="themePreference"
     :workspace="
       session.isAuthenticated &&
       (activePortal === 'admin' || activePortal === 'partner' || activePortal === 'customer')
     "
     @toggle-locale="session.toggleLocale()"
     @toggle-theme="toggleThemeMode()"
+    @cycle-theme="cycleThemePreference()"
   >
     <template #header-actions>
       <button
@@ -178,6 +184,8 @@ function navigateAdminSection(section: AdminSectionId) {
       :active-section="activeAdminSection"
       :can-access-admin-portal="session.canAccessAdminPortal"
       :can-access-finance="session.canAccessFinance"
+      :can-manage-branding="session.hasAnyRole(['super_admin', 'general_manager'])"
+      :can-manage-package-tiers="session.hasAnyRole(['super_admin', 'general_manager', 'finance_admin'])"
       :can-access-support="session.canAccessSupport"
       :can-access-monitor="session.canAccessMonitor"
       :can-manage-identity="session.canManageIdentity"

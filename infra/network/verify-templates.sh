@@ -127,7 +127,11 @@ if grep -qE '<[A-Z0-9_]+>' "${tmp_render}/nftables.conf"; then
 fi
 
 if command -v nft >/dev/null 2>&1; then
-  nft -c -f "${tmp_render}/nftables.conf"
+  if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
+    sudo -n nft -c -f "${tmp_render}/nftables.conf"
+  else
+    nft -c -f "${tmp_render}/nftables.conf"
+  fi
   echo "OK: Native nft --check passed on rendered synthetic nftables config."
 else
   echo "INFO: Native nft binary not installed in this environment (skipped; runs in Linux CI)."

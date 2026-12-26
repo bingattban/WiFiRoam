@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\AccessControl\Http\Controllers\PartnerScopeController;
 use App\Modules\Billing\Http\Controllers\BillingController;
+use App\Modules\Branding\Http\Controllers\BrandingController;
 use App\Modules\Exports\Http\Controllers\ExportsPrintController;
 use App\Modules\Finance\Http\Controllers\LedgerAdminController;
 use App\Modules\Identity\Http\Controllers\AuthController;
@@ -24,7 +25,6 @@ use App\Modules\Routers\Http\Controllers\LoginPageManagementController;
 use App\Modules\Sales\Http\Controllers\SalesController;
 use App\Modules\Settlement\Http\Controllers\FinanceSettlementController;
 use App\Modules\UsageAccounting\Http\Controllers\AccountingMetricsController;
-use App\Modules\Branding\Http\Controllers\BrandingController;
 use App\Modules\Vouchers\Http\Controllers\PackageVoucherController;
 use App\Modules\Vouchers\Http\Controllers\VoucherStockController;
 use Illuminate\Support\Facades\Route;
