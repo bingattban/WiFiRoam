@@ -114,7 +114,7 @@ final class LedgerAdminController extends Controller
         ]);
 
         try {
-            $reversalId = $this->corrections->reverse(
+            $reversalId = $this->corrections->reverseManually(
                 originalEntryId: $entryId,
                 idempotencyKey: (string) $validated['idempotency_key'],
                 reason: (string) $validated['reason'],
@@ -147,7 +147,7 @@ final class LedgerAdminController extends Controller
         ]);
 
         try {
-            $adjustmentId = $this->corrections->adjust(
+            $adjustmentId = $this->corrections->adjustManually(
                 originalEntryId: $entryId,
                 idempotencyKey: (string) $validated['idempotency_key'],
                 reason: (string) $validated['reason'],

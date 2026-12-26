@@ -7,6 +7,8 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Billing\Services\TariffManagerService;
 use App\Modules\Billing\Services\UsageBillingService;
+use App\Modules\Customers\Services\CustomerAccountService;
+use App\Modules\Customers\Services\CustomerWalletService;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Settlement\Services\MonthlySettlementService;
 use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
@@ -14,6 +16,7 @@ use App\Modules\Vouchers\Services\CustomerInventoryApprovalService;
 use App\Modules\Vouchers\Services\FundingEligibilityService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -22,6 +25,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use PDOException;
+use RuntimeException;
 use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
 
@@ -236,6 +241,195 @@ final class CustomerWalletAndAccountingTest extends TestCase
             ? '0.0000'
             : (string) DB::table('journal_lines')->whereIn('ledger_account_id', $revenueAccountIds)->sum('credit_amount');
         $this->assertSame(0, bccomp($revenueCredits, '0.0000', 4));
+    }
+
+    public function test_direct_funding_accepts_maximum_length_keys_and_binds_replay_to_canonical_identity(): void
+    {
+        $admin = $this->createUserWithRole('fund-key-finance@example.com', 'finance_admin');
+        $customer = $this->createUserWithRole('fund-key-customer@example.com', 'customer_account');
+        $other = $this->createUserWithRole('fund-key-other@example.com', 'customer_account');
+        app(CustomerAccountService::class)->ensureWalletForUser((int) $other->id);
+        Sanctum::actingAs($admin);
+
+        $url = '/api/v1/admin/customers/'.$customer->id.'/wallet/fund';
+        $otherUrl = '/api/v1/admin/customers/'.$other->id.'/wallet/fund';
+        $shortKey = str_repeat('s', 128 - mb_strlen('je:wallet-fund:'));
+        $longKey = str_repeat('k', 128);
+        $longReference = str_repeat('A', 116).'BANK-KEY-001';
+        $this->assertSame(128, mb_strlen($longReference));
+
+        $this->postJson($url, [
+            'amount' => '5.2500',
+            'reference' => 'CASH-KEY-BOUNDARY',
+            'idempotency_key' => $shortKey,
+        ])->assertCreated()->assertJsonPath('data.wallet.balance', '5.2500');
+        $this->assertDatabaseHas('journal_entries', ['idempotency_key' => 'je:wallet-fund:'.$shortKey]);
+
+        $payload = [
+            'amount' => '12.3456',
+            'reference' => $longReference,
+            'payment_method' => 'BANK_TRANSFER',
+            'provider_name' => 'Kuraimi',
+            'receiving_account' => '001-20',
+            'idempotency_key' => $longKey,
+        ];
+        $fund = $this->postJson($url, $payload)->assertCreated()
+            ->assertJsonPath('data.wallet.balance', '17.5956')
+            ->assertJsonPath('data.idempotent_replay', false);
+        $txId = (int) $fund->json('data.transaction.id');
+        $journalId = (int) $fund->json('data.transaction.journal_entry_id');
+        $registryId = (int) $fund->json('data.funding_registry_id');
+        $this->assertDatabaseHas('customer_wallet_transactions', [
+            'id' => $txId, 'idempotency_key' => $longKey, 'reference_id' => $longReference,
+        ]);
+        $this->assertDatabaseHas('journal_entries', [
+            'id' => $journalId, 'idempotency_key' => 'je:wallet-fund-v2:'.hash('sha256', $longKey),
+        ]);
+
+        // Exact and canonically equivalent payment identities replay the original transaction.
+        $this->postJson($url, $payload)->assertOk()
+            ->assertJsonPath('data.idempotent_replay', true)
+            ->assertJsonPath('data.transaction.id', $txId);
+        $this->postJson($url, array_replace($payload, [
+            'reference' => str_repeat('a', 116).'bank key 001',
+            'provider_name' => 'Al Kuraimi Bank',
+            'receiving_account' => '00120',
+        ]))->assertOk()->assertJsonPath('data.transaction.id', $txId);
+
+        foreach ([
+            ['reference' => 'BANK-KEY-002'],
+            ['payment_method' => 'REMITTANCE'],
+            ['provider_name' => 'CAC Bank'],
+            ['receiving_account' => '00220'],
+            ['amount' => '12.3457'],
+        ] as $changed) {
+            $this->postJson($url, array_replace($payload, $changed))->assertStatus(409)
+                ->assertJsonPath('error.code', 'WALLET_FUNDING_FAILED');
+        }
+        $this->postJson($otherUrl, $payload)->assertStatus(409);
+
+        $this->assertDatabaseHas('customer_wallets', ['user_id' => $customer->id, 'balance' => '17.5956']);
+        $this->assertDatabaseHas('customer_wallets', ['user_id' => $other->id, 'balance' => '0.0000']);
+        $this->assertDatabaseHas('wallet_funding_evidence_registry', [
+            'id' => $registryId,
+            'wallet_transaction_id' => $txId,
+            'journal_entry_id' => $journalId,
+            'external_reference_raw' => $longReference,
+            'status' => 'CONSUMED',
+        ]);
+        $this->assertSame(2, DB::table('customer_wallet_transactions')->count());
+        $this->assertSame(2, DB::table('journal_entries')->count());
+        $this->assertSame(4, DB::table('journal_lines')->count());
+        $this->assertSame(2, DB::table('wallet_funding_evidence_registry')->count());
+        $this->assertSame(2, DB::table('audit_logs')->where('action', 'customer.wallet_funded_by_admin')->count());
+
+        // Rollback must refuse to truncate the full reference already recorded.
+        $migration = require database_path('migrations/2026_12_26_000004_expand_customer_wallet_transaction_reference.php');
+        try {
+            $migration->down();
+            $this->fail('Narrowing the schema would lose a persisted reference.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('Cannot safely narrow wallet transaction references', $e->getMessage());
+        }
+        $this->assertDatabaseHas('customer_wallet_transactions', ['id' => $txId, 'reference_id' => $longReference]);
+    }
+
+    public function test_direct_funding_unique_violation_recovery_never_returns_the_winning_other_wallet(): void
+    {
+        $admin = $this->createUserWithRole('fund-race-finance@example.com', 'finance_admin');
+        $winner = $this->createUserWithRole('fund-race-winner@example.com', 'customer_account');
+        $other = $this->createUserWithRole('fund-race-other@example.com', 'customer_account');
+        app(CustomerAccountService::class)->ensureWalletForUser((int) $other->id);
+        $key = 'fund-race-shared-key';
+        $service = app(CustomerWalletService::class);
+        $original = $service->fundWalletByAdmin((int) $winner->id, '25.0000', 'RACE-REF', $key, (int) $admin->id);
+
+        // With the winning row already visible, fault-inject a duplicate-key exception.
+        // This deterministically exercises the catch/recovery path, not real concurrent workers.
+        $injected = false;
+        $connection = DB::connection();
+        $connection->beforeExecuting(function (string $query, array $bindings) use (&$injected, $connection, $key): void {
+            if (! $injected && str_contains($query, 'customer_wallet_transactions') && in_array($key, $bindings, true)) {
+                $injected = true;
+                throw new UniqueConstraintViolationException(
+                    $connection->getName(), $query, $bindings, new PDOException('Injected duplicate key')
+                );
+            }
+        });
+
+        Sanctum::actingAs($admin);
+        $response = $this->postJson('/api/v1/admin/customers/'.$other->id.'/wallet/fund', [
+            'amount' => '25.0000',
+            'reference' => 'RACE-REF',
+            'idempotency_key' => $key,
+        ])->assertStatus(409)->assertJsonPath('error.code', 'WALLET_FUNDING_FAILED');
+
+        $this->assertTrue($injected);
+        $this->assertNull($response->json('data.wallet'));
+        $this->assertDatabaseHas('customer_wallets', ['user_id' => $winner->id, 'balance' => '25.0000']);
+        $this->assertDatabaseHas('customer_wallets', ['user_id' => $other->id, 'balance' => '0.0000']);
+        $this->assertDatabaseHas('customer_wallet_transactions', [
+            'id' => (int) $original['transaction']['id'],
+            'user_id' => $winner->id,
+            'idempotency_key' => $key,
+        ]);
+        $this->assertSame(1, DB::table('customer_wallet_transactions')->count());
+        $this->assertSame(1, DB::table('wallet_funding_evidence_registry')->count());
+        $this->assertSame(1, DB::table('journal_entries')->count());
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'customer.wallet_funded_by_admin')->count());
+    }
+
+    public function test_wallet_funding_reversal_replay_rejects_changed_reason_or_inconsistent_journal_link(): void
+    {
+        $admin = $this->createUserWithRole('rev-key-finance@example.com', 'finance_admin');
+        $customer = $this->createUserWithRole('rev-key-customer@example.com', 'customer_account');
+        Sanctum::actingAs($admin);
+
+        $fund = $this->postJson('/api/v1/admin/customers/'.$customer->id.'/wallet/fund', [
+            'amount' => '24.5000',
+            'reference' => 'REVERSAL-KEY-001',
+            'idempotency_key' => 'rev-key-original',
+        ])->assertCreated();
+        $registryId = (int) $fund->json('data.funding_registry_id');
+        $originalJournalId = (int) $fund->json('data.transaction.journal_entry_id');
+        $url = "/api/v1/admin/wallet-funding-registry/{$registryId}/reverse";
+        $payload = ['reason' => 'Verified duplicate deposit', 'idempotency_key' => 'rev-key-correction'];
+
+        $reverse = $this->postJson($url, $payload)->assertOk()
+            ->assertJsonPath('data.idempotent_replay', false)
+            ->assertJsonPath('data.wallet.balance', '0.0000');
+        $reversalJournalId = (int) $reverse->json('data.reversal_journal_entry_id');
+        $reversalTxId = (int) $reverse->json('data.reversal_transaction.id');
+
+        $this->postJson($url, $payload)->assertOk()
+            ->assertJsonPath('data.idempotent_replay', true)
+            ->assertJsonPath('data.reversal_transaction.id', $reversalTxId);
+        $this->postJson($url, array_replace($payload, ['reason' => 'Different verified reason']))->assertStatus(409);
+
+        // Even a structurally valid FK can point at the wrong journal entry; never report it as success.
+        DB::table('wallet_funding_evidence_registry')->where('id', $registryId)->update([
+            'reversal_journal_entry_id' => $originalJournalId,
+        ]);
+        $this->postJson($url, $payload)->assertStatus(409);
+        DB::table('wallet_funding_evidence_registry')->where('id', $registryId)->update([
+            'reversal_journal_entry_id' => $reversalJournalId,
+        ]);
+
+        $this->assertDatabaseHas('wallet_funding_evidence_registry', [
+            'id' => $registryId,
+            'status' => 'REVERSED',
+            'reversal_reason' => $payload['reason'],
+            'reversal_wallet_transaction_id' => $reversalTxId,
+            'reversal_journal_entry_id' => $reversalJournalId,
+        ]);
+        $this->assertDatabaseHas('journal_entries', [
+            'id' => $reversalJournalId, 'reverses_journal_entry_id' => $originalJournalId,
+        ]);
+        $this->assertDatabaseHas('customer_wallets', ['user_id' => $customer->id, 'balance' => '0.0000']);
+        $this->assertSame(2, DB::table('customer_wallet_transactions')->count());
+        $this->assertSame(2, DB::table('journal_entries')->count());
+        $this->assertSame(4, DB::table('journal_lines')->count());
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'customer.wallet_funding_reversed')->count());
     }
 
     public function test_atomic_card_purchase_server_pricing_idempotency_roaming_consumption_revenue_and_settlement_integrity(): void

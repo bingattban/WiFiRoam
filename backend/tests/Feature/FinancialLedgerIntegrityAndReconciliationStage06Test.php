@@ -667,7 +667,8 @@ final class FinancialLedgerIntegrityAndReconciliationStage06Test extends TestCas
         $this->postJson("/api/v1/admin/ledger/entries/{$entryId}/reverse", [
             'idempotency_key' => 'guard-reverse',
             'reason' => 'Generic reversal must be rejected',
-        ])->assertStatus(422)->assertJsonPath('error.code', 'REVERSAL_REJECTED');
+        ])->assertStatus(422)->assertJsonPath('error.code', 'REVERSAL_REJECTED')
+            ->assertJsonPath('error.message', 'WALLET_DOMAIN_CORRECTION_REQUIRED: Use the dedicated wallet correction workflow.');
         $this->postJson("/api/v1/admin/ledger/entries/{$entryId}/adjust", [
             'idempotency_key' => 'guard-adjust-origin',
             'reason' => 'Generic adjustment of wallet entry must be rejected',
@@ -675,7 +676,8 @@ final class FinancialLedgerIntegrityAndReconciliationStage06Test extends TestCas
                 ['account_id' => $cashId, 'debit' => '5.0000'],
                 ['account_id' => $otherLiabilityId, 'credit' => '5.0000'],
             ],
-        ])->assertStatus(422)->assertJsonPath('error.code', 'ADJUSTMENT_REJECTED');
+        ])->assertStatus(422)->assertJsonPath('error.code', 'ADJUSTMENT_REJECTED')
+            ->assertJsonPath('error.message', 'WALLET_DOMAIN_CORRECTION_REQUIRED: Use the dedicated wallet correction workflow.');
         $this->postJson("/api/v1/admin/ledger/entries/{$otherEntryId}/adjust", [
             'idempotency_key' => 'guard-adjust-lines',
             'reason' => 'Generic adjustment of wallet liability must be rejected',
@@ -683,7 +685,8 @@ final class FinancialLedgerIntegrityAndReconciliationStage06Test extends TestCas
                 ['account_id' => $liabilityId, 'debit' => '20.0000'],
                 ['account_id' => $cashId, 'credit' => '20.0000'],
             ],
-        ])->assertStatus(422)->assertJsonPath('error.code', 'ADJUSTMENT_REJECTED');
+        ])->assertStatus(422)->assertJsonPath('error.code', 'ADJUSTMENT_REJECTED')
+            ->assertJsonPath('error.message', 'WALLET_DOMAIN_CORRECTION_REQUIRED: Manual journal corrections cannot post to wallet liability accounts.');
 
         $this->assertDatabaseCount('journal_entries', 2);
         $this->assertDatabaseCount('customer_wallet_transactions', 1);

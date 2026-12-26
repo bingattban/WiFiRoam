@@ -18,6 +18,77 @@ final class JournalCorrectionService
         private readonly DoubleEntryLedgerService $ledger,
     ) {}
 
+    public function reverseManually(
+        int $originalEntryId,
+        string $idempotencyKey,
+        string $reason,
+        int $actorUserId,
+        ?int $targetOpenPeriodId = null,
+    ): int {
+        return DB::transaction(function () use ($originalEntryId, $idempotencyKey, $reason, $actorUserId, $targetOpenPeriodId): int {
+            $this->assertManualCorrectionAllowed($originalEntryId);
+
+            return $this->reverse($originalEntryId, $idempotencyKey, $reason, $actorUserId, $targetOpenPeriodId);
+        }, 3);
+    }
+
+    /** @param  array<int, array{account_id: int, debit?: string, credit?: string}>  $adjustmentLines */
+    public function adjustManually(
+        int $originalEntryId,
+        string $idempotencyKey,
+        string $reason,
+        array $adjustmentLines,
+        int $actorUserId,
+        ?int $targetOpenPeriodId = null,
+    ): int {
+        return DB::transaction(function () use ($originalEntryId, $idempotencyKey, $reason, $adjustmentLines, $actorUserId, $targetOpenPeriodId): int {
+            $this->assertManualCorrectionAllowed($originalEntryId, $adjustmentLines);
+
+            return $this->adjust($originalEntryId, $idempotencyKey, $reason, $adjustmentLines, $actorUserId, $targetOpenPeriodId);
+        }, 3);
+    }
+
+    /**
+     * Manual ledger corrections must not mutate balances owned by the customer-wallet domain.
+     * Wallet funding corrections use its dedicated transactional workflow instead.
+     *
+     * @param  array<int, array{account_id: int, debit?: string, credit?: string}>  $adjustmentLines
+     */
+    private function assertManualCorrectionAllowed(int $originalEntryId, array $adjustmentLines = []): void
+    {
+        $original = DB::table('journal_entries')->where('id', $originalEntryId)->lockForUpdate()->first();
+        if (! $original) {
+            throw new DomainException('Original journal entry not found.');
+        }
+
+        $walletReferenceTypes = ['customer_wallet', 'customer_wallet_recharge_request', 'customer_purchase_order'];
+        if (in_array((string) $original->reference_type, $walletReferenceTypes, true)
+            || DB::table('customer_wallet_transactions')->where('journal_entry_id', $originalEntryId)->exists()) {
+            throw new DomainException('WALLET_DOMAIN_CORRECTION_REQUIRED: Use the dedicated wallet correction workflow.');
+        }
+
+        $accountIds = DB::table('journal_lines')->where('journal_entry_id', $originalEntryId)->pluck('ledger_account_id')->all();
+        foreach ($adjustmentLines as $line) {
+            $accountIds[] = $line['account_id'];
+        }
+
+        $accountIds = array_values(array_unique(array_map('intval', $accountIds)));
+        $accounts = DB::table('ledger_accounts')->whereIn('id', $accountIds)->orderBy('id')->sharedLock()->get();
+        if ($accounts->count() !== count($accountIds)) {
+            throw new DomainException('Ledger account not found.');
+        }
+
+        foreach ($accounts as $account) {
+            if (str_starts_with(strtoupper((string) $account->code), 'LIABILITY:CUSTOMER_WALLET_LIABILITY:')) {
+                throw new DomainException('WALLET_DOMAIN_CORRECTION_REQUIRED: Manual journal corrections cannot post to wallet liability accounts.');
+            }
+        }
+
+        if (DB::table('customer_wallets')->whereIn('ledger_account_id', $accountIds)->exists()) {
+            throw new DomainException('WALLET_DOMAIN_CORRECTION_REQUIRED: Manual journal corrections cannot post to wallet liability accounts.');
+        }
+    }
+
     public function reverse(
         int $originalEntryId,
         string $idempotencyKey,
