@@ -638,6 +638,67 @@ final class FinancialLedgerIntegrityAndReconciliationStage06Test extends TestCas
         $this->assertDatabaseCount('journal_entries', 2);
     }
 
+    public function test_generic_ledger_corrections_cannot_bypass_wallet_domain_accounting(): void
+    {
+        $admin = $this->createUserWithRole('super_admin', 'wallet-guard-admin@example.com', 'Wallet Guard Admin');
+        $customer = $this->createUserWithRole('customer_account', 'wallet-guard-customer@example.com', 'Wallet Guard Customer');
+        $wallets = app(CustomerWalletService::class);
+        $funded = $wallets->fundWalletByAdmin((int) $customer->id, '1500.0000', 'GUARD-FUND', 'guard-fund-key', (int) $admin->id);
+        $entryId = (int) $funded['transaction']['journal_entry_id'];
+        $registryId = (int) $funded['funding_registry_id'];
+        $walletId = (int) $funded['transaction']['wallet_id'];
+        $liabilityId = (int) DB::table('customer_wallets')->where('id', $walletId)->value('ledger_account_id');
+        $cashId = (int) DB::table('ledger_accounts')->where('code', 'ASSET:PLATFORM_CASH:YER')->value('id');
+        $ledger = app(DoubleEntryLedgerService::class);
+        $otherLiabilityId = $ledger->ensureAccount('LIABILITY:GUARD_TEST:YER', 'Test non-wallet liability', 'LIABILITY');
+        $otherEntryId = $ledger->postEntry(
+            idempotencyKey: 'guard-other-entry',
+            eventType: 'GUARD_TEST',
+            referenceType: 'test_entry',
+            referenceId: 'GUARD-OTHER',
+            description: 'Non-wallet test entry',
+            lines: [
+                ['account_id' => $cashId, 'debit' => '10.0000'],
+                ['account_id' => $otherLiabilityId, 'credit' => '10.0000'],
+            ],
+        );
+
+        $this->actingAs($admin, 'sanctum');
+        $this->postJson("/api/v1/admin/ledger/entries/{$entryId}/reverse", [
+            'idempotency_key' => 'guard-reverse',
+            'reason' => 'Generic reversal must be rejected',
+        ])->assertStatus(422)->assertJsonPath('error.code', 'REVERSAL_REJECTED');
+        $this->postJson("/api/v1/admin/ledger/entries/{$entryId}/adjust", [
+            'idempotency_key' => 'guard-adjust-origin',
+            'reason' => 'Generic adjustment of wallet entry must be rejected',
+            'lines' => [
+                ['account_id' => $cashId, 'debit' => '5.0000'],
+                ['account_id' => $otherLiabilityId, 'credit' => '5.0000'],
+            ],
+        ])->assertStatus(422)->assertJsonPath('error.code', 'ADJUSTMENT_REJECTED');
+        $this->postJson("/api/v1/admin/ledger/entries/{$otherEntryId}/adjust", [
+            'idempotency_key' => 'guard-adjust-lines',
+            'reason' => 'Generic adjustment of wallet liability must be rejected',
+            'lines' => [
+                ['account_id' => $liabilityId, 'debit' => '20.0000'],
+                ['account_id' => $cashId, 'credit' => '20.0000'],
+            ],
+        ])->assertStatus(422)->assertJsonPath('error.code', 'ADJUSTMENT_REJECTED');
+
+        $this->assertDatabaseCount('journal_entries', 2);
+        $this->assertDatabaseCount('customer_wallet_transactions', 1);
+        $this->assertSame('1500.0000', $ledger->accountBalance($liabilityId));
+        $this->assertDatabaseHas('customer_wallets', ['id' => $walletId, 'balance' => '1500.0000']);
+        $this->assertDatabaseHas('wallet_funding_evidence_registry', ['id' => $registryId, 'status' => 'CONSUMED']);
+
+        $reversal = $wallets->reverseWalletFunding($registryId, 'Confirmed funding correction', 'guard-domain-reverse', (int) $admin->id);
+        $this->assertSame('0.0000', $reversal['wallet']['balance']);
+        $this->assertSame('0.0000', $ledger->accountBalance($liabilityId));
+        $this->assertDatabaseCount('journal_entries', 3);
+        $this->assertDatabaseCount('customer_wallet_transactions', 2);
+        $this->assertDatabaseHas('wallet_funding_evidence_registry', ['id' => $registryId, 'status' => 'REVERSED']);
+    }
+
     public function test_07_delayed_accounting_events_and_historical_price_changes(): void
     {
         $admin = $this->createUserWithRole('super_admin', 's06-adm7@example.com', 'S06 Admin 7');
