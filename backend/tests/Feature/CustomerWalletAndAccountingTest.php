@@ -470,6 +470,11 @@ final class CustomerWalletAndAccountingTest extends TestCase
                 ->assertJsonPath('data.purchases.0.voucher_uuid', $voucherUuid)
                 ->assertJsonMissingPath('data.purchases.0.username_display')
                 ->assertDontSee($voucherCode, false);
+            $this->getJson('/api/v1/admin/customers/'.$customer->id)->assertOk()
+                ->assertJsonPath('data.purchases.0.card.voucher_id', $voucherId)
+                ->assertJsonPath('data.purchases.0.card.username', null)
+                ->assertJsonPath('data.purchases.0.card.password', null)
+                ->assertDontSee($voucherCode, false);
         }
 
         Sanctum::actingAs($otherCustomer);
