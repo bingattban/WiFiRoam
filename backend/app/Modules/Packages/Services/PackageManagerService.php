@@ -46,6 +46,7 @@ final class PackageManagerService
      *   code: string,
      *   name_ar: string,
      *   name_en: string,
+     *   visual_tier?: ?string,
      *   package_model?: string,
      *   data_limit_bytes: ?int,
      *   time_limit_seconds?: ?int,
@@ -60,7 +61,7 @@ final class PackageManagerService
      *   commercial_activation_approved?: bool,
      *   max_financial_exposure?: ?string
      * }  $input
-     * @return array{package_id: int, version_id: int, version_number: int, package_model: string}
+     * @return array{package_id: int, version_id: int, version_number: int, package_model: string, visual_tier: string}
      */
     public function createPackageWithInitialVersion(
         array $input,
@@ -161,7 +162,6 @@ final class PackageManagerService
         ?Request $request = null,
     ): array {
         $resolvedModel = $this->validateVersionPolicy($input);
-        $visualTier = $this->validateVisualTier(isset($input['visual_tier']) ? (string) $input['visual_tier'] : null);
         $unlimitedSpeed = (bool) ($input['unlimited_speed'] ?? false);
 
         return DB::transaction(function () use ($packageId, $input, $resolvedModel, $unlimitedSpeed, $actorUserId, $actorRole, $request): array {

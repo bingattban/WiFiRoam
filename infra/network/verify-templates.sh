@@ -148,12 +148,18 @@ if command -v nginx >/dev/null 2>&1 && command -v openssl >/dev/null 2>&1; then
     "${TLS_TPL}" > "${tmp_render}/site.conf"
   cat > "${tmp_render}/nginx.conf" <<NGX
 pid ${tmp_render}/nginx.pid;
+error_log ${tmp_render}/error.log;
 events {}
 http {
+  access_log ${tmp_render}/access.log;
   include ${tmp_render}/site.conf;
 }
 NGX
-  nginx -t -c "${tmp_render}/nginx.conf" -p "${tmp_render}/" >/dev/null 2>&1
+  if [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
+    sudo -n nginx -t -c "${tmp_render}/nginx.conf" -p "${tmp_render}/"
+  else
+    nginx -t -c "${tmp_render}/nginx.conf" -p "${tmp_render}/"
+  fi
   echo "OK: Native nginx -t passed on rendered synthetic TLS config."
 else
   echo "INFO: Native nginx binary not installed in this environment (skipped; runs in Linux CI)."

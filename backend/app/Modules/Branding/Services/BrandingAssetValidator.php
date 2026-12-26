@@ -81,7 +81,7 @@ final class BrandingAssetValidator
             return $this->validateIco($rawBytes, $detectedMime, $slot);
         }
 
-        return $this->validateRaster($rawBytes, $extension, $detectedMime, $slot);
+        return $this->validateRaster($rawBytes, $detectedMime, $slot);
     }
 
     /**
@@ -174,7 +174,7 @@ final class BrandingAssetValidator
      * @param  array<string, mixed>  $slot
      * @return array{binary: string, extension: string, mime_type: string, file_size_bytes: int, width_px: ?int, height_px: ?int, sha256: string}
      */
-    private function validateRaster(string $rawBytes, string $extension, string $detectedMime, array $slot): array
+    private function validateRaster(string $rawBytes, string $detectedMime, array $slot): array
     {
         /** @var list<string> $allowedMimes */
         $allowedMimes = $slot['approved_mimes'];
@@ -255,7 +255,6 @@ final class BrandingAssetValidator
             'image/webp' => 'webp',
             'image/png' => 'png',
             'image/jpeg' => 'jpg',
-            default => $extension,
         };
 
         return [
