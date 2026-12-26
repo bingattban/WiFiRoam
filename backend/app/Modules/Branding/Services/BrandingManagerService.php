@@ -665,7 +665,8 @@ final class BrandingManagerService
             ]);
             $row = DB::table('system_settings')->where('key', 'branding_cache_epoch')->lockForUpdate()->firstOrFail();
             $decoded = json_decode((string) $row->value_json, true);
-            $nextEpoch = (is_numeric($decoded) ? max(1, (int) $decoded) : 1) + 1;
+            $currentEpoch = is_numeric($decoded) ? max(1, (int) $decoded) : 1;
+            $nextEpoch = $currentEpoch + 1;
 
             DB::table('system_settings')->where('key', 'branding_cache_epoch')->update([
                 'value_json' => json_encode($nextEpoch, JSON_THROW_ON_ERROR),

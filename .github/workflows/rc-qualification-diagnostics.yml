@@ -41,3 +41,77 @@ jobs:
         if: ${{ always() }}
         working-directory: frontend
         run: npm test
+  backend-format-diagnostics:
+    name: Backend Formatting and Regression Diagnostics
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:10.11.19
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wifi_roam_test
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
+          coverage: none
+      - name: Prepare MariaDB binlog and RADIUS test transport
+        env:
+          MARIADB_CONTAINER: ${{ job.services.mariadb.id }}
+        run: |
+          set -euo pipefail
+          docker exec --user root "$MARIADB_CONTAINER" sh -c 'printf "[mariadb]\nserver_id=1\nlog_bin=wifi-roam-ci-bin\nbinlog_format=ROW\n" > /etc/mysql/conf.d/zz-wifi-roam-ci-binlog.cnf'
+          docker restart "$MARIADB_CONTAINER"
+          for attempt in {1..30}; do
+            if docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized
+          docker exec -e MYSQL_PWD=root "$MARIADB_CONTAINER" mariadb --user=root --batch --skip-column-names -e 'SHOW MASTER STATUS' | grep 'wifi-roam-ci-bin'
+          sudo apt-get update
+          sudo apt-get install -y freeradius-utils mariadb-client fonts-noto-core fonts-dejavu-core
+          command -v radclient
+          command -v mariadb-dump
+          command -v google-chrome || command -v chromium
+      - name: Install Composer dependencies (pinned lockfile)
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Bootstrap test .env and key
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+      - name: Generate reviewable backend formatting patch
+        working-directory: backend
+        run: |
+          ./vendor/bin/pint
+          git diff --binary -- . > "$RUNNER_TEMP/backend-format.patch"
+          base64 -w 1000 "$RUNNER_TEMP/backend-format.patch" | sed 's/^/WR_BACKEND_PATCH:/'
+      - name: Static analysis after formatting
+        working-directory: backend
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+      - name: Run PHPUnit against MariaDB
+        if: ${{ always() }}
+        working-directory: backend
+        env:
+          DB_CONNECTION: mariadb
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3307
+          DB_DATABASE: wifi_roam_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          # Integration tests use the disposable database identity; production requires scoped backup credentials.
+          DB_BACKUP_USERNAME: ''
+          DB_BACKUP_PASSWORD: ''
+        run: php artisan test
