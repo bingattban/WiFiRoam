@@ -124,6 +124,18 @@ final class CustomerWalletService
             throw new DomainException('An idempotency_key (max 128 chars) is required.');
         }
 
+        $canonicalMethod = $this->normalizePaymentMethod($paymentMethod);
+        $identity = $this->fundingRegistry->buildFundingIdentity(
+            paymentMethod: $canonicalMethod,
+            providerName: $providerName,
+            receivingAccount: $receivingAccount,
+            externalReference: $trimmedRef,
+        );
+        // Preserve existing journal identities for short keys; long keys must fit VARCHAR(128).
+        $journalKey = mb_strlen('je:wallet-fund:'.$trimmedKey) <= 128
+            ? 'je:wallet-fund:'.$trimmedKey
+            : 'je:wallet-fund-v2:'.hash('sha256', $trimmedKey);
+
         try {
             return DB::transaction(function () use (
                 $customerUserId,
@@ -133,9 +145,9 @@ final class CustomerWalletService
                 $actorUserId,
                 $notes,
                 $request,
-                $paymentMethod,
-                $providerName,
-                $receivingAccount
+                $canonicalMethod,
+                $identity,
+                $journalKey
             ): array {
                 /** @var User|null $customer */
                 $customer = User::query()->where('id', $customerUserId)->first();
@@ -163,12 +175,13 @@ final class CustomerWalletService
                     ->sharedLock()
                     ->first();
                 if ($existingTx) {
-                    $this->assertTransactionReplayMatches(
+                    $this->assertDirectFundingReplayMatches(
                         $existingTx,
-                        (int) $wallet->id,
-                        'ADMIN_FUNDING',
-                        'CREDIT',
-                        $normalizedAmount
+                        $wallet,
+                        $customerUserId,
+                        $trimmedKey,
+                        $normalizedAmount,
+                        $identity['funding_identity_hash'],
                     );
 
                     return [
@@ -179,13 +192,6 @@ final class CustomerWalletService
                 }
 
                 $currency = (string) $wallet->currency_code;
-                $canonicalMethod = $this->normalizePaymentMethod($paymentMethod);
-                $identity = $this->fundingRegistry->buildFundingIdentity(
-                    paymentMethod: $canonicalMethod,
-                    providerName: $providerName,
-                    receivingAccount: $receivingAccount,
-                    externalReference: $trimmedRef,
-                );
                 $internalCashReceipt = $canonicalMethod === 'CASH'
                     ? $this->fundingRegistry->generateInternalCashReceiptId()
                     : null;
@@ -224,7 +230,7 @@ final class CustomerWalletService
                 );
 
                 $journalEntryId = $this->ledger->postEntry(
-                    idempotencyKey: 'je:wallet-fund:'.$trimmedKey,
+                    idempotencyKey: $journalKey,
                     eventType: 'CUSTOMER_WALLET_FUNDING',
                     referenceType: 'customer_wallet',
                     referenceId: (string) $wallet->id,
@@ -301,17 +307,41 @@ final class CustomerWalletService
             }, 3);
         } catch (UniqueConstraintViolationException|QueryException $e) {
             if ($this->isUniqueViolation($e)) {
-                $winner = DB::table('customer_wallet_transactions')->where('idempotency_key', $trimmedKey)->first();
-                if ($winner) {
-                    $wallet = DB::table('customer_wallets')->where('id', (int) $winner->wallet_id)->firstOrFail();
-                    $this->assertTransactionReplayMatches($winner, (int) $wallet->id, 'ADMIN_FUNDING', 'CREDIT', $normalizedAmount);
+                // Start a fresh transaction after rollback and resolve the requested wallet independently
+                // of the row that won the race. A global key must never disclose another customer's wallet.
+                return DB::transaction(function () use ($customerUserId, $trimmedKey, $normalizedAmount, $identity, $e): array {
+                    $wallet = DB::table('customer_wallets')
+                        ->where('user_id', $customerUserId)
+                        ->lockForUpdate()
+                        ->first();
+                    $winner = DB::table('customer_wallet_transactions')
+                        ->where('idempotency_key', $trimmedKey)
+                        ->sharedLock()
+                        ->first();
+                    if (! $winner) {
+                        throw $e;
+                    }
+                    if (! $wallet) {
+                        throw new DomainException('IDEMPOTENCY_CONFLICT: Idempotency key already used for a different wallet operation.');
+                    }
+                    $this->assertDirectFundingReplayMatches(
+                        $winner,
+                        $wallet,
+                        $customerUserId,
+                        $trimmedKey,
+                        $normalizedAmount,
+                        $identity['funding_identity_hash'],
+                    );
+                    if ((string) $wallet->status !== 'ACTIVE') {
+                        throw new DomainException('WALLET_NOT_ACTIVE: Customer wallet is frozen or inactive.');
+                    }
 
                     return [
                         'wallet' => $this->accounts->formatWallet($wallet),
                         'transaction' => (array) $winner,
                         'idempotent_replay' => true,
                     ];
-                }
+                }, 3);
             }
 
             throw $e;
@@ -1169,9 +1199,40 @@ final class CustomerWalletService
 
             if ((string) $registry->status === 'REVERSED') {
                 if ((string) $registry->reversal_idempotency_key === $trimmedKey
-                    && $registry->reversal_wallet_transaction_id !== null) {
-                    $wallet = DB::table('customer_wallets')->where('id', (int) $registry->wallet_id)->firstOrFail();
-                    $revTx = DB::table('customer_wallet_transactions')->where('id', (int) $registry->reversal_wallet_transaction_id)->firstOrFail();
+                    && (string) $registry->reversal_reason === $trimmedReason) {
+                    $wallet = DB::table('customer_wallets')
+                        ->where('id', (int) $registry->wallet_id)
+                        ->sharedLock()
+                        ->first();
+                    $revTx = DB::table('customer_wallet_transactions')
+                        ->where('id', $registry->reversal_wallet_transaction_id)
+                        ->sharedLock()
+                        ->first();
+                    $revJournal = DB::table('journal_entries')
+                        ->where('id', $registry->reversal_journal_entry_id)
+                        ->sharedLock()
+                        ->first();
+
+                    if (! $wallet || ! $revTx || ! $revJournal
+                        || (int) $wallet->user_id !== (int) $registry->customer_user_id
+                        || (int) $revTx->user_id !== (int) $registry->customer_user_id
+                        || (int) $revTx->wallet_id !== (int) $wallet->id
+                        || (string) $revTx->idempotency_key !== $walletReversalKey
+                        || (string) $revTx->transaction_type !== 'REVERSAL'
+                        || (string) $revTx->direction !== 'DEBIT'
+                        || bccomp((string) $revTx->amount, (string) $registry->amount, 4) !== 0
+                        || (string) $revTx->currency_code !== (string) $registry->currency_code
+                        || (string) $wallet->currency_code !== (string) $registry->currency_code
+                        || (string) $revTx->reference_type !== 'wallet_funding_reversal'
+                        || (string) $revTx->reference_id !== (string) $fundingRegistryId
+                        || (string) $revTx->notes !== $trimmedReason
+                        || (int) $revTx->journal_entry_id !== (int) $revJournal->id
+                        || (string) $revJournal->idempotency_key !== 'je:'.$walletReversalKey
+                        || (string) $revJournal->currency_code !== (string) $registry->currency_code
+                        || $registry->journal_entry_id === null
+                        || (int) $revJournal->reverses_journal_entry_id !== (int) $registry->journal_entry_id) {
+                        throw new DomainException("FUNDING_ALREADY_REVERSED: Funding registry #{$fundingRegistryId} has inconsistent reversal linkage.");
+                    }
 
                     return [
                         'funding_registry' => (array) $registry,
@@ -1334,18 +1395,43 @@ final class CustomerWalletService
         return bcadd($trimmed, '0', 4);
     }
 
-    private function assertTransactionReplayMatches(
+    private function assertDirectFundingReplayMatches(
         object $tx,
-        int $walletId,
-        string $type,
-        string $direction,
+        object $wallet,
+        int $customerUserId,
+        string $key,
         string $amount,
+        string $fundingIdentityHash,
     ): void {
-        if ((int) $tx->wallet_id !== $walletId
-            || (string) $tx->transaction_type !== $type
-            || (string) $tx->direction !== $direction
+        if ((int) $wallet->user_id !== $customerUserId
+            || (int) $tx->wallet_id !== (int) $wallet->id
+            || (int) $tx->user_id !== $customerUserId
+            || (string) $tx->idempotency_key !== $key
+            || (string) $tx->transaction_type !== 'ADMIN_FUNDING'
+            || (string) $tx->direction !== 'CREDIT'
+            || (string) $tx->reference_type !== 'admin_funding'
+            || (string) $tx->currency_code !== (string) $wallet->currency_code
             || bccomp((string) $tx->amount, $amount, 4) !== 0) {
             throw new DomainException('IDEMPOTENCY_CONFLICT: Idempotency key already used for a different wallet operation.');
+        }
+
+        // The canonical registry identity binds the original payment method, provider, account and reference.
+        // Missing historical evidence cannot establish a safe replay; do not reserve a new funding event.
+        $registry = DB::table('wallet_funding_evidence_registry')
+            ->where('wallet_transaction_id', (int) $tx->id)
+            ->sharedLock()
+            ->first();
+        if (! $registry
+            || (string) $registry->source_type !== 'ADMIN_DIRECT_FUNDING'
+            || ! in_array((string) $registry->status, ['CONSUMED', 'REVERSED'], true)
+            || (int) $registry->customer_user_id !== $customerUserId
+            || (int) $registry->wallet_id !== (int) $wallet->id
+            || (int) $registry->journal_entry_id !== (int) $tx->journal_entry_id
+            || (string) $registry->currency_code !== (string) $wallet->currency_code
+            || bccomp((string) $registry->amount, $amount, 4) !== 0
+            || (string) $registry->external_reference_raw !== (string) $tx->reference_id
+            || (string) $registry->funding_identity_hash !== $fundingIdentityHash) {
+            throw new DomainException('IDEMPOTENCY_CONFLICT: Idempotency key does not match the recorded funding identity.');
         }
     }
 
