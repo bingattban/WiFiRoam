@@ -31,14 +31,6 @@ final class JournalCorrectionService
         }
 
         return DB::transaction(function () use ($originalEntryId, $idempotencyKey, $trimmedReason, $actorUserId, $targetOpenPeriodId): int {
-            $existingByKey = DB::table('journal_entries')
-                ->where('idempotency_key', $idempotencyKey)
-                ->lockForUpdate()
-                ->first();
-            if ($existingByKey) {
-                return (int) $existingByKey->id;
-            }
-
             // Lock original entry before checking reversal existence to eliminate concurrent double-reversal races
             $original = DB::table('journal_entries')
                 ->where('id', $originalEntryId)
@@ -46,6 +38,19 @@ final class JournalCorrectionService
                 ->first();
             if (! $original) {
                 throw new DomainException('Original journal entry not found.');
+            }
+
+            $existingByKey = DB::table('journal_entries')
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+            if ($existingByKey) {
+                if ($existingByKey->reverses_journal_entry_id === null
+                    || (int) $existingByKey->reverses_journal_entry_id !== $originalEntryId) {
+                    throw new DomainException('IDEMPOTENCY_PAYLOAD_CONFLICT: Reversal key is already bound to another correction.');
+                }
+
+                return $this->ledger->reverseEntry($originalEntryId, $idempotencyKey, $trimmedReason, $actorUserId, $targetOpenPeriodId);
             }
 
             $alreadyReversed = DB::table('journal_entries')
@@ -70,7 +75,7 @@ final class JournalCorrectionService
             ]);
 
             return $reversalId;
-        });
+        }, 3);
     }
 
     /**

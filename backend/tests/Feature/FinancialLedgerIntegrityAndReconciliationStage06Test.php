@@ -614,6 +614,30 @@ final class FinancialLedgerIntegrityAndReconciliationStage06Test extends TestCas
         $this->assertTrue($report['summary']['journals']['trial_balance_balanced']);
     }
 
+    public function test_wallet_reversal_accepts_the_full_idempotency_key_length_and_replays_without_duplicate_debit(): void
+    {
+        $admin = $this->createUserWithRole('super_admin', 'wallet-rev-admin@example.com', 'Wallet Reversal Admin');
+        $customer = $this->createUserWithRole('customer_account', 'wallet-rev-customer@example.com', 'Wallet Reversal Customer');
+        $wallets = app(CustomerWalletService::class);
+        $wallets->fundWalletByAdmin((int) $customer->id, '1500.0000', 'REV-FUND', 'rev-fund-original', (int) $admin->id);
+        $registryId = (int) DB::table('wallet_funding_evidence_registry')->value('id');
+        $originalJournal = (int) DB::table('wallet_funding_evidence_registry')->where('id', $registryId)->value('journal_entry_id');
+        $key = str_repeat('r', 128);
+        $reason = 'Duplicate funding confirmed';
+        $result = $wallets->reverseWalletFunding($registryId, $reason, $key, (int) $admin->id);
+        $replay = $wallets->reverseWalletFunding($registryId, $reason, $key, (int) $admin->id);
+
+        $this->assertSame('0.0000', $result['wallet']['balance']);
+        $this->assertTrue($replay['idempotent_replay']);
+        $this->assertSame($result['reversal_journal_entry_id'], $replay['reversal_journal_entry_id']);
+        $this->assertDatabaseHas('journal_entries', [
+            'id' => $result['reversal_journal_entry_id'],
+            'reverses_journal_entry_id' => $originalJournal,
+        ]);
+        $this->assertDatabaseCount('customer_wallet_transactions', 2);
+        $this->assertDatabaseCount('journal_entries', 2);
+    }
+
     public function test_07_delayed_accounting_events_and_historical_price_changes(): void
     {
         $admin = $this->createUserWithRole('super_admin', 's06-adm7@example.com', 'S06 Admin 7');

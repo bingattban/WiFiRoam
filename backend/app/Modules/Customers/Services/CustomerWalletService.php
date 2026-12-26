@@ -1152,7 +1152,12 @@ final class CustomerWalletService
             throw new DomainException('A reversal idempotency_key (max 128 chars) is required.');
         }
 
-        return DB::transaction(function () use ($fundingRegistryId, $trimmedReason, $trimmedKey, $actorUserId, $request): array {
+        // Keep existing short-key identities; hash longer keys into a disjoint namespace to fit both 128-character columns.
+        $walletReversalKey = mb_strlen('je:funding-rev:'.$trimmedKey) <= 128
+            ? 'funding-rev:'.$trimmedKey
+            : 'wallet-funding-reversal-v2:'.hash('sha256', $trimmedKey);
+
+        return DB::transaction(function () use ($fundingRegistryId, $trimmedReason, $trimmedKey, $walletReversalKey, $actorUserId, $request): array {
             $registry = DB::table('wallet_funding_evidence_registry')
                 ->where('id', $fundingRegistryId)
                 ->lockForUpdate()
@@ -1205,7 +1210,7 @@ final class CustomerWalletService
             // Post immutable compensating journal reversal (links reverses_journal_entry_id without mutating original entry)
             $reversalJournalId = $this->journalCorrections->reverse(
                 originalEntryId: (int) $registry->journal_entry_id,
-                idempotencyKey: 'je:funding-rev:'.$trimmedKey,
+                idempotencyKey: 'je:'.$walletReversalKey,
                 reason: $trimmedReason,
                 actorUserId: $actorUserId,
             );
@@ -1223,7 +1228,7 @@ final class CustomerWalletService
             $reversalTxId = (int) DB::table('customer_wallet_transactions')->insertGetId([
                 'wallet_id' => (int) $wallet->id,
                 'user_id' => (int) $registry->customer_user_id,
-                'idempotency_key' => 'funding-rev:'.$trimmedKey,
+                'idempotency_key' => $walletReversalKey,
                 'transaction_type' => 'REVERSAL',
                 'direction' => 'DEBIT',
                 'amount' => $reversalAmount,

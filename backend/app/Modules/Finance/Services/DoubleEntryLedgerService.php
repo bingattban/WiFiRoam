@@ -127,6 +127,7 @@ final class DoubleEntryLedgerService
                         $referenceId,
                         $currency,
                         $canonicalRequestedLines,
+                        $reversesJournalEntryId,
                     );
 
                     return (int) $existing->id;
@@ -230,6 +231,7 @@ final class DoubleEntryLedgerService
                         $referenceId,
                         $currency,
                         $canonicalRequestedLines,
+                        $reversesJournalEntryId,
                     );
 
                     return (int) $winner->id;
@@ -262,6 +264,14 @@ final class DoubleEntryLedgerService
                 ->first();
             if ($existingReversal) {
                 if ((string) $existingReversal->idempotency_key === $idempotencyKey) {
+                    $metadata = json_decode((string) $existingReversal->audit_metadata_json, true);
+                    $sameReason = is_array($metadata) && isset($metadata['reason'])
+                        ? $metadata['reason'] === $reason
+                        : (string) $existingReversal->description === 'Reversal: '.$reason;
+                    if (! $sameReason || ($targetOpenPeriodId !== null && (int) $existingReversal->accounting_period_id !== $targetOpenPeriodId)) {
+                        throw new DomainException('IDEMPOTENCY_PAYLOAD_CONFLICT: Reversal key has a different correction payload.');
+                    }
+
                     return (int) $existingReversal->id;
                 }
 
@@ -284,7 +294,7 @@ final class DoubleEntryLedgerService
                 eventType: $original->event_type.'.REVERSAL',
                 referenceType: (string) $original->reference_type,
                 referenceId: (string) $original->reference_id,
-                description: 'Reversal: '.$reason,
+                description: mb_substr('Reversal: '.$reason, 0, 255),
                 lines: $reversedLines,
                 accountingPeriodId: $targetOpenPeriodId,
                 currencyCode: (string) $original->currency_code,
@@ -358,15 +368,18 @@ final class DoubleEntryLedgerService
         string $referenceId,
         string $currency,
         array $canonicalRequestedLines,
+        ?int $reversesJournalEntryId,
     ): void {
+        $existingReversalId = $existing->reverses_journal_entry_id !== null ? (int) $existing->reverses_journal_entry_id : null;
         if (
             (string) $existing->event_type !== $eventType
             || (string) $existing->reference_type !== $referenceType
             || (string) $existing->reference_id !== $referenceId
             || strtoupper((string) $existing->currency_code) !== $currency
+            || $existingReversalId !== $reversesJournalEntryId
         ) {
             throw new DomainException(
-                "IDEMPOTENCY_PAYLOAD_CONFLICT: idempotency_key '{$existing->idempotency_key}' already exists with a different event, reference, or currency."
+                "IDEMPOTENCY_PAYLOAD_CONFLICT: idempotency_key '{$existing->idempotency_key}' already exists with a different event, reference, currency, or reversal target."
             );
         }
 
