@@ -128,6 +128,8 @@ final class DoubleEntryLedgerService
                         $currency,
                         $canonicalRequestedLines,
                         $reversesJournalEntryId,
+                        $accountingPeriodId,
+                        $auditMetadata,
                     );
 
                     return (int) $existing->id;
@@ -232,6 +234,8 @@ final class DoubleEntryLedgerService
                         $currency,
                         $canonicalRequestedLines,
                         $reversesJournalEntryId,
+                        $accountingPeriodId,
+                        $auditMetadata,
                     );
 
                     return (int) $winner->id;
@@ -360,6 +364,7 @@ final class DoubleEntryLedgerService
      * Reject conflicting duplicate reuse of an existing idempotency_key (Phase 16.5 / A27).
      *
      * @param  list<string>  $canonicalRequestedLines
+     * @param  array<string, mixed>|null  $auditMetadata
      */
     private function assertIdempotentPayloadMatches(
         object $existing,
@@ -369,6 +374,8 @@ final class DoubleEntryLedgerService
         string $currency,
         array $canonicalRequestedLines,
         ?int $reversesJournalEntryId,
+        ?int $accountingPeriodId,
+        ?array $auditMetadata,
     ): void {
         $existingReversalId = $existing->reverses_journal_entry_id !== null ? (int) $existing->reverses_journal_entry_id : null;
         if (
@@ -383,8 +390,21 @@ final class DoubleEntryLedgerService
             );
         }
 
+        $existingMetadata = json_decode((string) $existing->audit_metadata_json, true);
+        $existingAdjustmentId = $existingMetadata['adjusts_journal_entry_id'] ?? null;
+        $requestedAdjustmentId = $auditMetadata['adjusts_journal_entry_id'] ?? null;
+        if ($existingAdjustmentId !== null || $requestedAdjustmentId !== null) {
+            if ($existingAdjustmentId === null || $requestedAdjustmentId === null
+                || (int) $existingAdjustmentId !== (int) $requestedAdjustmentId
+                || ($existingMetadata['reason'] ?? null) !== ($auditMetadata['reason'] ?? null)
+                || ($accountingPeriodId !== null && (int) $existing->accounting_period_id !== $accountingPeriodId)) {
+                throw new DomainException('IDEMPOTENCY_PAYLOAD_CONFLICT: Adjustment key is already bound to another correction.');
+            }
+        }
+
         $existingLines = DB::table('journal_lines')
             ->where('journal_entry_id', $existing->id)
+            ->sharedLock()
             ->get()
             ->map(fn (object $row): string => sprintf(
                 '%d|%s|%s',

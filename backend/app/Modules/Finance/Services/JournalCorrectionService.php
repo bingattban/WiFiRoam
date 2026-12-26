@@ -167,38 +167,44 @@ final class JournalCorrectionService
             throw new DomainException('An adjustment reason is strictly required.');
         }
 
-        $original = DB::table('journal_entries')->where('id', $originalEntryId)->first();
-        if (! $original) {
-            throw new DomainException('Original journal entry not found.');
-        }
+        return DB::transaction(function () use ($originalEntryId, $idempotencyKey, $trimmedReason, $adjustmentLines, $actorUserId, $targetOpenPeriodId): int {
+            $original = DB::table('journal_entries')->where('id', $originalEntryId)->lockForUpdate()->first();
+            if (! $original) {
+                throw new DomainException('Original journal entry not found.');
+            }
 
-        $origPeriod = DB::table('accounting_periods')->where('id', $original->accounting_period_id)->first();
+            // Serialize corrections of the same original, then lock the globally unique replay key.
+            $existing = DB::table('journal_entries')->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
+            $origPeriod = DB::table('accounting_periods')->where('id', $original->accounting_period_id)->sharedLock()->first();
 
-        $adjustmentId = $this->ledger->postEntry(
-            idempotencyKey: $idempotencyKey,
-            eventType: $original->event_type.'.ADJUSTMENT',
-            referenceType: (string) $original->reference_type,
-            referenceId: (string) $original->reference_id,
-            description: 'Adjustment: '.$trimmedReason,
-            lines: $adjustmentLines,
-            accountingPeriodId: $targetOpenPeriodId,
-            currencyCode: (string) $original->currency_code,
-            createdByUserId: $actorUserId,
-            auditMetadata: [
-                'adjusts_journal_entry_id' => $originalEntryId,
-                'original_period_code' => $origPeriod?->period_code,
-                'original_posted_at_utc' => $original->posted_at_utc,
-                'reason' => $trimmedReason,
-            ],
-        );
+            $adjustmentId = $this->ledger->postEntry(
+                idempotencyKey: $idempotencyKey,
+                eventType: $original->event_type.'.ADJUSTMENT',
+                referenceType: (string) $original->reference_type,
+                referenceId: (string) $original->reference_id,
+                description: mb_substr('Adjustment: '.$trimmedReason, 0, 255),
+                lines: $adjustmentLines,
+                accountingPeriodId: $targetOpenPeriodId,
+                currencyCode: (string) $original->currency_code,
+                createdByUserId: $actorUserId,
+                auditMetadata: [
+                    'adjusts_journal_entry_id' => $originalEntryId,
+                    'original_period_code' => $origPeriod?->period_code,
+                    'original_posted_at_utc' => $original->posted_at_utc,
+                    'reason' => $trimmedReason,
+                ],
+            );
 
-        $this->recordAudit('finance.journal.adjusted', $actorUserId, $adjustmentId, [
-            'original_entry_id' => $originalEntryId,
-            'adjustment_entry_id' => $adjustmentId,
-            'reason' => $trimmedReason,
-        ]);
+            if (! $existing) {
+                $this->recordAudit('finance.journal.adjusted', $actorUserId, $adjustmentId, [
+                    'original_entry_id' => $originalEntryId,
+                    'adjustment_entry_id' => $adjustmentId,
+                    'reason' => $trimmedReason,
+                ]);
+            }
 
-        return $adjustmentId;
+            return $adjustmentId;
+        }, 3);
     }
 
     /**

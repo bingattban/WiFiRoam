@@ -432,6 +432,51 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'customer.wallet_funding_reversed')->count());
     }
 
+    public function test_admin_customer_purchase_audit_never_discloses_the_customers_voucher_credential(): void
+    {
+        $admin = $this->createUserWithRole('audit-buy-admin@example.com', 'super_admin');
+        $finance = $this->createUserWithRole('audit-buy-finance@example.com', 'finance_admin');
+        $support = $this->createUserWithRole('audit-buy-support@example.com', 'support_agent');
+        $customer = $this->createUserWithRole('audit-buy-owner@example.com', 'customer_account');
+        $otherCustomer = $this->createUserWithRole('audit-buy-other@example.com', 'customer_account');
+
+        $variantId = SyntheticRoamingFixtures::createPackageVariant('AUDIT-CODE-ONLY', 'CODE_ONLY');
+        $packageId = (int) DB::table('package_versions')->where('id', $variantId)->value('package_id');
+        $batch = app(VoucherGeneratorService::class)->generateBatch($variantId, 1, 'COMMERCIAL_PREPAID', markAsSold: false);
+        app(CustomerInventoryApprovalService::class)->approveBatchForCustomerPurchase((int) $batch['batch_id'], (int) $admin->id);
+        app(CustomerWalletService::class)->fundWalletByAdmin((int) $customer->id, '250.0000', 'AUDIT-BUY-DEP', 'audit-buy-funding', (int) $admin->id);
+
+        Sanctum::actingAs($customer);
+        $purchase = $this->postJson('/api/v1/customer/purchases', [
+            'package_id' => $packageId,
+            'idempotency_key' => 'audit-buy-purchase',
+        ])->assertCreated();
+        $purchaseId = (int) $purchase->json('data.purchase.id');
+        $voucherId = (int) $purchase->json('data.purchase.card.voucher_id');
+        $voucherCode = (string) $purchase->json('data.purchase.card.username');
+        $this->assertNotEmpty($voucherCode);
+        $this->assertSame($voucherCode, DB::table('vouchers')->where('id', $voucherId)->value('username_display'));
+        $voucherUuid = (string) DB::table('vouchers')->where('id', $voucherId)->value('uuid');
+
+        // The owner retains access to the purchased code; the audit listing must never disclose it.
+        $this->getJson('/api/v1/customer/purchases/'.$purchaseId)->assertOk()
+            ->assertJsonPath('data.purchase.card.username', $voucherCode);
+        foreach ([$support, $finance, $admin] as $auditor) {
+            Sanctum::actingAs($auditor);
+            $this->getJson('/api/v1/admin/customer-purchases')->assertOk()
+                ->assertJsonCount(1, 'data.purchases')
+                ->assertJsonPath('data.purchases.0.id', $purchaseId)
+                ->assertJsonPath('data.purchases.0.price_amount', '250.0000')
+                ->assertJsonPath('data.purchases.0.voucher_uuid', $voucherUuid)
+                ->assertJsonMissingPath('data.purchases.0.username_display')
+                ->assertDontSee($voucherCode, false);
+        }
+
+        Sanctum::actingAs($otherCustomer);
+        $this->getJson('/api/v1/customer/purchases/'.$purchaseId)->assertNotFound();
+        $this->getJson('/api/v1/admin/customer-purchases')->assertForbidden();
+    }
+
     public function test_atomic_card_purchase_server_pricing_idempotency_roaming_consumption_revenue_and_settlement_integrity(): void
     {
         $admin = $this->createUserWithRole('super@example.com', 'super_admin');

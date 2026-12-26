@@ -666,7 +666,8 @@ final class AdminCustomerController extends Controller
                 'pkg.name_ar AS package_name_ar',
                 'pkg.name_en AS package_name_en',
                 'p.voucher_id',
-                'v.username_display',
+                // username_display is a live credential for CODE_ONLY / EQUAL_CREDENTIALS vouchers.
+                'v.uuid AS voucher_uuid',
                 'v.status AS voucher_status',
                 'p.price_amount',
                 'p.currency_code',
