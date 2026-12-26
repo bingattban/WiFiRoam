@@ -192,6 +192,46 @@ final class LedgerIdempotencyCorrectionsAndQueriesTest extends TestCase
         $this->assertSame(0, DB::table('journal_entries')->where('reverses_journal_entry_id', $second)->count());
     }
 
+    public function test_adjustment_replay_is_bound_to_original_entry_reason_period_and_lines(): void
+    {
+        $admin = $this->createUserWithRole('fin-adjust-replay@wifiroam.test', 'finance_admin');
+        $templates = app(FinancialPostingTemplateService::class);
+        $accounts = app(ChartOfAccountsService::class)->bootstrapPlatformChart('YER');
+        $original = $templates->postVoucherSale('adjust-original-a', 'SAME-ADJUST-REF', new MoneyAmount('250.0000', 'YER'));
+        $other = $templates->postVoucherSale('adjust-original-b', 'SAME-ADJUST-REF', new MoneyAmount('250.0000', 'YER'));
+        $periods = app(AccountingPeriodService::class);
+        $period = $periods->resolveOrCreateForUtc(Carbon::parse('2026-12-19 10:00:00', 'UTC'));
+        $otherPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2027-01-19 10:00:00', 'UTC'));
+        $payload = [
+            'idempotency_key' => 'adjust-replay-key',
+            'reason' => 'Correct verified sale amount',
+            'target_open_period_id' => (int) $period->id,
+            'lines' => [
+                ['account_id' => $accounts['cash_voucher_sales'], 'debit' => '25.0000'],
+                ['account_id' => $accounts['unconsumed_prepaid_obligations'], 'credit' => '25.0000'],
+            ],
+        ];
+
+        $this->actingAs($admin, 'sanctum');
+        $url = "/api/v1/admin/ledger/entries/{$original}/adjust";
+        $first = $this->postJson($url, $payload)->assertCreated()
+            ->assertJsonPath('data.adjustment_entry.audit_metadata.adjusts_journal_entry_id', $original);
+        $this->postJson($url, array_replace($payload, ['lines' => array_reverse($payload['lines'])]))
+            ->assertCreated()->assertJsonPath('data.adjustment_entry.id', $first->json('data.adjustment_entry.id'));
+        $this->postJson("/api/v1/admin/ledger/entries/{$other}/adjust", $payload)->assertStatus(422);
+        $this->postJson($url, array_replace($payload, ['reason' => 'Different correction reason']))->assertStatus(422);
+        $this->postJson($url, array_replace($payload, ['target_open_period_id' => (int) $otherPeriod->id]))->assertStatus(422);
+        $this->postJson($url, array_replace($payload, ['lines' => [
+            ['account_id' => $accounts['cash_voucher_sales'], 'debit' => '30.0000'],
+            ['account_id' => $accounts['unconsumed_prepaid_obligations'], 'credit' => '30.0000'],
+        ]]))->assertStatus(422);
+
+        $this->assertDatabaseCount('journal_entries', 3);
+        $this->assertDatabaseCount('journal_lines', 6);
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'finance.journal.adjusted')->count());
+        $this->assertSame('525.0000', app(DoubleEntryLedgerService::class)->accountBalance($accounts['cash_voucher_sales']));
+    }
+
     public function test_ledger_queries_reconcile_with_journal_lines_and_deny_unauthorized_roles(): void
     {
         $financeAdmin = $this->createUserWithRole('fin-q@wifiroam.test', 'finance_admin');
