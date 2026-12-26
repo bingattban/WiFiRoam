@@ -257,12 +257,38 @@ export interface AdminCustomerAuditEvent {
   created_at: string;
 }
 
+export type AdminCustomerDetailPurchaseItem = Omit<CustomerPurchaseItem, 'card'> & {
+  card: Omit<CustomerPurchasedCardInfo, 'username' | 'password'> & {
+    username: null;
+    password: null;
+  };
+};
+
+export interface AdminCustomerPurchaseAuditItem {
+  id: number;
+  user_id: number;
+  customer_name: string;
+  customer_email: string | null;
+  package_id: number;
+  package_code: string;
+  package_name_ar: string;
+  package_name_en: string;
+  voucher_id: number;
+  voucher_uuid: string;
+  voucher_status: string;
+  price_amount: string;
+  currency_code: string;
+  status: string;
+  journal_entry_id: number;
+  purchased_at_utc: string;
+}
+
 export interface AdminCustomerDetailResponse {
   customer: CustomerProfileSummary;
   wallet: CustomerWalletSummary;
   transactions?: CustomerWalletTransactionItem[];
   wallet_transactions?: CustomerWalletTransactionItem[];
-  purchases: CustomerPurchaseItem[];
+  purchases: AdminCustomerDetailPurchaseItem[];
   recharge_requests: CustomerRechargeRequestItem[];
   modification_requests: CustomerModificationRequestItem[];
   audit_events?: AdminCustomerAuditEvent[];
@@ -602,7 +628,7 @@ export function reviewAdminModificationRequest(
 }
 
 export function fetchAdminCustomerPurchases(token: string): Promise<{
-  purchases: Array<CustomerPurchaseItem & { customer_name?: string; customer_email?: string }>;
+  purchases: AdminCustomerPurchaseAuditItem[];
 }> {
   return apiRequest('/admin/customer-purchases', { token });
 }

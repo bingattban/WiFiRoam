@@ -176,9 +176,14 @@ final class AuthoritativeReportService
                 'status' => 'vouchers.status',
                 'confirmed_bytes_consumed' => 'voucher_quotas.confirmed_bytes_consumed',
                 'activated_at_utc' => 'vouchers.activated_at_utc',
+                'first_activity_at_utc' => 'vouchers.activated_at_utc',
             ],
             defaultSortKey: 'voucher_id',
         );
+
+        if ($f['allowed_partner_ids'] !== null || $f['filter_partner_id'] !== null || $f['filter_network_id'] !== null) {
+            return $this->scopedUserActivityReport($f);
+        }
 
         $query = DB::table('vouchers')
             ->join('voucher_quotas', 'vouchers.id', '=', 'voucher_quotas.voucher_id')
@@ -196,28 +201,11 @@ final class AuthoritativeReportService
                 'voucher_quotas.confirmed_seconds_consumed',
             );
 
-        if ($f['allowed_partner_ids'] !== null || $f['filter_partner_id'] !== null || $f['filter_network_id'] !== null) {
-            $query->whereExists(function ($sub) use ($f): void {
-                $sub->select(DB::raw(1))
-                    ->from('accepted_usage_records')
-                    ->whereColumn('accepted_usage_records.voucher_id', 'vouchers.id');
-                if ($f['allowed_partner_ids'] !== null) {
-                    $sub->whereIn('accepted_usage_records.partner_id', $f['allowed_partner_ids']);
-                }
-                if ($f['filter_partner_id'] !== null) {
-                    $sub->where('accepted_usage_records.partner_id', $f['filter_partner_id']);
-                }
-                if ($f['filter_network_id'] !== null) {
-                    $sub->where('accepted_usage_records.network_id', $f['filter_network_id']);
-                }
-            });
-        }
-
         if ($f['status'] !== null) {
             $query->where('vouchers.status', $f['status']);
         }
         $this->filterService->applyDateRange($query, 'vouchers.created_at', $f['date_from_utc'], $f['date_to_utc']);
-        $this->filterService->applySearch($query, $f['search'], ['vouchers.uuid', 'vouchers.username_display']);
+        $this->filterService->applySearch($query, $f['search'], ['vouchers.uuid']);
 
         $totalsRow = $query->cloneWithout(['columns', 'orders'])
             ->selectRaw('
@@ -240,6 +228,132 @@ final class AuthoritativeReportService
                 'estimated_uncertain_bytes' => (int) ($totalsRow->estimated_uncertain_bytes ?? 0),
             ],
             'rows' => $paged['items'],
+            'pagination' => $paged['pagination'],
+        ];
+    }
+
+    /**
+     * Network-scoped activity is not the voucher's global quota or lifecycle.
+     * Aggregate accepted deltas separately from sessions to avoid multiplying usage.
+     * Reservation byte amounts also depend on global remaining quota and are not exposed.
+     *
+     * @param  array{
+     *     allowed_partner_ids: list<int>|null,
+     *     filter_partner_id: int|null,
+     *     filter_network_id: int|null,
+     *     date_from_utc: \Illuminate\Support\Carbon|null,
+     *     date_to_utc: \Illuminate\Support\Carbon|null,
+     *     status: string|null,
+     *     search: string|null,
+     *     sort_by: string,
+     *     sort_dir: 'asc'|'desc',
+     *     page: int,
+     *     per_page: int
+     * }  $f
+     * @return array<string, mixed>
+     */
+    private function scopedUserActivityReport(array $f): array
+    {
+        $usage = DB::table('accepted_usage_records')
+            ->select('voucher_id', 'observed_at_utc as activity_at_utc')
+            ->selectRaw('delta_bytes as confirmed_bytes, delta_seconds as confirmed_seconds, 0 as active_count, 0 as uncertain_count');
+        $this->filterService->applyPartnerScope($usage, 'partner_id', $f['allowed_partner_ids'], $f['filter_partner_id']);
+        $this->filterService->applyDateRange($usage, 'observed_at_utc', $f['date_from_utc'], $f['date_to_utc']);
+
+        // Historical network attribution comes from the session, not a router's current ownership.
+        $sessions = DB::table('roaming_sessions')
+            ->join('quota_reservations', 'roaming_sessions.reservation_id', '=', 'quota_reservations.id')
+            ->select('roaming_sessions.voucher_id', 'roaming_sessions.started_at_utc as activity_at_utc')
+            ->selectRaw("
+                0 as confirmed_bytes, 0 as confirmed_seconds,
+                CASE WHEN quota_reservations.state = 'ACTIVE' THEN 1 ELSE 0 END as active_count,
+                CASE WHEN quota_reservations.state = 'UNCERTAIN' THEN 1 ELSE 0 END as uncertain_count
+            ");
+        $this->filterService->applyPartnerScope($sessions, 'roaming_sessions.partner_id', $f['allowed_partner_ids'], $f['filter_partner_id']);
+        $this->filterService->applyDateRange($sessions, 'roaming_sessions.started_at_utc', $f['date_from_utc'], $f['date_to_utc']);
+        if ($f['filter_network_id'] !== null) {
+            $usage->where('network_id', $f['filter_network_id']);
+            $sessions->where('roaming_sessions.network_id', $f['filter_network_id']);
+        }
+
+        $activity = DB::query()
+            ->fromSub($usage->unionAll($sessions), 'events')
+            ->groupBy('events.voucher_id')
+            ->select('events.voucher_id')
+            ->selectRaw("
+                MIN(events.activity_at_utc) as first_activity_at_utc,
+                SUM(events.confirmed_bytes) as confirmed_bytes_consumed,
+                SUM(events.confirmed_seconds) as confirmed_seconds_consumed,
+                SUM(events.active_count) as active_session_count,
+                SUM(events.uncertain_count) as uncertain_session_count,
+                CASE
+                    WHEN SUM(events.active_count) > 0 THEN 'ACTIVE'
+                    WHEN SUM(events.uncertain_count) > 0 THEN 'UNCERTAIN'
+                    ELSE 'HISTORICAL'
+                END as status
+            ");
+
+        $query = DB::query()
+            ->fromSub($activity, 'activity')
+            ->join('vouchers', 'activity.voucher_id', '=', 'vouchers.id')
+            ->select(
+                'activity.voucher_id',
+                'vouchers.uuid as voucher_uuid',
+                'activity.status',
+                'activity.first_activity_at_utc',
+                'activity.confirmed_bytes_consumed',
+                'activity.confirmed_seconds_consumed',
+                'activity.active_session_count',
+                'activity.uncertain_session_count',
+            )
+            ->selectRaw('NULL as activated_at_utc, NULL as expires_at_utc, NULL as total_bytes_granted, NULL as active_bytes_reserved, NULL as uncertain_bytes_locked, NULL as total_seconds_granted');
+
+        if ($f['status'] !== null) {
+            $query->where('activity.status', $f['status']);
+        }
+        $this->filterService->applySearch($query, $f['search'], ['vouchers.uuid']);
+
+        $totalsRow = $query->cloneWithout(['columns', 'orders'])
+            ->selectRaw('
+                COUNT(*) as voucher_count,
+                COALESCE(SUM(activity.confirmed_bytes_consumed), 0) as confirmed_bytes,
+                COALESCE(SUM(activity.confirmed_seconds_consumed), 0) as confirmed_seconds,
+                COALESCE(SUM(activity.active_session_count), 0) as active_session_count,
+                COALESCE(SUM(activity.uncertain_session_count), 0) as uncertain_session_count
+            ')
+            ->first();
+
+        $sortColumn = match ($f['sort_by']) {
+            'confirmed_bytes_consumed' => 'activity.confirmed_bytes_consumed',
+            'status' => 'activity.status',
+            'activated_at_utc', 'first_activity_at_utc' => 'activity.first_activity_at_utc',
+            default => 'activity.voucher_id',
+        };
+        $paged = $this->filterService->paginate($query, $sortColumn, $f['sort_dir'], $f['page'], $f['per_page']);
+
+        // SUM() returns DECIMAL in MariaDB; preserve numeric row values in the API as before.
+        $rows = array_map(static function (object $row): array {
+            $item = (array) $row;
+            foreach (['confirmed_bytes_consumed', 'confirmed_seconds_consumed', 'active_session_count', 'uncertain_session_count'] as $key) {
+                $item[$key] = (int) $item[$key];
+            }
+
+            return $item;
+        }, $paged['items']);
+
+        return [
+            'report_type' => 'user_activity',
+            'authoritative_source' => 'accepted_usage_records+roaming_sessions+quota_reservations',
+            'totals' => [
+                'voucher_count' => (int) ($totalsRow->voucher_count ?? 0),
+                'confirmed_bytes' => (int) ($totalsRow->confirmed_bytes ?? 0),
+                'confirmed_seconds' => (int) ($totalsRow->confirmed_seconds ?? 0),
+                'pending_reserved_bytes' => null,
+                'estimated_uncertain_bytes' => null,
+                'active_session_count' => (int) ($totalsRow->active_session_count ?? 0),
+                'uncertain_session_count' => (int) ($totalsRow->uncertain_session_count ?? 0),
+            ],
+            'rows' => $rows,
             'pagination' => $paged['pagination'],
         ];
     }

@@ -15,8 +15,8 @@ import {
   updateAdminCustomerStatus,
   type AdminCustomerDetailResponse,
   type AdminCustomerListItem,
+  type AdminCustomerPurchaseAuditItem,
   type CustomerModificationRequestItem,
-  type CustomerPurchaseItem,
   type CustomerRechargeRequestItem,
 } from '../../api/customerPortal';
 import BaseCard from '../BaseCard.vue';
@@ -51,9 +51,7 @@ const customers = ref<AdminCustomerListItem[]>([]);
 const selectedCustomer = ref<AdminCustomerDetailResponse | null>(null);
 const rechargeRequests = ref<CustomerRechargeRequestItem[]>([]);
 const modificationRequests = ref<CustomerModificationRequestItem[]>([]);
-const customerPurchases = ref<
-  Array<CustomerPurchaseItem & { customer_name?: string; customer_email?: string }>
->([]);
+const customerPurchases = ref<AdminCustomerPurchaseAuditItem[]>([]);
 
 // Controlled funding form
 const fundAmount = ref('');

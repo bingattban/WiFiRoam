@@ -6,11 +6,15 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Operations\Services\NotificationDispatchService;
+use App\Modules\Roaming\Services\QuotaRoamingEngine;
+use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
+use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
 
 final class Phase22Part1NotificationsAndReportsTest extends TestCase
@@ -810,5 +814,127 @@ final class Phase22Part1NotificationsAndReportsTest extends TestCase
         $sanitized = $svc->sanitizePayload(['voucher_pin' => '9999', 'ok' => 'value']);
         $this->assertSame('[REDACTED]', $sanitized['voucher_pin']);
         $this->assertSame('value', $sanitized['ok']);
+    }
+
+    public function test_user_activity_never_aggregates_a_roaming_vouchers_other_networks_or_searches_its_credentials(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-10 10:00:00', 'UTC'));
+        $finance = $this->createUserWithRole('activity-finance@wifiroam.test', 'finance_admin');
+        $ownerA = $this->createUserWithRole('activity-owner-a@wifiroam.test', 'partner_owner');
+        $ownerB = $this->createUserWithRole('activity-owner-b@wifiroam.test', 'partner_owner');
+        $partnerA = SyntheticRoamingFixtures::createPartner('ACTIVITY-A');
+        $partnerB = SyntheticRoamingFixtures::createPartner('ACTIVITY-B');
+        $netA1 = SyntheticRoamingFixtures::createNetwork($partnerA, 'ACTIVITY-A1');
+        $netA2 = SyntheticRoamingFixtures::createNetwork($partnerA, 'ACTIVITY-A2');
+        $netB = SyntheticRoamingFixtures::createNetwork($partnerB, 'ACTIVITY-B1');
+        SyntheticRoamingFixtures::createRouter($partnerA, $netA1, 'nas-activity-a1', '10.99.22.11');
+        SyntheticRoamingFixtures::createRouter($partnerA, $netA2, 'nas-activity-a2', '10.99.22.12');
+        SyntheticRoamingFixtures::createRouter($partnerB, $netB, 'nas-activity-b', '10.99.22.13');
+
+        $roleId = DB::table('roles')->where('slug', 'partner_owner')->value('id');
+        DB::table('tenant_memberships')->insert([
+            ['user_id' => $ownerA->id, 'partner_id' => $partnerA, 'role_id' => $roleId, 'status' => 'ACTIVE', 'created_at' => now('UTC'), 'updated_at' => now('UTC')],
+            ['user_id' => $ownerB->id, 'partner_id' => $partnerB, 'role_id' => $roleId, 'status' => 'ACTIVE', 'created_at' => now('UTC'), 'updated_at' => now('UTC')],
+        ]);
+
+        $version = SyntheticRoamingFixtures::createPackageVariant('ACTIVITY-CODE-ONLY', validityDurationSeconds: 604800);
+        $vouchers = app(VoucherGeneratorService::class)->generateBatch($version, 2, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'];
+        $shared = $vouchers[0];
+        $local = $vouchers[1];
+        $sharedUuid = (string) DB::table('vouchers')->where('id', $shared['id'])->value('uuid');
+        $roaming = app(QuotaRoamingEngine::class);
+        $accounting = app(UsageAccountingEngine::class);
+
+        // One voucher visits two networks of A and one network of B; multiple accepted deltas on A1.
+        $first = $roaming->authorize('nas-activity-a1', $shared['username'], '', 'activity-a1', null, '10.99.22.11');
+        $this->assertSame('ACCEPT', $first['decision']);
+        $accounting->ingest('nas-activity-a1', 'activity-a1', 'Start', 0, 0, 0, 0, 0, $first['reply_attributes']['Class'], null, null, '10.99.22.11');
+        $accounting->ingest('nas-activity-a1', 'activity-a1', 'Interim-Update', 100, 0, 0, 0, 60, $first['reply_attributes']['Class'], null, null, '10.99.22.11');
+        $accounting->ingest('nas-activity-a1', 'activity-a1', 'Stop', 300, 0, 0, 0, 120, $first['reply_attributes']['Class'], 'User-Request', null, '10.99.22.11');
+
+        $this->travelTo(Carbon::parse('2026-12-11 10:00:00', 'UTC'));
+        $second = $roaming->authorize('nas-activity-a2', $shared['username'], '', 'activity-a2', null, '10.99.22.12');
+        $this->assertSame('ACCEPT', $second['decision']);
+        $accounting->ingest('nas-activity-a2', 'activity-a2', 'Start', 0, 0, 0, 0, 0, $second['reply_attributes']['Class'], null, null, '10.99.22.12');
+        $accounting->ingest('nas-activity-a2', 'activity-a2', 'Stop', 500, 0, 0, 0, 60, $second['reply_attributes']['Class'], 'User-Request', null, '10.99.22.12');
+
+        $this->travelTo(Carbon::parse('2026-12-12 10:00:00', 'UTC'));
+        $third = $roaming->authorize('nas-activity-b', $shared['username'], '', 'activity-b', null, '10.99.22.13');
+        $this->assertSame('ACCEPT', $third['decision']);
+        $accounting->ingest('nas-activity-b', 'activity-b', 'Start', 0, 0, 0, 0, 0, $third['reply_attributes']['Class'], null, null, '10.99.22.13');
+        $accounting->ingest('nas-activity-b', 'activity-b', 'Interim-Update', 1000, 0, 0, 0, 200, $third['reply_attributes']['Class'], null, null, '10.99.22.13');
+        $roaming->markSessionUncertain($third['session_id']);
+
+        // A newly authorized local session with no usage must not be omitted from the activity list.
+        $this->assertSame('ACCEPT', $roaming->authorize('nas-activity-a1', $local['username'], '', 'activity-local', null, '10.99.22.11')['decision']);
+
+        $route = '/api/v1/reports/user_activity';
+        Sanctum::actingAs($ownerA);
+        $this->getJson($route.'?sort_by=confirmed_bytes_consumed&sort_dir=desc&per_page=1')->assertOk()
+            ->assertJsonPath('data.totals.voucher_count', 2)
+            ->assertJsonPath('data.totals.confirmed_bytes', 800)
+            ->assertJsonPath('data.totals.confirmed_seconds', 180)
+            ->assertJsonPath('data.totals.active_session_count', 1)
+            ->assertJsonPath('data.totals.uncertain_session_count', 0)
+            ->assertJsonPath('data.totals.pending_reserved_bytes', null)
+            ->assertJsonPath('data.totals.estimated_uncertain_bytes', null)
+            ->assertJsonPath('data.pagination.total', 2)
+            ->assertJsonCount(1, 'data.rows')
+            ->assertJsonPath('data.rows.0.voucher_uuid', $sharedUuid)
+            ->assertJsonPath('data.rows.0.confirmed_bytes_consumed', 800)
+            ->assertJsonPath('data.rows.0.confirmed_seconds_consumed', 180)
+            ->assertJsonPath('data.rows.0.status', 'HISTORICAL')
+            ->assertJsonPath('data.rows.0.total_bytes_granted', null)
+            ->assertJsonPath('data.rows.0.total_seconds_granted', null)
+            ->assertJsonPath('data.rows.0.active_bytes_reserved', null)
+            ->assertJsonPath('data.rows.0.uncertain_bytes_locked', null)
+            ->assertJsonPath('data.rows.0.activated_at_utc', null)
+            ->assertJsonPath('data.rows.0.expires_at_utc', null)
+            ->assertJsonMissingPath('data.rows.0.username_display')
+            ->assertDontSee($shared['username'], false);
+
+        $this->getJson($route.'?network_id='.$netA1)->assertOk()
+            ->assertJsonPath('data.totals.confirmed_bytes', 300)
+            ->assertJsonPath('data.totals.confirmed_seconds', 120)
+            ->assertJsonPath('data.totals.voucher_count', 2);
+        $this->getJson($route.'?network_id='.$netA2)->assertOk()
+            ->assertJsonPath('data.totals.confirmed_bytes', 500)
+            ->assertJsonPath('data.totals.voucher_count', 1);
+        $this->getJson($route.'?date_from=2026-12-11&date_to=2026-12-11')->assertOk()
+            ->assertJsonPath('data.totals.confirmed_bytes', 500)
+            ->assertJsonPath('data.totals.voucher_count', 1);
+        $this->getJson($route.'?status=ACTIVE')->assertOk()
+            ->assertJsonPath('data.totals.voucher_count', 1)
+            ->assertJsonPath('data.rows.0.voucher_id', $local['id'])
+            ->assertJsonPath('data.rows.0.active_session_count', 1);
+        $this->getJson($route.'?status=UNCERTAIN')->assertOk()->assertJsonPath('data.pagination.total', 0);
+        $this->getJson($route.'?search='.$sharedUuid)->assertOk()->assertJsonPath('data.pagination.total', 1);
+        $this->getJson($route.'?search='.urlencode($shared['username']))->assertOk()->assertJsonPath('data.pagination.total', 0);
+        $this->getJson($route.'?search='.urlencode(substr($shared['username'], 0, 2)))->assertOk()->assertJsonPath('data.pagination.total', 0);
+        $this->getJson($route.'?network_id='.$netB)->assertForbidden();
+        $this->getJson($route.'?partner_id='.$partnerB)->assertForbidden();
+
+        Sanctum::actingAs($ownerB);
+        $this->getJson($route)->assertOk()
+            ->assertJsonPath('data.totals.confirmed_bytes', 1000)
+            ->assertJsonPath('data.totals.confirmed_seconds', 200)
+            ->assertJsonPath('data.totals.voucher_count', 1)
+            ->assertJsonPath('data.totals.active_session_count', 0)
+            ->assertJsonPath('data.totals.uncertain_session_count', 1)
+            ->assertJsonPath('data.rows.0.voucher_uuid', $sharedUuid)
+            ->assertJsonPath('data.rows.0.status', 'UNCERTAIN')
+            ->assertJsonPath('data.rows.0.uncertain_bytes_locked', null);
+
+        Sanctum::actingAs($finance);
+        $this->getJson($route)->assertOk()
+            ->assertJsonPath('data.authoritative_source', 'voucher_quotas')
+            ->assertJsonPath('data.totals.confirmed_bytes', 1800)
+            ->assertJsonPath('data.totals.pending_reserved_bytes', 2000000000)
+            ->assertJsonPath('data.totals.estimated_uncertain_bytes', 1999998200);
+        $this->getJson($route.'?network_id='.$netA1)->assertOk()
+            ->assertJsonPath('data.totals.confirmed_bytes', 300)
+            ->assertJsonPath('data.totals.estimated_uncertain_bytes', null);
+        $this->getJson($route.'?search='.urlencode($shared['username']))->assertOk()->assertJsonPath('data.pagination.total', 0);
+        $this->travelBack();
     }
 }

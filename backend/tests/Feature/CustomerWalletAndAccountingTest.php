@@ -461,6 +461,10 @@ final class CustomerWalletAndAccountingTest extends TestCase
         // The owner retains access to the purchased code; the audit listing must never disclose it.
         $this->getJson('/api/v1/customer/purchases/'.$purchaseId)->assertOk()
             ->assertJsonPath('data.purchase.card.username', $voucherCode);
+        $this->getJson('/api/v1/customer/purchases')->assertOk()
+            ->assertJsonPath('data.purchases.0.card.username', $voucherCode);
+        $this->getJson('/api/v1/customer/dashboard')->assertOk()
+            ->assertJsonPath('data.recent_purchases.0.card.username', $voucherCode);
         foreach ([$support, $finance, $admin] as $auditor) {
             Sanctum::actingAs($auditor);
             $this->getJson('/api/v1/admin/customer-purchases')->assertOk()

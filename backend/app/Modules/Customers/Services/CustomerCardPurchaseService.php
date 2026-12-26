@@ -594,13 +594,13 @@ final class CustomerCardPurchaseService
     }
 
     /**
-     * List purchased cards belonging strictly to the given customer.
+     * List purchased cards belonging strictly to the given customer. Credentials require explicit opt-in.
      *
      * @return list<array<string, mixed>>
      */
-    public function listCustomerPurchases(int $customerUserId, int $limit = 100): array
+    public function listCustomerPurchases(int $customerUserId, int $limit = 100, bool $includeCredentials = false): array
     {
-        $rows = DB::table('customer_card_purchases AS p')
+        $query = DB::table('customer_card_purchases AS p')
             ->join('vouchers AS v', 'v.id', '=', 'p.voucher_id')
             ->join('packages AS pkg', 'pkg.id', '=', 'p.package_id')
             ->join('package_versions AS pv', 'pv.id', '=', 'p.package_version_id')
@@ -610,8 +610,6 @@ final class CustomerCardPurchaseService
             ->limit(max(1, min($limit, 200)))
             ->select([
                 'p.*',
-                'v.username_display',
-                'v.secret_verifier',
                 'v.credential_mode',
                 'v.status AS voucher_status',
                 'v.activated_at_utc',
@@ -626,10 +624,14 @@ final class CustomerCardPurchaseService
                 'vq.total_bytes_granted',
                 'vq.confirmed_bytes_consumed',
                 'vq.active_bytes_reserved',
-            ])
-            ->get();
+            ]);
 
-        return $rows->map(fn (object $row): array => $this->formatPurchaseRow($row))->all();
+        if ($includeCredentials) {
+            $query->addSelect('v.username_display', 'v.secret_verifier');
+        }
+        $rows = $query->get();
+
+        return $rows->map(fn (object $row): array => $this->formatPurchaseRow($row, $includeCredentials))->all();
     }
 
     /**
@@ -1212,10 +1214,10 @@ final class CustomerCardPurchaseService
     /**
      * @return array<string, mixed>
      */
-    private function formatPurchaseRow(object $row): array
+    private function formatPurchaseRow(object $row, bool $includeCredentials = true): array
     {
         $secretPlain = null;
-        if (is_string($row->secret_verifier) && $row->secret_verifier !== '') {
+        if ($includeCredentials && is_string($row->secret_verifier) && $row->secret_verifier !== '') {
             try {
                 $secretPlain = Crypt::decryptString($row->secret_verifier);
             } catch (\Throwable) {
@@ -1249,7 +1251,7 @@ final class CustomerCardPurchaseService
             'purchased_at_utc' => (string) $row->purchased_at_utc,
             'card' => [
                 'voucher_id' => (int) $row->voucher_id,
-                'username' => (string) $row->username_display,
+                'username' => $includeCredentials ? (string) $row->username_display : null,
                 'password' => $passwordDisplay,
                 'credential_mode' => $credentialMode,
                 'status' => (string) $row->voucher_status,

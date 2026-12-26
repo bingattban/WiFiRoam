@@ -149,14 +149,8 @@ final class AdminCustomerController extends Controller
             ->map(static fn (object $r): array => (array) $r)
             ->all();
 
-        $purchases = $this->purchases->listCustomerPurchases($customerId, 100);
-        // Strip raw card secrets from administrative overview for security least-privilege
-        foreach ($purchases as &$p) {
-            if (isset($p['card']['password'])) {
-                $p['card']['password'] = null;
-            }
-        }
-        unset($p);
+        // Administrative detail needs card metadata, never authentication credentials.
+        $purchases = $this->purchases->listCustomerPurchases($customerId, 100, includeCredentials: false);
 
         $rechargeRequests = DB::table('customer_wallet_recharge_requests')
             ->where('user_id', $customerId)
