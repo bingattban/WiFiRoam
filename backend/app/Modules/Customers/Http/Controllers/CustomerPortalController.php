@@ -35,7 +35,7 @@ final class CustomerPortalController extends Controller
         }
 
         $profile = $this->accounts->getCustomerProfile((int) $user->id);
-        $recentPurchases = $this->purchases->listCustomerPurchases((int) $user->id, 10);
+        $recentPurchases = $this->purchases->listCustomerPurchases((int) $user->id, 10, includeCredentials: true);
         $recentTransactions = DB::table('customer_wallet_transactions')
             ->where('user_id', $user->id)
             ->orderByDesc('id')
@@ -441,7 +441,7 @@ final class CustomerPortalController extends Controller
         }
 
         return ApiResponse::ok([
-            'purchases' => $this->purchases->listCustomerPurchases((int) $user->id),
+            'purchases' => $this->purchases->listCustomerPurchases((int) $user->id, includeCredentials: true),
         ], 200, $request);
     }
 

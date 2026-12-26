@@ -461,6 +461,10 @@ final class CustomerWalletAndAccountingTest extends TestCase
         // The owner retains access to the purchased code; the audit listing must never disclose it.
         $this->getJson('/api/v1/customer/purchases/'.$purchaseId)->assertOk()
             ->assertJsonPath('data.purchase.card.username', $voucherCode);
+        $this->getJson('/api/v1/customer/purchases')->assertOk()
+            ->assertJsonPath('data.purchases.0.card.username', $voucherCode);
+        $this->getJson('/api/v1/customer/dashboard')->assertOk()
+            ->assertJsonPath('data.recent_purchases.0.card.username', $voucherCode);
         foreach ([$support, $finance, $admin] as $auditor) {
             Sanctum::actingAs($auditor);
             $this->getJson('/api/v1/admin/customer-purchases')->assertOk()
@@ -469,6 +473,11 @@ final class CustomerWalletAndAccountingTest extends TestCase
                 ->assertJsonPath('data.purchases.0.price_amount', '250.0000')
                 ->assertJsonPath('data.purchases.0.voucher_uuid', $voucherUuid)
                 ->assertJsonMissingPath('data.purchases.0.username_display')
+                ->assertDontSee($voucherCode, false);
+            $this->getJson('/api/v1/admin/customers/'.$customer->id)->assertOk()
+                ->assertJsonPath('data.purchases.0.card.voucher_id', $voucherId)
+                ->assertJsonPath('data.purchases.0.card.username', null)
+                ->assertJsonPath('data.purchases.0.card.password', null)
                 ->assertDontSee($voucherCode, false);
         }
 

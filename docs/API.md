@@ -1,8 +1,8 @@
 # Wi-Fi Roam (تجوال واي فاي) — Internal & External API Contracts
 
 **Phase:** 04 & 08 — Software Architecture & API Conventions (Steps 04.5, 08.8 — Updated through Phase 25)  
-**Version:** 2.2.0 (`142` `/api/v1/*` operations across `132` paths — 100% matched in [`docs/openapi.yaml`](openapi.yaml) via `verify-openapi-sync.py` — plus `3` internal loopback `/internal/radius/*` endpoints = `145` total routes in `backend/routes/api.php`)  
-**Date:** 2026-12-24  
+**Version:** 2.2.0 (174 paths and 190 operations verified against [`docs/openapi.yaml`](openapi.yaml) via `verify-openapi-sync.py`)  
+**Date:** 2026-12-26  
 **Governing Decisions:** `OD-20261221-STOCK-FUNDING`, `OD-20261221-RELEASE-ACCESS`, `A01`–`A46`, `ADR-008`–`ADR-014` (`OD-20261220`, `OD-20261220-HOTSPOT`), `v3.0 Ch. 31–32, 36–38, 44, 47`, `v4.0 Ch. 55, 57`
 
 ---
@@ -11,7 +11,7 @@
 
 | Surface | Base Path | Auth Mechanism | Consumers |
 | :--- | :--- | :--- | :--- |
-| **External REST API** | `/api/v1/*` | Laravel Sanctum Bearer Token + Mandatory TOTP MFA (privileged roles); least-privilege RBAC + release gates (`OD-20261221-RELEASE-ACCESS`) | Vue.js 3 SPA (Admin, Networks/Login Pages, Backup & Recovery, Finance, Support, Monitor, Partner Read-Only; Agent/Customer portals preserved as deferred & gated `FALSE` by default) |
+| **External REST API** | `/api/v1/*` | Laravel Sanctum Bearer Token + Mandatory TOTP MFA (privileged roles); least-privilege RBAC + release gates (`OD-20261221-RELEASE-ACCESS`) | Vue.js 3 SPA (Admin, Networks/Login Pages, Backup & Recovery, Finance, Support, Monitor, Partner Read-Only; agent sales remain deferred; customer access governed by `OD-20261225-CUSTOMER-ACCESS`) |
 | **Public Guest & Discovery API** | `/api/v1/public/*`, `/api/v1/health*` | Rate-limited unauthenticated (`A13`) | Guest voucher status check, public discovery, liveness/readiness probes |
 | **Internal RADIUS Gateway** | `/internal/radius/*` | Loopback-only (`127.0.0.1`) + `X-Radius-Internal-Token` | FreeRADIUS 3.2.x `rlm_rest` daemon exclusively |
 
@@ -148,6 +148,15 @@ Both **Phase 10 Network Connector adapters** and **Phase 21 Administration SPA p
 
 For full request/response schemas and security schemes for all **141** `/api/v1/*` operations across **132** paths (verified via `infra/scripts/verify-openapi-sync.py`), see [`docs/openapi.yaml`](openapi.yaml).
 
+## User / voucher activity report (Steps 22.3–22.4)
+
+`GET /api/v1/reports/user_activity` requires authentication and a server-authorized administrative or partner role. `search` matches the non-secret voucher UUID only: voucher login codes, usernames used as credentials, passwords and customer personal data must not be searchable or returned. A voucher UUID identifies an entitlement, not a verified unique person.
+
+- An administrative request with no partner or network filter keeps the existing global quota report (`authoritative_source: voucher_quotas`). Its voucher lifecycle fields, grant/consumption values, pending reserved bytes and uncertain locked bytes describe the authoritative global voucher quota. `date_from` / `date_to` filter voucher creation timestamps in this mode.
+- Partner requests and administrative requests filtered by `partner_id` or `network_id` return scoped activity only (`authoritative_source: accepted_usage_records+roaming_sessions+quota_reservations`). The authorized membership and any explicit partner/network filters are intersected on accepted usage and session sources; reservations are joined to the matching session only; unauthorized partner/network requests are rejected. Confirmed bytes and seconds are the sums of accepted usage deltas for the matching network(s), never raw RADIUS packet sums or the globally consumed voucher quota. For these scoped reports, `date_from` / `date_to` select usage observation timestamps and session start timestamps, respectively, using the existing shared date parser. They do not reconstruct historical session state as of the selected date.
+- Scoped rows are grouped by distinct voucher and use `voucher_id`, `voucher_uuid`, `first_activity_at_utc`, `confirmed_bytes_consumed`, `confirmed_seconds_consumed`, `active_session_count`, `uncertain_session_count` and local `status` (`ACTIVE`, `UNCERTAIN` or `HISTORICAL`). The existing global-only fields `total_bytes_granted`, `total_seconds_granted`, `active_bytes_reserved`, `uncertain_bytes_locked`, `activated_at_utc` and `expires_at_utc` are `null` for scoped reports, not inferred or set to zero. The reservation amount may depend on quota consumed at other networks; exposing even a local reservation amount may reveal global remaining quota. Scoped totals return `voucher_count`, `confirmed_bytes`, `active_session_count` and `uncertain_session_count`; `pending_reserved_bytes` and `estimated_uncertain_bytes` are `null`. Local session counts classify the associated reservation as `ACTIVE` or `UNCERTAIN`, regardless of intermediate session transport status; local status precedence is `ACTIVE`, then `UNCERTAIN`, then `HISTORICAL`. They distinguish current pending/uncertain activity without treating it as confirmed consumption.
+- Scope and filters apply to pagination and totals as well as rows; `status` filters local state in scoped mode, rather than global voucher lifecycle state. Scoped sorting accepts `first_activity_at_utc` instead of exposing global activation time; `activated_at_utc` remains a compatibility sort alias to that local timestamp. `voucher_id`, `status` and `confirmed_bytes_consumed` remain supported sort keys. The shared page size and sort-direction bounds apply.
+
 ## Local v4.0 reconciliation changes (2026-12-24)
 
 - The administrative settlement payment endpoint accepts a mandatory `network_allocations` list of distinct eligible network IDs and positive decimal-string amounts whose exact sum equals `amount`. The idempotency comparison binds the allocations as well as all other payment inputs.
@@ -170,7 +179,7 @@ See `docs/stitch-source/REMAINING_INTEGRATION_REPORT.md`, the matching OpenAPI p
 
 ## Customer Portal, Restricted Wallet & Consumption Accounting Endpoints
 
-Synchronized with `docs/openapi.yaml` (`161 paths, 177 operations`):
+Synchronized with the current OpenAPI route register:
 
 - **Public**:
   - `POST /api/v1/auth/customer/register` (`throttle:10,1`) — Self-registration for `customer_account` without mandatory email or phone verification; creates `customer_profiles` + `customer_wallets` atomically.
@@ -186,7 +195,7 @@ Synchronized with `docs/openapi.yaml` (`161 paths, 177 operations`):
   - `POST /customers/{customerId}/wallet/fund` (controlled idempotent direct funding)
   - `GET /wallet-recharge-requests`, `POST /wallet-recharge-requests/{requestId}/approve` (supports custom `approved_amount` + `review_notes`), `POST /wallet-recharge-requests/{requestId}/reject`
   - `GET /customer-modification-requests`, `POST /customer-modification-requests/{requestId}/review`
-  - `GET /customer-purchases`
+  - `GET /customer-purchases` — administrative audit rows include non-secret `voucher_uuid` and `voucher_id`, never voucher credentials. In `GET /customers/{customerId}`, card `username` and `password` are null; only customer-owned portal endpoints return usable credentials.
   - `GET /finance/accounting-dashboard` (separates non-revenue prepaid liabilities from consumption-only recognized revenue, commissions, settlements, and outstanding obligations)
 - **Network Owner (Partner) Financial Dashboard**:
   - `GET /api/v1/partner/financial-dashboard` (scoped strictly to authorized partner networks; excludes completed settlements from outstanding balances).
