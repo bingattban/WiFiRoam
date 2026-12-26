@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Branding\Services\BrandingManagerService;
+use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -103,9 +104,6 @@ final class PhaseVis04SecurityLeakageAndRecoveryTest extends TestCase
 
     public function test_synthetic_canary_voucher_credential_never_leaks_into_branding_or_audit_logs(): void
     {
-        $canaryCode = 'WR-CANARY-VIS04-987654';
-        $canaryPassword = 'CANARY-SECRET-PASS-77';
-
         Sanctum::actingAs($this->financeAdmin);
         $pkg = $this->postJson('/api/v1/admin/packages', [
             'code' => 'VIS04_CANARY_PKG',
@@ -116,27 +114,30 @@ final class PhaseVis04SecurityLeakageAndRecoveryTest extends TestCase
             'validity_duration_seconds' => 604800,
             'rate_limit_up_kbps' => 1024,
             'rate_limit_down_kbps' => 2048,
-            'credential_mode' => 'USERNAME_AND_PASSWORD',
+            'credential_mode' => 'DISTINCT_CREDENTIALS',
             'list_price' => '500.0000',
         ]);
         $pkg->assertStatus(201);
         $pkgId = (int) $pkg->json('data.package_id');
         $versionId = (int) DB::table('package_versions')->where('package_id', $pkgId)->value('id');
 
-        DB::table('vouchers')->insert([
-            'package_id' => $pkgId,
-            'package_version_id' => $versionId,
-            'username' => $canaryCode,
-            'password_encrypted' => encrypt($canaryPassword),
-            'credential_mode' => 'USERNAME_AND_PASSWORD',
-            'status' => 'AVAILABLE',
-            'data_limit_bytes' => 1073741824,
-            'consumed_bytes' => 0,
-            'remaining_bytes' => 1073741824,
-            'validity_duration_seconds' => 604800,
-            'created_at_utc' => now('UTC'),
-            'updated_at_utc' => now('UTC'),
-        ]);
+        // Use the production voucher generator so the canary has authentic credentials, a batch and quota.
+        $batch = app(VoucherGeneratorService::class)->generateBatch(
+            packageVersionId: $versionId,
+            quantity: 1,
+            fundingType: 'COMMERCIAL_PREPAID',
+            actorUserId: (int) $this->financeAdmin->id,
+        );
+        $canary = $batch['vouchers'][0];
+        $voucherId = (int) $canary['id'];
+        $canaryCode = (string) $canary['username'];
+        $canaryPassword = (string) $canary['password'];
+        $this->assertNotSame('', $canaryCode);
+        $this->assertNotSame('', $canaryPassword);
+        $this->assertNotSame($canaryCode, $canaryPassword);
+        $beforeVoucher = DB::table('vouchers')->where('id', $voucherId)->firstOrFail();
+        $beforeQuota = DB::table('voucher_quotas')->where('voucher_id', $voucherId)->firstOrFail();
+        $beforeVersion = DB::table('package_versions')->where('id', $versionId)->firstOrFail();
 
         // Perform branding publication and visual_tier update.
         Sanctum::actingAs($this->generalManager);
@@ -150,24 +151,32 @@ final class PhaseVis04SecurityLeakageAndRecoveryTest extends TestCase
         ])->assertOk();
 
         // Public branding and public packages must never expose voucher credentials.
-        $publicBranding = $this->getJson('/api/v1/public/branding')->getContent() ?: '';
-        $publicPackages = $this->getJson('/api/v1/public/packages')->getContent() ?: '';
+        $publicBranding = $this->getJson('/api/v1/public/branding')->assertOk()->getContent() ?: '';
+        $publicPackages = $this->getJson('/api/v1/public/packages')->assertOk()->getContent() ?: '';
+        $this->assertStringContainsString('VIS04_CANARY_PKG', $publicPackages);
         $this->assertStringNotContainsString($canaryCode, $publicBranding);
         $this->assertStringNotContainsString($canaryPassword, $publicBranding);
         $this->assertStringNotContainsString($canaryCode, $publicPackages);
         $this->assertStringNotContainsString($canaryPassword, $publicPackages);
 
         // Audit logs must never contain raw voucher credentials.
-        $auditDump = DB::table('audit_logs')->pluck('metadata_redacted_json')->implode("\n");
+        $auditDump = json_encode(DB::table('audit_logs')->get()->all(), JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString($canaryCode, $auditDump);
         $this->assertStringNotContainsString($canaryPassword, $auditDump);
 
         // Voucher commercial terms & balance must remain completely untouched.
-        $voucher = DB::table('vouchers')->where('username', $canaryCode)->first();
-        $this->assertNotNull($voucher);
-        $this->assertSame('AVAILABLE', $voucher->status);
-        $this->assertSame(1073741824, (int) $voucher->remaining_bytes);
-        $this->assertSame(0, (int) $voucher->consumed_bytes);
+        $voucher = DB::table('vouchers')->where('id', $voucherId)->firstOrFail();
+        $quota = DB::table('voucher_quotas')->where('voucher_id', $voucherId)->firstOrFail();
+        $version = DB::table('package_versions')->where('id', $versionId)->firstOrFail();
+        $this->assertSame('GENERATED', $voucher->status);
+        $this->assertSame($canaryCode, $voucher->username_display);
+        $this->assertSame(1073741824, (int) $quota->total_bytes_granted);
+        $this->assertSame(0, (int) $quota->confirmed_bytes_consumed);
+        $this->assertSame(0, (int) $quota->active_bytes_reserved);
+        $this->assertSame(0, (int) $quota->uncertain_bytes_locked);
+        $this->assertEquals($beforeVoucher, $voucher);
+        $this->assertEquals($beforeQuota, $quota);
+        $this->assertEquals($beforeVersion, $version);
     }
 
     public function test_failed_conflicting_publish_preserves_active_revision_atomically(): void
@@ -218,12 +227,11 @@ final class PhaseVis04SecurityLeakageAndRecoveryTest extends TestCase
         ]);
 
         $roleId = DB::table('roles')->where('slug', $roleSlug)->value('id');
-        if ($roleId !== null) {
-            DB::table('role_user')->insert([
-                'user_id' => $user->id,
-                'role_id' => $roleId,
-            ]);
-        }
+        $this->assertNotNull($roleId, "Expected seeded role {$roleSlug}.");
+        DB::table('role_user')->insert([
+            'user_id' => $user->id,
+            'role_id' => $roleId,
+        ]);
 
         return $user;
     }

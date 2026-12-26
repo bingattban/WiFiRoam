@@ -23,11 +23,22 @@ class IdentityAndTenantIsolationTest extends TestCase
         $this->seed(RoleAndPermissionSeeder::class);
     }
 
-    public function test_role_seeder_is_idempotent_and_seeds_all_eight_roles_and_defaults(): void
+    public function test_role_seeder_is_idempotent_and_seeds_all_nine_roles_and_defaults(): void
     {
         $this->seed(RoleAndPermissionSeeder::class);
 
-        $this->assertSame(8, DB::table('roles')->count());
+        $this->assertSame([
+            'customer_account',
+            'finance_admin',
+            'general_manager',
+            'network_ops',
+            'partner_operator',
+            'partner_owner',
+            'sales_agent',
+            'super_admin',
+            'support_agent',
+        ], DB::table('roles')->orderBy('slug')->pluck('slug')->all());
+        $this->assertDatabaseHas('roles', ['slug' => 'general_manager', 'requires_mfa' => true]);
         $this->assertSame('"YER"', DB::table('system_settings')->where('key', 'default_currency')->value('value_json'));
         $this->assertSame('"Asia\/Aden"', DB::table('system_settings')->where('key', 'accounting_timezone')->value('value_json'));
     }

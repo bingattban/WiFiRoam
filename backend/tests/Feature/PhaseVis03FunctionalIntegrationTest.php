@@ -64,15 +64,25 @@ final class PhaseVis03FunctionalIntegrationTest extends TestCase
             actorUserId: (int) $this->superAdmin->id,
         );
 
-        $beforeVouchers = DB::table('vouchers')->where('batch_id', $batch['batch_id'])->get(['id', 'status', 'remaining_bytes'])->all();
+        $beforeVouchers = DB::table('vouchers')->where('batch_id', $batch['batch_id'])->orderBy('id')->get();
+        $voucherIds = $beforeVouchers->pluck('id')->all();
+        $beforeQuotas = DB::table('voucher_quotas')->whereIn('voucher_id', $voucherIds)->orderBy('voucher_id')->get()->all();
+        $beforeVersions = DB::table('package_versions')->where('package_id', $pkg['package_id'])->orderBy('id')->get()->all();
+        $this->assertCount(2, $beforeVouchers);
+        $this->assertCount(2, $beforeQuotas);
+        $this->assertCount(1, $beforeVersions);
 
         // 2. Render generic printable HTML + PDF + offline non-URL QR
-        $genericPrint = $printSvc->renderBatchPrint($this->superAdmin, (int) $batch['batch_id'], 'A4_GRID', true);
+        $genericPrint = $printSvc->renderBatchPrint($this->superAdmin, (int) $batch['batch_id'], 'STANDARD_GRID_A4', true);
         $this->assertSame('generic', $genericPrint['visual_tier']);
         $this->assertFalse($genericPrint['contains_url_credentials']);
         $this->assertStringContainsString('data-visual-tier="generic"', $genericPrint['html']);
         $this->assertStringContainsString('color-scheme: light', $genericPrint['html']);
         $this->assertNotNull($genericPrint['pdf_base64']);
+        $this->assertStringStartsWith('%PDF-', (string) base64_decode($genericPrint['pdf_base64'], true));
+        foreach ($genericPrint['cards'] as $card) {
+            $this->assertStringStartsWith('WIFIROAM:V1;M=CODE;U=', $card['qr_payload']);
+        }
 
         // 3. Change visual_tier via API -> vouchers, versions, and balances remain completely intact
         Sanctum::actingAs($this->superAdmin);
@@ -80,16 +90,20 @@ final class PhaseVis03FunctionalIntegrationTest extends TestCase
             'visual_tier' => 'standard_monthly',
         ])->assertOk()->assertJsonPath('data.visual_tier', 'standard_monthly');
 
-        $afterVouchers = DB::table('vouchers')->where('batch_id', $batch['batch_id'])->get(['id', 'status', 'remaining_bytes'])->all();
-        $this->assertEquals($beforeVouchers, $afterVouchers);
+        $afterVouchers = DB::table('vouchers')->where('batch_id', $batch['batch_id'])->orderBy('id')->get()->all();
+        $afterQuotas = DB::table('voucher_quotas')->whereIn('voucher_id', $voucherIds)->orderBy('voucher_id')->get()->all();
+        $afterVersions = DB::table('package_versions')->where('package_id', $pkg['package_id'])->orderBy('id')->get()->all();
+        $this->assertEquals($beforeVouchers->all(), $afterVouchers);
+        $this->assertEquals($beforeQuotas, $afterQuotas);
+        $this->assertEquals($beforeVersions, $afterVersions);
 
-        $updatedPrint = $printSvc->renderBatchPrint($this->superAdmin, (int) $batch['batch_id'], 'A4_GRID', false);
+        $updatedPrint = $printSvc->renderBatchPrint($this->superAdmin, (int) $batch['batch_id'], 'STANDARD_GRID_A4', false);
         $this->assertSame('standard_monthly', $updatedPrint['visual_tier']);
         $this->assertStringContainsString('data-visual-tier="standard_monthly"', $updatedPrint['html']);
 
         // 4. Unauthorized customer cannot print voucher batch
         $this->expectException(AuthorizationException::class);
-        $printSvc->renderBatchPrint($this->customerUser, (int) $batch['batch_id'], 'A4_GRID', false);
+        $printSvc->renderBatchPrint($this->customerUser, (int) $batch['batch_id'], 'STANDARD_GRID_A4', false);
     }
 
     public function test_public_packages_endpoint_exposes_explicit_visual_tier(): void
@@ -127,12 +141,11 @@ final class PhaseVis03FunctionalIntegrationTest extends TestCase
         ]);
 
         $roleId = DB::table('roles')->where('slug', $roleSlug)->value('id');
-        if ($roleId !== null) {
-            DB::table('role_user')->insert([
-                'user_id' => $user->id,
-                'role_id' => $roleId,
-            ]);
-        }
+        $this->assertNotNull($roleId, "Expected seeded role {$roleSlug}.");
+        DB::table('role_user')->insert([
+            'user_id' => $user->id,
+            'role_id' => $roleId,
+        ]);
 
         return $user;
     }

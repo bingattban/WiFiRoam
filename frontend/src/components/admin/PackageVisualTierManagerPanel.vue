@@ -83,7 +83,14 @@ async function loadPackages() {
   try {
     packages.value = await fetchAdminPackages(props.authToken);
   } catch (err) {
-    errorMessage.value = err instanceof Error ? err.message : String(err);
+    packages.value = [];
+    errorMessage.value =
+      err instanceof Error &&
+      (err.message === 'INVALID_PACKAGES_RESPONSE' || err.message === 'INVALID_API_RESPONSE')
+        ? t('استجابة قائمة الباقات غير صالحة.', 'Invalid package list response.')
+        : err instanceof Error
+          ? err.message
+          : String(err);
   } finally {
     loading.value = false;
   }
@@ -295,6 +302,9 @@ onMounted(() => {
     </div>
     <p v-else-if="loading" class="text-xs text-slate-500" role="status">
       {{ t('جارٍ تحميل الباقات…', 'Loading packages…') }}
+    </p>
+    <p v-else-if="!errorMessage" class="text-xs text-slate-500">
+      {{ t('لا توجد باقات متاحة.', 'No packages available.') }}
     </p>
   </BaseCard>
 </template>

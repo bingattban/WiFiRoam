@@ -122,6 +122,9 @@ describe('Phase 21 Part 04 (Steps 21.10–21.11)', () => {
           status: 201,
         });
       }
+      if (url.includes('/admin/packages') && method === 'GET') {
+        return new Response(JSON.stringify({ data: { packages: [] } }), { status: 200 });
+      }
       if (url.includes('/public/vouchers/status')) {
         return new Response(
           JSON.stringify({

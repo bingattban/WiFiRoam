@@ -13,6 +13,7 @@ class RoleAndPermissionSeeder extends Seeder
     {
         $roles = [
             ['slug' => 'super_admin', 'name_en' => 'Super Admin', 'name_ar' => 'المدير الأعلى', 'requires_mfa' => true],
+            ['slug' => 'general_manager', 'name_en' => 'General Manager', 'name_ar' => 'المدير العام', 'requires_mfa' => true],
             ['slug' => 'finance_admin', 'name_en' => 'Finance Admin', 'name_ar' => 'مدير المالية', 'requires_mfa' => true],
             ['slug' => 'network_ops', 'name_en' => 'Network Operations', 'name_ar' => 'عمليات الشبكات', 'requires_mfa' => true],
             ['slug' => 'support_agent', 'name_en' => 'Support Agent', 'name_ar' => 'الدعم الفني', 'requires_mfa' => true],

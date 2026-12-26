@@ -330,7 +330,7 @@ final class BrandingManagerService
         ?string $actorRole,
         ?Request $request = null,
     ): array {
-        return DB::transaction(function () use ($expectedRevisionNumber, $reasonCode, $notes, $actorUserId, $actorRole, $request): array {
+        $result = DB::transaction(function () use ($expectedRevisionNumber, $reasonCode, $notes, $actorUserId, $actorRole, $request): array {
             $activeRev = DB::table('branding_revisions')
                 ->where('status', 'PUBLISHED')
                 ->orderByDesc('revision_number')
@@ -353,7 +353,8 @@ final class BrandingManagerService
                     ],
                     request: $request,
                 );
-                throw new DomainException("BRANDING_CONFLICT: Expected active revision {$expectedRevisionNumber}, but current active revision is {$currentRevNum}.");
+                // Commit the conflict audit without changing the active revision.
+                return ['conflict' => "BRANDING_CONFLICT: Expected active revision {$expectedRevisionNumber}, but current active revision is {$currentRevNum}."];
             }
 
             $draft = DB::table('branding_revisions')
@@ -457,6 +458,12 @@ final class BrandingManagerService
                 'changed_slots' => array_keys($draftOverrides),
             ];
         }, 3);
+
+        if (isset($result['conflict'])) {
+            throw new DomainException($result['conflict']);
+        }
+
+        return $result;
     }
 
     /**
@@ -648,28 +655,37 @@ final class BrandingManagerService
         ?string $actorRole,
         ?Request $request = null,
     ): array {
-        $nextEpoch = $this->readManualCacheEpoch() + 1;
-        DB::table('system_settings')->updateOrInsert(
-            ['key' => 'branding_cache_epoch'],
-            [
+        return DB::transaction(function () use ($reasonCode, $actorUserId, $actorRole, $request): array {
+            $now = now('UTC');
+            DB::table('system_settings')->insertOrIgnore([
+                'key' => 'branding_cache_epoch',
+                'value_json' => json_encode(1, JSON_THROW_ON_ERROR),
+                'updated_by_user_id' => $actorUserId,
+                'updated_at_utc' => $now,
+            ]);
+            $row = DB::table('system_settings')->where('key', 'branding_cache_epoch')->lockForUpdate()->firstOrFail();
+            $decoded = json_decode((string) $row->value_json, true);
+            $nextEpoch = (is_numeric($decoded) ? max(1, (int) $decoded) : 1) + 1;
+
+            DB::table('system_settings')->where('key', 'branding_cache_epoch')->update([
                 'value_json' => json_encode($nextEpoch, JSON_THROW_ON_ERROR),
                 'updated_by_user_id' => $actorUserId,
-                'updated_at_utc' => now('UTC'),
-            ],
-        );
+                'updated_at_utc' => $now,
+            ]);
 
-        $this->audit->record(
-            action: 'branding.cache_revalidated',
-            actorUserId: $actorUserId,
-            actorRole: $actorRole,
-            targetType: 'branding',
-            targetId: 'cache_epoch',
-            reasonCode: $reasonCode,
-            metadata: ['cache_epoch' => $nextEpoch, 'result' => 'success'],
-            request: $request,
-        );
+            $this->audit->record(
+                action: 'branding.cache_revalidated',
+                actorUserId: $actorUserId,
+                actorRole: $actorRole,
+                targetType: 'branding',
+                targetId: 'cache_epoch',
+                reasonCode: $reasonCode,
+                metadata: ['cache_epoch' => $nextEpoch, 'result' => 'success'],
+                request: $request,
+            );
 
-        return ['cache_epoch' => $nextEpoch];
+            return ['cache_epoch' => $nextEpoch];
+        }, 3);
     }
 
     /**

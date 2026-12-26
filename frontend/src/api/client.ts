@@ -2071,10 +2071,29 @@ export interface AdminPackageItem {
   versions: AdminPackageVersionItem[];
 }
 
+function isAdminPackageItem(value: unknown): value is AdminPackageItem {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const item = value as Partial<AdminPackageItem>;
+  return (
+    typeof item.id === 'number' &&
+    Number.isSafeInteger(item.id) &&
+    item.id > 0 &&
+    typeof item.code === 'string' &&
+    typeof item.name_ar === 'string' &&
+    typeof item.name_en === 'string' &&
+    typeof item.visual_tier === 'string' &&
+    typeof item.status === 'string' &&
+    Array.isArray(item.versions)
+  );
+}
+
 export async function fetchAdminPackages(token: string): Promise<AdminPackageItem[]> {
-  const data = await requestJson<{ packages: AdminPackageItem[] }>('/api/v1/admin/packages', {
+  const data = await requestJson<{ packages?: unknown } | null>('/api/v1/admin/packages', {
     token,
   });
+  if (!Array.isArray(data?.packages) || !data.packages.every(isAdminPackageItem)) {
+    throw new Error('INVALID_PACKAGES_RESPONSE');
+  }
   return data.packages;
 }
 

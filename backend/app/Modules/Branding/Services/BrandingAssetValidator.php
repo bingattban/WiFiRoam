@@ -34,8 +34,11 @@ final class BrandingAssetValidator
         }
 
         $originalName = (string) $file->getClientOriginalName();
+        // Symfony normalizes getClientOriginalName() to a basename. Reject a submitted path instead of silently accepting it.
+        $originalPath = $file->getClientOriginalPath();
         if (
             $originalName === ''
+            || $originalPath !== $originalName
             || str_contains($originalName, "\0")
             || str_contains($originalName, '..')
             || str_contains($originalName, '/')

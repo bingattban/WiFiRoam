@@ -67,7 +67,8 @@ class ReleasePortalAccessTest extends TestCase
         $admin = $this->account('super_admin');
         Sanctum::actingAs($admin);
         $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.portal_layer', 'ADMINISTRATION');
-        $this->getJson('/api/v1/admin/roles')->assertOk()->assertJsonCount(7, 'data.roles');
+        $this->getJson('/api/v1/admin/roles')->assertOk()->assertJsonCount(8, 'data.roles')
+            ->assertJsonFragment(['slug' => 'general_manager']);
         $this->postJson('/api/v1/admin/sales/agents')->assertForbidden()->assertJsonPath('error.code', 'FEATURE_DEFERRED');
         $this->postJson('/api/v1/agent/sales/orders')->assertForbidden();
         $this->assertDatabaseCount('sales_orders', 0);

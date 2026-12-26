@@ -146,11 +146,19 @@ final class PhaseVis01BrandingAndVisualTierTest extends TestCase
         $this->getJson('/api/v1/public/branding')->assertJsonPath('data.assets.logo.source', 'override');
 
         // Manual cache revalidation bumps cache_epoch without code changes.
+        $beforeCache = $this->getJson('/api/v1/public/branding')->assertOk();
+        $beforeEpoch = (int) $beforeCache->json('data.cache_epoch');
+        $beforeEtag = (string) $beforeCache->headers->get('ETag');
         $reval = $this->postJson('/api/v1/admin/branding/cache/revalidate', [
             'reason_code' => 'MANUAL_FILE_SWAP',
         ]);
         $reval->assertOk();
-        $this->assertSame(2, (int) $reval->json('data.cache_epoch'));
+        $this->assertSame($beforeEpoch + 1, (int) $reval->json('data.cache_epoch'));
+        $afterCache = $this->getJson('/api/v1/public/branding')->assertOk()
+            ->assertJsonPath('data.cache_epoch', $beforeEpoch + 1)
+            ->assertJsonPath('data.revision_number', $beforeCache->json('data.revision_number'))
+            ->assertJsonPath('data.assets.logo.source', 'override');
+        $this->assertNotSame($beforeEtag, (string) $afterCache->headers->get('ETag'));
 
         // Audit logs recorded without raw SVG binary content.
         $actions = DB::table('audit_logs')->where('target_type', 'branding')->pluck('action')->all();
@@ -255,12 +263,11 @@ final class PhaseVis01BrandingAndVisualTierTest extends TestCase
         ]);
 
         $roleId = DB::table('roles')->where('slug', $roleSlug)->value('id');
-        if ($roleId !== null) {
-            DB::table('role_user')->insert([
-                'user_id' => $user->id,
-                'role_id' => $roleId,
-            ]);
-        }
+        $this->assertNotNull($roleId, "Expected seeded role {$roleSlug}.");
+        DB::table('role_user')->insert([
+            'user_id' => $user->id,
+            'role_id' => $roleId,
+        ]);
 
         return $user;
     }
