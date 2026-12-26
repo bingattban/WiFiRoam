@@ -114,10 +114,10 @@ final class FinanceSettlementController extends Controller
         }
 
         $statements = $query->get()->map(function (object $statement): array {
-            $outstanding = bcsub((string) $statement->net_payable_amount, (string) $statement->paid_amount, 4);
-            if (bccomp($outstanding, '0.0000', 4) < 0) {
-                $outstanding = '0.0000';
-            }
+            $outstanding = $this->projection->calculateOutstandingBalance(
+                $statement->net_payable_amount,
+                $statement->paid_amount,
+            );
 
             return array_merge((array) $statement, [
                 'outstanding_balance' => $outstanding,
@@ -222,8 +222,8 @@ final class FinanceSettlementController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        if (! $user->canManageFinance()) {
-            return ApiResponse::error('FORBIDDEN', 'Finance administrator role required.', 403, [], $request);
+        if (! $user->canExecuteSettlementPayments()) {
+            return ApiResponse::error('FORBIDDEN', 'General Manager role required to execute settlement payments.', 403, [], $request);
         }
 
         $validated = $request->validate([
@@ -234,6 +234,13 @@ final class FinanceSettlementController extends Controller
             'approval_notes' => ['nullable', 'string', 'max:1000'],
             'paid_at_utc' => ['nullable', 'date'],
             'allow_open_period_allocation' => ['nullable', 'boolean'],
+            'expected_snapshot_hash' => ['nullable', 'string', 'size:64'],
+            'initial_status' => ['nullable', 'in:PENDING,EXECUTED,MATCHED,FAILED'],
+            'evidence_reference' => ['nullable', 'string', 'max:191'],
+            'failure_reason' => ['nullable', 'string', 'max:500'],
+            'network_allocations' => ['required', 'array', 'min:1', 'max:1000'],
+            'network_allocations.*.network_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'network_allocations.*.amount' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/D', 'gt:0'],
         ]);
 
         try {
@@ -248,6 +255,14 @@ final class FinanceSettlementController extends Controller
                 approvalNotes: isset($validated['approval_notes']) ? (string) $validated['approval_notes'] : null,
                 paidAtUtc: ! empty($validated['paid_at_utc']) ? Carbon::parse((string) $validated['paid_at_utc'], 'UTC') : null,
                 allowOpenPeriodAllocation: (bool) ($validated['allow_open_period_allocation'] ?? false),
+                expectedSnapshotHash: isset($validated['expected_snapshot_hash']) ? (string) $validated['expected_snapshot_hash'] : null,
+                networkAllocations: array_map(static fn (array $row): array => [
+                    'network_id' => (int) $row['network_id'],
+                    'amount' => (string) $row['amount'],
+                ], $validated['network_allocations']),
+                initialStatus: (string) ($validated['initial_status'] ?? SettlementEngineService::PAYMENT_STATUS_EXECUTED),
+                evidenceReference: isset($validated['evidence_reference']) ? (string) $validated['evidence_reference'] : null,
+                failureReason: isset($validated['failure_reason']) ? (string) $validated['failure_reason'] : null,
             );
             $payable = $this->engine->calculatePayableSummary($statementId);
         } catch (DomainException $e) {
@@ -258,6 +273,35 @@ final class FinanceSettlementController extends Controller
             'payment_id' => $paymentId,
             'payable' => $payable,
         ], 201, $request);
+    }
+
+    public function transitionPaymentStatus(Request $request, int $paymentId): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        if (! $user->canExecuteSettlementPayments()) {
+            return ApiResponse::error('FORBIDDEN', 'General Manager role required to transition settlement payments.', 403, [], $request);
+        }
+
+        $validated = $request->validate([
+            'target_status' => ['required', 'in:PENDING,EXECUTED,MATCHED,FAILED,CANCELLED,REVERSED'],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'evidence_reference' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        try {
+            $result = $this->engine->transitionPaymentStatus(
+                paymentId: $paymentId,
+                targetStatus: (string) $validated['target_status'],
+                actorUserId: (int) $user->id,
+                reason: isset($validated['reason']) ? (string) $validated['reason'] : null,
+                evidenceReference: isset($validated['evidence_reference']) ? (string) $validated['evidence_reference'] : null,
+            );
+        } catch (DomainException $e) {
+            return ApiResponse::error('SETTLEMENT_PAYMENT_TRANSITION_REJECTED', $e->getMessage(), 422, [], $request);
+        }
+
+        return ApiResponse::ok($result, 200, $request);
     }
 
     public function postAdjustment(Request $request, int $statementId): JsonResponse

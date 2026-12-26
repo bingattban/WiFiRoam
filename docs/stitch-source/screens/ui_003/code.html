@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>استعلام رصيد الكرت (حالة الخطأ وتجاوز الحد) | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- 01-Public Shell Header -->
+    <header class="bg-surface border-b border-border sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto h-16 px-xl flex items-center justify-between gap-lg">
+        <a data-stitch-href="#home" class="flex items-center gap-md rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+
+        <nav aria-label="التنقل العام" class="flex items-center gap-sm md:gap-md">
+          <a data-stitch-href="#networks" class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface font-label text-label-lg" aria-disabled="true">الشبكات المتاحة</a>
+          <a data-stitch-href="#partner-apply" class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface font-label text-label-lg" aria-disabled="true">انضم إلينا</a>
+          <a data-stitch-href="#sign-in" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong font-label text-label-lg" aria-disabled="true">تسجيل الدخول</a>
+          <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>
+            <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+            <span dir="ltr">EN</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-[500px] mx-auto px-xl py-2xl flex flex-col gap-md">
+      <div>
+        <a data-stitch-href="#home" class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded text-text-secondary hover:text-on-surface font-label text-label-md" aria-disabled="true">
+          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>العودة إلى الموقع التعريفي</span>
+        </a>
+      </div>
+
+      <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+        <header class="flex flex-col gap-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">استعلام رصيد الكرت</h1>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            2026-12-23 17:02 Asia/Aden
+          </span>
+        </header>
+
+        <!-- Rate Limit Warning -->
+        <div role="alert" class="p-md rounded bg-status-warning text-on-status-warning flex items-start gap-sm">
+          <i data-lucide="clock" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md">تم تجاوز حد المحاولات المسموح به مؤقتاً</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">
+              يرجى الانتظار <span class="tabular-nums font-medium" dir="ltr">60</span> ثانية قبل إعادة التحقق من الرصيد.
+            </span>
+          </div>
+        </div>
+
+        <!-- Neutral Invalid / Expired / Unavailable Error -->
+        <div role="alert" class="p-md rounded bg-status-danger text-on-status-danger flex items-start gap-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">
+            تعذر التحقق من الكرت: البيانات المدخلة غير صالحة، أو الكرت منتهي الصلاحية، أو الخدمة غير متاحة حالياً.
+          </span>
+        </div>
+
+        <div class="flex flex-col gap-md" data-stitch-element="form">
+          <div class="flex flex-col gap-xs">
+            <label for="err-voucher-code" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              رمز الكرت الموحد <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="err-voucher-code" type="text" aria-invalid="true" class="h-11 px-md rounded border border-danger bg-surface text-body-md text-on-surface tabular-nums" dir="ltr" disabled>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="err-voucher-pass" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              كلمة المرور (عند الحاجة)
+            </label>
+            <div class="flex items-center gap-sm">
+              <input id="err-voucher-pass" type="password" placeholder="اختياري" class="flex-1 min-w-0 h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+              <button type="button" aria-label="إظهار كلمة المرور" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border-strong shrink-0" disabled>
+                <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-sm border-t border-border flex items-center justify-between gap-md">
+            <button type="reset" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong font-label text-label-lg" disabled>مسح</button>
+            <button type="button" disabled class="inline-flex items-center justify-center gap-sm min-h-[44px] px-xl rounded bg-primary text-on-primary font-label text-label-lg opacity-50 cursor-not-allowed">
+              <span>تحقق من الرصيد (58s)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

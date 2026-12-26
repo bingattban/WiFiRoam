@@ -185,12 +185,12 @@ final class BillingController extends Controller
         ]);
 
         try {
-            $this->anomalyHolds->releaseHold($holdId, (int) $user->id, (string) $validated['review_notes']);
+            $result = $this->anomalyHolds->releaseHold($holdId, (int) $user->id, (string) $validated['review_notes']);
         } catch (DomainException $e) {
             return ApiResponse::error('ANOMALY_HOLD_RELEASE_REJECTED', $e->getMessage(), 422, [], $request);
         }
 
-        return ApiResponse::ok(['hold_id' => $holdId, 'status' => 'RELEASED'], 200, $request);
+        return ApiResponse::ok($result, 200, $request);
     }
 
     public function correctAnomalyHold(Request $request, int $holdId): JsonResponse

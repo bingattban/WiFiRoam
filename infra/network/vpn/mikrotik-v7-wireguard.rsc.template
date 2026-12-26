@@ -1,12 +1,13 @@
 # Wi-Fi Roam | تجوال واي فاي — MikroTik RouterOS v7 WireGuard + RADIUS Template (Step 25.7)
-# Apply ONLY in Group G after backing up router config (/system backup save + /export).
-# Non-destructive coexistence: does NOT remove or modify existing local Hotspot users/profiles.
+# Apply ONLY in Group G after taking an encrypted router backup (/system/backup/save + /export).
+# Non-destructive coexistence: does NOT remove or modify existing local Hotspot users, profiles, queues, or default routes.
+# Traffic scope: strictly /32 to central RADIUS (10.250.0.1/32); subscriber Internet MUST remain local egress.
 
 # 1. Create dedicated WireGuard interface for Wi-Fi Roam RADIUS tunnel
-/interface/wireguard/add name=wg-wifiroam listen-port=51821 mtu=1420 comment="Wi-Fi Roam RADIUS Tunnel"
-/ip/address/add address=<ROUTER_TUNNEL_IP>/24 interface=wg-wifiroam comment="Wi-Fi Roam Tunnel IP"
+/interface/wireguard/add name=wg-wifiroam listen-port=51821 mtu=1420 comment="wifi-roam-managed: RADIUS Tunnel"
+/ip/address/add address=<ROUTER_TUNNEL_IP>/24 interface=wg-wifiroam comment="wifi-roam-managed: Tunnel IP"
 
-# 2. Add Wi-Fi Roam central server peer
+# 2. Add Wi-Fi Roam central server peer (strict /32 allowed-address — never default route)
 /interface/wireguard/peers/add \
   interface=wg-wifiroam \
   public-key="<SERVER_PUBLIC_KEY>" \
@@ -15,7 +16,7 @@
   endpoint-port=<WG_PORT> \
   allowed-address=10.250.0.1/32 \
   persistent-keepalive=25s \
-  comment="Wi-Fi Roam Central RADIUS"
+  comment="wifi-roam-managed: Central RADIUS Peer"
 
 # 3. Configure RADIUS client strictly over WireGuard tunnel IP (10.250.0.1)
 /radius/add \
@@ -26,9 +27,16 @@
   accounting-port=1813 \
   timeout=3s \
   src-address=<ROUTER_TUNNEL_IP> \
-  comment="Wi-Fi Roam Unified Roaming"
+  comment="wifi-roam-managed: Unified Roaming (v7)"
 
-# 4. Enable RADIUS CoA/Disconnect strictly from WireGuard server IP
+# 4. Enable RADIUS CoA/Disconnect strictly from WireGuard server IP (scoped, non-destructive)
 /radius/incoming/set accept=yes port=3799
-/ip/firewall/filter/add chain=input action=accept protocol=udp dst-port=3799 src-address=10.250.0.1 in-interface=wg-wifiroam comment="Allow Wi-Fi Roam CoA over WG"
-/ip/firewall/filter/add chain=input action=drop protocol=udp dst-port=3799 comment="Drop non-VPN CoA packets"
+/ip/firewall/filter/add chain=input action=accept protocol=udp dst-port=3799 src-address=10.250.0.1 in-interface=wg-wifiroam place-before=0 comment="wifi-roam-managed: Allow CoA over WG"
+/ip/firewall/filter/add chain=input action=drop protocol=udp dst-port=3799 in-interface=!wg-wifiroam comment="wifi-roam-managed: Drop non-VPN CoA"
+
+# === SCOPED ROLLBACK (Removes ONLY wifi-roam-managed items; preserves all existing local Hotspot & router config) ===
+# /ip/firewall/filter/remove [find comment~"^wifi-roam-managed:"]
+# /radius/remove [find comment~"^wifi-roam-managed:"]
+# /interface/wireguard/peers/remove [find comment~"^wifi-roam-managed:"]
+# /ip/address/remove [find comment~"^wifi-roam-managed:"]
+# /interface/wireguard/remove [find name=wg-wifiroam]

@@ -16,9 +16,13 @@ wg*.conf
 google-drive-credentials*.json
 radius/live/
 mikrotik/live/
+*.live
+*vouchers*.csv
+!*vouchers*.example.csv
 
 # Backups, Binlogs & Database Dumps (ADR-013)
 *.sql
+!infra/poc-radius-07-9/schema.sql
 *.sql.gz
 *.sql.zst
 *.sql.gz.enc

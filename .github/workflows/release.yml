@@ -6,6 +6,7 @@ on:
     tags: ['v*']
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -36,7 +37,7 @@ jobs:
           coverage: none
       - uses: actions/setup-node@v4
         with:
-          node-version: '18.20.4'
+          node-version: '22.24.0'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
       - name: Prepare MariaDB binlog and RADIUS test transport
@@ -55,8 +56,10 @@ jobs:
           docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized
           docker exec -e MYSQL_PWD=root "$MARIADB_CONTAINER" mariadb --user=root --batch --skip-column-names -e 'SHOW MASTER STATUS' | grep 'wifi-roam-ci-bin'
           sudo apt-get update
-          sudo apt-get install -y freeradius-utils restic rclone
+          sudo apt-get install -y freeradius-utils mariadb-client fonts-noto-core fonts-dejavu-core restic rclone
           command -v radclient
+          command -v mariadb-dump
+          command -v google-chrome || command -v chromium
       - name: Verify Backend (Pint + Larastan + PHPUnit)
         working-directory: backend
         env:
@@ -66,6 +69,9 @@ jobs:
           DB_DATABASE: wifi_roam_test
           DB_USERNAME: root
           DB_PASSWORD: root
+          # Integration tests use the disposable database identity; production requires scoped backup credentials.
+          DB_BACKUP_USERNAME: ''
+          DB_BACKUP_PASSWORD: ''
         run: |
           composer install --no-interaction --prefer-dist
           cp .env.example .env
@@ -82,6 +88,7 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
+          node --check public/theme-init.js
           npm run format:check
           npm run lint
           npm run typecheck
@@ -90,7 +97,7 @@ jobs:
       - name: npm production security audit (required before packaging)
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
-      - name: Verify Shell Scripts & Step 25.7 Network Templates
+      - name: Verify Shell Scripts, VIS Gates & Step 25.7 Network Templates
         run: |
           for f in *.sh infra/scripts/*.sh infra/freeradius/*.sh infra/network/*.sh infra/poc-radius-07-9/*.sh; do
             if [ -f "$f" ]; then
@@ -98,7 +105,11 @@ jobs:
             fi
           done
           bash infra/network/verify-templates.sh
+          bash infra/tests/production-env-integrity.sh
+          python3 infra/tests/radius-rest-json-contract.py
           python3 infra/tests/release-artifact-integrity.py
+          python3 infra/scripts/verify-vis-gates.py
+          python3 infra/scripts/verify-openapi-sync.py
           bash infra/tests/backup-mirror-integrity.sh
           bash infra/tests/backup-restic-integrity.sh --real
           bash infra/tests/binlog-shipping-integrity.sh --real
@@ -140,7 +151,7 @@ jobs:
       - name: Build Frontend dist for Linux release bundle
         uses: actions/setup-node@v4
         with:
-          node-version: '18.20.4'
+          node-version: '22.24.0'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
       - name: Verify captive-portal assets (zero CDN) & assemble Linux release tarball with SHA-256
@@ -153,7 +164,7 @@ jobs:
           cd frontend && npm ci && npm run build && cd ..
           tar --exclude='.git' --exclude='backend/vendor' --exclude='frontend/node_modules' \
               --exclude='backend/.env' --exclude='frontend/.env' --exclude='frontend/.env.*' \
-              --exclude='backend/storage/app/backups' --exclude='backend/storage/app/private' --exclude='*.enc' \
+              --exclude='backend/storage/app/backups' --exclude='backend/storage/app/private' --exclude='backend/storage/app/branding/overrides' --exclude='*.enc' --exclude='__pycache__' --exclude='*.pyc' --exclude='backend/storage/logs/*.log' \
               -czf wifi-roam-linux-${GITHUB_SHA::7}.tar.gz \
               backend frontend hotspot hotspot-templates.sha256 infra docs \
               Dockerfile .dockerignore compose.yaml docker-compose.prod.yml docker-compose.yml .env.example \
@@ -163,9 +174,21 @@ jobs:
           sha256sum -c wifi-roam-linux-${GITHUB_SHA::7}.tar.gz.sha256
           archive="wifi-roam-linux-${GITHUB_SHA::7}.tar.gz"
           tar -tzf "$archive" > "$RUNNER_TEMP/wr-release-files.txt"
-          for file in frontend/package.json frontend/package-lock.json frontend/src/main.ts frontend/dist/index.html .dockerignore compose.yaml infra/tests/production-compose-smoke.sh; do
+          for file in frontend/package.json frontend/package-lock.json frontend/src/main.ts frontend/dist/index.html frontend/public/theme-init.js frontend/public/assets/branding/defaults/logo.svg .dockerignore compose.yaml infra/tests/production-compose-smoke.sh; do
             grep -Fxq "$file" "$RUNNER_TEMP/wr-release-files.txt"
           done
+      - name: Generate machine-readable release provenance manifest (Steps 25.9-25.10)
+        run: |
+          php_id="$(docker image inspect --format '{{.Id}}' wifi-roam-php:candidate 2>/dev/null || true)"
+          nginx_id="$(docker image inspect --format '{{.Id}}' wifi-roam-nginx:candidate 2>/dev/null || true)"
+          python3 infra/scripts/generate-release-manifest.py \
+            --repo-root . \
+            --artifact "wifi-roam-linux-${GITHUB_SHA::7}.tar.gz" \
+            --source-sha "$GITHUB_SHA" \
+            --signing-authority "EPHEMERAL_CI_LAB_ONLY" \
+            --php-image-id "$php_id" \
+            --nginx-image-id "$nginx_id" \
+            --output "wifi-roam-linux-${GITHUB_SHA::7}.provenance.json"
       - name: Verify actual Linux package staging with isolated ephemeral signature
         run: python3 infra/tests/release-artifact-integrity.py --actual "wifi-roam-linux-${GITHUB_SHA::7}.tar.gz" --sha "$GITHUB_SHA"
       - name: Verify actual host updater, rollback and data preservation (Step 25.4)
@@ -179,5 +202,6 @@ jobs:
           path: |
             wifi-roam-linux-*.tar.gz
             wifi-roam-linux-*.tar.gz.sha256
+            wifi-roam-linux-*.provenance.json
             hotspot-templates.sha256
           retention-days: 14

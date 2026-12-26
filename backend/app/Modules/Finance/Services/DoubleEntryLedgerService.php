@@ -44,7 +44,8 @@ final class DoubleEntryLedgerService
 
         $now = now('UTC');
 
-        return DB::table('ledger_accounts')->insertGetId([
+        // Concurrency-safe creation: insertOrIgnore avoids 1062 race on UNIQUE(code) across concurrent transactions
+        DB::table('ledger_accounts')->insertOrIgnore([
             'code' => $code,
             'name' => $name,
             'account_type' => $accountType,
@@ -55,11 +56,26 @@ final class DoubleEntryLedgerService
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+
+        $resolved = DB::table('ledger_accounts')->where('code', $code)->sharedLock()->firstOrFail();
+        $resolvedOwnerId = $resolved->owner_id !== null ? (int) $resolved->owner_id : null;
+        if (
+            $resolved->account_type !== $accountType
+            || $resolved->owner_type !== $ownerType
+            || $resolvedOwnerId !== $ownerId
+            || $resolved->currency_code !== $normalizedCurrency
+        ) {
+            throw new DomainException(
+                "Incompatible account definition for {$code}: existing ({$resolved->account_type}/{$resolved->owner_type}/{$resolved->currency_code}) != requested ({$accountType}/{$ownerType}/{$normalizedCurrency})."
+            );
+        }
+
+        return (int) $resolved->id;
     }
 
     /**
      * Post an idempotent, strictly balanced double-entry journal entry (A25, A27, A28, A38).
-     * Concurrent duplicate idempotency_key races recover cleanly and return the winning entry ID.
+     * Identical idempotency_key replays return the winning entry ID; conflicting payloads are rejected.
      *
      * @param  array<int, array{account_id: int, debit?: string, credit?: string}>  $lines
      * @param  array<string, mixed>|null  $auditMetadata
@@ -80,6 +96,7 @@ final class DoubleEntryLedgerService
         ?array $auditMetadata = null,
     ): int {
         $currency = strtoupper(trim($currencyCode));
+        $canonicalRequestedLines = $this->canonicalizeLinesForComparison($lines);
 
         try {
             return DB::transaction(function () use (
@@ -89,6 +106,7 @@ final class DoubleEntryLedgerService
                 $referenceId,
                 $description,
                 $lines,
+                $canonicalRequestedLines,
                 $accountingPeriodId,
                 $currency,
                 $createdByUserId,
@@ -102,6 +120,15 @@ final class DoubleEntryLedgerService
                     ->lockForUpdate()
                     ->first();
                 if ($existing) {
+                    $this->assertIdempotentPayloadMatches(
+                        $existing,
+                        $eventType,
+                        $referenceType,
+                        $referenceId,
+                        $currency,
+                        $canonicalRequestedLines,
+                    );
+
                     return (int) $existing->id;
                 }
 
@@ -124,7 +151,7 @@ final class DoubleEntryLedgerService
                         throw new DomainException('Each journal line must have strictly either a positive debit or a positive credit.');
                     }
 
-                    $account = DB::table('ledger_accounts')->where('id', $line['account_id'])->first();
+                    $account = DB::table('ledger_accounts')->where('id', $line['account_id'])->sharedLock()->first();
                     if (! $account) {
                         throw new DomainException('Ledger account not found: '.$line['account_id']);
                     }
@@ -150,7 +177,7 @@ final class DoubleEntryLedgerService
 
                 $postedAt = $postedAtUtc ?? Carbon::now('UTC');
                 $period = $accountingPeriodId !== null
-                    ? DB::table('accounting_periods')->where('id', $accountingPeriodId)->first()
+                    ? DB::table('accounting_periods')->where('id', $accountingPeriodId)->sharedLock()->first()
                     : $this->periods->resolveOrCreateForUtc($postedAt);
 
                 if (! $period) {
@@ -189,13 +216,22 @@ final class DoubleEntryLedgerService
                 }
 
                 return $entryId;
-            });
+            }, 3);
         } catch (UniqueConstraintViolationException|QueryException $e) {
             $sqlState = (string) ($e->errorInfo[0] ?? '');
             $driverCode = (int) ($e->errorInfo[1] ?? 0);
             if ($e instanceof UniqueConstraintViolationException || ($sqlState === '23000' && $driverCode === 1062)) {
-                $winner = DB::table('journal_entries')->where('idempotency_key', $idempotencyKey)->first();
+                $winner = DB::table('journal_entries')->where('idempotency_key', $idempotencyKey)->sharedLock()->first();
                 if ($winner) {
+                    $this->assertIdempotentPayloadMatches(
+                        $winner,
+                        $eventType,
+                        $referenceType,
+                        $referenceId,
+                        $currency,
+                        $canonicalRequestedLines,
+                    );
+
                     return (int) $winner->id;
                 }
             }
@@ -214,40 +250,54 @@ final class DoubleEntryLedgerService
         ?int $actorUserId = null,
         ?int $targetOpenPeriodId = null,
     ): int {
-        $original = DB::table('journal_entries')->where('id', $originalEntryId)->first();
-        if (! $original) {
-            throw new DomainException('Original journal entry not found.');
-        }
+        return DB::transaction(function () use ($originalEntryId, $idempotencyKey, $reason, $actorUserId, $targetOpenPeriodId): int {
+            $original = DB::table('journal_entries')->where('id', $originalEntryId)->lockForUpdate()->first();
+            if (! $original) {
+                throw new DomainException('Original journal entry not found.');
+            }
 
-        $origPeriod = DB::table('accounting_periods')->where('id', $original->accounting_period_id)->first();
-        $origLines = DB::table('journal_lines')->where('journal_entry_id', $originalEntryId)->get();
-        $reversedLines = [];
-        foreach ($origLines as $line) {
-            $reversedLines[] = [
-                'account_id' => (int) $line->ledger_account_id,
-                'debit' => (string) $line->credit_amount,
-                'credit' => (string) $line->debit_amount,
-            ];
-        }
+            $existingReversal = DB::table('journal_entries')
+                ->where('reverses_journal_entry_id', $originalEntryId)
+                ->lockForUpdate()
+                ->first();
+            if ($existingReversal) {
+                if ((string) $existingReversal->idempotency_key === $idempotencyKey) {
+                    return (int) $existingReversal->id;
+                }
 
-        return $this->postEntry(
-            idempotencyKey: $idempotencyKey,
-            eventType: $original->event_type.'.REVERSAL',
-            referenceType: (string) $original->reference_type,
-            referenceId: (string) $original->reference_id,
-            description: 'Reversal: '.$reason,
-            lines: $reversedLines,
-            accountingPeriodId: $targetOpenPeriodId,
-            currencyCode: (string) $original->currency_code,
-            createdByUserId: $actorUserId,
-            reversesJournalEntryId: $originalEntryId,
-            auditMetadata: [
-                'reversal_of_entry_id' => $originalEntryId,
-                'original_period_code' => $origPeriod?->period_code,
-                'original_posted_at_utc' => $original->posted_at_utc,
-                'reason' => $reason,
-            ],
-        );
+                throw new DomainException("Journal entry #{$originalEntryId} has already been reversed by entry #{$existingReversal->id}.");
+            }
+
+            $origPeriod = DB::table('accounting_periods')->where('id', $original->accounting_period_id)->sharedLock()->first();
+            $origLines = DB::table('journal_lines')->where('journal_entry_id', $originalEntryId)->get();
+            $reversedLines = [];
+            foreach ($origLines as $line) {
+                $reversedLines[] = [
+                    'account_id' => (int) $line->ledger_account_id,
+                    'debit' => (string) $line->credit_amount,
+                    'credit' => (string) $line->debit_amount,
+                ];
+            }
+
+            return $this->postEntry(
+                idempotencyKey: $idempotencyKey,
+                eventType: $original->event_type.'.REVERSAL',
+                referenceType: (string) $original->reference_type,
+                referenceId: (string) $original->reference_id,
+                description: 'Reversal: '.$reason,
+                lines: $reversedLines,
+                accountingPeriodId: $targetOpenPeriodId,
+                currencyCode: (string) $original->currency_code,
+                createdByUserId: $actorUserId,
+                reversesJournalEntryId: $originalEntryId,
+                auditMetadata: [
+                    'reversal_of_entry_id' => $originalEntryId,
+                    'original_period_code' => $origPeriod?->period_code,
+                    'original_posted_at_utc' => $original->posted_at_utc,
+                    'reason' => $reason,
+                ],
+            );
+        }, 3);
     }
 
     /**
@@ -273,6 +323,70 @@ final class DoubleEntryLedgerService
         }
 
         return bcsub($credit, $debit, 4);
+    }
+
+    /**
+     * @param  array<int, array{account_id?: int, debit?: string, credit?: string}>  $lines
+     * @return list<string>
+     */
+    private function canonicalizeLinesForComparison(array $lines): array
+    {
+        $canonical = [];
+        foreach ($lines as $line) {
+            $accountId = (int) ($line['account_id'] ?? 0);
+            if ($accountId <= 0) {
+                throw new DomainException('Ledger account ID is required on every journal line.');
+            }
+            $debit = $this->normalizeDecimal((string) ($line['debit'] ?? '0.0000'));
+            $credit = $this->normalizeDecimal((string) ($line['credit'] ?? '0.0000'));
+            $canonical[] = "{$accountId}|{$debit}|{$credit}";
+        }
+        sort($canonical);
+
+        return $canonical;
+    }
+
+    /**
+     * Reject conflicting duplicate reuse of an existing idempotency_key (Phase 16.5 / A27).
+     *
+     * @param  list<string>  $canonicalRequestedLines
+     */
+    private function assertIdempotentPayloadMatches(
+        object $existing,
+        string $eventType,
+        string $referenceType,
+        string $referenceId,
+        string $currency,
+        array $canonicalRequestedLines,
+    ): void {
+        if (
+            (string) $existing->event_type !== $eventType
+            || (string) $existing->reference_type !== $referenceType
+            || (string) $existing->reference_id !== $referenceId
+            || strtoupper((string) $existing->currency_code) !== $currency
+        ) {
+            throw new DomainException(
+                "IDEMPOTENCY_PAYLOAD_CONFLICT: idempotency_key '{$existing->idempotency_key}' already exists with a different event, reference, or currency."
+            );
+        }
+
+        $existingLines = DB::table('journal_lines')
+            ->where('journal_entry_id', $existing->id)
+            ->get()
+            ->map(fn (object $row): string => sprintf(
+                '%d|%s|%s',
+                (int) $row->ledger_account_id,
+                $this->normalizeDecimal((string) $row->debit_amount),
+                $this->normalizeDecimal((string) $row->credit_amount),
+            ))
+            ->all();
+        sort($existingLines);
+
+        if ($existingLines !== $canonicalRequestedLines) {
+            throw new DomainException(
+                "IDEMPOTENCY_PAYLOAD_CONFLICT: idempotency_key '{$existing->idempotency_key}' already exists with different journal line amounts or accounts."
+            );
+        }
     }
 
     private function normalizeDecimal(string $value): string

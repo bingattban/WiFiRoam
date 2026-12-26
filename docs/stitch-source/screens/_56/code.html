@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تفاصيل الجهاز (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <button type="button" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>أجهزة MikroTik</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">18:22 Asia/Aden</span>
+      </div>
+
+      <!-- Header Card -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h1 class="font-headline text-headline-lg text-on-surface">تفاصيل الجهاز</h1>
+          <span class="font-title text-title-sm text-primary tabular-nums" dir="ltr">Router A</span>
+        </div>
+        <p class="font-body text-body-sm text-text-secondary tabular-nums" dir="ltr">CCR2004 / v7.14.2 · nas-mualla-01 · 10.200.12.4</p>
+        <div class="flex items-center gap-sm pt-xs">
+          <a data-stitch-href="#ui-040-network-diagnostics" class="flex-1 inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">
+            <i data-lucide="stethoscope" class="w-4 h-4" aria-hidden="true"></i>
+            <span>فحص الجهاز الآن</span>
+          </a>
+          <button type="button" aria-label="تحديث" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded border border-border-strong bg-surface text-on-surface" disabled>
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </section>
+
+      <!-- Separated Statuses -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <h2 class="font-title text-title-sm text-on-surface pb-xs border-b border-border">حالة الاتصال والأهلية</h2>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">اتصال VPN</span><span class="text-on-status-success font-label">WireGuard · متصل</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">هوية الإدارة</span><span class="text-on-status-success font-label">موثقة</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">مصادقة AAA</span><span class="text-on-status-success font-label">RADIUS · متصل</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">حداثة المحاسبة</span><span class="text-on-status-success font-label">محدّثة (2 د)</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الأهلية الموحدة</span><span class="text-on-status-info font-label">مؤهل (Rev 4)</span></div>
+      </section>
+
+      <!-- Scrollable Tabs -->
+      <nav aria-label="أقسام الجهاز" class="flex items-center gap-xs overflow-x-auto pb-1">
+        <a data-stitch-href="#overview" class="shrink-0 min-h-[40px] px-md rounded bg-primary-soft text-on-primary-soft font-label text-label-sm flex items-center" aria-disabled="true">نظرة عامة</a>
+        <a data-stitch-href="#ui-040-network-diagnostics" class="shrink-0 min-h-[40px] px-md rounded border border-border bg-surface text-text-secondary font-label text-label-sm flex items-center" aria-disabled="true">الاتصال</a>
+        <a data-stitch-href="#ui-039-hotspot-profiles" class="shrink-0 min-h-[40px] px-md rounded border border-border bg-surface text-text-secondary font-label text-label-sm flex items-center" aria-disabled="true">ملفات الهوتسبوت</a>
+        <a data-stitch-href="#ui-056-session-list" class="shrink-0 min-h-[40px] px-md rounded border border-border bg-surface text-text-secondary font-label text-label-sm flex items-center" aria-disabled="true">الجلسات</a>
+        <a data-stitch-href="#ui-041-qualification-matrix" class="shrink-0 min-h-[40px] px-md rounded border border-border bg-surface text-text-secondary font-label text-label-sm flex items-center" aria-disabled="true">الأهلية</a>
+        <a data-stitch-href="#ui-043-router-baseline-backups" class="shrink-0 min-h-[40px] px-md rounded border border-border bg-surface text-text-secondary font-label text-label-sm flex items-center" aria-disabled="true">النسخ الاحتياطية</a>
+      </nav>
+
+      <!-- Overview Details -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الشبكة</span><span class="text-on-surface">المعلا نت (NET-264)</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الجلسات النشطة</span><span class="text-on-surface tabular-nums" dir="ltr">142</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الاستهلاك المؤكد</span><span class="text-on-surface tabular-nums" dir="ltr">640.25 GB</span></div>
+      </section>
+
+      <!-- Guarded Actions -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <h2 class="font-title text-title-sm text-on-surface pb-xs border-b border-border">إجراءات مقيدة</h2>
+        <a data-stitch-href="#ui-039-hotspot-profiles" class="w-full inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فحص الملف</a>
+        <button type="button" class="w-full inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تدوير / إلغاء الاعتماد</button>
+        <button type="button" class="w-full inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تعليق / استئناف المنح</button>
+        <button type="button" class="w-full inline-flex items-center justify-center min-h-[44px] rounded bg-danger text-on-danger font-label text-label-sm" disabled>إلغاء ربط الجهاز (Offboard)</button>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

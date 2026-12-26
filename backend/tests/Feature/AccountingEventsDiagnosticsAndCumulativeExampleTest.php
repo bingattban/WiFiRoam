@@ -178,4 +178,92 @@ final class AccountingEventsDiagnosticsAndCumulativeExampleTest extends TestCase
 
         $this->assertCount(1, $resp->json('data.diagnostics.suspicious_observations'));
     }
+
+    public function test_file006_late_after_close_valid_monotonic_usage_is_billed_via_outbox_without_reopening_session(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('F006-LATE');
+        $net = SyntheticRoamingFixtures::createNetwork($partner, 'NET-F006-LATE');
+        SyntheticRoamingFixtures::createRouter($partner, $net, 'nas-f006-1', '10.99.26.1');
+
+        $versionId = SyntheticRoamingFixtures::createPackageVariant(
+            code: 'PKG-F006-1GB',
+            credentialMode: 'EQUAL_CREDENTIALS',
+            dataLimitBytes: 1_000_000_000,
+            timeLimitSeconds: 7200,
+            validityDurationSeconds: 86400,
+        );
+        $voucher = app(VoucherGeneratorService::class)->generateBatch($versionId, 1, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'][0];
+
+        $roaming = app(QuotaRoamingEngine::class);
+        $accounting = app(UsageAccountingEngine::class);
+
+        $auth = $roaming->authorize('nas-f006-1', $voucher['username'], $voucher['username'], 'sess-f006-late');
+        $sessionId = (int) $auth['session_id'];
+        $classToken = (string) $auth['reply_attributes']['Class'];
+
+        // 1. Session closes cleanly at 200 MB
+        $stop = $accounting->ingest('nas-f006-1', 'sess-f006-late', 'Stop', 80_000_000, 0, 120_000_000, 0, 300, $classToken, 'User-Request');
+        $this->assertSame(200_000_000, $stop['delta_bytes']);
+        $this->assertSame('CLOSED_VERIFIED', (string) DB::table('roaming_sessions')->where('id', $sessionId)->value('state'));
+
+        // 2. Valid monotonic late-after-close packet arrives with 250 MB total (+50 MB legitimate additional usage)
+        $lateValid = $accounting->ingest('nas-f006-1', 'sess-f006-late', 'Stop', 100_000_000, 0, 150_000_000, 0, 340, $classToken, 'Lost-Carrier');
+        $this->assertTrue($lateValid['accepted']);
+        $this->assertFalse($lateValid['deduplicated']);
+        $this->assertSame(50_000_000, $lateValid['delta_bytes']);
+        $this->assertSame('LATE_AFTER_CLOSE_CORRECTION', $lateValid['anomaly_flag']);
+        $this->assertSame('LATE_CORRECTION_ACCEPTED', $lateValid['processing_status']);
+
+        // Session MUST stay CLOSED_VERIFIED (never reopened) and confirmed usage = 250 MB across quota, accepted_usage, and outbox
+        $this->assertSame('CLOSED_VERIFIED', (string) DB::table('roaming_sessions')->where('id', $sessionId)->value('state'));
+        $this->assertSame(250_000_000, (int) DB::table('voucher_quotas')->where('voucher_id', $voucher['id'])->value('confirmed_bytes_consumed'));
+        $this->assertSame(250_000_000, (int) DB::table('accepted_usage_records')->where('voucher_id', $voucher['id'])->sum('delta_bytes'));
+        $this->assertSame(2, DB::table('outbox_events')->where('event_type', 'usage.accepted.v1')->count());
+
+        // 3. Re-delivery of same late packet is deduplicated cleanly (zero double debit)
+        $lateDup = $accounting->ingest('nas-f006-1', 'sess-f006-late', 'Stop', 100_000_000, 0, 150_000_000, 0, 340, $classToken, 'Lost-Carrier');
+        $this->assertTrue($lateDup['deduplicated']);
+        $this->assertSame(0, $lateDup['delta_bytes']);
+    }
+
+    public function test_late_correction_cannot_double_spend_new_reservation_and_time_only_delta_is_preserved(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('QA-LATE');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'QA-LATE-NET');
+        SyntheticRoamingFixtures::createRouter($partner, $network, 'qa-late-router', '10.99.26.10');
+        $version = SyntheticRoamingFixtures::createPackageVariant('QA-LATE-PKG', 'CODE_ONLY', 1_000_000_000, 3600);
+        $voucher = app(VoucherGeneratorService::class)->generateBatch($version, 1, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'][0];
+
+        $roaming = app(QuotaRoamingEngine::class);
+        $accounting = app(UsageAccountingEngine::class);
+        $first = $roaming->authorize('qa-late-router', $voucher['username'], '', 'qa-late-1');
+        $class1 = (string) $first['reply_attributes']['Class'];
+        $accounting->ingest('qa-late-router', 'qa-late-1', 'Stop', 100, 0, 100, 0, 60, $class1);
+
+        // Equal bytes but higher connected time remains a legitimate correction.
+        $timeOnly = $accounting->ingest('qa-late-router', 'qa-late-1', 'Stop', 100, 0, 100, 0, 70, $class1);
+        $this->assertSame('LATE_CORRECTION_ACCEPTED', $timeOnly['processing_status']);
+        $this->assertSame(10, (int) DB::table('accepted_usage_records')
+            ->where('roaming_session_id', $first['session_id'])->where('delta_bytes', 0)->value('delta_seconds'));
+
+        $second = $roaming->authorize('qa-late-router', $voucher['username'], '', 'qa-late-2');
+        $this->assertSame('ACCEPT', $second['decision']);
+        $late = $accounting->ingest('qa-late-router', 'qa-late-1', 'Stop', 150, 0, 150, 0, 80, $class1);
+        $this->assertSame('LATE_OVERAGE_QUARANTINED', $late['processing_status']);
+        $this->assertSame(0, $late['delta_bytes']);
+        $this->assertDatabaseHas('raw_accounting_observations', [
+            'receipt_uuid' => $late['receipt_uuid'],
+            'roaming_session_id' => $first['session_id'],
+            'input_octets_64' => 150,
+            'output_octets_64' => 150,
+        ]);
+        $quota = DB::table('voucher_quotas')->where('voucher_id', $voucher['id'])->first();
+        $this->assertSame(200, (int) $quota->confirmed_bytes_consumed);
+        $this->assertSame(70, (int) $quota->confirmed_seconds_consumed);
+        $this->assertSame(1_000_000_000, (int) $quota->confirmed_bytes_consumed + (int) $quota->active_bytes_reserved + (int) $quota->uncertain_bytes_locked);
+        $this->assertSame(3600, (int) $quota->confirmed_seconds_consumed + (int) $quota->active_seconds_reserved + (int) $quota->uncertain_seconds_locked);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $first['session_id'], 'state' => 'CLOSED_VERIFIED']);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $second['session_id'], 'state' => 'ACTIVE']);
+        $this->assertSame(2, DB::table('accepted_usage_records')->where('voucher_id', $voucher['id'])->count());
+    }
 }

@@ -312,6 +312,11 @@ class PartnerNetworkConnectorTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.availability_state', 'ONLINE');
 
+        $this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/routers')
+            ->assertOk()
+            ->assertJsonPath('data.routers.0.availability_state', 'ONLINE')
+            ->assertJsonStructure(['data' => ['routers' => [['last_verified_contact_utc']]]]);
+
         // 10.4: Credential rotation changes encrypted secret, never leaks in response or audit log
         $oldCipher = (string) DB::table('routers')->where('id', $routerId)->value('radius_secret_encrypted');
         $rotateResp = $this->actingAs($admin, 'sanctum')
@@ -442,5 +447,142 @@ class PartnerNetworkConnectorTest extends TestCase
         $this->actingAs($partnerA, 'sanctum')
             ->getJson("/api/v1/admin/routers/{$rA}/connector-script")
             ->assertStatus(403);
+    }
+
+    public function test_file003_connector_hardening_redacted_preview_reserved_ip_and_complete_v6_v7_stanzas(): void
+    {
+        $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        $admin = User::query()->create([
+            'name' => 'Connector QA Admin',
+            'email' => 'connector-qa@wifi-roam.test',
+            'password' => Hash::make('AdminPass!'),
+            'status' => 'ACTIVE',
+        ]);
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
+
+        $partnerId = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/partners', [
+            'legal_name' => 'Connector QA Partner',
+            'display_name_ar' => 'شريك اختبار الموصل',
+            'display_name_en' => 'Connector QA Partner',
+        ])->assertStatus(201)->json('data.id');
+
+        $networkId = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $partnerId,
+            'code' => 'QA-CONN-01',
+            'name' => 'Connector QA Network',
+            'coexistence_mode' => 'LOCAL_HOTSPOT_USERS',
+        ])->assertStatus(201)->json('data.id');
+
+        // 1. Reserved central VPN RADIUS IP (10.250.0.1) must be rejected
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $networkId,
+            'nas_identifier' => 'NAS-RESERVED-IP',
+            'nas_vpn_ip' => '10.250.0.1',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(422)->assertJsonPath('error.code', 'RESERVED_VPN_IP');
+
+        // 2. RouterOS CLI injection characters in nas_identifier must be rejected
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $networkId,
+            'nas_identifier' => 'NAS-BAD";/system reboot',
+            'nas_vpn_ip' => '10.250.9.10',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(422);
+
+        // 3. Provision valid V7 and V6 routers
+        $rV7 = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $networkId,
+            'nas_identifier' => 'NAS-QA-V7',
+            'nas_vpn_ip' => '10.250.9.11',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(201)->json('data.id');
+
+        $rV6 = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $networkId,
+            'nas_identifier' => 'NAS-QA-V6',
+            'nas_vpn_ip' => '10.250.9.12',
+            'routeros_generation' => 'V6',
+            'vpn_transport_type' => 'IPSEC_IKEV2',
+        ])->assertStatus(201)->json('data.id');
+
+        // 4. Ordinary preview redacts secret, reports missing_inputs, and includes firewall & per-NAS stanza
+        $previewV7 = $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$rV7}/connector-script")
+            ->assertOk()
+            ->assertJsonPath('data.secret_included', false)
+            ->assertJsonPath('data.configuration_ready', false)
+            ->assertJsonPath('data.requires_operator_review', true)
+            ->json('data');
+
+        $this->assertContains('hotspot_profile_name', $previewV7['missing_inputs']);
+        $this->assertContains('vpn_endpoint_host', $previewV7['missing_inputs']);
+        $this->assertContains('vpn_server_public_key', $previewV7['missing_inputs']);
+        $this->assertStringContainsString('<REDACTED_DELIVER_VIA_PROTECTED_CHANNEL>', $previewV7['onboarding_script']);
+        $this->assertStringContainsString('/ip firewall filter add chain=input protocol=udp dst-port=3799 src-address=10.250.0.1', $previewV7['onboarding_script']);
+        $this->assertStringContainsString('ipaddr = 10.250.9.11/32', $previewV7['freeradius_client_stanza']);
+        $this->assertStringContainsString('require_message_authenticator = yes', $previewV7['freeradius_client_stanza']);
+
+        // URL parameters must not trigger secret delivery or accept PSK material.
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$rV7}/connector-script?include_secret=1")
+            ->assertStatus(422)->assertJsonPath('error.code', 'USE_PROTECTED_POST');
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$rV6}/connector-script?ipsec_identity_ref=SYNTHETIC_IKE_REF")
+            ->assertStatus(422)->assertJsonPath('error.code', 'USE_PROTECTED_POST');
+
+        // 5. Protected delivery with verified inputs marks configuration_ready=true and delivers secret + audit record
+        $readyV7 = $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$rV7}/connector-script", [
+                'include_secret' => true,
+                'hotspot_profile_name' => 'hsprof-unified',
+                'vpn_endpoint_host' => 'vpn.wifi-roam.test',
+                'vpn_server_public_key' => 'SERVER_WG_PUBKEY_BASE64=',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.secret_included', true)
+            ->assertJsonPath('data.configuration_ready', true)
+            ->json('data');
+
+        $this->assertSame([], $readyV7['missing_inputs']);
+        $this->assertStringNotContainsString('<REDACTED_DELIVER_VIA_PROTECTED_CHANNEL>', $readyV7['onboarding_script']);
+        $this->assertStringContainsString('endpoint-address=vpn.wifi-roam.test', $readyV7['onboarding_script']);
+        $this->assertStringContainsString('public-key="SERVER_WG_PUBKEY_BASE64="', $readyV7['onboarding_script']);
+        $this->assertStringContainsString('/ip hotspot profile set [find name="hsprof-unified"]', $readyV7['onboarding_script']);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'router.connector_script_delivered',
+            'target_type' => 'router',
+            'target_id' => (string) $rV7,
+            'reason_code' => 'PROTECTED_SECRET_DELIVERY',
+        ]);
+
+        // 6. V6 generates full IPsec/IKEv2 stack + 5-command rollback + per-NAS stanza with require_message_authenticator=no
+        $readyV6 = $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$rV6}/connector-script", [
+                'hotspot_profile_name' => 'hsprof-v6',
+                'vpn_endpoint_host' => 'vpn.wifi-roam.test',
+                'ipsec_identity_ref' => 'SYNTHETIC_IKE_REF',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.configuration_ready', true)
+            ->json('data');
+
+        $this->assertStringContainsString('/ip ipsec proposal add', $readyV6['onboarding_script']);
+        $this->assertStringContainsString('/ip ipsec peer add', $readyV6['onboarding_script']);
+        $this->assertStringContainsString('/ip ipsec identity add', $readyV6['onboarding_script']);
+        $this->assertStringContainsString('/ip ipsec policy remove [find comment="wifi-roam-managed"]', $readyV6['rollback_script']);
+        $this->assertStringContainsString('/ip ipsec identity remove [find comment="wifi-roam-managed"]', $readyV6['rollback_script']);
+        $this->assertStringContainsString('/ip ipsec peer remove [find comment="wifi-roam-managed"]', $readyV6['rollback_script']);
+        $this->assertStringContainsString('/ip ipsec proposal remove [find comment="wifi-roam-managed"]', $readyV6['rollback_script']);
+        $this->assertStringContainsString('require_message_authenticator = no', $readyV6['freeradius_client_stanza']);
+
+        // 7. CLI injection in hotspot_profile_name rejected with 422 INVALID_CONNECTOR_INPUT
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$rV7}/connector-script?hotspot_profile_name=".urlencode('bad";/system reboot'))
+            ->assertStatus(422)
+            ->assertJsonPath('error.code', 'INVALID_CONNECTOR_INPUT');
     }
 }

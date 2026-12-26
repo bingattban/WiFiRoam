@@ -8,7 +8,17 @@ import {
 import type { PortalId } from '../i18n/messages';
 
 export type AdminSectionId =
-  'operations' | 'finance' | 'support' | 'monitor' | 'identity' | 'login-pages' | 'backups';
+  | 'operations'
+  | 'finance'
+  | 'customers'
+  | 'support'
+  | 'monitor'
+  | 'identity'
+  | 'login-pages'
+  | 'backups'
+  | 'requests'
+  | 'settings'
+  | 'router-reviews';
 
 const PortalPlaceholder = {
   template: '<div class="sr-only" />',
@@ -30,6 +40,12 @@ export const routes: RouteRecordRaw[] = [
     name: 'guest',
     component: PortalPlaceholder,
     meta: { portalId: 'guest' as PortalId },
+  },
+  {
+    path: '/customer',
+    name: 'customer',
+    component: PortalPlaceholder,
+    meta: { portalId: 'customer' as PortalId },
   },
   {
     path: '/partner',
@@ -60,6 +76,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { portalId: 'admin' as PortalId, adminSection: 'finance' as AdminSectionId },
   },
   {
+    path: '/admin/customers',
+    name: 'admin-customers',
+    component: PortalPlaceholder,
+    meta: { portalId: 'admin' as PortalId, adminSection: 'customers' as AdminSectionId },
+  },
+  {
     path: '/admin/support',
     name: 'admin-support',
     component: PortalPlaceholder,
@@ -88,6 +110,24 @@ export const routes: RouteRecordRaw[] = [
     name: 'admin-backups',
     component: PortalPlaceholder,
     meta: { portalId: 'admin' as PortalId, adminSection: 'backups' as AdminSectionId },
+  },
+  {
+    path: '/admin/requests',
+    name: 'admin-requests',
+    component: PortalPlaceholder,
+    meta: { portalId: 'admin' as PortalId, adminSection: 'requests' as AdminSectionId },
+  },
+  {
+    path: '/admin/settings',
+    name: 'admin-settings',
+    component: PortalPlaceholder,
+    meta: { portalId: 'admin' as PortalId, adminSection: 'settings' as AdminSectionId },
+  },
+  {
+    path: '/admin/router-reviews',
+    name: 'admin-router-reviews',
+    component: PortalPlaceholder,
+    meta: { portalId: 'admin' as PortalId, adminSection: 'router-reviews' as AdminSectionId },
   },
   {
     path: '/:pathMatch(.*)*',

@@ -21,7 +21,7 @@ return new class extends Migration
 
         Schema::create('monthly_statement_network_lines', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('monthly_statement_id')->constrained('monthly_statements')->cascadeOnDelete();
+            $table->foreignId('monthly_statement_id')->constrained('monthly_statements')->restrictOnDelete();
             $table->foreignId('partner_id')->constrained('partners')->restrictOnDelete();
             $table->foreignId('network_id')->constrained('networks')->restrictOnDelete();
             $table->unsignedBigInteger('accepted_bytes')->default(0);

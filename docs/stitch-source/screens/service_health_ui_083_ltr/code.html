@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Service Health | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign Out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin Main Navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Vouchers</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">5</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System &amp; Monitor</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">System Node</div>
+          <div class="font-label text-label-sm text-on-surface tabular-nums mt-0.5">node-prod-ye-01</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Back to System Monitor</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">Service Health</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                Service: <span class="font-medium text-on-surface">Queue</span> • Node: <span class="tabular-nums font-medium text-on-surface">node-prod-ye-01</span> • Observed: <span class="tabular-nums">2026-12-23 20:18:10 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Threshold Config</span>
+              </button>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="alert-circle" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Open Incident</span>
+              </a>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+                <i data-lucide="activity" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Run Authorized Read-Only Check</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="probe-result-banner-ltr" class="hidden rounded-lg border border-primary bg-primary-soft p-md text-on-primary-soft text-body-sm">
+          Read-only probe completed at <span class="tabular-nums font-medium">2026-12-23 20:19:02 Asia/Aden</span> — Status: <span class="font-medium">Degraded (138 pending jobs)</span>.
+        </div>
+
+        <div id="threshold-readonly-box-ltr" class="hidden rounded-lg border border-border-strong bg-surface p-md shadow-sm flex flex-wrap items-center justify-between gap-md">
+          <div class="text-body-sm">
+            <span class="font-medium text-on-surface">Approved Thresholds (Read-Only):</span>
+            <span class="text-text-secondary ms-sm">Warning at <span class="tabular-nums font-medium">&gt; 100</span> jobs • Critical at <span class="tabular-nums font-medium">&gt; 500</span> jobs</span>
+          </div>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>Close</button>
+        </div>
+
+        <!-- 1. Service Identity & Observed Source / Age -->
+        <section aria-label="Service Identity &amp; Observed Source" class="bg-surface border border-border rounded-lg p-lg shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">Service Identity</span>
+            <div class="flex items-center gap-sm">
+              <span class="font-title text-title-sm text-on-surface">Queue</span>
+              <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Degraded</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">Observed Source</span>
+            <span class="font-body text-body-sm font-medium text-on-surface">Horizon Probe</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">Observation Age</span>
+            <span class="font-body text-body-sm font-medium text-on-surface tabular-nums">12s (20:18:10 Asia/Aden)</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">Safety Boundary</span>
+            <span class="font-body text-body-sm text-text-secondary">Read-only (no fake service restart)</span>
+          </div>
+        </section>
+
+        <!-- 2. Metrics & History -->
+        <section aria-label="Metrics &amp; History" class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <h2 class="font-title text-title-sm text-on-surface border-b border-border pb-sm">Current Metrics</h2>
+            <div class="flex flex-col gap-sm text-body-sm">
+              <div class="flex justify-between py-xs border-b border-border">
+                <span class="text-text-secondary">Pending Jobs</span>
+                <span class="font-medium text-on-status-warning tabular-nums">142</span>
+              </div>
+              <div class="flex justify-between py-xs border-b border-border">
+                <span class="text-text-secondary">Failed Jobs (1h)</span>
+                <span class="font-medium text-on-surface tabular-nums">3</span>
+              </div>
+              <div class="flex justify-between py-xs border-b border-border">
+                <span class="text-text-secondary">Throughput</span>
+                <span class="font-medium text-on-surface tabular-nums">48 jobs/min</span>
+              </div>
+              <div class="flex justify-between py-xs">
+                <span class="text-text-secondary">Active Workers</span>
+                <span class="font-medium text-on-status-success tabular-nums">4 / 4 Workers</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-2 bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+            <header class="px-lg py-md border-b border-border flex items-center justify-between">
+              <h2 class="font-title text-title-sm text-on-surface">Recent Probe History</h2>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums">Last 4 Probes</span>
+            </header>
+            <div class="overflow-x-auto">
+              <table class="w-full text-start border-collapse">
+                <thead>
+                  <tr class="bg-surface-canvas border-b border-border font-label text-label-sm text-text-secondary">
+                    <th class="py-sm px-lg text-start">Time (Asia/Aden)</th>
+                    <th class="py-sm px-md text-start">Status</th>
+                    <th class="py-sm px-md text-start">Latency</th>
+                    <th class="py-sm px-lg text-start">Probe Note</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border font-body text-body-sm">
+                  <tr>
+                    <td class="py-sm px-lg tabular-nums">20:18:10</td>
+                    <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Degraded</span></td>
+                    <td class="py-sm px-md tabular-nums">42ms</td>
+                    <td class="py-sm px-lg text-text-secondary">142 pending jobs in notification queue</td>
+                  </tr>
+                  <tr>
+                    <td class="py-sm px-lg tabular-nums">20:13:10</td>
+                    <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Degraded</span></td>
+                    <td class="py-sm px-md tabular-nums">39ms</td>
+                    <td class="py-sm px-lg text-text-secondary">118 pending jobs</td>
+                  </tr>
+                  <tr>
+                    <td class="py-sm px-lg tabular-nums">20:08:10</td>
+                    <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Healthy</span></td>
+                    <td class="py-sm px-md tabular-nums">16ms</td>
+                    <td class="py-sm px-lg text-text-secondary">24 active jobs</td>
+                  </tr>
+                  <tr>
+                    <td class="py-sm px-lg tabular-nums">20:03:10</td>
+                    <td class="py-sm px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Healthy</span></td>
+                    <td class="py-sm px-md tabular-nums">14ms</td>
+                    <td class="py-sm px-lg text-text-secondary">Nominal</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Safe Reason & 4. Correlation IDs -->
+        <section aria-label="Safe Reason &amp; Correlation IDs" class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">Safe Reason (Redacted)</h2>
+            <p class="font-body text-body-sm text-text-secondary">
+              External messaging gateway latency caused notification queue buildup without affecting voucher auth or database writes. All secrets and tokens are redacted.
+            </p>
+            <div class="p-sm rounded bg-surface-canvas border border-border font-mono text-label-sm text-text-secondary">
+              queue=notifications pending=142 gateway_timeout=true token=[REDACTED]
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">Scoped Correlation IDs &amp; Probes</h2>
+            <div class="flex flex-col gap-xs text-body-sm">
+              <div class="flex justify-between py-xs border-b border-border">
+                <span class="text-text-secondary">Scoped Correlation ID</span>
+                <span class="font-medium tabular-nums">CORR-QUE-20261223-19</span>
+              </div>
+              <div class="flex justify-between py-xs border-b border-border">
+                <span class="text-text-secondary">Linked Incident</span>
+                <a class="font-medium text-primary hover:underline tabular-nums" aria-disabled="true">INC-20261223-04</a>
+              </div>
+              <div class="flex justify-between py-xs">
+                <span class="text-text-secondary">Redis Ping Probe</span>
+                <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">PONG (2ms)</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

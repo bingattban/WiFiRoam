@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>كشف حساب الشبكة (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a data-stitch-href="#finance" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>المالية</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:19 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">كشف حساب الشبكة والرصيد الجاري</h1>
+        <p class="font-body text-body-sm text-text-secondary">شبكة الميناء اللاسلكية (الشبكة أ) • <span dir="ltr">YER • REV-2026-12-04</span></p>
+      </header>
+
+      <div class="flex flex-col gap-sm">
+        <a data-stitch-href="#ui-067-settlement-preview" class="inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">معاينة التسوية</a>
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" class="min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تصدير PDF</button>
+          <button type="button" class="min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تحديث</button>
+        </div>
+      </div>
+
+      <!-- Balances -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="font-label text-label-md border-b border-border pb-xs">ملخص الأرصدة (YER)</div>
+        <div class="flex justify-between"><span class="text-text-secondary">الافتتاحي</span><span class="tabular-nums" dir="ltr">0.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">الاستحقاق المؤكد</span><span class="tabular-nums" dir="ltr">+10,000.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">المحتجز / المؤقت</span><span class="tabular-nums" dir="ltr">1,250.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">المدفوعات المخصصة</span><span class="tabular-nums" dir="ltr">-6,000.00 YER</span></div>
+        <div class="flex justify-between pt-xs border-t border-border font-label"><span class="text-on-surface">الرصيد القائم</span><span class="text-primary tabular-nums" dir="ltr">4,000.00 YER</span></div>
+      </section>
+
+      <!-- Bytes -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="font-label text-label-md border-b border-border pb-xs">البيانات التاريخية والمخصصة</div>
+        <div class="flex justify-between"><span class="text-text-secondary">التاريخي المعتمد</span><span class="tabular-nums" dir="ltr">120 GB</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">المخصصة / غير المخصصة</span><span class="tabular-nums" dir="ltr">100 GB / 20 GB</span></div>
+      </section>
+
+      <!-- Running Entries -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm text-body-sm">
+        <div class="font-label text-label-md border-b border-border pb-xs">حركات الرصيد الجاري</div>
+        <div class="flex flex-col gap-1 border-b border-border pb-xs">
+          <div class="flex justify-between font-label"><span>تخصيص دفعة سداد</span><span class="text-on-status-success tabular-nums" dir="ltr">-6,000.00 YER</span></div>
+          <div class="flex justify-between text-text-secondary"><span class="tabular-nums" dir="ltr">PAY-2026-1223-02</span><span class="tabular-nums" dir="ltr">Bal: 4,000.00 YER</span></div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between font-label"><span>استحقاق مالي مؤكد</span><span class="tabular-nums" dir="ltr">+10,000.00 YER</span></div>
+          <div class="flex justify-between text-text-secondary"><span class="tabular-nums" dir="ltr">JRN-2026-1220-11</span><span class="tabular-nums" dir="ltr">Bal: 10,000.00 YER</span></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

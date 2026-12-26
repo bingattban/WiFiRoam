@@ -187,7 +187,9 @@ describe('Phase 21 Part 02 (Steps 21.4–21.6)', () => {
         );
       }
       if (url.includes('/admin/ledger/entries/900/reverse') && method === 'POST') {
-        return new Response(JSON.stringify({ data: { reversed_entry_id: 901 } }), { status: 201 });
+        return new Response(JSON.stringify({ data: { reversal_entry: { id: 901 } } }), {
+          status: 201,
+        });
       }
       if (url.includes('/admin/ledger/entries')) {
         return new Response(
@@ -215,10 +217,10 @@ describe('Phase 21 Part 02 (Steps 21.4–21.6)', () => {
               tariffs: [
                 {
                   id: 2,
-                  code: 'TARIFF-STD',
+                  version_number: 1,
                   currency_code: 'YER',
                   rate_per_gb: '120.0000',
-                  status: 'ACTIVE',
+                  approval_status: 'APPROVED',
                 },
               ],
             },
@@ -227,13 +229,24 @@ describe('Phase 21 Part 02 (Steps 21.4–21.6)', () => {
         );
       }
       if (url.includes('/admin/statements/15/transition') && method === 'POST') {
-        return new Response(JSON.stringify({ data: { lifecycle_status: 'ARCHIVED' } }), {
-          status: 200,
-        });
+        return new Response(
+          JSON.stringify({ data: { statement: { lifecycle_status: 'ARCHIVED' } } }),
+          {
+            status: 200,
+          },
+        );
       }
       if (url.includes('/admin/archives/8/verify')) {
         return new Response(
-          JSON.stringify({ data: { verified: true, checksum_sha256: 'deadbeef1234567890abcdef' } }),
+          JSON.stringify({
+            data: {
+              verification: {
+                verified: true,
+                stored_sha256: 'deadbeef1234567890abcdef',
+                computed_sha256: 'deadbeef1234567890abcdef',
+              },
+            },
+          }),
           { status: 200 },
         );
       }

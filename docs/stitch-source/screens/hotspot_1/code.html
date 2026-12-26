@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات ملفات Hotspot | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 18:45 Asia/Aden</span>
+    </header>
+
+    <main class="flex-1 p-xl max-w-6xl mx-auto w-full flex flex-col gap-lg min-w-0">
+      <div class="flex items-center justify-between gap-md flex-wrap">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">حالات ملفات Hotspot</h1>
+          <p class="font-body text-body-sm text-text-secondary">استعراض الحالات الحرجة: ملف غير مدعوم، بصمة قديمة مع حماية الأصل، وتعذر رصد الملفات.</p>
+        </div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى ملفات Hotspot</span>
+        </a>
+      </div>
+
+      <!-- State 1: Unsupported Profile -->
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between border-b border-border pb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">غير مدعوم</span>
+            <h2 class="font-headline text-headline-md text-on-surface">1. ملف غير مدعوم للتجوال (<span dir="ltr">hsprof-legacy-chap</span>)</h2>
+          </div>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">Router A</span>
+        </div>
+
+        <div class="p-md rounded bg-status-danger/40 border border-danger/30 flex items-start gap-sm">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs text-body-sm">
+            <span class="font-label text-on-status-danger">وضع الاعتماد غير متوافق مع التجوال الموحد</span>
+            <p class="text-on-surface">يعتمد الملف <span dir="ltr">hsprof-legacy-chap</span> على <span dir="ltr">HTTP CHAP</span> فقط دون دعم <span dir="ltr">HTTP PAP</span> أو <span dir="ltr">RADIUS</span>، ولا يتيح مساحة تخزين كافية في <span dir="ltr">flash/legacy</span>. يبقى الملف معزولاً وقراءة فقط.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <a data-stitch-href="#ui-041-qualification-matrix" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">مراجعة مصفوفة التأهيل</a>
+          <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">العودة إلى تفاصيل الجهاز</a>
+        </div>
+      </section>
+
+      <!-- State 2: Stale Hash & Original Protected -->
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between border-b border-border pb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">بصمة قديمة • الأصل محمي</span>
+            <h2 class="font-headline text-headline-md text-on-surface">2. عدم تطابق بصمة الصفحة مع حماية الأصل (<span dir="ltr">hsprof-local-v1</span>)</h2>
+          </div>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">12-23 18:40</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-md text-body-sm">
+          <div class="p-md rounded bg-surface-canvas border border-border flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">البصمة المرصودة على الجهاز</span>
+            <span class="font-label text-on-status-warning tabular-nums" dir="ltr">v1.8.0 • SHA256: 7e10...88b1</span>
+          </div>
+          <div class="p-md rounded bg-surface-canvas border border-border flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">حالة الحماية</span>
+            <span class="font-label text-on-surface">الأصل المحمي مفعّل — يُمنع الاستبدال التلقائي للصفحة المحلية</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+            <span>تحديث الاكتشاف المؤهل</span>
+          </button>
+          <a data-stitch-href="#ui-078-page-design" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">فتح تصميم الصفحة</a>
+        </div>
+      </section>
+
+      <!-- State 3: No Observed Profiles / Discovery Unavailable -->
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between border-b border-border pb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">لا توجد ملفات مرصودة</span>
+            <h2 class="font-headline text-headline-md text-on-surface">3. تعذر جرد ملفات Hotspot أو عدم توفر بيانات حديثة</h2>
+          </div>
+        </div>
+
+        <div class="p-lg rounded bg-surface-canvas border border-border flex flex-col items-center text-center gap-sm">
+          <i data-lucide="folder-search" class="w-8 h-8 text-text-secondary" aria-hidden="true"></i>
+          <div class="font-title text-title-sm text-on-surface">لم يتم رصد ملفات Hotspot بعد لهذا الجهاز</div>
+          <p class="font-body text-body-sm text-text-secondary max-w-lg">قد يكون الموصل المشترك في وضع الانتظار أو لم يُنفَّذ الاكتشاف المؤهل بعد التحقق من الجاهزية.</p>
+          <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+            <span>تحديث الاكتشاف المؤهل</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

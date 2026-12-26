@@ -2,13 +2,16 @@
 
 use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Core\Http\Middleware\CorrelationIdMiddleware;
+use App\Modules\Core\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -21,6 +24,19 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [
             CorrelationIdMiddleware::class,
+            SecurityHeadersMiddleware::class,
+        ]);
+
+        // HotSpot discovery carries byte-exact original files and digests.
+        // Normalizing whitespace would break the SHA-256 verification and
+        // empty files are legitimate manifest entries, not missing data.
+        $middleware->trimStrings(except: [
+            'observed_discovery.files.*.content',
+            'observed_live_html',
+            'original_login_html',
+        ]);
+        $middleware->convertEmptyStringsToNull(except: [
+            static fn (Request $request): bool => $request->is('api/v1/admin/login-pages/profiles/qualify'),
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -56,9 +72,29 @@ return Application::configure(basePath: dirname(__DIR__))
             return null;
         });
 
+        $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return ApiResponse::error('RATE_LIMITED', 'Too many requests. Please retry later.', 429, [], $request);
+            }
+
+            return null;
+        });
+
         $exceptions->render(function (DomainException $e, Request $request) {
             if ($request->is('api/*')) {
                 return ApiResponse::error('DOMAIN_RULE_VIOLATION', $e->getMessage(), 422, [], $request);
+            }
+
+            return null;
+        });
+
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if ($request->is('api/*')) {
+                $status = $e instanceof HttpExceptionInterface ? $e->getStatusCode() : 500;
+                $code = $status >= 500 ? 'INTERNAL_ERROR' : 'HTTP_ERROR';
+                $message = $status >= 500 ? 'An unexpected error occurred.' : ($e->getMessage() ?: 'Request could not be processed.');
+
+                return ApiResponse::error($code, $message, $status, [], $request);
             }
 
             return null;

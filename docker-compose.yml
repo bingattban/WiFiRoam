@@ -45,6 +45,10 @@ services:
       target: base
     restart: unless-stopped
     working_dir: /var/www/html
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      REDIS_HOST: redis
     volumes:
       - ./backend:/var/www/html
     networks:
@@ -83,6 +87,9 @@ services:
   freeradius:
     image: freeradius/freeradius-server:3.2.6-alpine
     restart: unless-stopped
+    environment:
+      RADIUS_DEV_NAS_SECRET: ${RADIUS_DEV_NAS_SECRET:-dev_synthetic_radius_secret_local_only}
+      RADIUS_REST_INTERNAL_TOKEN: ${RADIUS_REST_INTERNAL_TOKEN:-dev_synthetic_rest_token_local_only}
     ports:
       - "127.0.0.1:1812:1812/udp"
       - "127.0.0.1:1813:1813/udp"
@@ -94,7 +101,7 @@ services:
       nginx:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -x radiusd >/dev/null 2>&1 || exit 1"]
+      test: ["CMD-SHELL", "pidof radiusd >/dev/null 2>&1 || ps aux | grep -v grep | grep -q radiusd"]
       interval: 15s
       timeout: 5s
       retries: 3

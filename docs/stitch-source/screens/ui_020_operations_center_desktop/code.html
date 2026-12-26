@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مركز العمليات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Admin Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-sm lg:gap-md">
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-md" class="font-label text-label-md" dir="ltr">EN</span>
+        </button>
+
+        <a data-stitch-href="#notifications" aria-label="الإشعارات (4 إشعارات غير مقروءة)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" dir="ltr">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="hidden sm:flex flex-col items-start">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">أحمد باوزير</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">مدير العمليات</span>
+          </div>
+          <button type="button" aria-label="تسجيل الخروج" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Body Shell: 240px Logical-Start Sidebar + Main Content -->
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a data-stitch-href="#partners" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+          <a data-stitch-href="#cards" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الكروت الموحدة</span>
+          </a>
+          <a data-stitch-href="#sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الجلسات والاستهلاك</span>
+          </a>
+          <a data-stitch-href="#finance" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">المالية</span>
+          </a>
+          <a data-stitch-href="#hotspot-pages" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="panel-top" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">صفحات الهوتسبوت</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="file-bar-chart" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">التقارير</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الدعم</span>
+          </a>
+          <a data-stitch-href="#operations" aria-current="page" class="flex items-center justify-between gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">التنبيهات والعمليات</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-xs rounded-full bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">5</span>
+          </a>
+          <div class="my-xs border-t border-border"></div>
+          <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">النظام والمراقبة</span>
+          </a>
+          <a data-stitch-href="#identity" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الهوية والأدوار</span>
+          </a>
+          <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الإعدادات</span>
+          </a>
+        </nav>
+
+        <div class="pt-md border-t border-border">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: OPS-CENTER-01</span>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <!-- Breadcrumb & Context -->
+        <nav aria-label="مسار التنقل" class="flex items-center justify-between gap-md">
+          <ol class="flex items-center gap-xs font-label text-label-sm text-text-secondary">
+            <li><a class="hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">الإدارة</a></li>
+            <li aria-hidden="true">/</li>
+            <li class="text-on-surface font-medium">مركز العمليات</li>
+          </ol>
+          <span class="px-sm py-0.5 rounded-md bg-surface border border-border font-label text-label-sm text-text-secondary">النطاق: جميع الشبكات المعتمدة</span>
+        </nav>
+
+        <!-- Page Title Row -->
+        <header class="flex flex-wrap items-start justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">مركز العمليات</h1>
+            <div class="flex flex-wrap items-center gap-md">
+              <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">
+                متابعة الحوادث التشغيلية والتنبيهات المترابطة حسب الخطورة والحالة والمسؤول.
+              </p>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+                2026-12-23 17:51 Asia/Aden
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-sm">
+            <a data-stitch-href="#network-diagnostics" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <i data-lucide="stethoscope" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>تشخيص الشبكات</span>
+            </a>
+            <a data-stitch-href="#system-monitor" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <i data-lucide="cpu" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>مراقبة النظام</span>
+            </a>
+            <button id="ops-refresh-btn" type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+              <span>تحديث</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Compact Severity Summary Strip (Not Giant Cards) -->
+        <section aria-label="ملخص الخطورة" class="grid grid-cols-4 gap-md">
+          <div class="bg-surface border border-border rounded-lg px-md py-sm flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرج</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">يتطلب تدخلاً فورياً</span>
+            </div>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">2</span>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg px-md py-sm flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">عالٍ</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">تأثير على الأداء</span>
+            </div>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">3</span>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg px-md py-sm flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">متوسط</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">قيد المراقبة</span>
+            </div>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">4</span>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg px-md py-sm flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">غير معروف</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">قراءة متأخرة</span>
+            </div>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">1</span>
+          </div>
+        </section>
+
+        <!-- Compact Filter Toolbar -->
+        <section aria-label="تصفية الحوادث" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-end gap-sm">
+          <div class="flex-1 min-w-[220px] flex flex-col gap-xs">
+            <label for="ops-search" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">بحث</label>
+            <input id="ops-search" type="search" placeholder="الهدف، نوع الحادث، أو رقم المرجع..." class="h-11 px-md rounded border border-border-strong bg-surface text-body-sm text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+          </div>
+
+          <div class="flex flex-col gap-xs min-w-[140px]">
+            <label for="filter-scope" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">النطاق</label>
+            <select id="filter-scope" class="h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              <option>جميع الشبكات</option>
+              <option>شبكة البرق نت</option>
+              <option>شبكة المكلا نت</option>
+              <option>شبكة سيئون السريعة</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-xs min-w-[120px]">
+            <label for="filter-severity" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">الخطورة</label>
+            <select id="filter-severity" class="h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              <option>الكل</option>
+              <option>حرج</option>
+              <option>عالٍ</option>
+              <option>متوسط</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-xs min-w-[130px]">
+            <label for="filter-state" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">الحالة</label>
+            <select id="filter-state" class="h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              <option>الكل</option>
+              <option>مفتوح</option>
+              <option>تم الإقرار</option>
+              <option>قيد التحقيق</option>
+              <option>محظور</option>
+              <option>محلول</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-xs min-w-[140px]">
+            <label for="filter-owner" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">المسؤول</label>
+            <select id="filter-owner" class="h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              <option>الكل</option>
+              <option>غير معيّن</option>
+              <option>أحمد باوزير</option>
+              <option>سارة العمودي</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-xs min-w-[130px]">
+            <label for="filter-time" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">الوقت</label>
+            <select id="filter-time" class="h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              <option>آخر 24 ساعة</option>
+              <option>آخر 7 أيام</option>
+            </select>
+          </div>
+
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>إعادة ضبط</button>
+        </section>
+
+        <!-- Incident Table -->
+        <section aria-label="جدول الحوادث" class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden flex flex-col">
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border text-text-secondary font-label text-label-sm">
+                  <th scope="col" class="py-sm px-md text-start font-medium">النوع والهدف</th>
+                  <th scope="col" class="py-sm px-md text-start font-medium">الخطورة</th>
+                  <th scope="col" class="py-sm px-md text-start font-medium">الرصد الأول / الأخير</th>
+                  <th scope="col" class="py-sm px-md text-start font-medium">التكرار</th>
+                  <th scope="col" class="py-sm px-md text-start font-medium">المسؤول</th>
+                  <th scope="col" class="py-sm px-md text-start font-medium">الحالة</th>
+                  <th scope="col" class="py-sm px-md text-start font-medium">الدليل</th>
+                  <th scope="col" class="py-sm px-md text-end font-medium">الإجراء التالي</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border text-body-sm text-on-surface">
+                <!-- Row 1: Critical / Open -->
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="py-md px-md">
+                    <div class="flex flex-col">
+                      <span class="font-medium text-on-surface">انقطاع مزامنة RADIUS</span>
+                      <span class="text-text-secondary text-label-sm">شبكة البرق نت — راوتر <span dir="ltr" class="tabular-nums">RTR-MKL-04</span></span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرج</span>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums text-label-sm text-text-secondary" dir="ltr">
+                    <div>17:12 — 17:49</div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums">6 مرات</td>
+                  <td class="py-md px-md whitespace-nowrap text-text-secondary">— (غير معيّن)</td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">مفتوح</span>
+                  </td>
+                  <td class="py-md px-md text-text-secondary">مهلة استجابة 504 (3 عينات)</td>
+                  <td class="py-md px-md text-end whitespace-nowrap">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="min-h-[36px] px-sm rounded bg-primary-soft text-on-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>فتح التفاصيل</button>
+                      <button type="button" class="min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>إقرار</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 2: Critical / Investigating -->
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="py-md px-md">
+                    <div class="flex flex-col">
+                      <span class="font-medium text-on-surface">توقف تسوية دفعة كروت</span>
+                      <span class="text-text-secondary text-label-sm">شبكة المكلا نت — عقدة <span dir="ltr" class="tabular-nums">GW-MKL-01</span></span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرج</span>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums text-label-sm text-text-secondary" dir="ltr">
+                    <div>16:30 — 17:45</div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums">4 مرات</td>
+                  <td class="py-md px-md whitespace-nowrap text-on-surface">أحمد باوزير</td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قيد التحقيق</span>
+                  </td>
+                  <td class="py-md px-md text-text-secondary">فارق محاسبي معلق (سجل #882)</td>
+                  <td class="py-md px-md text-end whitespace-nowrap">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="min-h-[36px] px-sm rounded bg-primary-soft text-on-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>فتح التفاصيل</button>
+                      <button type="button" class="min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>إعادة محاولة</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 3: High / Acknowledged -->
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="py-md px-md">
+                    <div class="flex flex-col">
+                      <span class="font-medium text-on-surface">بطء بوابة الدخول المحلية</span>
+                      <span class="text-text-secondary text-label-sm">شبكة سيئون السريعة — <span dir="ltr" class="tabular-nums">AP-SYN-12</span></span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">عالٍ</span>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums text-label-sm text-text-secondary" dir="ltr">
+                    <div>15:05 — 17:40</div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums">9 مرات</td>
+                  <td class="py-md px-md whitespace-nowrap text-on-surface">سارة العمودي</td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">تم الإقرار</span>
+                  </td>
+                  <td class="py-md px-md text-text-secondary">زمن استجابة &gt; 4200ms</td>
+                  <td class="py-md px-md text-end whitespace-nowrap">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="min-h-[36px] px-sm rounded bg-primary-soft text-on-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>فتح التفاصيل</button>
+                      <button type="button" class="min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>تعيين</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 4: Medium / Blocked -->
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="py-md px-md">
+                    <div class="flex flex-col">
+                      <span class="font-medium text-on-surface">فشل تحديث قائمة الباقات</span>
+                      <span class="text-text-secondary text-label-sm">شبكة الشحر نت — <span dir="ltr" class="tabular-nums">RTR-SHR-02</span></span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">متوسط</span>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums text-label-sm text-text-secondary" dir="ltr">
+                    <div>14:20 — 17:10</div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums">3 مرات</td>
+                  <td class="py-md px-md whitespace-nowrap text-on-surface">سارة العمودي</td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">محظور</span>
+                  </td>
+                  <td class="py-md px-md text-text-secondary">بانتظار اعتماد مشغل الشحر</td>
+                  <td class="py-md px-md text-end whitespace-nowrap">
+                    <button type="button" class="min-h-[36px] px-sm rounded bg-primary-soft text-on-primary-soft hover:bg-primary hover:text-on-primary font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>فتح التفاصيل</button>
+                  </td>
+                </tr>
+
+                <!-- Row 5: Resolved -->
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="py-md px-md">
+                    <div class="flex flex-col">
+                      <span class="font-medium text-on-surface">تأخر تقارير الجلسات</span>
+                      <span class="text-text-secondary text-label-sm">خادم التقارير — <span dir="ltr" class="tabular-nums">SRV-REP-01</span></span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">متوسط</span>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums text-label-sm text-text-secondary" dir="ltr">
+                    <div>11:00 — 13:15</div>
+                  </td>
+                  <td class="py-md px-md whitespace-nowrap tabular-nums">2 مرتان</td>
+                  <td class="py-md px-md whitespace-nowrap text-on-surface">أحمد باوزير</td>
+                  <td class="py-md px-md whitespace-nowrap">
+                    <span class="px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">محلول</span>
+                  </td>
+                  <td class="py-md px-md text-text-secondary">تأكيد تزامن القوائم بعد المعالجة</td>
+                  <td class="py-md px-md text-end whitespace-nowrap">
+                    <button type="button" class="min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>عرض الأثر</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Result Count & Pagination -->
+          <div class="px-md py-sm bg-surface-canvas border-t border-border flex items-center justify-between gap-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">عرض 1–5 من 10 حوادث</span>
+            <div class="flex items-center gap-xs">
+              <button type="button" disabled class="min-h-[36px] px-md rounded border border-border bg-surface text-text-muted font-label text-label-sm cursor-not-allowed">السابق</button>
+              <button type="button" class="min-h-[36px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>التالي</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Incident Detail Slide-Over Drawer -->
+  <div id="incident-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-title" class="fixed inset-0 z-50 bg-on-surface/40 flex justify-end">
+    <div class="w-full max-w-[480px] bg-surface h-full shadow-xl border-s border-border p-xl flex flex-col justify-between overflow-y-auto">
+      <div class="flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm pb-sm border-b border-border">
+          <div class="flex flex-col">
+            <span id="drawer-ref" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">INC-2041</span>
+            <h2 id="drawer-title" class="font-headline text-headline-md text-on-surface">انقطاع مزامنة RADIUS</h2>
+          </div>
+          <button id="close-drawer-btn" type="button" aria-label="إغلاق التفاصيل" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="bg-status-warning rounded-lg p-md flex flex-col gap-xs">
+          <span class="font-label text-label-md text-on-status-warning">تنبيه حوكمة: الإقرار لا يعني الحل</span>
+          <p class="font-body text-body-sm text-on-status-warning">يجب إرفاق دليل التحقق الفعلي قبل تحويل حالة الحادث إلى «محلول».</p>
+        </div>
+
+        <dl class="divide-y divide-border border-y border-border text-body-sm">
+          <div class="py-sm flex justify-between gap-sm">
+            <dt class="text-text-secondary">الهدف</dt>
+            <dd class="text-on-surface font-medium">شبكة البرق نت — راوتر <span dir="ltr" class="tabular-nums">RTR-MKL-04</span></dd>
+          </div>
+          <div class="py-sm flex justify-between gap-sm">
+            <dt class="text-text-secondary">آخر رصد</dt>
+            <dd class="text-on-surface tabular-nums" dir="ltr">2026-12-23 17:49 Asia/Aden</dd>
+          </div>
+          <div class="py-sm flex justify-between gap-sm">
+            <dt class="text-text-secondary">التكرار المترابط</dt>
+            <dd class="text-on-surface tabular-nums">6 تنبيهات مترابطة</dd>
+          </div>
+          <div class="py-sm flex justify-between gap-sm">
+            <dt class="text-text-secondary">الدليل</dt>
+            <dd class="text-on-surface">مهلة استجابة 504 (3 عينات)</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="pt-md border-t border-border flex flex-wrap items-center justify-between gap-sm">
+        <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md" disabled>إقرار بالاستلام</button>
+        <button type="button" class="min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>إعادة محاولة آمنة</button>
+      </div>
+    </div>
+  </div>
+
+  
+
+
+</body></html>

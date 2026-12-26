@@ -29,3 +29,14 @@
 - **Preferred Future Remote Mechanism:** Scoped fine-grained GitHub token or GitHub App installed strictly on `bingattban/WiFiRoam` with least-privilege permissions (`Contents: Read & Write`, `Pull requests: Read & Write`, `Actions: Read`, no repository deletion/admin override).
 - **Delegation Boundary:** The agent may only inspect, implement, test, and document within the exact steps explicitly authorized by the project owner. Direct pushes to `main` are prohibited after bootstrap.
 - **Honest Evidence Rule (Rule 02.4 / C44):** Unverified remote pushes, CI runs, Google Drive uploads, or physical hardware tests must always be marked `AWAITING PUSH`, `PENDING`, or `BLOCKED`, never reported as passed.
+---
+
+## 3. Current Sandbox Revalidation (2026-12-23, Step 00.3)
+
+- **Verified Local Runtimes**: `PHP 8.2.36 (cli)`, `Node v18.20.4`, `npm 9.2.0`, `Python 3.11.2`, `bash`.
+- **Verified Local Checks**: File inspection/editing, `php -l`, `bash -n`, `verify-openapi-sync.py` (`132 paths / 141 operations PASS`), `SHA256SUMS.txt` verification, and clean archive packaging.
+- **Unavailable / Blocked in Current Offline Sandbox**:
+  - `GitHub Remote Read/Write/Branch/PR`: `EXTERNAL_BLOCKED` (no `.git/` metadata bundled in uploaded archive; no GitHub credentials or live remote access mounted; public URL does not grant write access).
+  - `Live PHPUnit / Larastan / Pint / Vitest / Vite Build`: `NOT RUN` in this sandbox (`backend/vendor` and `frontend/node_modules` are not bundled; requires GitHub Actions `Linux Core CI` + `Linux Release Pipeline` on exact candidate SHA).
+  - `Live MariaDB / FreeRADIUS / Google Drive OAuth / VPS / MikroTik`: `UNAVAILABLE IN SANDBOX` (external qualification pending).
+- **Step 00.3 Verdict**: `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` (least-privilege access policy, delegation boundaries, and blockers documented; live GitHub read/branch test blocked pending authorized remote environment).

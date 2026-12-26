@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Commission Rules | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign Out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin Main Navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Vouchers</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a data-stitch-href="#hotspot" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">5</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System &amp; Monitor</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">Internal Precision</div>
+          <div class="font-label text-label-sm text-on-surface tabular-nums mt-0.5">DECIMAL(18,4) • YER</div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <!-- Back Link & Title Row -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center gap-sm">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Finance Overview</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">Commission Rules</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                Platform &amp; partner commission rules • Prospective edits only (never re-price history) • <span class="tabular-nums">2026-12-23 19:52 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                <i data-lucide="bar-chart-2" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>View Impact</span>
+              </button>
+              <a data-stitch-href="#ui-064-commission-editor" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" aria-disabled="true">
+                <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Add Commission Rule</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Inline Impact & Guardrail Banner -->
+        <section id="impact-preview-panel-ltr" class="hidden bg-status-info border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-start gap-sm text-on-status-info">
+            <i data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-label-md">Commission Rule Impact &amp; Settlement Guardrails</span>
+              <span class="font-body text-body-sm">Edits apply prospectively only and never re-price approved historical statements. Fixed fees apply once per settlement period and are never repeated per interim.</span>
+            </div>
+          </div>
+          <button type="button" class="min-h-[44px] px-sm font-label text-label-sm text-on-status-info hover:underline" disabled>Close</button>
+        </section>
+
+        <!-- Search / Filter Toolbar -->
+        <section aria-label="Search and filter commission rules" class="bg-surface border border-border rounded-lg p-md shadow-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md items-end" data-stitch-element="form">
+            <div class="flex flex-col gap-1 lg:col-span-2">
+              <label for="comm-search-ltr" class="font-label text-label-md text-on-surface">Search rules or agreements</label>
+              <input id="comm-search-ltr" type="search" placeholder="Rule ID, network, or agreement..." class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="comm-type-ltr" class="font-label text-label-md text-on-surface">Formula Type</label>
+              <select id="comm-type-ltr" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+                <option selected>All Types</option>
+                <option>Percentage</option>
+                <option>Fixed Amount</option>
+                <option>Combined (% + Fixed)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="comm-liable-ltr" class="font-label text-label-md text-on-surface">Liable Party</label>
+              <select id="comm-liable-ltr" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+                <option selected>All Parties</option>
+                <option>Selling Network</option>
+                <option>Host Network</option>
+                <option>Platform</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-sm">
+              <button type="button" class="flex-1 min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Filter</button>
+              <button type="reset" class="min-h-[44px] px-md rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas font-label text-label-sm" disabled>Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Default Commission Rule Card -->
+        <section aria-label="Default Commission Rule" class="bg-surface border border-primary rounded-lg p-lg shadow-sm flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-sm">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-primary-soft text-on-primary-soft font-label text-label-sm">Global Default Rule</span>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Active</span>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums">COM-DEF-001 • v2</span>
+            </div>
+            <div class="flex flex-wrap items-baseline gap-lg mt-xs">
+              <div>
+                <span class="font-label text-label-sm text-text-secondary">Formula:</span>
+                <span class="font-headline text-headline-md text-on-surface tabular-nums ms-1">12.00%</span>
+                <span class="font-label text-label-sm text-text-muted">(Percentage)</span>
+              </div>
+              <div>
+                <span class="font-label text-label-sm text-text-secondary">Basis:</span>
+                <span class="font-body text-body-sm text-on-surface ms-1">Gross Accepted Consumption</span>
+              </div>
+              <div>
+                <span class="font-label text-label-sm text-text-secondary">Liable Party:</span>
+                <span class="font-label text-label-md text-on-surface ms-1">Selling Network</span>
+              </div>
+              <div>
+                <span class="font-label text-label-sm text-text-secondary">Effective:</span>
+                <span class="font-body text-body-sm text-on-surface tabular-nums ms-1">2026-10-01 00:00 Asia/Aden</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <a data-stitch-href="#ui-064-commission-editor" class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Prospective Edit</a>
+            <button type="button" class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>View Impact</button>
+          </div>
+        </section>
+
+        <!-- Scoped & Versioned Commission Rules Table -->
+        <section aria-label="Scoped Commission Rules" class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div class="p-lg border-b border-border flex flex-wrap items-center justify-between gap-md">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">Scoped Commission Rules &amp; Versions</h2>
+              <p class="font-body text-body-sm text-text-secondary">Fixed fees apply once per settlement period and are never repeated per interim.</p>
+            </div>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums">4 rules</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border text-text-secondary font-label text-label-sm">
+                  <th class="py-sm px-md text-start font-medium">Rule &amp; Scope</th>
+                  <th class="py-sm px-md text-start font-medium">Formula &amp; Value</th>
+                  <th class="py-sm px-md text-start font-medium">Basis &amp; Liable Party</th>
+                  <th class="py-sm px-md text-start font-medium">Agreement &amp; Effective Date</th>
+                  <th class="py-sm px-md text-start font-medium">Status</th>
+                  <th class="py-sm px-md text-end font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface">Port Wireless Network (Network A)</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">COM-NET-014 • v3</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface tabular-nums">10.00%</div>
+                    <div class="font-label text-label-sm text-text-secondary">Percentage</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="text-on-surface">Net Accepted Roaming</div>
+                    <div class="font-label text-label-sm text-text-secondary">Liable: Selling Network</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-sm text-on-surface tabular-nums">AGR-2026-014</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">2026-11-01 00:00 Asia/Aden</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Active</span>
+                  </td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a data-stitch-href="#ui-064-commission-editor" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Prospective Edit</a>
+                      <button type="button" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border text-danger hover:bg-status-danger font-label text-label-sm" disabled>Retire</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface">Al-Mansoura Express Network</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">COM-NET-021 • v3</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface tabular-nums">8.00% + 250.00 YER</div>
+                    <div class="font-label text-label-sm text-text-secondary">Combined (Fixed once/period)</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="text-on-surface">Gross Accepted Consumption</div>
+                    <div class="font-label text-label-sm text-text-secondary">Liable: Host Network</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-sm text-on-surface tabular-nums">AGR-2026-021</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-01 00:00 Asia/Aden</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Active</span>
+                  </td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a data-stitch-href="#ui-064-commission-editor" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Prospective Edit</a>
+                      <button type="button" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border text-danger hover:bg-status-danger font-label text-label-sm" disabled>Retire</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface">Enterprise Partnership — Aden</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">COM-AGR-008 • v2</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-on-surface tabular-nums">500.00 YER</div>
+                    <div class="font-label text-label-sm text-text-secondary">Fixed per settlement cycle</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="text-on-surface">Fixed Settlement Fee</div>
+                    <div class="font-label text-label-sm text-text-secondary">Liable: Platform</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-sm text-on-surface tabular-nums">AGR-2026-008</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">2027-01-01 00:00 Asia/Aden</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">Scheduled</span>
+                  </td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a data-stitch-href="#ui-064-commission-editor" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Prospective Edit</a>
+                      <button type="button" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>View Impact</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas bg-surface-canvas/50">
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-text-secondary">Crater Central Network</div>
+                    <div class="font-label text-label-sm text-text-muted tabular-nums">COM-NET-005 • v1</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-md text-text-secondary tabular-nums">15.00%</div>
+                    <div class="font-label text-label-sm text-text-muted">Percentage</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="text-text-secondary">Gross Accepted Consumption</div>
+                    <div class="font-label text-label-sm text-text-muted">Liable: Selling Network</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">AGR-2025-005</div>
+                    <div class="font-label text-label-sm text-text-muted tabular-nums">2026-01-01 — 2026-09-30</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">Retired</span>
+                  </td>
+                  <td class="py-md px-md text-end">
+                    <button type="button" class="inline-flex items-center min-h-[44px] px-sm rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas font-label text-label-sm" disabled>View Impact</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

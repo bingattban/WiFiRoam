@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>الشبكات المشاركة (Mobile) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- 01-Public Mobile Header -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <a data-stitch-href="#home" class="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+        
+        <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+
+      <div class="flex items-center gap-xs">
+        <a data-stitch-href="#sign-in" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" aria-disabled="true">دخول</a>
+
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" dir="ltr" disabled>EN</button>
+      </div>
+    </header>
+
+    <!-- Mobile Content (16px padding) -->
+    <main class="flex-1 p-lg flex flex-col gap-lg">
+      <div class="flex flex-col gap-xs">
+        <div>
+          <a data-stitch-href="#home" class="inline-flex items-center gap-xs min-h-[44px] px-xs text-text-secondary font-label text-label-md" aria-disabled="true">
+            <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>العودة إلى الموقع التعريفي</span>
+          </a>
+        </div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">الشبكات المشاركة</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-balance">
+          دليل عام للشبكات المؤهلة للتجوال بالبطاقة الموحدة (دون عناوين خاصة دقيقة).
+        </p>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+          As of 2026-12-23 16:58 Asia/Aden
+        </span>
+      </div>
+
+      <!-- Stacked Search & Coverage Filter -->
+      <section aria-label="البحث والتصفية" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <label for="m-search" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">البحث بالاسم أو الرمز</label>
+          <input id="m-search" type="search" placeholder="مثال: المنصورة" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted" disabled>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="m-coverage" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">منطقة التغطية</label>
+          <select id="m-coverage" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+            <option selected>جميع المناطق</option>
+            <option>عدن — المنصورة</option>
+            <option>عدن — خور مكسر</option>
+            <option>المكلا</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-sm pt-xs">
+          <button type="reset" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>مسح</button>
+          <button type="submit" class="flex-1 inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-lg" disabled>
+            <i data-lucide="search" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>بحث</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Labelled Network Cards on Mobile -->
+      <section aria-label="قائمة الشبكات المشاركة" class="flex flex-col gap-sm">
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">#01</span>
+            <span class="px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهلة للتجوال</span>
+          </div>
+          <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">شبكة المنصورة اللاسلكية</h2>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">عدن — المنصورة (نطاق عام)</span>
+          <a data-stitch-href="#hotspot-network-directory" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong font-label text-label-md" aria-disabled="true">عرض التفاصيل</a>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">#02</span>
+            <span class="px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهلة للتجوال</span>
+          </div>
+          <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">شبكة خور مكسر الساحلية</h2>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">عدن — خور مكسر (نطاق عام)</span>
+          <a data-stitch-href="#hotspot-network-directory" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong font-label text-label-md" aria-disabled="true">عرض التفاصيل</a>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">#05</span>
+            <span class="px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">صيانة مجدولة</span>
+          </div>
+          <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">شبكة الميناء اللاسلكية</h2>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">عدن — المعلا (نطاق عام)</span>
+          <a data-stitch-href="#hotspot-network-directory" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong font-label text-label-md" aria-disabled="true">عرض التفاصيل</a>
+        </article>
+      </section>
+
+      <!-- Mobile Results Count & Pagination -->
+      <div class="flex flex-col items-center gap-sm pt-xs">
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+          عرض <span class="tabular-nums text-on-surface" dir="ltr">1–6</span> من <span class="tabular-nums text-on-surface" dir="ltr">18</span> شبكة (SAMPLE)
+        </span>
+        <div class="flex items-center gap-sm w-full">
+          <button type="button" disabled class="flex-1 min-h-[44px] rounded bg-surface text-text-muted border border-border font-label text-label-md opacity-60">السابق</button>
+          <button type="button" class="flex-1 min-h-[44px] rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>التالي</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

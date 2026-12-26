@@ -25,6 +25,10 @@ def parse_api_php(path: pathlib.Path) -> dict[str, set[str]]:
     else:
         v1_part, rad_part = text, ""
 
+    # Expand explicitly registered, local v1 route fragments.
+    for fragment in re.findall(r"require __DIR__\s*\.\s*'/(stitch_[a-z_]+\.php)'", v1_part):
+        v1_part += "\n" + path.with_name(fragment).read_text(encoding="utf-8")
+
     routes: dict[str, set[str]] = {}
     for method, uri in re.findall(r"Route::(get|post|put|patch|delete)\(\s*'([^']+)'", v1_part):
         full = "/api/v1" + (uri if uri.startswith("/") else "/" + uri)

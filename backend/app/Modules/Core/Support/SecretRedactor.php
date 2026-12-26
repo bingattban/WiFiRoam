@@ -36,7 +36,17 @@ final class SecretRedactor
         'x-radius-internal-token',
         'x-metrics-scrape-token',
         'otp_code',
+        'totp_code',
+        'provisioning_secret',
         'mail_password',
+        'payment_reference',
+        'financial_transaction_reference',
+        'provider_account',
+        'bank_account',
+        'iban',
+        'card_number',
+        'account_number',
+        'storage_path',
     ];
 
     /**
@@ -73,7 +83,7 @@ final class SecretRedactor
         }
 
         $patterns = [
-            '/(password|passphrase|radius_secret|shared_secret|client_secret|secret|x-radius-internal-token|x-metrics-scrape-token|access_token|refresh_token|download_token|token|api_key|authorization|hmac)\s*([=:])\s*([^\s&;,"\']+)/i' => '$1$2[REDACTED]',
+            '/(password|passphrase|radius_secret|shared_secret|client_secret|secret|x-radius-internal-token|x-metrics-scrape-token|access_token|refresh_token|download_token|token|api_key|authorization|hmac|totp_code|provisioning_secret)\s*([=:])\s*([^\s&;,"\']+)/i' => '$1$2[REDACTED]',
             '/Bearer\s+[A-Za-z0-9._~+\/-]+=*/i' => 'Bearer [REDACTED]',
         ];
 

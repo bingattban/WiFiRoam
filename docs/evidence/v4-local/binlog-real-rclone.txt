@@ -1,0 +1,3 @@
+BINLOG_RECOVERY_CHAIN_VERIFIED
+BINLOG_RECOVERY_CHAIN_VERIFIED
+BINLOG_SHIPPING_INTEGRITY_PASS (real rclone local backend; simulated MariaDB metadata and injected faults)

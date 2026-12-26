@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
+use App\Modules\UsageAccounting\Services\CounterNormalizer;
 use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
 
@@ -85,6 +87,21 @@ final class AccountingIngestionAndCountersTest extends TestCase
             ])
             ->assertStatus(422)
             ->assertJsonPath('anomaly_flag', 'MALFORMED_PACKET');
+
+        // Malformed supplied counters must not silently become zero, especially on Stop.
+        foreach (['garbage', 1.5, ['unexpected']] as $counter) {
+            $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+                ->postJson('/api/internal/radius/accounting', [
+                    'nas_id' => 'nas-a14-1',
+                    'acct_session_id' => 'sess-a14-1',
+                    'status_type' => 'Stop',
+                    'in_octets' => $counter,
+                    'class_token' => $classToken,
+                ])
+                ->assertStatus(422)
+                ->assertJsonPath('anomaly_flag', 'MALFORMED_PACKET');
+        }
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $sessionId, 'state' => 'ACTIVE']);
 
         // 4. Unknown NAS -> rejected with UNKNOWN_NAS, zero quota change
         $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
@@ -216,5 +233,39 @@ final class AccountingIngestionAndCountersTest extends TestCase
             9_289_934_592,
             (int) DB::table('voucher_quotas')->where('voucher_id', $voucher['id'])->value('confirmed_bytes_consumed'),
         );
+    }
+
+    public function test_counter_normalizer_rejects_signed_integer_overflow_without_float_coercion(): void
+    {
+        $normalizer = new CounterNormalizer;
+        $valid = $normalizer->normalize(4_294_967_295, 2_147_483_647, 0, 0);
+        $this->assertSame(PHP_INT_MAX, $valid['total_octets_64']);
+
+        foreach ([[0, 2_147_483_648, 0, 0], [4_294_967_295, 2_147_483_647, 1, 0]] as $counters) {
+            try {
+                $normalizer->normalize(...$counters);
+                $this->fail('Expected unrepresentable counters to be rejected.');
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('range', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_distinct_nas_restarts_with_same_session_identity_are_not_deduplicated_when_timestamps_differ(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('QA-BOOT');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'QA-BOOT-NET');
+        SyntheticRoamingFixtures::createRouter($partner, $network, 'qa-boot-router', '10.99.26.11');
+        $accounting = app(UsageAccountingEngine::class);
+
+        $first = $accounting->ingest('qa-boot-router', '', 'Accounting-On', 0, 0, 0, 0, eventTimestampUtc: '2026-12-01T10:00:00Z');
+        $second = $accounting->ingest('qa-boot-router', '', 'Accounting-On', 0, 0, 0, 0, eventTimestampUtc: '2026-12-01T11:00:00Z');
+        $replay = $accounting->ingest('qa-boot-router', '', 'Accounting-On', 0, 0, 0, 0, eventTimestampUtc: '2026-12-01T11:00:00Z');
+        $this->assertFalse($first['deduplicated']);
+        $this->assertFalse($second['deduplicated']);
+        $this->assertTrue($replay['deduplicated']);
+        $this->assertNotSame($first['receipt_uuid'], $second['receipt_uuid']);
+        $this->assertSame($second['receipt_uuid'], $replay['receipt_uuid']);
+        $this->assertDatabaseCount('raw_accounting_observations', 2);
     }
 }

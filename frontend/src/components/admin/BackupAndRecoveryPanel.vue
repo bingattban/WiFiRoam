@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { Cloud, DatabaseBackup, ShieldCheck } from 'lucide-vue-next';
 import {
   completeGoogleDriveOAuth,
   disconnectGoogleDrive,
@@ -15,7 +16,7 @@ import {
 } from '../../api/client';
 import BaseCard from '../BaseCard.vue';
 import StatusBadge from '../StatusBadge.vue';
-import { UiAlert, UiButton, UiInput } from '../ui';
+import { UiAlert, UiButton, UiInput, UiSelect } from '../ui';
 import type { Locale } from '../../i18n/messages';
 import { formatDateTime, formatNumber } from '../../utils/formatters';
 
@@ -38,6 +39,36 @@ const oauthFolderId = ref('');
 const errorMessage = ref('');
 const successMessage = ref('');
 const statusData = ref<BackupStatusResponse | null>(null);
+const snapshotSearch = ref('');
+const snapshotVerification = ref('');
+const filteredSnapshots = computed(() =>
+  (statusData.value?.snapshots ?? []).filter(
+    (snap) =>
+      (!snapshotVerification.value ||
+        (snapshotVerification.value === 'LOCAL' && snap.local_status === 'VERIFIED') ||
+        (snapshotVerification.value === 'EXTERNAL' && snap.external_status === 'VERIFIED') ||
+        (snapshotVerification.value === 'PENDING' && snap.external_status !== 'VERIFIED')) &&
+      [snap.filename, snap.snapshot_uuid, snap.id].some((value) =>
+        String(value).toLocaleLowerCase().includes(snapshotSearch.value.trim().toLocaleLowerCase()),
+      ),
+  ),
+);
+const localBackupLabel = computed(() => {
+  if (!statusData.value) return isAr.value ? 'غير متحقق' : 'Unverified';
+  return statusData.value.retained_verified_count > 0
+    ? isAr.value
+      ? 'نسخ محلية محققة'
+      : 'Verified local copies'
+    : isAr.value
+      ? 'لا نسخة محققة'
+      : 'No verified copy';
+});
+const externalBackupLabel = computed(() => {
+  if (!statusData.value) return isAr.value ? 'غير متحقق' : 'Unverified';
+  if (statusData.value.snapshots.some((snap) => snap.external_status === 'VERIFIED'))
+    return isAr.value ? 'نسخة خارجية محققة' : 'Verified external copy';
+  return isAr.value ? 'لا نسخة خارجية محققة' : 'No verified external copy';
+});
 
 const autoEnabled = ref(true);
 const intervalHours = ref('6');
@@ -50,12 +81,15 @@ async function loadStatus(): Promise<void> {
   errorMessage.value = '';
   try {
     const data = await fetchBackupStatus(props.authToken);
+    if (!data?.policy || !data.google_drive || !Array.isArray(data.snapshots))
+      throw new Error('BACKUP_STATUS_UNVERIFIED');
     statusData.value = data;
     autoEnabled.value = data.policy.auto_enabled;
     intervalHours.value = String(data.policy.interval_hours);
     maxRetainedSnapshots.value = String(data.policy.max_retained_snapshots);
     binlogIntervalMinutes.value = String(data.policy.binlog_shipping_interval_minutes);
   } catch (err) {
+    statusData.value = null;
     errorMessage.value = err instanceof Error ? err.message : 'LOAD_FAILED';
   } finally {
     loading.value = false;
@@ -296,6 +330,58 @@ const formattedQuota = computed(() => {
     <UiAlert v-if="errorMessage" tone="danger" :message="errorMessage" class="mb-3" />
     <UiAlert v-if="successMessage" tone="success" :message="successMessage" class="mb-3" />
 
+    <div class="mb-4 grid gap-3 md:grid-cols-3" data-testid="backup-overview">
+      <div class="rounded-lg border border-slate-200 p-4">
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+          <DatabaseBackup class="text-teal-700" :size="20" aria-hidden="true" />
+          {{ isAr ? 'النسخ المحلية' : 'Local backup' }}
+        </div>
+        <p class="mt-2 font-semibold">{{ localBackupLabel }}</p>
+        <p class="mt-1 text-sm tabular-nums" dir="ltr">
+          {{
+            statusData
+              ? formatNumber(statusData.retained_verified_count) +
+                ' / ' +
+                statusData.policy.max_retained_snapshots
+              : '—'
+          }}
+        </p>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-4">
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+          <Cloud class="text-teal-700" :size="20" aria-hidden="true" />
+          {{ isAr ? 'النسخ الخارجية المستقلة' : 'Independent external backup' }}
+        </div>
+        <p class="mt-2 font-semibold">{{ externalBackupLabel }}</p>
+        <p class="mt-1 text-xs text-slate-500">
+          {{
+            isAr
+              ? 'لا يكفي ربط الحساب لاعتبار النسخة محققة.'
+              : 'An OAuth connection alone does not verify a backup.'
+          }}
+        </p>
+      </div>
+      <div class="rounded-lg border border-slate-200 p-4">
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+          <ShieldCheck class="text-teal-700" :size="20" aria-hidden="true" />
+          {{ isAr ? 'أهداف الاستمرارية' : 'Continuity targets' }}
+        </div>
+        <p class="mt-2 font-semibold tabular-nums" dir="ltr">
+          {{
+            statusData
+              ? `RPO ≤ ${statusData.policy.rpo_target_minutes}m · RTO ≤ ${statusData.policy.rto_target_minutes}m`
+              : '—'
+          }}
+        </p>
+        <p class="mt-1 text-xs text-slate-500">
+          {{
+            isAr
+              ? 'القياس الفعلي يحتاج تمرين استعادة معزول.'
+              : 'Actual measurement requires an isolated recovery drill.'
+          }}
+        </p>
+      </div>
+    </div>
     <div class="grid gap-4 md:grid-cols-2 mb-4">
       <!-- Google Drive OAuth Card -->
       <div
@@ -309,7 +395,7 @@ const formattedQuota = computed(() => {
             }}
           </h4>
           <StatusBadge
-            :label="statusData?.google_drive.status ?? 'DISCONNECTED'"
+            :label="statusData?.google_drive.status ?? 'UNKNOWN'"
             :tone="statusData?.google_drive.status === 'CONNECTED' ? 'success' : 'neutral'"
           />
         </div>
@@ -445,27 +531,62 @@ const formattedQuota = computed(() => {
       </div>
     </div>
 
+    <h3 class="mb-3 mt-5 text-base font-semibold">
+      {{ isAr ? 'أرشيف النسخ الاحتياطي' : 'Backup archive' }}
+    </h3>
+    <div class="mb-3 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
+      <UiInput
+        id="backup-snapshot-search"
+        v-model="snapshotSearch"
+        type="search"
+        :label="isAr ? 'البحث باسم الملف أو المعرف' : 'Search filename or ID'"
+      />
+      <UiSelect
+        id="backup-snapshot-filter"
+        v-model="snapshotVerification"
+        :label="isAr ? 'حالة التحقق' : 'Verification'"
+        :options="[
+          { value: '', label: isAr ? 'الكل' : 'All' },
+          { value: 'LOCAL', label: isAr ? 'محلي محقق' : 'Local verified' },
+          { value: 'EXTERNAL', label: isAr ? 'خارجي محقق' : 'External verified' },
+          { value: 'PENDING', label: isAr ? 'خارجي غير محقق' : 'External unverified' },
+        ]"
+      />
+      <UiButton
+        variant="secondary"
+        @click="
+          snapshotSearch = '';
+          snapshotVerification = '';
+        "
+        >{{ isAr ? 'إعادة ضبط' : 'Reset' }}</UiButton
+      >
+    </div>
     <!-- Recent Snapshots Table (Separate Local vs External Status) -->
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto rounded-lg border border-slate-200">
       <table class="w-full text-sm border-collapse">
         <thead>
-          <tr class="border-b border-slate-200 text-start text-xs text-slate-500">
+          <tr class="border-b border-slate-200 bg-slate-50 text-start text-xs text-slate-500">
             <th class="py-2 px-2">
               {{ isAr ? 'اسم الملف (توقيت عدن + UTC)' : 'Filename (Asia/Aden + UTC)' }}
             </th>
             <th class="py-2 px-2">{{ isAr ? 'التحقق المحلي' : 'Local Status' }}</th>
             <th class="py-2 px-2">{{ isAr ? 'التحقق الخارجي' : 'External Status' }}</th>
             <th class="py-2 px-2">{{ isAr ? 'الوقت' : 'Created' }}</th>
+            <th class="hidden py-2 px-2 sm:table-cell">
+              {{ isAr ? 'الحجم والاحتفاظ' : 'Size / retention' }}
+            </th>
             <th class="py-2 px-2">{{ isAr ? 'إجراءات' : 'Actions' }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr
-            v-for="snap in statusData?.snapshots ?? []"
-            :key="snap.id"
-            class="border-b border-slate-100"
-          >
-            <td class="py-2 px-2 font-mono text-xs" dir="ltr">{{ snap.filename }}</td>
+          <tr v-for="snap in filteredSnapshots" :key="snap.id" class="border-b border-slate-100">
+            <td class="py-2 px-2 font-mono text-xs" dir="ltr">
+              <p class="break-all">{{ snap.filename }}</p>
+              <details v-if="snap.local_sha256" class="mt-1 text-slate-500">
+                <summary class="cursor-pointer">SHA-256</summary>
+                <p class="break-all">{{ snap.local_sha256 }}</p>
+              </details>
+            </td>
             <td class="py-2 px-2">
               <StatusBadge
                 :label="snap.local_status"
@@ -485,6 +606,26 @@ const formattedQuota = computed(() => {
               />
             </td>
             <td class="py-2 px-2 text-xs">{{ formatDateTime(snap.started_at_utc, locale) }}</td>
+            <td class="hidden py-2 px-2 text-xs sm:table-cell">
+              <p dir="ltr">
+                {{
+                  Number.isSafeInteger(snap.size_bytes) && snap.size_bytes >= 0
+                    ? formatNumber(snap.size_bytes / 1000000, 2) + ' MB'
+                    : '—'
+                }}
+              </p>
+              <p>
+                {{
+                  snap.is_retained
+                    ? isAr
+                      ? 'محتفظ بها'
+                      : 'Retained'
+                    : isAr
+                      ? 'غير محتفظ بها'
+                      : 'Not retained'
+                }}
+              </p>
+            </td>
             <td class="py-2 px-2 flex flex-wrap gap-1">
               <UiButton
                 size="sm"
@@ -504,9 +645,17 @@ const formattedQuota = computed(() => {
               </UiButton>
             </td>
           </tr>
-          <tr v-if="(statusData?.snapshots ?? []).length === 0">
-            <td colspan="5" class="py-4 text-center text-slate-500">
-              {{ isAr ? 'لا توجد نسخ احتياطية مسجلة بعد.' : 'No backup snapshots recorded yet.' }}
+          <tr v-if="filteredSnapshots.length === 0">
+            <td colspan="6" class="py-4 text-center text-slate-500">
+              {{
+                statusData
+                  ? isAr
+                    ? 'لا توجد نسخ مطابقة.'
+                    : 'No matching backup snapshots.'
+                  : isAr
+                    ? 'لم يتم تحميل سجل النسخ.'
+                    : 'Backup archive not loaded.'
+              }}
             </td>
           </tr>
         </tbody>

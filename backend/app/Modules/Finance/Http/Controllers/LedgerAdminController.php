@@ -7,6 +7,7 @@ namespace App\Modules\Finance\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Finance\Services\IndependentFinancialReconciliationService;
 use App\Modules\Finance\Services\JournalCorrectionService;
 use App\Modules\Finance\Services\LedgerQueryService;
 use DomainException;
@@ -22,6 +23,7 @@ final class LedgerAdminController extends Controller
     public function __construct(
         private readonly LedgerQueryService $queries,
         private readonly JournalCorrectionService $corrections,
+        private readonly IndependentFinancialReconciliationService $independentReconciliation,
     ) {}
 
     public function accounts(Request $request): JsonResponse
@@ -51,6 +53,17 @@ final class LedgerAdminController extends Controller
         );
 
         return ApiResponse::ok(['trial_balance' => $report], 200, $request);
+    }
+
+    public function independentReconciliation(Request $request): JsonResponse
+    {
+        if ($denied = $this->denyUnlessFinanceAuthorized($request)) {
+            return $denied;
+        }
+
+        return ApiResponse::ok([
+            'reconciliation' => $this->independentReconciliation->runFullReconciliation(),
+        ], 200, $request);
     }
 
     public function entries(Request $request): JsonResponse

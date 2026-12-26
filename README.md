@@ -16,8 +16,10 @@ Wi-Fi Roam is a centralized multi-tenant Wi-Fi roaming platform for unified Inte
 
 ## Governing References
 
-All engineering work is bound by the owner-approved v2.3 / EN v1.4 governance baseline stored under `docs/governance/` (superseded v2.0 / AR v1.0 documents are archived under `docs/governance/historical/`):
+All engineering work is bound by the latest owner decisions and the owner-approved v2.3 / EN v1.4 governance baseline stored under `docs/governance/` (superseded v2.0 / AR v1.0 documents are archived under `docs/governance/historical/`):
 
+- Latest Owner Decision: [OD-20261221-STOCK-FUNDING.md](docs/governance/OD-20261221-STOCK-FUNDING.md) — Administrative funded stock approval without a sale (2026-12-21)
+- Latest Owner Decision: [OD-20261221-RELEASE-ACCESS.md](docs/governance/OD-20261221-RELEASE-ACCESS.md) — Release access boundaries superseding prior agent/customer portal availability (2026-12-21)
 1. [Approved Owner Decisions EN v1.2](docs/governance/Wi-Fi-Roam-Approved-Owner-Decisions-EN-v1.2.txt) (`OD-20261220`, `OD-20261220-HOTSPOT`)
 2. [HotSpot Page Management Specification EN v1.1](docs/governance/Wi-Fi-Roam-Hotspot-Page-Management-Specification-EN-v1.1.txt) (`LP-01`–`LP-07`)
 3. [Mandatory AI Development Rules v2.3](docs/governance/Wi-Fi-Roam-Mandatory-AI-Development-Rules-v2.3.txt) (Rules 01–38, Appendices A–D, C01–C47)
@@ -26,6 +28,11 @@ All engineering work is bound by the owner-approved v2.3 / EN v1.4 governance ba
 6. [Detailed Implementation Guide EN v1.4](docs/governance/Wi-Fi-Roam-Detailed-Implementation-Guide-EN-v1.4.txt) (Explanatory companion; subordinate to the governing documents)
 
 ## Project Documentation Map
+
+- [Stitch code-only integration](docs/stitch-source/INTEGRATION_REPORT.md) — live changes, source-only screen inventory, runtime mapping and test limitations.
+
+- [Local v4.0 audit report](docs/V4_LOCAL_AUDIT_REPORT.md) — current remediation and qualification status
+- [275-step structural reconciliation](docs/V4_STEP_COVERAGE.tsv) — source inspection mapping (not individual functional certification)
 
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — Canonical progress, authorization boundaries, evidence, and blockers
 - [AGENTS.md](AGENTS.md) — Mandatory workflow and governance instructions for AI coding agents
@@ -46,7 +53,7 @@ All engineering work is bound by the owner-approved v2.3 / EN v1.4 governance ba
 - [docs/RADIUS.md](docs/RADIUS.md) — FreeRADIUS protocol integration and Phase 07.9 PoC specification
 - [docs/MIKROTIK.md](docs/MIKROTIK.md) — RouterOS v6/v7 transport, local coexistence, and rollback design
 - [docs/API.md](docs/API.md) — Internal domain contracts and REST API conventions
-- [docs/openapi.yaml](docs/openapi.yaml) — OpenAPI 3.1 endpoint specification (136 operations, 100% parity with Laravel)
+- [docs/openapi.yaml](docs/openapi.yaml) — OpenAPI 3.1 endpoint specification (132 paths, 141 operations, 100% parity with Laravel)
 - [docs/SECURITY.md](docs/SECURITY.md) — RBAC, tenant isolation, MFA, and credential handling
 - [docs/DATABASE.md](docs/DATABASE.md) — Logical ERD, types, constraints, and Phase 03 invariant checks
 - [docs/MIGRATION_PLAN.md](docs/MIGRATION_PLAN.md) — Incremental Laravel migration and seeding schedule
@@ -65,27 +72,32 @@ All engineering work is bound by the owner-approved v2.3 / EN v1.4 governance ba
 ## Reproducible Local & Mobile-Managed Development (Phase 06: Steps 06.5–06.8)
 
 ### Clean-Checkout Reproducible Bootstrap Path (`Step 06.7`)
-All commands below are validated against the pinned lockfiles (`backend/composer.lock`, `frontend/package-lock.json`) with zero hidden local files and zero real customer data:
+All commands below target the pinned lockfiles (`backend/composer.lock`, `frontend/package-lock.json`) on Ubuntu 22.04/24.04 LTS (or Dev Container: PHP `8.2`, Composer `2.8.5`, Node `22.24.0`, Docker Compose v2) with zero hidden local files and zero real customer data.
+
+> **Important Compose Precedence Note:** This repository contains both `compose.yaml` (production stack) and `docker-compose.yml` (isolated local development stack). Because Docker Compose v2 prefers `compose.yaml` by default, **always pass `-f docker-compose.yml`** for local development so you never invoke production container definitions by mistake.
 
 ```bash
-# 1. Checkout & pinned dependencies
+# 1. Clean checkout & pinned dependency install (Step 06.4 / 06.1 / 06.2)
 git clone https://github.com/bingattban/WiFiRoam.git && cd WiFiRoam
 (cd backend && composer install --no-interaction --prefer-dist)
 (cd frontend && npm ci)
 
-# 2. Secret-free environment initialization (Step 06.5)
-cp .env.example .env
+# 2. Isolated local dev environment initialization (Step 06.5 — never copy production .env.example for local dev)
 cp backend/.env.example backend/.env
+chmod 0600 backend/.env
+# Set a synthetic local-only DB_PASSWORD matching docker-compose.yml (DB_DATABASE=wifi_roam_dev, DB_USERNAME=wifi_roam)
+sed -i 's/^DB_PASSWORD=$/DB_PASSWORD=change_me_local_only/' backend/.env
 (cd backend && php artisan key:generate)
 
-# 3. Frontend type-check & production asset build (Step 06.2)
+# 3. Frontend type-check & static asset build (required before mounting ./frontend/dist into dev Nginx)
 (cd frontend && npm run typecheck && npm run build)
 
 # 4. Boot isolated local services on 127.0.0.1 only (Step 06.3)
-docker compose up -d --build
+docker compose --env-file backend/.env -f docker-compose.yml up -d --build
 
 # 5. Run incremental migrations & production-safe non-commercial seeds (Step 05.8)
-(cd backend && php artisan migrate --force && php artisan db:seed --force)
+docker compose --env-file backend/.env -f docker-compose.yml exec app php artisan migrate --force
+docker compose --env-file backend/.env -f docker-compose.yml exec app php artisan db:seed --force
 
 # 6. Verify health & synthetic test suites (zero production data)
 curl -fsS http://127.0.0.1:8080/api/v1/health
@@ -93,13 +105,19 @@ curl -fsS http://127.0.0.1:8080/api/v1/health
 (cd frontend && npm test)
 
 # 7. Stop isolated services (preserves mariadb_dev_data; add -v only to wipe disposable dev DB)
-docker compose down
+docker compose --env-file backend/.env -f docker-compose.yml down
 ```
+
+**Common Failure Diagnosis:**
+- **Compose asks for `/etc/wifi-roam/mariadb.env` or `RADIUS_REST_INTERNAL_TOKEN`:** You omitted `-f docker-compose.yml`, causing Docker Compose v2 to load production `compose.yaml`.
+- **Nginx returns 403/404 on `/`:** Run `(cd frontend && npm run build)` first so `./frontend/dist` is populated before starting `nginx` (or run `npm run dev` on port `5173`, which proxies `/api` to `http://127.0.0.1:8080`).
+- **Port conflict (`3306`, `6379`, `8080`, `1812/udp`, `1813/udp`):** Stop any conflicting host service before booting the isolated Compose stack.
+- **Health endpoint returns `503` (`degraded`):** Verify `mariadb` is healthy (`docker compose -f docker-compose.yml ps`) and `DB_PASSWORD` in `backend/.env` matches the MariaDB container password.
 
 - **Detailed Guides:** See [INSTALL.md](INSTALL.md), [docs/TECHNICAL_STACK.md](docs/TECHNICAL_STACK.md), and [infra/freeradius/README.md](infra/freeradius/README.md).
 - **Mobile-Managed Workflow (`Step 06.6`):**
   - **GitHub.dev:** Browser-based code/doc review and lightweight edits from mobile/tablet (**does not execute** PHP, MariaDB, or Docker services).
-  - **GitHub Codespaces / Dev Containers (`.devcontainer/devcontainer.json`) & GitHub Actions:** Full Linux terminal, lockfile install, and automated CI verification without purchasing a paid VPS (do not consume paid Codespaces hours without explicit owner approval).
+  - **GitHub Codespaces / Dev Containers (`.devcontainer/devcontainer.json`) & GitHub Actions (`workflow_dispatch`):** Full Linux terminal, lockfile install, and automated CI verification without purchasing a paid VPS (do not consume paid Codespaces hours without explicit owner approval).
 
 ## Current Status
 

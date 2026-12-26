@@ -38,6 +38,28 @@ final class Phase25Part1BootstrapTest extends TestCase
         $this->assertTrue(collect($errors)->contains(fn (string $e): bool => str_contains($e, 'RADIUS_REST_INTERNAL_TOKEN')));
     }
 
+    public function test_production_env_validation_enforces_governance_invariants_and_hardening_audit(): void
+    {
+        $service = app(ProductionBootstrapService::class);
+        config()->set('app.env', 'production');
+        config()->set('app.debug', false);
+        config()->set('database.default', 'mariadb');
+        config()->set('wifi_roam.radius_internal_token', str_repeat('a1b2c3d4', 4));
+        config()->set('wifi_roam.release_access.agent_sales_enabled', true);
+        config()->set('wifi_roam.release_access.customer_accounts_enabled', true);
+        config()->set('wifi_roam.commercial_policy.allow_customer_refunds', true);
+
+        $errors = $service->validateEnvironmentConfig();
+        $this->assertSame(1, collect($errors)->filter(fn (string $e): bool => str_contains($e, 'RELEASE_ACCESS_VIOLATION'))->count());
+        $this->assertTrue(collect($errors)->contains(fn (string $e): bool => str_contains($e, 'agent_sales_enabled')));
+        $this->assertFalse(collect($errors)->contains(fn (string $e): bool => str_contains($e, 'customer_accounts_enabled')));
+        $this->assertTrue(collect($errors)->contains(fn (string $e): bool => str_contains($e, 'COMMERCIAL_POLICY_VIOLATION')));
+
+        $warnings = $service->auditProductionHardeningWarnings();
+        $this->assertTrue(collect($warnings)->contains(fn (string $w): bool => str_contains($w, 'WIFI_ROAM_ENFORCE_PRIVILEGED_MFA')));
+        $this->assertTrue(collect($warnings)->contains(fn (string $w): bool => str_contains($w, 'WIFI_ROAM_RADIUS_REQUIRE_NAS_SOURCE_IP')));
+    }
+
     public function test_bootstrap_creates_first_super_admin_with_0600_password_file_and_refuses_overwrite(): void
     {
         config()->set('app.env', 'production');

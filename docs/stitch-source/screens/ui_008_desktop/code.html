@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>طلب الانضمام | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- 01-Public Shell Header -->
+    <header class="bg-surface border-b border-border sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto h-16 px-xl flex items-center justify-between gap-lg">
+        <a data-stitch-href="#home" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+
+        <nav aria-label="التنقل العام" class="flex items-center gap-sm md:gap-md">
+          <a data-stitch-href="#networks" class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">الشبكات المتاحة</a>
+
+          <a data-stitch-href="#partner-apply" aria-current="page" class="inline-flex items-center min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft border border-primary/20 font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">انضم إلينا</a>
+
+          <a data-stitch-href="#sign-in" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">تسجيل الدخول</a>
+
+          <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+            <span dir="ltr">EN</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Centered 3-Step Partner Application Container -->
+    <main class="flex-1 w-full max-w-[600px] mx-auto px-xl py-2xl flex flex-col gap-md">
+      <div>
+        <a data-stitch-href="#home" class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded text-text-secondary hover:text-on-surface hover:bg-surface font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>العودة إلى الموقع التعريفي</span>
+        </a>
+      </div>
+
+      <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+        <header class="flex flex-col gap-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">طلب الانضمام</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+            تقديم طلب انضمام شبكة جديدة إلى منظومة التجوال الموحد. يخضع الطلب للمراجعة والاعتماد الإداري ولا يمنح صلاحية تشغيل تلقائية.
+          </p>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            2026-12-23 17:17 Asia/Aden
+          </span>
+        </header>
+
+        <!-- Three-Step Progress Indicator -->
+        <nav aria-label="خطوات طلب الانضمام" class="grid grid-cols-3 gap-sm">
+          <button type="button" id="step-tab-1" class="p-sm rounded bg-primary-soft border border-primary/30 text-on-primary-soft flex items-center gap-xs text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <span class="w-6 h-6 rounded-full bg-primary text-on-primary inline-flex items-center justify-center font-label text-label-sm tabular-nums shrink-0">1</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">بيانات الحساب</span>
+          </button>
+
+          <button type="button" id="step-tab-2" class="p-sm rounded bg-surface-canvas border border-border text-text-secondary flex items-center gap-xs text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <span class="w-6 h-6 rounded-full bg-surface border border-border-strong text-on-surface inline-flex items-center justify-center font-label text-label-sm tabular-nums shrink-0">2</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">الشبكة والتغطية</span>
+          </button>
+
+          <button type="button" id="step-tab-3" class="p-sm rounded bg-surface-canvas border border-border text-text-secondary flex items-center gap-xs text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <span class="w-6 h-6 rounded-full bg-surface border border-border-strong text-on-surface inline-flex items-center justify-center font-label text-label-sm tabular-nums shrink-0">3</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">الصرف والمراجعة</span>
+          </button>
+        </nav>
+
+        <!-- Step 1: Applicant & Account -->
+        <div id="step-panel-1" class="flex flex-col gap-md">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="app-fullname" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                الاسم الكامل <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input id="app-fullname" type="text" required placeholder="مثال: سالم محمد باوزير" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="app-username" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                اسم المستخدم المقترح <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input id="app-username" type="text" required placeholder="salem.net" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" dir="ltr" disabled>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="app-password" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                كلمة المرور القوية <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input id="app-password" type="password" required placeholder="••••••••••••" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" dir="ltr" disabled>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="app-password-confirm" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                تأكيد كلمة المرور <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input id="app-password-confirm" type="password" required placeholder="••••••••••••" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" dir="ltr" disabled>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="app-email" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                البريد الإلكتروني <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input id="app-email" type="email" required placeholder="partner@network.example" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" dir="ltr" disabled>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="app-phone" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                رقم الهاتف <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input id="app-phone" type="tel" required placeholder="+967 770 000 000" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none tabular-nums" dir="ltr" disabled>
+            </div>
+          </div>
+
+          <!-- Footer Step 1 -->
+          <div class="pt-md border-t border-border flex items-center justify-between gap-md">
+            <a data-stitch-href="#home" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg" aria-disabled="true">إلغاء</a>
+
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-xl rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg" disabled>
+              <span>التالي: الشبكة والتغطية</span>
+              <i data-lucide="chevron-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Network Name & Coverage Locations -->
+        <div id="step-panel-2" hidden class="flex flex-col gap-md">
+          <div class="flex flex-col gap-xs">
+            <label for="app-netname" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              اسم الشبكة <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="app-netname" type="text" required placeholder="مثال: شبكة الأفق اللاسلكية (SAMPLE)" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="app-coverage" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              مناطق التغطية والمواقع <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <textarea id="app-coverage" required placeholder="اذكر المحافظة، المديرية، والأحياء أو نقاط التغطية الرئيسية..." class="p-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled></textarea>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+              تُستخدم بيانات التغطية للتحقق الميداني فقط قبل إدراج الشبكة في الدليل العام.
+            </span>
+          </div>
+
+          <!-- Footer Step 2 -->
+          <div class="pt-md border-t border-border flex items-center justify-between gap-md">
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg" disabled>
+              <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>السابق</span>
+            </button>
+
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-xl rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg" disabled>
+              <span>التالي: الصرف والمراجعة</span>
+              <i data-lucide="chevron-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 3: Approved Payout Method, Review Summary & Terms Consent -->
+        <div id="step-panel-3" hidden class="flex flex-col gap-md" data-stitch-element="form">
+          <div class="flex flex-col gap-xs">
+            <label for="app-payout-method" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              طريقة الصرف المعتمدة <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <select id="app-payout-method" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              <option>تحويل بنكي محلي (YER)</option>
+              <option>شركة صرافة معتمدة (YER)</option>
+              <option>محفظة إلكترونية معتمدة</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="app-institution" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                اسم الجهة / البنك <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input id="app-institution" type="text" placeholder="مثال: بنك الكريمي للتمويل الأصغر" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="app-account-id" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+                معرّف الحساب / رقم الحساب <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input id="app-account-id" type="text" placeholder="••••-••••-1234" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none tabular-nums" dir="ltr" disabled>
+            </div>
+          </div>
+
+          <!-- Review Summary -->
+          <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">ملخص المراجعة قبل الإرسال</span>
+            <div class="grid grid-cols-2 gap-xs pt-xs border-t border-border text-body-sm">
+              <span class="text-text-secondary">مقدم الطلب:</span>
+              <span class="text-on-surface">سالم محمد باوزير (SAMPLE)</span>
+              <span class="text-text-secondary">اسم الشبكة:</span>
+              <span class="text-on-surface">شبكة الأفق اللاسلكية</span>
+              <span class="text-text-secondary">حالة الطلب عند الإرسال:</span>
+              <span class="text-on-status-warning font-label">قيد المراجعة (غير معتمد بعد)</span>
+            </div>
+          </div>
+
+          <!-- Terms Consent -->
+          <label class="flex items-start gap-sm p-md rounded border border-border bg-surface cursor-pointer">
+            <input type="checkbox" required class="mt-1 w-4 h-4 rounded border-border-strong text-primary focus:ring-primary" disabled>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">
+              أقرّ بصحة البيانات وأوافق على
+              <a data-stitch-href="#terms-and-privacy" class="text-primary hover:underline font-label" aria-disabled="true">الشروط والأحكام وسياسة الخصوصية</a>
+              الخاصة بشبكة تجوال واي فاي.
+            </span>
+          </label>
+
+          <!-- Footer Step 3 -->
+          <div class="pt-md border-t border-border flex items-center justify-between gap-md">
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg" disabled>
+              <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>السابق</span>
+            </button>
+
+            <button type="submit" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-xl rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg" disabled>
+              <i data-lucide="check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>إرسال طلب الانضمام</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  
+
+
+</body></html>

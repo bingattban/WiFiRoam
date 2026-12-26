@@ -29,10 +29,10 @@
    - Bootstrap the initial `super_admin` via `ProductionBootstrapService` (generates a one-time `0600` password file; zero static default passwords; zero fake commercial seed data).
    - Enforce privileged MFA enrollment before operational use.
 3. **FreeRADIUS, Queue Worker & Scheduler**:
-   - Confirm FreeRADIUS (`freeradius -CX`) loads `rlm_sql` and `rlm_rest` with `X-Radius-Internal-Token` and `Acct-Interim-Interval = 300` (`OD-20261220 [N]`).
+   - Run `php artisan wifi-roam:sync-freeradius-clients --validate` to generate per-NAS `/32` `clients.d` configs (`0600`) and confirm FreeRADIUS (`freeradius -CX`) loads `rlm_sql` and `rlm_rest` with `X-Radius-Internal-Token` and `Acct-Interim-Interval = 300` (`OD-20261220 [N]`).
    - Confirm `worker` (queue + outbox relay) and `scheduler` containers are running cleanly.
 4. **Encrypted Local Backups, Binlog Shipping & Optional Google Drive OAuth 2.0 (`ADR-013`)**:
-   - Enable `wifi-roam-backup.timer` (`backup-mariadb.sh`, every **6 hours**, max **20** verified AES-256-CBC snapshots; never delete an older verified snapshot before replacement verification).
+   - Enforce **single backup scheduler**: in Docker Compose deployments, use the `scheduler` container (`wifi-roam:run-scheduled-backup`) and keep host `wifi-roam-backup.timer` disabled (guarded by `ConditionPathExists=!/run/wifi-roam/docker-scheduler.active`); use host `wifi-roam-backup.timer` only for non-Compose host runs (every **6 hours**, max **20** verified AES-256-CBC snapshots; never delete an older verified snapshot before replacement verification).
    - Enable `ship-mariadb-binlogs.sh` (**<= 15 minutes** off-server shipping; incremental recovery material excluded from the 20-snapshot cap).
    - Store the independent encryption recovery key offline/outside both the VPS and GitHub.
    - Connect optional **Google Drive** via Admin Panel → **Backup & Recovery** using OAuth 2.0 (`drive.file` narrow scope only; free quota initially; no paid storage without explicit owner approval; zero password capture; tokens encrypted at rest; disconnect revokes authorization without deleting existing backups).
@@ -57,7 +57,7 @@ Record each authorized pilot target (or explicitly designated physical lab equiv
 
 1. **Bounded VPN & RADIUS Staging**:
    - **RouterOS v7 (WireGuard)**: Apply `infra/network/vpn/mikrotik-v7-wireguard.rsc.template` or `GET /api/v1/admin/routers/{routerId}/connector-script`; verify WireGuard handshake and `10.250.0.1` reachability while preserving existing WAN/PCC/local Hotspot behavior.
-   - **RouterOS v6 (IKEv2/IPsec)**: Apply `infra/network/vpn/mikrotik-v6-ikev2-ipsec.rsc.template`; verify IPsec SA establishment and `10.250.0.1` reachability with zero WireGuard commands.
+   - **RouterOS v6 (IKEv2/IPsec)**: Pair central `infra/network/vpn/strongswan-ikev2-server.conf.template` with `infra/network/vpn/mikrotik-v6-ikev2-ipsec.rsc.template`; verify IPsec SA establishment and `10.250.0.1` reachability with zero WireGuard commands.
    - Stop and revert immediately if local Internet egress or local Hotspot service is impacted.
 2. **HotSpot Login Page Management — 5-Step Safe Pilot Deployment (`LP-02`–`LP-05`)**:
    1. **Preflight**: Re-read actual router/profile and local login behavior over VPN; qualify management/file adapter and persistent storage path (`flash/hotspot`), confirming zero shared-directory conflict.

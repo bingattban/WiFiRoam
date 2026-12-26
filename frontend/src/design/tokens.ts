@@ -24,10 +24,10 @@ export const COLOR_TOKENS = {
   textSecondary: '#475569',
   textMuted: '#64748b',
   status: {
-    success: { fg: '#047857', bg: '#ecfdf5', border: '#a7f3d0' },
-    warning: { fg: '#b45309', bg: '#fffbeb', border: '#fde68a' },
-    danger: { fg: '#be123c', bg: '#fff1f2', border: '#fecdd3' },
-    info: { fg: '#0369a1', bg: '#f0f9ff', border: '#bae6fd' },
+    success: { fg: '#065f46', bg: '#ecfdf5', border: '#a7f3d0' },
+    warning: { fg: '#92400e', bg: '#fffbeb', border: '#fde68a' },
+    danger: { fg: '#9f1239', bg: '#fff1f2', border: '#fecdd3' },
+    info: { fg: '#075985', bg: '#f0f9ff', border: '#bae6fd' },
     neutral: { fg: '#334155', bg: '#f1f5f9', border: '#e2e8f0' },
   },
 } as const;
@@ -41,9 +41,12 @@ export const TYPOGRAPHY_TOKENS = {
 export const SPACING_TOKENS = {
   pageMaxWidth: '72rem',
   sectionGap: '1.5rem',
-  cardPadding: '1.25rem',
+  adminSidebarWidth: '15rem',
+  headerHeight: '4rem',
+  controlMinHeight: '2.75rem',
+  cardPadding: '1rem',
   controlRadius: '0.5rem',
-  cardRadius: '1rem',
+  cardRadius: '0.75rem',
 } as const;
 
 export type SemanticTone = keyof typeof COLOR_TOKENS.status;

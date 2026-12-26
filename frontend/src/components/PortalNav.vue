@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { Building2, Globe, Menu, ShieldCheck, Store, Ticket, X } from 'lucide-vue-next';
+import {
+  Building2,
+  Globe,
+  Menu,
+  ShieldCheck,
+  Store,
+  Ticket,
+  UserCircle2,
+  X,
+} from 'lucide-vue-next';
 import { ref, type Component } from 'vue';
 import type { PortalId } from '../i18n/messages';
 
@@ -16,11 +25,12 @@ const emit = defineEmits<{
 
 const mobileOpen = ref(false);
 const toggleButtonRef = ref<HTMLButtonElement | null>(null);
-const portalOrder: PortalId[] = ['website', 'guest', 'partner', 'admin'];
+const portalOrder: PortalId[] = ['website', 'guest', 'customer', 'partner', 'admin'];
 
 const portalIcons: Record<PortalId, Component> = {
   website: Globe,
   guest: Ticket,
+  customer: UserCircle2,
   partner: Building2,
   agent: Store,
   admin: ShieldCheck,
@@ -57,7 +67,7 @@ function handleDrawerKeydown(event: KeyboardEvent) {
         data-testid="mobile-nav-toggle"
         :aria-expanded="mobileOpen"
         aria-controls="wr-mobile-nav-drawer"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1"
+        class="inline-flex items-center gap-1.5 min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1"
         @click="mobileOpen = !mobileOpen"
       >
         <X v-if="mobileOpen" class="h-4 w-4" aria-hidden="true" />
@@ -79,10 +89,10 @@ function handleDrawerKeydown(event: KeyboardEvent) {
         type="button"
         :data-portal="id"
         :aria-current="activePortal === id ? 'page' : undefined"
-        class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary"
+        class="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary"
         :class="
           activePortal === id
-            ? 'bg-wr-primary text-white shadow-sm'
+            ? 'bg-wr-primary-soft text-wr-primary ring-1 ring-inset ring-teal-200'
             : 'text-slate-700 hover:bg-slate-100'
         "
         @click="selectPortal(id)"
@@ -100,10 +110,10 @@ function handleDrawerKeydown(event: KeyboardEvent) {
         type="button"
         :data-portal="id"
         :aria-current="activePortal === id ? 'page' : undefined"
-        class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1"
+        class="inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1"
         :class="
           activePortal === id
-            ? 'bg-wr-primary text-white shadow-sm'
+            ? 'bg-wr-primary-soft text-wr-primary ring-1 ring-inset ring-teal-200'
             : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
         "
         @click="selectPortal(id)"

@@ -1,0 +1,437 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Customers\Services;
+
+use App\Models\User;
+use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Finance\Services\DoubleEntryLedgerService;
+use DomainException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Customer Account Lifecycle, Self-Registration, Modification Requests & Admin Management.
+ * Strictly separates ordinary customer accounts from administration and partner roles.
+ */
+final class CustomerAccountService
+{
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly DoubleEntryLedgerService $ledger,
+    ) {}
+
+    /**
+     * Public self-registration for ordinary customer accounts.
+     * Does NOT require mandatory email or phone verification.
+     * Always assigns ONLY the restricted `customer_account` role and initializes a zero-balance internal wallet.
+     *
+     * @return array{user: User, token: string, expires_at_utc: string, wallet: array<string, mixed>}
+     */
+    public function registerCustomer(
+        string $name,
+        string $email,
+        string $password,
+        ?string $phone = null,
+        ?string $address = null,
+        ?Request $request = null,
+    ): array {
+        $normalizedEmail = strtolower(trim($email));
+        $trimmedName = trim($name);
+        $trimmedPhone = $phone !== null && trim($phone) !== '' ? trim($phone) : null;
+        $trimmedAddress = $address !== null && trim($address) !== '' ? trim($address) : null;
+
+        if ($trimmedName === '' || $normalizedEmail === '') {
+            throw new DomainException('Name and email address are required.');
+        }
+
+        if (User::query()->where('email', $normalizedEmail)->exists()) {
+            throw new DomainException('EMAIL_ALREADY_REGISTERED: An account with this email already exists.');
+        }
+
+        $currency = (string) config('wifi_roam.default_currency', 'YER');
+
+        [$user, $wallet] = DB::transaction(function () use (
+            $trimmedName,
+            $normalizedEmail,
+            $password,
+            $trimmedPhone,
+            $trimmedAddress,
+            $currency,
+            $request
+        ): array {
+            $roleId = $this->ensureCustomerRoleId();
+            $nowUtc = Carbon::now('UTC');
+
+            $user = User::query()->create([
+                'name' => $trimmedName,
+                'email' => $normalizedEmail,
+                'password' => $password,
+                'status' => 'ACTIVE',
+                'mfa_enabled' => false,
+            ]);
+
+            DB::table('role_user')->insert([
+                'user_id' => $user->id,
+                'role_id' => $roleId,
+            ]);
+
+            DB::table('customer_profiles')->insert([
+                'user_id' => $user->id,
+                'phone' => $trimmedPhone,
+                'address' => $trimmedAddress,
+                'created_at' => $nowUtc,
+                'updated_at' => $nowUtc,
+            ]);
+
+            $wallet = $this->ensureWalletForUser((int) $user->id, $currency);
+
+            $this->audit->record(
+                action: 'customer.registered',
+                actorUserId: (int) $user->id,
+                actorRole: 'customer_account',
+                targetType: 'user',
+                targetId: (string) $user->id,
+                metadata: [
+                    'email' => $normalizedEmail,
+                    'wallet_id' => (int) $wallet->id,
+                    'currency_code' => $currency,
+                ],
+                request: $request,
+            );
+
+            return [$user, $wallet];
+        });
+
+        $expiresAt = now('UTC')->addHours(12);
+        $token = $user->createToken('wifi-roam-customer', ['customer_account'], $expiresAt)->plainTextToken;
+
+        return [
+            'user' => $user,
+            'token' => $token,
+            'expires_at_utc' => $expiresAt->toIso8601String(),
+            'wallet' => $this->formatWallet($wallet),
+        ];
+    }
+
+    /**
+     * Ensure an existing customer user has an initialized restricted internal wallet.
+     */
+    public function ensureWalletForUser(int $userId, ?string $currencyCode = null): object
+    {
+        $existing = DB::table('customer_wallets')->where('user_id', $userId)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $currency = strtoupper(trim($currencyCode ?? (string) config('wifi_roam.default_currency', 'YER')));
+        $liabilityAccountId = $this->ledger->ensureAccount(
+            code: "LIABILITY:CUSTOMER_WALLET_LIABILITY:{$currency}",
+            name: "Customer Internal Wallet Liability ({$currency})",
+            accountType: 'LIABILITY',
+            ownerType: 'PLATFORM',
+            ownerId: null,
+            currencyCode: $currency,
+        );
+
+        $nowUtc = Carbon::now('UTC');
+        DB::table('customer_wallets')->insertOrIgnore([
+            'user_id' => $userId,
+            'currency_code' => $currency,
+            'balance' => '0.0000',
+            'status' => 'ACTIVE',
+            'ledger_account_id' => $liabilityAccountId,
+            'created_at' => $nowUtc,
+            'updated_at' => $nowUtc,
+        ]);
+
+        return DB::table('customer_wallets')->where('user_id', $userId)->sharedLock()->firstOrFail();
+    }
+
+    /**
+     * Submit an account information modification request for an authenticated customer.
+     *
+     * @return array<string, mixed>
+     */
+    public function submitModificationRequest(
+        int $customerUserId,
+        ?string $requestedName,
+        ?string $requestedEmail,
+        ?string $requestedPhone,
+        ?string $requestedAddress,
+        string $reason,
+        ?Request $request = null,
+    ): array {
+        $name = $requestedName !== null && trim($requestedName) !== '' ? trim($requestedName) : null;
+        $email = $requestedEmail !== null && trim($requestedEmail) !== '' ? strtolower(trim($requestedEmail)) : null;
+        $phone = $requestedPhone !== null && trim($requestedPhone) !== '' ? trim($requestedPhone) : null;
+        $address = $requestedAddress !== null && trim($requestedAddress) !== '' ? trim($requestedAddress) : null;
+        $trimmedReason = trim($reason);
+
+        if ($name === null && $email === null && $phone === null && $address === null) {
+            throw new DomainException('At least one field to modify must be provided.');
+        }
+        if ($trimmedReason === '') {
+            throw new DomainException('A reason for the account modification request is required.');
+        }
+
+        if ($email !== null && User::query()->where('email', $email)->where('id', '!=', $customerUserId)->exists()) {
+            throw new DomainException('EMAIL_ALREADY_IN_USE: Requested email address is already registered to another account.');
+        }
+
+        $nowUtc = Carbon::now('UTC');
+        $id = DB::table('customer_account_modification_requests')->insertGetId([
+            'user_id' => $customerUserId,
+            'requested_name' => $name,
+            'requested_email' => $email,
+            'requested_phone' => $phone,
+            'requested_address' => $address,
+            'reason' => $trimmedReason,
+            'status' => 'PENDING',
+            'created_at' => $nowUtc,
+            'updated_at' => $nowUtc,
+        ]);
+
+        $this->audit->record(
+            action: 'customer.modification_request_submitted',
+            actorUserId: $customerUserId,
+            actorRole: 'customer_account',
+            targetType: 'customer_account_modification_request',
+            targetId: (string) $id,
+            metadata: ['reason' => $trimmedReason],
+            request: $request,
+        );
+
+        return (array) DB::table('customer_account_modification_requests')->where('id', $id)->firstOrFail();
+    }
+
+    /**
+     * Review (approve or reject) a customer account modification request atomically.
+     *
+     * @return array<string, mixed>
+     */
+    public function reviewModificationRequest(
+        int $requestId,
+        string $decision,
+        int $actorUserId,
+        ?string $reviewNotes = null,
+        ?Request $request = null,
+    ): array {
+        $normalizedDecision = strtoupper(trim($decision));
+        if (! in_array($normalizedDecision, ['APPROVED', 'REJECTED'], true)) {
+            throw new DomainException('Decision must be APPROVED or REJECTED.');
+        }
+
+        return DB::transaction(function () use ($requestId, $normalizedDecision, $actorUserId, $reviewNotes, $request): array {
+            $modReq = DB::table('customer_account_modification_requests')
+                ->where('id', $requestId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $modReq) {
+                throw new DomainException('Account modification request not found.');
+            }
+            if ((string) $modReq->status !== 'PENDING') {
+                throw new DomainException("MODIFICATION_REQUEST_ALREADY_PROCESSED: Request #{$requestId} is already {$modReq->status}.");
+            }
+
+            $nowUtc = Carbon::now('UTC');
+
+            if ($normalizedDecision === 'APPROVED') {
+                $user = User::query()->where('id', (int) $modReq->user_id)->lockForUpdate()->first();
+                if (! $user) {
+                    throw new DomainException('Customer account not found.');
+                }
+
+                $userUpdates = [];
+                if ($modReq->requested_name !== null) {
+                    $userUpdates['name'] = (string) $modReq->requested_name;
+                }
+                if ($modReq->requested_email !== null) {
+                    $newEmail = strtolower(trim((string) $modReq->requested_email));
+                    if (User::query()->where('email', $newEmail)->where('id', '!=', $user->id)->exists()) {
+                        throw new DomainException('EMAIL_ALREADY_IN_USE: Requested email address is already registered to another account.');
+                    }
+                    $userUpdates['email'] = $newEmail;
+                }
+                if ($userUpdates !== []) {
+                    $user->fill($userUpdates)->save();
+                }
+
+                $profileExists = DB::table('customer_profiles')->where('user_id', $user->id)->exists();
+                $profileUpdates = ['updated_at' => $nowUtc];
+                if ($modReq->requested_phone !== null) {
+                    $profileUpdates['phone'] = (string) $modReq->requested_phone;
+                }
+                if ($modReq->requested_address !== null) {
+                    $profileUpdates['address'] = (string) $modReq->requested_address;
+                }
+
+                if ($profileExists) {
+                    DB::table('customer_profiles')->where('user_id', $user->id)->update($profileUpdates);
+                } else {
+                    DB::table('customer_profiles')->insert(array_merge([
+                        'user_id' => $user->id,
+                        'phone' => $modReq->requested_phone,
+                        'address' => $modReq->requested_address,
+                        'created_at' => $nowUtc,
+                        'updated_at' => $nowUtc,
+                    ], $profileUpdates));
+                }
+            }
+
+            DB::table('customer_account_modification_requests')
+                ->where('id', $requestId)
+                ->update([
+                    'status' => $normalizedDecision,
+                    'reviewed_by_user_id' => $actorUserId,
+                    'reviewed_at_utc' => $nowUtc->format('Y-m-d H:i:s.u'),
+                    'review_notes' => $reviewNotes !== null ? trim($reviewNotes) : null,
+                    'updated_at' => $nowUtc,
+                ]);
+
+            $this->audit->record(
+                action: 'customer.modification_request_'.strtolower($normalizedDecision),
+                actorUserId: $actorUserId,
+                targetType: 'customer_account_modification_request',
+                targetId: (string) $requestId,
+                metadata: [
+                    'customer_user_id' => (int) $modReq->user_id,
+                    'decision' => $normalizedDecision,
+                    'review_notes' => $reviewNotes,
+                ],
+                request: $request,
+            );
+
+            return (array) DB::table('customer_account_modification_requests')->where('id', $requestId)->firstOrFail();
+        });
+    }
+
+    /**
+     * Suspend or reactivate a customer account with mandatory reason and audit trail.
+     *
+     * @return array<string, mixed>
+     */
+    public function updateCustomerStatus(
+        int $customerUserId,
+        string $status,
+        string $reason,
+        int $actorUserId,
+        ?Request $request = null,
+    ): array {
+        $normalizedStatus = strtoupper(trim($status));
+        if (! in_array($normalizedStatus, ['ACTIVE', 'SUSPENDED'], true)) {
+            throw new DomainException('Customer status must be ACTIVE or SUSPENDED.');
+        }
+
+        $trimmedReason = trim($reason);
+        if ($trimmedReason === '') {
+            throw new DomainException('A reason is required for administrative account status changes.');
+        }
+
+        return DB::transaction(function () use ($customerUserId, $normalizedStatus, $trimmedReason, $actorUserId, $request): array {
+            /** @var User|null $customer */
+            $customer = User::query()->where('id', $customerUserId)->lockForUpdate()->first();
+            if (! $customer || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
+                throw new DomainException('Customer account not found.');
+            }
+            if ($customer->hasAnyRole(User::ADMINISTRATION_ROLES) || $customer->hasAnyRole(User::PARTNER_ROLES)) {
+                throw new DomainException('TARGET_IS_NOT_CUSTOMER_ONLY: Administrative or partner accounts cannot be managed via customer status endpoint.');
+            }
+
+            $previousStatus = (string) $customer->status;
+            $customer->status = $normalizedStatus;
+            $customer->save();
+
+            if ($normalizedStatus === 'SUSPENDED') {
+                $customer->tokens()->delete();
+            }
+
+            $this->audit->record(
+                action: $normalizedStatus === 'SUSPENDED' ? 'customer.account_suspended' : 'customer.account_reactivated',
+                actorUserId: $actorUserId,
+                targetType: 'user',
+                targetId: (string) $customer->id,
+                reasonCode: $normalizedStatus,
+                metadata: [
+                    'previous_status' => $previousStatus,
+                    'new_status' => $normalizedStatus,
+                    'reason' => $trimmedReason,
+                ],
+                request: $request,
+            );
+
+            return [
+                'id' => (int) $customer->id,
+                'name' => (string) $customer->name,
+                'email' => (string) $customer->email,
+                'status' => (string) $customer->status,
+                'previous_status' => $previousStatus,
+                'reason' => $trimmedReason,
+            ];
+        });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getCustomerProfile(int $customerUserId): array
+    {
+        $user = DB::table('users')->where('id', $customerUserId)->first();
+        if (! $user) {
+            throw new DomainException('Customer account not found.');
+        }
+
+        $profile = DB::table('customer_profiles')->where('user_id', $customerUserId)->first();
+        $wallet = $this->ensureWalletForUser($customerUserId);
+
+        return [
+            'id' => (int) $user->id,
+            'name' => (string) $user->name,
+            'email' => (string) $user->email,
+            'status' => (string) $user->status,
+            'account_status' => (string) $user->status,
+            'email_verification_status' => $user->email_verified_at !== null ? 'VERIFIED' : 'NOT_REQUIRED',
+            'phone' => $profile?->phone,
+            'address' => $profile?->address,
+            'created_at' => (string) $user->created_at,
+            'wallet' => $this->formatWallet($wallet),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function formatWallet(object $wallet): array
+    {
+        return [
+            'id' => (int) $wallet->id,
+            'user_id' => (int) $wallet->user_id,
+            'currency_code' => (string) $wallet->currency_code,
+            'balance' => bcadd((string) $wallet->balance, '0', 4),
+            'status' => (string) $wallet->status,
+            'updated_at' => (string) $wallet->updated_at,
+        ];
+    }
+
+    private function ensureCustomerRoleId(): int
+    {
+        $roleId = DB::table('roles')->where('slug', 'customer_account')->value('id');
+        if ($roleId !== null) {
+            return (int) $roleId;
+        }
+
+        $nowUtc = Carbon::now('UTC');
+
+        return (int) DB::table('roles')->insertGetId([
+            'slug' => 'customer_account',
+            'name_en' => 'Customer Account',
+            'name_ar' => 'حساب عميل',
+            'requires_mfa' => false,
+            'created_at' => $nowUtc,
+            'updated_at' => $nowUtc,
+        ]);
+    }
+}

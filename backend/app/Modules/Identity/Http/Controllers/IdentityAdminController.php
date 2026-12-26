@@ -97,7 +97,7 @@ final class IdentityAdminController extends Controller
         $created = DB::transaction(function () use ($validated, $role): User {
             $user = User::query()->create([
                 'name' => $validated['name'],
-                'email' => $validated['email'],
+                'email' => strtolower(trim((string) $validated['email'])),
                 'password' => Hash::make($validated['password']),
                 'status' => $validated['status'] ?? 'ACTIVE',
             ]);
@@ -163,10 +163,46 @@ final class IdentityAdminController extends Controller
         $validated = $request->validate([
             'role_slug' => ['sometimes', 'string', 'exists:roles,slug', 'in:'.implode(',', User::availablePortalRoles())],
             'status' => ['sometimes', 'in:ACTIVE,SUSPENDED'],
+            'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
         ]);
 
         if (! isset($validated['role_slug']) && ! isset($validated['status'])) {
             return ApiResponse::error('VALIDATION_ERROR', 'Provide role_slug or status to update.', 422, [], $request);
+        }
+
+        if ($target->id === $actor->id) {
+            if (($validated['status'] ?? null) === 'SUSPENDED' || (isset($validated['role_slug']) && $validated['role_slug'] !== 'super_admin')) {
+                return ApiResponse::error(
+                    'SELF_ADMIN_MODIFICATION_FORBIDDEN',
+                    'Super administrators cannot suspend or demote their own account.',
+                    422,
+                    [],
+                    $request,
+                );
+            }
+        }
+
+        if (isset($validated['role_slug'])) {
+            $isPartnerRole = in_array($validated['role_slug'], User::PARTNER_ROLES, true);
+            $hasExistingPartner = $target->authorizedPartnerIds() !== [];
+            if ($isPartnerRole && ! isset($validated['partner_id']) && ! $hasExistingPartner) {
+                return ApiResponse::error(
+                    'VALIDATION_ERROR',
+                    'A partner role requires an active partner_id membership.',
+                    422,
+                    [],
+                    $request,
+                );
+            }
+            if (! $isPartnerRole && isset($validated['partner_id'])) {
+                return ApiResponse::error(
+                    'VALIDATION_ERROR',
+                    'Administration accounts must not specify a partner_id.',
+                    422,
+                    [],
+                    $request,
+                );
+            }
         }
 
         DB::transaction(function () use ($target, $validated): void {
@@ -182,6 +218,19 @@ final class IdentityAdminController extends Controller
                     'user_id' => $target->id,
                     'role_id' => $roleId,
                 ]);
+
+                $isPartnerRole = in_array($validated['role_slug'], User::PARTNER_ROLES, true);
+                if (! $isPartnerRole) {
+                    DB::table('tenant_memberships')
+                        ->where('user_id', $target->id)
+                        ->where('status', 'ACTIVE')
+                        ->update(['status' => 'SUSPENDED', 'updated_at' => now('UTC')]);
+                } elseif (isset($validated['partner_id'])) {
+                    DB::table('tenant_memberships')->updateOrInsert(
+                        ['user_id' => $target->id, 'partner_id' => (int) $validated['partner_id']],
+                        ['role_id' => $roleId, 'status' => 'ACTIVE', 'updated_at' => now('UTC'), 'created_at' => now('UTC')],
+                    );
+                }
             }
             $target->tokens()->delete();
         });

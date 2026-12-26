@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Modules\Operations\Services\BackupAndRecoveryService;
 use App\Modules\Operations\Services\RecoveryReconciliationService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
 
@@ -104,5 +106,89 @@ final class Phase24Part3RecoveryReconciliationTest extends TestCase
             ->where('voucher_id', $voucher['id'])
             ->value('confirmed_bytes_consumed');
         $this->assertSame(3_000_000_000, $confirmed);
+    }
+
+    public function test_recovery_reconciliation_detects_corrupted_hotspot_baseline_snapshot(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('REC-HS');
+        $net = SyntheticRoamingFixtures::createNetwork($partner, 'NET-REC-HS');
+        $routerId = SyntheticRoamingFixtures::createRouter($partner, $net, 'nas-rec-hs', '10.240.0.2', 'V7');
+
+        $profileId = DB::table('router_hotspot_profiles')->insertGetId([
+            'partner_id' => $partner,
+            'network_id' => $net,
+            'router_id' => $routerId,
+            'profile_name' => 'hsprof1',
+            'routeros_version' => '7.16.2',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('router_page_snapshots')->insert([
+            'snapshot_uuid' => (string) Str::uuid(),
+            'router_hotspot_profile_id' => $profileId,
+            'snapshot_kind' => 'ORIGINAL_BASELINE',
+            'encrypted_payload' => 'enc_payload_ok',
+            'payload_sha256' => 'invalid-not-64-hex',
+            'key_ref' => 'vault-key-v1',
+            'affected_files_json' => json_encode(['login.html']),
+            'immutable_protected' => false,
+            'captured_at_utc' => now('UTC'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $audit = app(RecoveryReconciliationService::class)->verifyAndReconcile(false);
+        $this->assertFalse($audit['passed']);
+        $this->assertSame(1, $audit['hotspot_page_snapshots']['corrupted_or_unprotected']);
+    }
+
+    public function test_ingest_isolated_recovery_drill_receipt_verifies_hmac_grades_rpo_rto_and_rejects_forged_or_preflight(): void
+    {
+        $key = 'file018-independent-test-key-secret-value';
+        $service = app(BackupAndRecoveryService::class);
+        $snapshotSha = hash('sha256', 'isolated-snapshot-bytes');
+        $manifestSha = hash('sha256', 'isolated-manifest-json');
+
+        $payload = [
+            'binlogs_replayed' => true,
+            'completed_at_utc' => '2026-12-22T09:10:00Z',
+            'database_restored' => true,
+            'drill_uuid' => '11111111-2222-4333-8444-555555555555',
+            'environment_type' => 'ISOLATED_LOCAL',
+            'isolated_target_verified' => true,
+            'manifest_sha256' => $manifestSha,
+            'measured_rpo_seconds' => 420,
+            'measured_rto_seconds' => 1200,
+            'reconciliation_passed' => true,
+            'schema' => BackupAndRecoveryService::RECOVERY_DRILL_RECEIPT_SCHEMA,
+            'segments_replayed' => 3,
+            'snapshot_sha256' => $snapshotSha,
+            'started_at_utc' => '2026-12-22T08:50:00Z',
+            'target_server_id' => 9991,
+        ];
+        ksort($payload);
+        $macKey = hash('sha256', "wifi-roam:recovery-drill-receipt-v1\0".$key, true);
+        $payload['hmac_sha256'] = hash_hmac('sha256', json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $macKey);
+
+        // 1. Valid authenticated receipt passes RPO <=900s & RTO <=3600s, keeps safety_hold_released=false
+        $ingested = $service->ingestIsolatedRecoveryDrillReceipt($payload, null, $key);
+        $this->assertSame('PASSED', $ingested['status']);
+        $this->assertSame(420, $ingested['measured_rpo_seconds']);
+        $this->assertSame(1200, $ingested['measured_rto_seconds']);
+        $this->assertFalse($ingested['safety_hold_released']);
+        $this->assertFalse($ingested['deduplicated']);
+
+        // 2. Re-ingesting identical receipt is idempotently deduplicated
+        $dup = $service->ingestIsolatedRecoveryDrillReceipt($payload, null, $key);
+        $this->assertTrue($dup['deduplicated']);
+
+        // 3. Forged HMAC fails closed
+        $forged = $payload;
+        $forged['drill_uuid'] = '22222222-2222-4333-8444-555555555555';
+        $forged['hmac_sha256'] = str_repeat('a', 64);
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('RECOVERY_DRILL_RECEIPT_HMAC_FAILED');
+        $service->ingestIsolatedRecoveryDrillReceipt($forged, null, $key);
     }
 }

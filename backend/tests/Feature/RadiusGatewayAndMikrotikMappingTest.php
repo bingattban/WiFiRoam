@@ -160,4 +160,88 @@ final class RadiusGatewayAndMikrotikMappingTest extends TestCase
             $this->assertStringContainsString('Unsupported RouterOS generation', $e->getMessage());
         }
     }
+
+    /**
+     * File 007 (Steps 15.1, 15.6, 15.8): Strict nas_src_ip validation prevents omitting or spoofing
+     * VPN tunnel source IP on both authorize and accounting endpoints.
+     */
+    public function test_strict_nas_source_ip_enforcement_and_spoofing_rejection_on_authorize_and_accounting(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('R15-SRC');
+        $net = SyntheticRoamingFixtures::createNetwork($partner, 'NET-R15-SRC');
+        SyntheticRoamingFixtures::createRouter($partner, $net, 'nas-r15-strict', '10.250.9.10', 'V7');
+
+        $generator = app(VoucherGeneratorService::class);
+        $variant = SyntheticRoamingFixtures::createPackageVariant('PKG-R15-SRC', 'EQUAL_CREDENTIALS', 1_000_000_000, 3600, 86400);
+        $voucher = $generator->generateBatch($variant, 1, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'][0];
+
+        config()->set('wifi_roam.radius.require_nas_source_ip', true);
+
+        // Missing nas_src_ip fails closed on authorize and accounting
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/authorize', [
+                'nas_id' => 'nas-r15-strict',
+                'username' => $voucher['username'],
+                'password' => $voucher['username'],
+                'acct_session_id' => 'r15-src-missing',
+            ])
+            ->assertStatus(401)
+            ->assertJsonPath('Reply-Message', 'NAS_SOURCE_IP_REQUIRED');
+
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/accounting', [
+                'nas_id' => 'nas-r15-strict',
+                'acct_session_id' => 'r15-src-missing',
+                'status_type' => 'Start',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('anomaly_flag', 'NAS_SOURCE_IP_REQUIRED');
+
+        // Malformed nas_src_ip fails closed
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/authorize', [
+                'nas_id' => 'nas-r15-strict',
+                'username' => $voucher['username'],
+                'password' => $voucher['username'],
+                'acct_session_id' => 'r15-src-bad',
+                'nas_src_ip' => 'not-an-ip',
+            ])
+            ->assertStatus(401)
+            ->assertJsonPath('Reply-Message', 'INVALID_NAS_SOURCE_IP');
+
+        // Spoofed VPN source IP rejected with NAS_IDENTITY_MISMATCH
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/authorize', [
+                'nas_id' => 'nas-r15-strict',
+                'username' => $voucher['username'],
+                'password' => $voucher['username'],
+                'acct_session_id' => 'r15-src-spoof',
+                'nas_src_ip' => '10.250.9.99',
+            ])
+            ->assertStatus(401)
+            ->assertJsonPath('Reply-Message', 'NAS_IDENTITY_MISMATCH');
+
+        // Matching authenticated VPN source IP succeeds
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/authorize', [
+                'nas_id' => 'nas-r15-strict',
+                'username' => $voucher['username'],
+                'password' => $voucher['username'],
+                'acct_session_id' => 'r15-src-ok',
+                'nas_src_ip' => '10.250.9.10',
+            ])
+            ->assertOk()
+            ->assertJsonPath('control:Auth-Type', 'Accept');
+    }
+
+    public function test_interim_interval_cannot_be_overridden_by_configuration(): void
+    {
+        config()->set('wifi_roam.radius.interim_update_seconds', 60);
+        $mapper = app(MikrotikAttributeMapper::class);
+        foreach (['V6', 'V7'] as $generation) {
+            $attributes = $mapper->mapGrant($generation, 1_000_000, 3600, 1024, 2048, 'class-test');
+            $this->assertSame(300, $attributes['Acct-Interim-Interval']);
+            $this->assertSame(300, $mapper->capabilityState($generation)['interim_update_seconds']);
+        }
+    }
 }

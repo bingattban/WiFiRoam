@@ -1,0 +1,8 @@
+PUBLIC_PACKAGE_AND_LEGAL_MOBILE_PASS {'width': 390, 'scroll': 390, 'dir': 'rtl', 'imgs': 0}
+ADMIN_REQUESTS_MOBILE_PASS {'width': 390, 'scroll': 390, 'dir': 'rtl', 'imgs': 0}
+ADMIN_AUDIT_MOBILE_PASS {'width': 390, 'scroll': 390, 'dir': 'rtl', 'imgs': 0}
+ADMIN_ROUTER_REVIEW_MOBILE_PASS {'width': 390, 'scroll': 390, 'dir': 'rtl', 'imgs': 0}
+PARTNER_TARIFF_NOTIFICATIONS_MOBILE_PASS {'width': 390, 'scroll': 390, 'dir': 'rtl', 'imgs': 0}
+BROWSER_FOLLOWUP_PASS: actual API responses + navigation + mobile width; no images or JS exceptions
+
+Chromium, actual Laravel API + MariaDB test database, Arabic RTL 390px. Synthetic isolated accounts/data; no device or production connection.

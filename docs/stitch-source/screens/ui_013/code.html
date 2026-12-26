@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>UI-013 — دخول الكرت الموحد (حالة الخطأ) | تجوال واي فاي</title>
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full flex flex-col justify-between px-lg py-xl md:max-w-md md:mx-auto gap-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <main class="flex flex-col gap-lg">
+      <!-- Return to local login -->
+      <div class="flex items-center justify-between gap-sm">
+        <a data-stitch-href="#local-login" class="inline-flex items-center gap-xs min-h-11 px-sm rounded text-text-secondary hover:text-on-surface hover:bg-surface font-label text-label-md" aria-disabled="true">
+          
+          <span>العودة إلى الدخول المحلي</span>
+        </a>
+
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-w-11 min-h-11 px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" dir="ltr" disabled>EN</button>
+      </div>
+
+      <!-- Hotspot Login Card with Error & Unavailable AAA States -->
+      <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+        <header class="flex flex-col gap-sm">
+          <div class="flex items-center gap-md">
+            
+            <div class="flex flex-col">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted leading-tight" dir="ltr">Wi-Fi Roam</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs pt-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">دخول الكرت الموحد</h1>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 16:47 Asia/Aden</span>
+          </div>
+        </header>
+
+        <!-- Unavailable Central AAA Alert -->
+        <div role="alert" class="p-md rounded bg-status-warning text-on-status-warning flex items-start gap-sm">
+          
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md">خدمة التحقق المركزية (AAA) غير متاحة مؤقتاً</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-pretty">تعذر الاتصال بخادم المصادقة الموحّد. يمكنك المحاولة مجدداً أو العودة إلى الدخول المحلي للشبكة.</span>
+          </div>
+        </div>
+
+        <!-- Voucher Input in Invalid/Expired State -->
+        <div class="flex flex-col gap-md" data-stitch-element="form">
+          <div class="flex flex-col gap-xs">
+            <label for="voucher-code-err" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              رمز الكرت الموحد
+            </label>
+            <div class="flex items-center gap-sm">
+              <input id="voucher-code-err" type="text" aria-invalid="true" aria-describedby="voucher-code-err-msg" class="flex-1 min-w-0 h-11 px-md rounded border border-danger bg-surface text-body-md text-on-surface focus:border-danger focus:ring-2 focus:ring-danger/20 focus:outline-none tabular-nums" dir="ltr" disabled>
+              <button type="button" aria-label="مسح رمز QR بالكاميرا أو من المعرض" class="inline-flex items-center justify-center gap-xs min-h-11 px-md rounded bg-surface text-on-surface border border-border-strong shrink-0" disabled>
+                
+                <span data-design-text-token="label-md" class="font-label text-label-md">QR</span>
+              </button>
+            </div>
+            <span id="voucher-code-err-msg" role="alert" data-design-text-token="label-sm" class="font-label text-label-sm text-danger">
+              رمز الكرت غير صالح أو منتهي الصلاحية. تأكد من الرمز أو جرب كرتاً آخر.
+            </span>
+          </div>
+
+          <!-- Denied Camera Permission Notice -->
+          <div class="p-sm rounded bg-status-danger text-on-status-danger flex items-center gap-sm">
+            
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">تم رفض إذن الكاميرا — يرجى إدخال الرمز يدوياً أعلاه.</span>
+          </div>
+
+          <button type="submit" class="w-full inline-flex items-center justify-center gap-sm min-h-11 px-lg py-sm rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg" disabled>
+            <span>إعادة المحاولة والاتصال</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Three Directory Links Below Form -->
+      <nav aria-label="دليل الهوتسبوت المحلي" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col divide-y divide-border">
+        <a data-stitch-href="#hotspot-networks" class="flex items-center justify-between gap-sm min-h-11 px-sm text-on-surface hover:text-primary font-label text-label-md" aria-disabled="true">
+          <span>دليل الشبكات المتاحة</span>
+          
+        </a>
+        <a data-stitch-href="#hotspot-packages" class="flex items-center justify-between gap-sm min-h-11 px-sm text-on-surface hover:text-primary font-label text-label-md" aria-disabled="true">
+          <span>الباقات المتوفرة</span>
+          
+        </a>
+        <a data-stitch-href="#hotspot-sales" class="flex items-center justify-between gap-sm min-h-11 px-sm text-on-surface hover:text-primary font-label text-label-md" aria-disabled="true">
+          <span>نقاط البيع المعتمدة</span>
+          
+        </a>
+      </nav>
+    </main>
+
+    <footer class="pt-md border-t border-border flex flex-col items-center gap-xs text-center">
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+        الدعم الفني: <span class="tabular-nums text-on-surface" dir="ltr">+967 00 000 000</span>
+      </span>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">صفحة دخول محلية — تجوال واي فاي (SAMPLE)</span>
+    </footer>
+  </div>
+
+
+
+</body></html>

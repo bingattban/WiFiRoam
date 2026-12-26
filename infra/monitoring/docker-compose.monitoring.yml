@@ -1,5 +1,7 @@
-# Wi-Fi Roam | تجوال واي فاي — Protected Lightweight Monitoring Overlay (Phase 24.4 / A46)
+# Wi-Fi Roam | تجوال واي فاي — Protected Lightweight Monitoring Overlay (Steps 24.4, 26.8 / A46)
 # All monitoring UIs and scrape endpoints are strictly bound to 127.0.0.1 (access via SSH tunnel or WireGuard admin VPN only).
+# Usage alongside production stack:
+#   docker compose -f compose.yaml -f infra/monitoring/docker-compose.monitoring.yml up -d
 
 services:
   uptime-kuma:
@@ -11,7 +13,7 @@ services:
       - uptime_kuma_data:/app/data
     mem_limit: 192m
     networks:
-      - wifi_roam_dev
+      - wifi_roam_edge
 
   prometheus:
     image: prom/prometheus:v2.55.1
@@ -26,10 +28,12 @@ services:
       - "--web.listen-address=0.0.0.0:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ${WIFI_ROAM_METRICS_TOKEN_FILE:-/etc/wifi-roam/metrics_token}:/etc/prometheus/metrics_token:ro
       - prometheus_data:/prometheus
     mem_limit: 256m
     networks:
-      - wifi_roam_dev
+      - wifi_roam_edge
 
 volumes:
   uptime_kuma_data:

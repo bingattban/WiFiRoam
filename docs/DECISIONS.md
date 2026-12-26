@@ -1,8 +1,9 @@
 # Wi-Fi Roam (تجوال واي فاي) — Architectural & Product Decision Register
 
 **Phase:** 03–05 Governance & Decision Log  
-**Version:** 1.3.0  
-**Date:** 2026-12-20
+**Version:** 1.4.0  
+**Date:** 2026-12-23  
+**Precedence:** `OD-20261225-CUSTOMER-ACCESS.md` (customer scope only), `OD-20261221-STOCK-FUNDING.md`, and `OD-20261221-RELEASE-ACCESS.md` (all remaining scope) > `OD-20261220` (`ADR-008`–`ADR-013`) & `OD-20261220-HOTSPOT` (`ADR-014`) > `v2.3` specs/rules
 
 This register records all binding architectural, operational, and governance decisions (`ADR-001` through `ADR-014`), distinguishing approved policy from remaining configuration and evidence.
 
@@ -27,9 +28,11 @@ This register records all binding architectural, operational, and governance dec
 | `ADR-010` | Platform & Agent Commission Schedules | **APPROVED POLICY** | Actual values/agreements unset |
 | `ADR-011` | Voucher Refund & Expired Prepaid Breakage Policy | **APPROVED — NO REFUND / NO UNUSED-QUOTA BILLING** | Confirm implementation |
 | `ADR-012` | Time-Only / Open-Plan Commercial Settlement Formula | **APPROVED — commercial activation deferred** | Verify models and disabled gate |
-
 | `ADR-013` | Encrypted Google Drive backup and recovery | **APPROVED POLICY** | Actual connection, quota and recovery evidence pending |
 | `ADR-014` | HotSpot Login Page Management (`OD-20261220-HOTSPOT`, `LP-01`–`LP-07`) | **APPROVED POLICY** | Non-financial page management; physical RouterOS v6/v7 qualification pending |
+| `OD-20261221-STOCK-FUNDING` | Authorized Stock Funding Attestation (Superseding `2026-12-21`) | **APPROVED POLICY (SUPERSEDING)** | One pristine batch, atomic cash/deferred liability, idempotency, zero `sales_orders`/`sold_at`/agent side effects |
+| `OD-20261221-RELEASE-ACCESS` | Current Release Access & Deferred Portal Gates (Superseding `2026-12-21`) | **PARTIALLY SUPERSEDED** | Partner read-only; agent sales disabled; customer account restrictions superseded by OD-20261225 |
+| `OD-20261225-CUSTOMER-ACCESS` | Reopen the Customer Portal | **APPROVED POLICY (SUPERSEDING CUSTOMER SCOPE)** | Customer registration, portal, recharge requests, and internal-wallet card purchases authorized; agent sales and external payment/refund gates remain disabled |
 
 ---
 
@@ -89,7 +92,7 @@ This register records all binding architectural, operational, and governance dec
 ### ADR-010: Platform and agent commissions
 - **Status:** APPROVED POLICY; actual values unset.
 - Platform percentage, fixed or both; agreed basis per network/package. Agent percentage, fixed and per-agent/package schedules; liable party per agreement. No hard-coded amounts, duplicated fixed commissions or retroactive recalculation.
-- No direct customer purchase, checkout, payment or recharge on this server in current release. Sale-based commission only for authentic, approved externally evidenced sales; no fabricated sale entries. Preserve inventory/issuance and independently evidenced external events.
+- External sale events, external payment capture/gateways, and checkout against an external payment method are not authorized. Under `OD-20261225-CUSTOMER-ACCESS`, the customer portal may purchase cards only through the existing internal-wallet and ledger flow; recharge requests are requests for review, not proof of payment or automatic wallet credits. No customer refunds or breakage revenue.
 
 ### ADR-011: Refunds and expired unused allowance
 - **Status:** APPROVED, no customer refunds for unused or partially used cards. No refund window or ordinary refund approval permission.
@@ -112,6 +115,13 @@ This register records all binding architectural, operational, and governance dec
 [H] Owner decision OD-20261220-HOTSPOT — Login Page Management. Preserve participating networks' original HotSpot pages, styling, advertisements, existing functions, credentials, local card/HotSpot/User Manager/local RADIUS systems and local Internet egress. Add one standardized Wi-Fi Roam unified-card login button to a verified safe position in the original page; open a separate branded, locally stored unified HotSpot login page on the same router. No replacement of the original local page, required user account, phone app, public Internet before authentication or mandatory central-page dependency. The authorized central Network Connector connects over approved VPN, inventories each device/profile and original files/settings, stores and verifies an encrypted independent pre-change backup, prepares isolated versioned assets and minimal reversible patch, previews exact diff, obtains scoped authorization, stages/uploads and activates only via compatible secure adapters, verifies both actual local and unified login paths and original functionality, then records per-router/profile evidence or safely restores. Support RouterOS v6/v7 only when individually qualified; unsupported custom template, transport, storage or local-auth path blocks publishing. No arbitrary overwrite or production changes without recorded authorization. Add the Login Page Management administrative section with preview, design editing, target selection, publish to one or all qualified authorized networks, deployment verification, installed version, previous release restoration, button removal and original-file/settings restoration. Router detail contains scoped preview, add/update/move/hide/show/remove button, restore original, status and history; both UI entry points use the same service, permissions, events and records. See Wi-Fi-Roam-Hotspot-Page-Management-Specification-EN-v1.1.txt for binding UI, security, state and acceptance details.
 See docs/LOGIN_PAGE_MANAGEMENT_SPEC.txt; do not infer runtime implementation. Existing ADR-008–013 remain.
 - **Step `03.11` Non-Financial Boundary (`LP-01`, `LP-02`, `LP-05`)**: Login Page layout and button controls (`Add/Update/Move/Hide/Show/Remove/Restore`) never alter commercial funding, voucher issuance/activation, local voucher accounting, or approved tariffs. `Hide`/`Remove`/`Restore` is strictly page management—not a voucher ban, cancellation, financial transaction, or active session disconnect. Complete network offboarding is a separately authorized administrative process.
+
+## OD-20261221 — Superseding Release Access & Stock Funding Decisions (2026-12-21)
+
+- **Precedence (`Step 03.12`)**: Owner decisions `docs/governance/OD-20261221-STOCK-FUNDING.md` and `docs/governance/OD-20261221-RELEASE-ACCESS.md` take precedence over earlier agent/customer/external-sale access phrasing while preserving all canonical IDs, acceptance gates, and original `OD-20261220` / `OD-20261220-HOTSPOT` decision texts below verbatim. Customer-access restrictions are superseded only as documented in `OD-20261225-CUSTOMER-ACCESS`.
+- **`OD-20261221-STOCK-FUNDING`**: Commercial stock activation uses independent funded evidence on one pristine batch, posting an atomic balanced cash/deferred-liability ledger entry with unique reference idempotency and **zero** `sales_orders`, `sold_at`, or agent commission side effects.
+- **`OD-20261221-RELEASE-ACCESS`**: Continues to govern administrator, partner read-only, guest status/router auth, and agent sales restrictions. Its customer-account deferral is superseded by `OD-20261225-CUSTOMER-ACCESS`.
+- **`OD-20261225-CUSTOMER-ACCESS`**: Authorizes customer registration/authentication and the existing full customer self-service portal, including recharge requests and card purchases from the internal wallet. Recharge requests are not payment proof or automatic credits. External payment capture/gateways, direct external checkout, refunds, unused-balance refunds, and breakage revenue remain prohibited. Agent sales/registration/allocation/commission writes remain disabled; no production deployment or completed acceptance is implied.
 
 ## V1.4 approved consistency and execution placement
 

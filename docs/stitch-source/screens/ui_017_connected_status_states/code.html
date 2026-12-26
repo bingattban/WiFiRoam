@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالة الاتصال والرصيد — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Router-Local Standalone Header -->
+    <header class="bg-surface border-b border-border">
+      <div class="max-w-[440px] mx-auto px-lg py-md flex items-center justify-between gap-sm">
+        <a class="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+        <span class="px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm shrink-0">قراءة غير محدّثة</span>
+      </div>
+    </header>
+
+    <!-- Main Router-Local Content (max 440px) -->
+    <main class="flex-1 w-full max-w-[440px] mx-auto px-lg py-lg flex flex-col gap-md">
+      <!-- State Switcher for Design Review -->
+      <nav aria-label="حالات الشاشة" class="bg-surface border border-border rounded-lg p-xs grid grid-cols-3 gap-xs">
+        <button type="button" class="min-h-[44px] px-xs rounded bg-primary-soft text-on-primary-soft font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>قديم / معلق</button>
+        <button type="button" class="min-h-[44px] px-xs rounded bg-surface text-text-secondary hover:bg-surface-canvas font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>رصيد منتهٍ</button>
+        <button type="button" class="min-h-[44px] px-xs rounded bg-surface text-text-secondary hover:bg-surface-canvas font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>قيد الإنهاء</button>
+      </nav>
+
+      <!-- Title & Context / As-of -->
+      <header class="flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">حالة الاتصال والرصيد</h1>
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>إعادة المحاولة</button>
+        </div>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+          2026-12-23 17:12 Asia/Aden (آخر رصد)
+        </span>
+      </header>
+
+      <!-- State 1: Stale / Pending Accounting -->
+      <div id="panel-stale" class="flex flex-col gap-md">
+        <section class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-sm">
+          
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-status-warning">بانتظار التحديث المحاسبي</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-status-warning text-pretty">
+              تعذر جلب قراءة جديدة من الراوتر. الأرقام المعروضة تعكس آخر تحديث مسجل وقد تتغير بعد التسوية.
+            </p>
+          </div>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">الشبكة المتصلة</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">شبكة البرق نت — المكلا</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">الرصيد عند آخر رصد</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">~ 1.10 GB</span>
+          </div>
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">آخر تحديث محاسبي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 17:12 Asia/Aden</span>
+          </div>
+        </section>
+      </div>
+
+      <!-- State 2: Exhausted -->
+      <div id="panel-exhausted" hidden class="flex flex-col gap-md">
+        <section class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+          
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-status-danger">نفد رصيد البيانات</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-status-danger text-pretty">
+              تم استهلاك كامل الرصيد المتاح لهذا الكرت. يمكنك إدخال كرت جديد أو مراجعة أماكن بيع الكروت.
+            </p>
+          </div>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <div class="flex items-baseline justify-between gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">البيانات المتبقية</span>
+            <span data-design-text-token="metric-lg" class="font-headline text-metric-lg text-danger tabular-nums" dir="ltr">0.00 GB</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-surface-canvas border border-border overflow-hidden">
+            <div class="h-full bg-danger rounded-full"></div>
+          </div>
+          <a class="mt-xs w-full inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">إدخال كرت جديد</a>
+        </section>
+      </div>
+
+      <!-- State 3: Disconnect Pending / Timeout -->
+      <div id="panel-disconnecting" hidden class="flex flex-col gap-md">
+        <section class="bg-status-info border border-border rounded-lg p-md flex items-start gap-sm">
+          
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-status-info">بانتظار تأكيد إنهاء الجلسة</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-status-info text-pretty">
+              تم إرسال طلب إنهاء الجلسة ولم يصل تأكيد الراوتر النهائي بعد. لا يتم احتساب الإنهاء مكتملاً قبل استلام التأكيد.
+            </p>
+          </div>
+        </section>
+
+        <div class="flex items-center justify-between gap-sm">
+          <a class="flex-1 inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">فحص نتيجة الإنهاء</a>
+        </div>
+      </div>
+
+      <!-- Support Footer -->
+      <footer class="pt-sm border-t border-border flex flex-col gap-xs text-center">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+          يُعرض الرصيد المرجعي المقنّع فقط دون إظهار رمز الكرت الكامل.
+        </p>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+          SAMPLE: STATUS-STATES-01
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  
+
+
+</body></html>

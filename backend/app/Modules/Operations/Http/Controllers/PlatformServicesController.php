@@ -59,6 +59,13 @@ final class PlatformServicesController extends Controller
             }
         }
 
+        $purchasedOwner = DB::table('customer_card_purchases')
+            ->where('voucher_id', $voucher->id)
+            ->value('user_id');
+        if ($purchasedOwner !== null && (int) $purchasedOwner !== (int) $user->id) {
+            return ApiResponse::error('VOUCHER_ALREADY_LINKED', 'Voucher is already linked to another account.', 409, [], $request);
+        }
+
         $existing = DB::table('voucher_customer_links')->where('voucher_id', $voucher->id)->first();
         if ($existing && (int) $existing->customer_user_id !== (int) $user->id) {
             return ApiResponse::error('VOUCHER_ALREADY_LINKED', 'Voucher is already linked to another account.', 409, [], $request);

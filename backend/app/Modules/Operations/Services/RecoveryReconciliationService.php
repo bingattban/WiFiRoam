@@ -83,10 +83,56 @@ final class RecoveryReconciliationService
             ? (int) DB::table('roaming_sessions')->where('state', 'UNCERTAIN')->count()
             : 0;
 
+        // 5. Verify Partner Entitlements (non-negative amounts/bytes & valid journal references)
+        $totalEntitlements = 0;
+        $entitlementViolations = 0;
+        if (Schema::hasTable('partner_entitlements')) {
+            $totalEntitlements = (int) DB::table('partner_entitlements')->count();
+            $entitlementViolations = (int) DB::table('partner_entitlements')
+                ->where('gross_amount', '<', 0)
+                ->orWhere('billable_bytes', '<', 0)
+                ->count();
+
+            if (Schema::hasTable('journal_entries')) {
+                $orphanedEntitlements = (int) DB::table('partner_entitlements as pe')
+                    ->leftJoin('journal_entries as je', 'je.id', '=', 'pe.journal_entry_id')
+                    ->whereNull('je.id')
+                    ->count();
+                $entitlementViolations += $orphanedEntitlements;
+            }
+        }
+
+        // 6. Verify Router HotSpot Original Baseline Page Snapshots (metadata, SHA-256 format, immutability)
+        $totalBaselineSnapshots = 0;
+        $corruptedBaselineSnapshots = 0;
+        if (Schema::hasTable('router_page_snapshots')) {
+            $baselines = DB::table('router_page_snapshots')
+                ->where('snapshot_kind', 'ORIGINAL_BASELINE')
+                ->select(['id', 'encrypted_payload', 'payload_sha256', 'key_ref', 'immutable_protected'])
+                ->get();
+            $totalBaselineSnapshots = $baselines->count();
+            foreach ($baselines as $baseline) {
+                $payload = (string) ($baseline->encrypted_payload ?? '');
+                $sha = (string) ($baseline->payload_sha256 ?? '');
+                $keyRef = (string) ($baseline->key_ref ?? '');
+                $immutable = (bool) ($baseline->immutable_protected ?? false);
+                if (
+                    $payload === ''
+                    || preg_match('/^[a-f0-9]{64}$/i', $sha) !== 1
+                    || trim($keyRef) === ''
+                    || ! $immutable
+                ) {
+                    $corruptedBaselineSnapshots++;
+                }
+            }
+        }
+
         $passed = $missingTables === []
             && $imbalancedEntries === 0
             && $quotaViolations === 0
-            && $corruptedArchives === 0;
+            && $corruptedArchives === 0
+            && $entitlementViolations === 0
+            && $corruptedBaselineSnapshots === 0;
 
         return [
             'passed' => $passed,
@@ -109,6 +155,14 @@ final class RecoveryReconciliationService
             'sessions' => [
                 'active_remaining' => $activeSessionsRemaining,
                 'uncertain_pending_reconciliation' => $uncertainSessionsPending,
+            ],
+            'entitlements' => [
+                'total_entitlements' => $totalEntitlements,
+                'invariant_violations' => $entitlementViolations,
+            ],
+            'hotspot_page_snapshots' => [
+                'total_original_baselines' => $totalBaselineSnapshots,
+                'corrupted_or_unprotected' => $corruptedBaselineSnapshots,
             ],
         ];
     }

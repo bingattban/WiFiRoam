@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات سجل التدقيق | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى سجل التدقيق</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-xl flex flex-col gap-lg">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-on-surface">حالات سجل التدقيق</h1>
+        <p class="font-body text-body-sm text-text-secondary">
+          حالات التحميل، عدم وجود نتائج، حجب الأسرار، ورفض التصدير خارج النطاق • <span class="tabular-nums" dir="ltr">2026-12-23 21:15:00 Asia/Aden</span>
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <!-- Loading State -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">جاري التحميل</span>
+            <span class="font-label text-label-sm text-text-secondary">استعلام الخادم</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">جاري جلب سجلات التدقيق غير القابلة للتعديل</h2>
+          <div class="flex flex-col gap-xs animate-pulse">
+            <div class="h-10 bg-surface-canvas rounded border border-border"></div>
+            <div class="h-10 bg-surface-canvas rounded border border-border"></div>
+          </div>
+        </section>
+
+        <!-- Empty Filtered State -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">فارغ مؤكد</span>
+            <span class="font-label text-label-sm text-text-secondary">نتائج البحث</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">لا توجد أحداث تدقيق تطابق الفلاتر</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">لم يُعثر على سجلات في الفترة أو النطاق المحددين.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">إعادة ضبط الفلاتر</a>
+          </div>
+        </section>
+
+        <!-- Export Denied -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">رفض التصدير (403)</span>
+            <span class="font-label text-label-sm text-text-secondary">Scoped Export</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">التصدير مقيّد بنطاق الشبكة المصرح به</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">لا يمكن تصدير سجلات خارج نطاق المستأجر أو بدون صلاحية التصدير المعتمدة، مع بقاء الأسرار محجوبة.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">مراجعة الصلاحيات</a>
+          </div>
+        </section>
+
+        <!-- Error / Retry -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">تعذر التحميل</span>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">503 Service Unavailable</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">تعذر الاتصال بخدمة سجل التدقيق</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">لم ترد استجابة من خادم التدقيق المركزي. أعد المحاولة للتحقق من أحدث السجلات.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">إعادة المحاولة</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

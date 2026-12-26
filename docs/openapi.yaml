@@ -709,6 +709,18 @@ paths:
           description: Forbidden — RBAC or tenant isolation denied
         '422':
           description: Validation or domain rule violation
+  /api/v1/admin/ledger/independent-reconciliation:
+    get:
+      summary: "independentReconciliation (GET /api/v1/admin/ledger/independent-reconciliation)"
+      tags:
+      - Financial Ledger
+      security:
+      - sanctumBearer: []
+      responses:
+        '200':
+          description: Independent financial ledger and lifecycle reconciliation report
+        '403':
+          description: Forbidden
   /api/v1/admin/ledger/trial-balance:
     get:
       tags:
@@ -1436,7 +1448,8 @@ paths:
     get:
       tags:
         - "Partners, Networks & Routers"
-      summary: "connectorScript (GET /api/v1/admin/routers/{routerId}/connector-script)"
+      summary: Redacted connector preview only
+      description: Secret delivery and IPsec identity material are not accepted in the query string. Use the protected POST JSON operation.
       security:
         - bearerAuth: []
       parameters:
@@ -1456,6 +1469,62 @@ paths:
           description: Forbidden — RBAC or tenant isolation denied
         '422':
           description: Validation or domain rule violation
+    post:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: Generate protected RouterOS connector script
+      description: Explicit authenticated secret delivery; request sensitive inputs only in JSON, never in URLs. Response is private and non-cacheable. Configuration readiness does not prove physical device qualification.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: routerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                include_secret:
+                  type: boolean
+                  default: false
+                hotspot_profile_name:
+                  type: string
+                  maxLength: 128
+                vpn_endpoint_host:
+                  type: string
+                  maxLength: 191
+                vpn_server_public_key:
+                  type: string
+                  maxLength: 128
+                ipsec_identity_ref:
+                  type: string
+                  maxLength: 128
+                  writeOnly: true
+      responses:
+        '200':
+          description: Generated connector script, with redacted secrets unless explicitly requested
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden
+        '404':
+          description: Router not found
+        '409':
+          description: Router revoked
+        '422':
+          description: Unsupported connector or invalid input
   /api/v1/admin/routers/{routerId}/credentials/revoke:
     post:
       tags:
@@ -1951,6 +2020,7 @@ paths:
       tags:
         - "Finance, Billing & Settlement"
       summary: "statementPayable (GET /api/v1/admin/statements/{statementId}/payable)"
+      description: Returns reconciled_snapshot_hash, explicit network allocation projections, unallocated_legacy_paid_amount and network_allocation_review_required. Unknown remaining network amounts are null, never guessed.
       security:
         - bearerAuth: []
       parameters:
@@ -1974,7 +2044,8 @@ paths:
     post:
       tags:
         - "Finance, Billing & Settlement"
-      summary: "recordPayment (POST /api/v1/admin/statements/{statementId}/payments)"
+      summary: Record an explicitly allocated payment
+      description: Administrative record of external settlement only; no automatic transfer. All new payments require exact allocations to eligible statement networks. Legacy unallocated payments remain unallocated; ambiguous balances require review, not estimation.
       security:
         - bearerAuth: []
       parameters:
@@ -1982,24 +2053,68 @@ paths:
           in: path
           required: true
           schema:
-            type: string
+            type: integer
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               type: object
+              required: [amount, payment_reference, idempotency_key, network_allocations]
+              properties:
+                amount:
+                  type: string
+                  pattern: '^\d{1,14}(\.\d{1,4})?$'
+                  description: Positive decimal; must exactly equal the sum of network allocations.
+                payment_reference:
+                  type: string
+                  maxLength: 128
+                idempotency_key:
+                  type: string
+                  maxLength: 128
+                payment_source:
+                  type: string
+                  maxLength: 64
+                  default: BANK_TRANSFER
+                approval_notes:
+                  type: string
+                  maxLength: 1000
+                paid_at_utc:
+                  type: string
+                  format: date-time
+                allow_open_period_allocation:
+                  type: boolean
+                  default: false
+                expected_snapshot_hash:
+                  type: string
+                  minLength: 64
+                  maxLength: 64
+                network_allocations:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  description: Each eligible network may appear once. Allocation amount must be positive and within its verified outstanding capacity.
+                  items:
+                    type: object
+                    required: [network_id, amount]
+                    properties:
+                      network_id:
+                        type: integer
+                        minimum: 1
+                      amount:
+                        type: string
+                        pattern: '^\d{1,14}(\.\d{1,4})?$'
       responses:
-        '200':
-          description: Success envelope (ApiResponse::ok)
+        '201':
+          description: Payment recorded atomically with exact network allocations and refreshed payable summary
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessEnvelope'
         '403':
-          description: Forbidden — RBAC or tenant isolation denied
+          description: Forbidden — finance role required
         '422':
-          description: Validation or domain rule violation
+          description: Allocation mismatch, ineligible network, ambiguous legacy balance, stale snapshot or other validation/domain violation
   /api/v1/admin/statements/{statementId}/transition:
     post:
       tags:
@@ -3203,6 +3318,40 @@ paths:
           description: Logical server commercial stock counts and funding approval status (secrets excluded)
         '403':
           description: Forbidden
+  /api/v1/admin/voucher-batches/{batchId}/customer-purchase-approval:
+    post:
+      tags:
+      - Vouchers
+      - Finance
+      summary: Approve eligible unallocated GENERATED commercial vouchers in a batch for customer wallet FIFO purchasing
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                available_at_utc:
+                  type: string
+                  format: date-time
+                  nullable: true
+      responses:
+        '200':
+          description: Batch approved for customer purchasing inventory
+        '403':
+          description: Finance administration role required
+        '404':
+          description: Voucher batch not found
+        '422':
+          description: Batch ineligible for customer purchasing approval
   /api/v1/admin/voucher-batches/{batchId}/funding-approval:
     post:
       tags:
@@ -3273,3 +3422,784 @@ paths:
           description: Disconnect result recorded
         '401':
           description: Invalid internal token
+
+  /api/v1/admin/legal:
+    get:
+      summary: "legalIndex (GET /api/v1/admin/legal)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    post:
+      summary: "legalCreate (POST /api/v1/admin/legal)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/legal/{versionId}/publish:
+    parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "legalPublish (POST /api/v1/admin/legal/{versionId}/publish)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/partner-applications:
+    get:
+      summary: "applications (GET /api/v1/admin/partner-applications)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/partner-applications/{applicationId}/review:
+    parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "applicationReview (POST /api/v1/admin/partner-applications/{applicationId}/review)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/sales-locations:
+    get:
+      summary: "locations (GET /api/v1/admin/sales-locations)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    post:
+      summary: "locationCreate (POST /api/v1/admin/sales-locations)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/sales-locations/{locationId}:
+    parameters:
+      - name: locationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      summary: "locationUpdate (PATCH /api/v1/admin/sales-locations/{locationId})"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/partner/change-requests:
+    get:
+      summary: "partnerIndex (GET /api/v1/partner/change-requests)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    post:
+      summary: "submit (POST /api/v1/partner/change-requests)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/change-requests:
+    get:
+      summary: "adminIndex (GET /api/v1/admin/change-requests)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/change-requests/{changeId}/review:
+    parameters:
+      - name: changeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "review (POST /api/v1/admin/change-requests/{changeId}/review)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/legal:
+    get:
+      summary: "legal (GET /api/v1/public/legal)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/partner-applications:
+    post:
+      summary: "apply (POST /api/v1/public/partner-applications)"
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/partner-applications/verify:
+    post:
+      summary: "verify (POST /api/v1/public/partner-applications/verify)"
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/partner-applications/status:
+    post:
+      summary: "status (POST /api/v1/public/partner-applications/status)"
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/sales-locations:
+    get:
+      summary: "locations (GET /api/v1/public/sales-locations)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/partner/profile:
+    get:
+      summary: "profile (GET /api/v1/partner/profile)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/partner/tariffs-and-commissions:
+    get:
+      summary: "tariffs (GET /api/v1/partner/tariffs-and-commissions)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/partner/support-tickets:
+    get:
+      summary: "index (GET /api/v1/partner/support-tickets)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    post:
+      summary: "store (POST /api/v1/partner/support-tickets)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/support-tickets:
+    get:
+      summary: "adminIndex (GET /api/v1/admin/support-tickets)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/support-tickets/{ticketId}:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      summary: "review (PATCH /api/v1/admin/support-tickets/{ticketId})"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/routers/{routerId}/configuration-review:
+    parameters:
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      summary: "show (GET /api/v1/admin/routers/{routerId}/configuration-review)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/routers/{routerId}/configuration-revisions:
+    parameters:
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "capture (POST /api/v1/admin/routers/{routerId}/configuration-revisions)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/routers/{routerId}/recovery-reviews:
+    parameters:
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "requestReview (POST /api/v1/admin/routers/{routerId}/recovery-reviews)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/routers/{routerId}/recovery-reviews/{reviewId}:
+    parameters:
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "review (POST /api/v1/admin/routers/{routerId}/recovery-reviews/{reviewId})"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/hotspot/catalog:
+    get:
+      summary: "download (GET /api/v1/admin/hotspot/catalog)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/settings:
+    get:
+      summary: "show (GET /api/v1/admin/settings)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    put:
+      summary: "update (PUT /api/v1/admin/settings)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/display-preferences:
+    get:
+      summary: "displayPreferences (GET /api/v1/admin/display-preferences)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    put:
+      summary: "saveDisplayPreferences (PUT /api/v1/admin/display-preferences)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/audit-logs:
+    get:
+      summary: "index (GET /api/v1/admin/audit-logs)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/audit-logs/{eventId}:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      summary: "show (GET /api/v1/admin/audit-logs/{eventId})"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/settlement-payments/{paymentId}/status:
+    post:
+      summary: Transition settlement payment lifecycle status (PENDING, EXECUTED, MATCHED, FAILED, CANCELLED, REVERSED)
+      tags: [Settlement]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Settlement payment status updated with immutable ledger and audit trail
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '422':
+          description: Invalid transition or missing reversal reason
+  /api/v1/public/packages:
+    get:
+      summary: Read approved currently effective package information (no checkout)
+      security: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+      responses:
+        '200':
+          description: Paginated published package data; purchase_enabled is false
+        '422':
+          description: Invalid query
+  /api/v1/public/branding:
+    get:
+      summary: Read active published branding manifest, resolved asset URLs, ETag, and screen background policy
+      tags: [Branding]
+      security: []
+      responses:
+        '200':
+          description: Active branding manifest with cache revision and screen policy
+        '304':
+          description: Not Modified (ETag match)
+  /api/v1/public/branding/assets/{assetKey}:
+    get:
+      summary: Serve active published branding override asset binary with immutable or ETag caching headers
+      tags: [Branding]
+      security: []
+      parameters:
+        - name: assetKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Validated binary asset stream
+        '304':
+          description: Not Modified
+        '404':
+          description: Unknown slot or no active override
+  /api/v1/admin/branding:
+    get:
+      summary: Read General Manager branding workspace (active manifest, pending draft, slot contract, revision history, audit logs)
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Branding management workspace payload
+        '403':
+          description: Restricted to General Manager / Super Admin
+  /api/v1/admin/branding/draft/assets:
+    post:
+      summary: Upload and server-validate a replacement branding asset into the isolated draft revision
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Validated draft asset stored
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '422':
+          description: Validation or security check failed
+  /api/v1/admin/branding/draft/assets/{assetKey}:
+    delete:
+      summary: Mark a single branding slot in the pending draft to restore to its packaged default
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assetKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Slot marked for default restoration in draft
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '422':
+          description: Unknown asset slot
+  /api/v1/admin/branding/draft/assets/{assetKey}/preview:
+    get:
+      summary: General Manager-only preview of an unpublished draft branding asset
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assetKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Unpublished draft asset stream (no-store)
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '404':
+          description: No draft asset for slot
+  /api/v1/admin/branding/publish:
+    post:
+      summary: Atomically validate and publish pending branding draft with optimistic concurrency protection
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Branding revision published atomically
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '409':
+          description: Concurrent revision conflict
+        '422':
+          description: No pending draft or integrity check failed
+  /api/v1/admin/branding/rollback:
+    post:
+      summary: Atomically roll back active branding to a previous revision
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Rolled back to target revision
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '404':
+          description: Target revision not found
+        '409':
+          description: Concurrent revision conflict
+  /api/v1/admin/branding/restore-defaults:
+    post:
+      summary: Atomically restore complete packaged default visual identity
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Complete default visual identity restored
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '409':
+          description: Concurrent revision conflict
+  /api/v1/admin/branding/cache/revalidate:
+    post:
+      summary: Bump manual same-filename branding cache epoch without source code changes
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Branding cache epoch incremented
+        '403':
+          description: Restricted to General Manager / Super Admin

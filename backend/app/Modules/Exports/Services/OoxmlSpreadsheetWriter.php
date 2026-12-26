@@ -10,10 +10,29 @@ use ZipArchive;
 /**
  * Phase 22.5: Standards-compliant OOXML (.xlsx) writer using native PHP ZipArchive.
  * Supports UTF-8 Arabic text, RTL worksheet direction (rightToLeft="1"),
- * Western digits (0-9), and exact numeric financial formatting (0.0000).
+ * Western digits (0-9), exact numeric financial formatting (0.0000),
+ * and spreadsheet formula-injection neutralization (OWASP CSV/Excel Injection defense).
  */
 final class OoxmlSpreadsheetWriter
 {
+    /**
+     * Neutralize Excel/LibreOffice formula injection in text cells.
+     * Any non-numeric string starting with '=', '+', '-', '@', TAB, or CR is prefixed with a single quote.
+     */
+    public function sanitizeSpreadsheetText(string $text): string
+    {
+        if ($text === '') {
+            return '';
+        }
+
+        $firstChar = $text[0];
+        if (in_array($firstChar, ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$text;
+        }
+
+        return $text;
+    }
+
     /**
      * Build a complete .xlsx binary string.
      *
@@ -32,6 +51,7 @@ final class OoxmlSpreadsheetWriter
         if ($tmpFile === false) {
             throw new RuntimeException('Failed to create temporary file for XLSX generation.');
         }
+        @chmod($tmpFile, 0600);
 
         $zip = new ZipArchive;
         if ($zip->open($tmpFile, ZipArchive::OVERWRITE) !== true) {
@@ -211,7 +231,8 @@ final class OoxmlSpreadsheetWriter
 
     private function inlineStringCell(string $ref, string $text, int $styleIndex): string
     {
-        $escaped = htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $safe = $this->sanitizeSpreadsheetText($text);
+        $escaped = htmlspecialchars($safe, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 
         return '<c r="'.$ref.'" s="'.$styleIndex.'" t="inlineStr"><is><t xml:space="preserve">'.$escaped.'</t></is></c>';
     }

@@ -100,6 +100,9 @@ final class MonitoringHealthController extends Controller
 
         $configuredToken = trim((string) config('wifi_roam.metrics_scrape_token', ''));
         $providedToken = (string) $request->header('X-Metrics-Scrape-Token', '');
+        if ($providedToken === '') {
+            $providedToken = (string) ($request->bearerToken() ?? '');
+        }
         if (! $authorized && $configuredToken !== '' && $providedToken !== '' && hash_equals($configuredToken, $providedToken)) {
             $authorized = true;
         }

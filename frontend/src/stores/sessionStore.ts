@@ -3,7 +3,13 @@ import { computed, ref } from 'vue';
 import type { PartnerNetworkItem, PartnerRouterItem } from '../api/client';
 import type { Locale } from '../i18n/messages';
 
-const CENTRAL_ADMIN_ROLES = ['super_admin', 'finance_admin', 'network_ops', 'support_agent'];
+const CENTRAL_ADMIN_ROLES = [
+  'super_admin',
+  'general_manager',
+  'finance_admin',
+  'network_ops',
+  'support_agent',
+];
 
 /**
  * Shared frontend session, role-segmentation & UI state store (Pinia).
@@ -35,6 +41,9 @@ export const useSessionStore = defineStore('session', () => {
   );
   const canAccessPartnerPortal = computed(
     () => isAuthenticated.value && hasAnyRole(['partner_owner', 'partner_operator']),
+  );
+  const canAccessCustomerPortal = computed(
+    () => isAuthenticated.value && hasAnyRole(['customer_account', 'customer']),
   );
   const canAccessFinance = computed(
     () => isAuthenticated.value && hasAnyRole(['super_admin', 'finance_admin']),
@@ -117,6 +126,7 @@ export const useSessionStore = defineStore('session', () => {
     partnerRouters,
     canAccessAdminPortal,
     canAccessPartnerPortal,
+    canAccessCustomerPortal,
     canAccessFinance,
     canAccessSupport,
     canAccessMonitor,

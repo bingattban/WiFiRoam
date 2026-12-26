@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>الشبكات المشاركة (لا توجد نتائج / غير متاح) | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- 01-Public Shell Header -->
+    <header class="bg-surface border-b border-border sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto h-16 px-xl flex items-center justify-between gap-lg">
+        <a data-stitch-href="#home" class="flex items-center gap-md rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+
+        <nav aria-label="التنقل العام" class="flex items-center gap-sm md:gap-md">
+          <a data-stitch-href="#networks" aria-current="page" class="inline-flex items-center min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft font-label text-label-lg" aria-disabled="true">الشبكات المتاحة</a>
+          <a data-stitch-href="#partner-apply" class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface font-label text-label-lg" aria-disabled="true">انضم إلينا</a>
+          <a data-stitch-href="#sign-in" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong font-label text-label-lg" aria-disabled="true">تسجيل الدخول</a>
+          <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>
+            <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+            <span dir="ltr">EN</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-6xl mx-auto px-xl py-xl flex flex-col gap-xl">
+      <div class="flex flex-col gap-sm">
+        <div>
+          <a data-stitch-href="#home" class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded text-text-secondary hover:text-on-surface font-label text-label-md" aria-disabled="true">
+            <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>العودة إلى الموقع التعريفي</span>
+          </a>
+        </div>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">الشبكات المشاركة</h1>
+      </div>
+
+      <!-- Search Toolbar with unmatched query -->
+      <section aria-label="البحث والتصفية" class="bg-surface border border-border rounded-lg p-lg shadow-sm">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-md items-end" data-stitch-element="form">
+          <div class="md:col-span-5 flex flex-col gap-xs">
+            <label for="empty-search" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">البحث بالاسم أو الرمز</label>
+            <input id="empty-search" type="search" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+          </div>
+          <div class="md:col-span-4 flex flex-col gap-xs">
+            <label for="empty-coverage" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">منطقة التغطية العامة</label>
+            <select id="empty-coverage" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+              <option selected>جميع المناطق</option>
+            </select>
+          </div>
+          <div class="md:col-span-3 flex items-center justify-end gap-sm">
+            <button type="reset" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>مسح</button>
+            <button type="submit" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-lg" disabled>بحث</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Confirmed Empty (No Matches) vs Service Unavailable -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <!-- State 1: Confirmed Empty (No Matches) -->
+        <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col items-center text-center gap-md">
+          <span class="w-12 h-12 rounded-lg bg-status-info text-on-status-info inline-flex items-center justify-center">
+            <i data-lucide="search-x" class="w-6 h-6" aria-hidden="true"></i>
+          </span>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">لا توجد شبكات مطابقة</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+            لم يتم العثور على شبكات مشاركة تطابق عبارة البحث أو منطقة التغطية المحددة.
+          </p>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>
+            مسح التصفية وعرض الكل
+          </button>
+        </section>
+
+        <!-- State 2: Directory Service Unavailable -->
+        <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col items-center text-center gap-md">
+          <span class="w-12 h-12 rounded-lg bg-status-warning text-on-status-warning inline-flex items-center justify-center">
+            <i data-lucide="cloud-off" class="w-6 h-6" aria-hidden="true"></i>
+          </span>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">دليل الشبكات غير متاح مؤقتاً</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+            — تعذر جلب قائمة الشبكات من الخادم المرجعي (آخر رصد: <span class="tabular-nums" dir="ltr">2026-12-23 16:58 Asia/Aden</span>).
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-sm">
+            <a data-stitch-href="#home" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" aria-disabled="true">العودة للموقع</a>
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-lg" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,749 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { RefreshCw, Search, ShieldAlert, UserCheck, Wallet } from 'lucide-vue-next';
+import {
+  ApiRequestError,
+  approveAdminRechargeRequest,
+  fetchAdminCustomerDetail,
+  fetchAdminCustomerPurchases,
+  fetchAdminCustomers,
+  fetchAdminModificationRequests,
+  fetchAdminRechargeRequests,
+  fundAdminCustomerWallet,
+  rejectAdminRechargeRequest,
+  reviewAdminModificationRequest,
+  updateAdminCustomerStatus,
+  type AdminCustomerDetailResponse,
+  type AdminCustomerListItem,
+  type CustomerModificationRequestItem,
+  type CustomerPurchaseItem,
+  type CustomerRechargeRequestItem,
+} from '../../api/customerPortal';
+import BaseCard from '../BaseCard.vue';
+import StatusBadge from '../StatusBadge.vue';
+import { UiAlert, UiButton, UiInput, UiSelect, type SelectOption } from '../ui';
+import type { Locale } from '../../i18n/messages';
+import { formatDateTime, formatMoney } from '../../utils/formatters';
+
+const props = withDefaults(
+  defineProps<{
+    authToken?: string;
+    locale?: Locale;
+    canFundWallets?: boolean;
+  }>(),
+  {
+    authToken: '',
+    locale: 'ar',
+    canFundWallets: true,
+  },
+);
+
+const t = (ar: string, en: string) => (props.locale === 'ar' ? ar : en);
+const activeSubTab = ref<'directory' | 'recharges' | 'modifications' | 'purchases'>('directory');
+const loading = ref(false);
+const busy = ref(false);
+const error = ref<string | null>(null);
+const notice = ref<string | null>(null);
+
+const searchQuery = ref('');
+const statusFilter = ref('');
+const customers = ref<AdminCustomerListItem[]>([]);
+const selectedCustomer = ref<AdminCustomerDetailResponse | null>(null);
+const rechargeRequests = ref<CustomerRechargeRequestItem[]>([]);
+const modificationRequests = ref<CustomerModificationRequestItem[]>([]);
+const customerPurchases = ref<
+  Array<CustomerPurchaseItem & { customer_name?: string; customer_email?: string }>
+>([]);
+
+// Controlled funding form
+const fundAmount = ref('');
+const fundReference = ref('');
+const fundNotes = ref('');
+const statusReason = ref('');
+const rechargeApprovedAmounts = ref<Record<number, string>>({});
+const rechargeReviewNotes = ref<Record<number, string>>({});
+const modReviewNotes = ref<Record<number, string>>({});
+
+const statusOptions = computed<SelectOption[]>(() => [
+  { value: '', label: t('جميع الحالات', 'All statuses') },
+  { value: 'ACTIVE', label: t('نشط', 'Active') },
+  { value: 'SUSPENDED', label: t('موقوف', 'Suspended') },
+]);
+
+function makeKey(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+async function loadAll() {
+  if (!props.authToken) return;
+  loading.value = true;
+  error.value = null;
+  try {
+    const [custRes, rechRes, modRes, purchRes] = await Promise.all([
+      fetchAdminCustomers(props.authToken, {
+        search: searchQuery.value,
+        status: statusFilter.value,
+      }),
+      fetchAdminRechargeRequests(props.authToken),
+      fetchAdminModificationRequests(props.authToken),
+      fetchAdminCustomerPurchases(props.authToken),
+    ]);
+    customers.value = custRes.customers;
+    rechargeRequests.value = rechRes.recharge_requests;
+    for (const r of rechRes.recharge_requests) {
+      if (r.status === 'PENDING' && rechargeApprovedAmounts.value[r.id] === undefined) {
+        rechargeApprovedAmounts.value[r.id] = r.requested_amount;
+      }
+    }
+    modificationRequests.value = modRes.modification_requests;
+    customerPurchases.value = purchRes.purchases;
+  } catch (err) {
+    error.value =
+      err instanceof ApiRequestError
+        ? err.message
+        : t('تعذر تحميل بيانات العملاء.', 'Failed to load customer management data.');
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function inspectCustomer(customerId: number) {
+  if (!props.authToken) return;
+  busy.value = true;
+  error.value = null;
+  try {
+    selectedCustomer.value = await fetchAdminCustomerDetail(props.authToken, customerId);
+  } catch (err) {
+    error.value =
+      err instanceof ApiRequestError
+        ? err.message
+        : t('تعذر تحميل ملف العميل.', 'Failed to load customer detail.');
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function handleFundWallet() {
+  if (!props.authToken || !selectedCustomer.value || busy.value) return;
+  busy.value = true;
+  error.value = null;
+  notice.value = null;
+  try {
+    const res = await fundAdminCustomerWallet(props.authToken, selectedCustomer.value.customer.id, {
+      amount: fundAmount.value.trim(),
+      reference: fundReference.value.trim(),
+      notes: fundNotes.value.trim() || undefined,
+      idempotency_key: makeKey(`admin-fund-${selectedCustomer.value.customer.id}`),
+    });
+    fundAmount.value = '';
+    fundReference.value = '';
+    fundNotes.value = '';
+    notice.value = t(
+      `تم شحن محفظة العميل بنجاح. الرصيد الجديد: ${formatMoney(res.wallet.balance, res.wallet.currency_code)}`,
+      `Customer wallet funded. New balance: ${formatMoney(res.wallet.balance, res.wallet.currency_code)}`,
+    );
+    await Promise.all([loadAll(), inspectCustomer(selectedCustomer.value.customer.id)]);
+  } catch (err) {
+    error.value =
+      err instanceof ApiRequestError
+        ? err.message
+        : t('تعذر شحن المحفظة.', 'Failed to fund wallet.');
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function handleToggleStatus(targetStatus: 'ACTIVE' | 'SUSPENDED') {
+  if (!props.authToken || !selectedCustomer.value || busy.value) return;
+  if (!statusReason.value.trim()) {
+    error.value = t(
+      'يرجى إدخال سبب تغيير حالة الحساب.',
+      'Please provide a reason for changing account status.',
+    );
+    return;
+  }
+  busy.value = true;
+  error.value = null;
+  notice.value = null;
+  try {
+    await updateAdminCustomerStatus(props.authToken, selectedCustomer.value.customer.id, {
+      status: targetStatus,
+      reason: statusReason.value.trim(),
+    });
+    statusReason.value = '';
+    notice.value = t('تم تحديث حالة حساب العميل بنجاح.', 'Customer account status updated.');
+    await Promise.all([loadAll(), inspectCustomer(selectedCustomer.value.customer.id)]);
+  } catch (err) {
+    error.value =
+      err instanceof ApiRequestError
+        ? err.message
+        : t('تعذر تحديث الحالة.', 'Failed to update status.');
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function handleApproveRecharge(req: CustomerRechargeRequestItem) {
+  if (!props.authToken || busy.value) return;
+  busy.value = true;
+  error.value = null;
+  notice.value = null;
+  try {
+    const approvedAmount = (rechargeApprovedAmounts.value[req.id] ?? req.requested_amount).trim();
+    const notes = (rechargeReviewNotes.value[req.id] ?? '').trim();
+    await approveAdminRechargeRequest(props.authToken, req.id, {
+      approved_amount: approvedAmount || req.requested_amount,
+      review_notes: notes || undefined,
+      idempotency_key: makeKey(`approve-rech-${req.id}`),
+    });
+    notice.value = t(
+      'تم اعتماد طلب الشحن وإضافة الرصيد للمحفظة.',
+      'Recharge request approved and wallet credited.',
+    );
+    await loadAll();
+  } catch (err) {
+    error.value =
+      err instanceof ApiRequestError
+        ? err.message
+        : t('تعذر اعتماد الطلب.', 'Failed to approve recharge request.');
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function handleRejectRecharge(req: CustomerRechargeRequestItem) {
+  if (!props.authToken || busy.value) return;
+  const notes = (rechargeReviewNotes.value[req.id] ?? '').trim();
+  if (!notes) {
+    error.value = t(
+      'يرجى إدخال سبب رفض طلب الشحن في خانة ملاحظات المراجعة.',
+      'Please enter a rejection reason in the review notes field.',
+    );
+    return;
+  }
+  busy.value = true;
+  error.value = null;
+  notice.value = null;
+  try {
+    await rejectAdminRechargeRequest(props.authToken, req.id, {
+      review_notes: notes,
+    });
+    notice.value = t('تم رفض طلب الشحن.', 'Recharge request rejected.');
+    await loadAll();
+  } catch (err) {
+    error.value =
+      err instanceof ApiRequestError
+        ? err.message
+        : t('تعذر رفض الطلب.', 'Failed to reject recharge request.');
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function handleReviewModification(
+  req: CustomerModificationRequestItem,
+  decision: 'APPROVED' | 'REJECTED',
+) {
+  if (!props.authToken || busy.value) return;
+  busy.value = true;
+  error.value = null;
+  notice.value = null;
+  try {
+    const notes = (modReviewNotes.value[req.id] ?? '').trim();
+    await reviewAdminModificationRequest(props.authToken, req.id, {
+      decision,
+      review_notes: notes || undefined,
+    });
+    notice.value = t('تم تحديث حالة طلب تعديل الحساب.', 'Modification request reviewed.');
+    await loadAll();
+  } catch (err) {
+    error.value =
+      err instanceof ApiRequestError
+        ? err.message
+        : t('تعذر مراجعة الطلب.', 'Failed to review request.');
+  } finally {
+    busy.value = false;
+  }
+}
+
+onMounted(() => {
+  void loadAll();
+});
+</script>
+
+<template>
+  <div class="space-y-6" data-testid="admin-customer-management">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-lg font-bold text-slate-900">
+          {{ t('إدارة حسابات العملاء والمحافظ', 'Customer Accounts & Wallets Management') }}
+        </h3>
+        <p class="text-sm text-slate-600">
+          {{
+            t(
+              'مراجعة العملاء، شحن المحافظ بشكل محكوم، اعتماد طلبات الشحن والتعديل، ومراقبة مشتريات الكروت.',
+              'Manage customers, execute controlled wallet funding, review recharge/modification requests, and audit purchases.',
+            )
+          }}
+        </p>
+      </div>
+      <UiButton variant="secondary" :disabled="loading" @click="loadAll">
+        <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" aria-hidden="true" />
+        {{ t('تحديث', 'Refresh') }}
+      </UiButton>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <UiButton
+        :variant="activeSubTab === 'directory' ? 'primary' : 'secondary'"
+        @click="activeSubTab = 'directory'"
+      >
+        {{ t('دليل العملاء', 'Customer Directory') }} ({{ customers.length }})
+      </UiButton>
+      <UiButton
+        :variant="activeSubTab === 'recharges' ? 'primary' : 'secondary'"
+        @click="activeSubTab = 'recharges'"
+      >
+        {{ t('طلبات الشحن', 'Recharge Requests') }}
+        ({{ rechargeRequests.filter((r) => r.status === 'PENDING').length }})
+      </UiButton>
+      <UiButton
+        :variant="activeSubTab === 'modifications' ? 'primary' : 'secondary'"
+        @click="activeSubTab = 'modifications'"
+      >
+        {{ t('طلبات التعديل', 'Modification Requests') }}
+        ({{ modificationRequests.filter((r) => r.status === 'PENDING').length }})
+      </UiButton>
+      <UiButton
+        :variant="activeSubTab === 'purchases' ? 'primary' : 'secondary'"
+        @click="activeSubTab = 'purchases'"
+      >
+        {{ t('سجل المشتريات', 'Card Purchases') }} ({{ customerPurchases.length }})
+      </UiButton>
+    </div>
+
+    <UiAlert v-if="error" tone="danger" :message="error" />
+    <UiAlert v-if="notice" tone="success" :message="notice" />
+
+    <!-- SUB-TAB 1: DIRECTORY + DETAIL -->
+    <div v-if="activeSubTab === 'directory'" class="space-y-4">
+      <div class="flex flex-wrap items-end gap-3">
+        <div class="min-w-64 flex-1">
+          <UiInput
+            id="customermanagementpanel-f-1"
+            v-model="searchQuery"
+            :label="t('بحث بالاسم أو البريد أو الهاتف', 'Search by name, email, or phone')"
+          />
+        </div>
+        <div class="w-48">
+          <UiSelect
+            id="admin-cust-select-6"
+            v-model="statusFilter"
+            :label="t('الحالة', 'Status')"
+            :options="statusOptions"
+          />
+        </div>
+        <UiButton variant="secondary" @click="loadAll">
+          <Search class="h-4 w-4" aria-hidden="true" />
+          {{ t('تصفية', 'Filter') }}
+        </UiButton>
+      </div>
+
+      <BaseCard :title="t('قائمة العملاء المسجلين', 'Registered Customers')">
+        <div v-if="customers.length === 0" class="text-sm text-slate-500">
+          {{ t('لا توجد حسابات عملاء مطابقة.', 'No matching customer accounts found.') }}
+        </div>
+        <div v-else class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold text-slate-600">
+              <tr>
+                <th class="px-3 py-2 text-start">{{ t('العميل', 'Customer') }}</th>
+                <th class="px-3 py-2 text-start">{{ t('رصيد المحفظة', 'Wallet Balance') }}</th>
+                <th class="px-3 py-2 text-start">{{ t('المشتريات', 'Purchases') }}</th>
+                <th class="px-3 py-2 text-start">{{ t('الحالة', 'Status') }}</th>
+                <th class="px-3 py-2 text-start">{{ t('إجراء', 'Action') }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr v-for="c in customers" :key="c.id">
+                <td class="px-3 py-2.5">
+                  <div class="font-medium text-slate-900">{{ c.name }}</div>
+                  <div class="text-xs text-slate-500" dir="ltr">{{ c.email }}</div>
+                </td>
+                <td class="wr-num px-3 py-2.5 font-semibold text-wr-primary" dir="ltr">
+                  {{ formatMoney(c.wallet_balance, c.currency_code) }}
+                </td>
+                <td class="wr-num px-3 py-2.5 text-slate-700" dir="ltr">{{ c.purchases_count }}</td>
+                <td class="px-3 py-2.5"><StatusBadge :status="c.status" /></td>
+                <td class="px-3 py-2.5">
+                  <UiButton variant="secondary" size="sm" @click="inspectCustomer(c.id)">
+                    {{ t('عرض وإدارة', 'Inspect') }}
+                  </UiButton>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </BaseCard>
+
+      <!-- Selected Customer Detail & Controlled Funding -->
+      <BaseCard
+        v-if="selectedCustomer"
+        :title="`${t('ملف العميل:', 'Customer Detail:')} ${selectedCustomer.customer.name}`"
+      >
+        <div class="grid gap-6 lg:grid-cols-2">
+          <div class="space-y-3">
+            <div class="rounded-lg bg-slate-50 p-3 text-sm">
+              <div>
+                <strong>{{ t('البريد:', 'Email:') }}</strong>
+                <span dir="ltr">{{ selectedCustomer.customer.email }}</span>
+              </div>
+              <div>
+                <strong>{{ t('الهاتف:', 'Phone:') }}</strong>
+                <span dir="ltr">{{ selectedCustomer.customer.phone || '—' }}</span>
+              </div>
+              <div>
+                <strong>{{ t('الرصيد المتاح:', 'Wallet Balance:') }}</strong>
+                <span class="wr-num ms-1 font-bold text-wr-primary" dir="ltr">
+                  {{
+                    formatMoney(
+                      selectedCustomer.wallet.balance,
+                      selectedCustomer.wallet.currency_code,
+                    )
+                  }}
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-2 rounded-lg border border-slate-200 p-3">
+              <div class="text-xs font-semibold text-slate-700">
+                {{
+                  t(
+                    'تغيير حالة حساب العميل (إيقاف / تفعيل)',
+                    'Account Status Control (Suspend / Reactivate)',
+                  )
+                }}
+              </div>
+              <UiInput
+                id="admin-cust-input-2"
+                v-model="statusReason"
+                :label="t('السبب (إلزامي للتدقيق)', 'Audit Reason (Required)')"
+              />
+              <div class="flex flex-wrap gap-2">
+                <UiButton
+                  v-if="selectedCustomer.customer.status === 'ACTIVE'"
+                  variant="danger"
+                  size="sm"
+                  :disabled="busy"
+                  @click="handleToggleStatus('SUSPENDED')"
+                >
+                  <ShieldAlert class="h-4 w-4" aria-hidden="true" />
+                  {{ t('إيقاف الحساب', 'Suspend Account') }}
+                </UiButton>
+                <UiButton
+                  v-else
+                  variant="primary"
+                  size="sm"
+                  :disabled="busy"
+                  @click="handleToggleStatus('ACTIVE')"
+                >
+                  <UserCheck class="h-4 w-4" aria-hidden="true" />
+                  {{ t('إعادة التفعيل', 'Reactivate Account') }}
+                </UiButton>
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-if="props.canFundWallets"
+            class="rounded-lg border border-teal-200 bg-teal-50/40 p-4"
+          >
+            <h4 class="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+              <Wallet class="h-4 w-4 text-wr-primary" aria-hidden="true" />
+              {{ t('شحن محفظة العميل (عملية مالية محكومة)', 'Controlled Direct Wallet Funding') }}
+            </h4>
+            <form class="space-y-3" @submit.prevent="handleFundWallet">
+              <UiInput
+                id="admin-cust-input-3"
+                v-model="fundAmount"
+                :label="t('المبلغ', 'Amount')"
+                placeholder="1500"
+                required
+              />
+              <UiInput
+                id="admin-cust-input-4"
+                v-model="fundReference"
+                :label="t('المرجع / السند', 'Receipt / Reference')"
+                required
+              />
+              <UiInput id="admin-cust-input-5" v-model="fundNotes" :label="t('ملاحظات', 'Notes')" />
+              <UiButton
+                type="submit"
+                variant="primary"
+                :disabled="busy"
+                data-testid="admin-fund-wallet-btn"
+              >
+                {{ t('اعتماد شحن المحفظة', 'Credit Customer Wallet') }}
+              </UiButton>
+            </form>
+          </div>
+        </div>
+
+        <!-- Customer Wallet Transactions, Purchases & Audit Events -->
+        <div class="mt-6 grid gap-4 lg:grid-cols-2">
+          <div class="rounded-lg border border-slate-200 p-3">
+            <h5 class="mb-2 text-xs font-bold text-slate-800">
+              {{ t('حركات المحفظة الأخيرة', 'Recent Wallet Transactions') }}
+            </h5>
+            <div
+              v-if="
+                (selectedCustomer.wallet_transactions ?? selectedCustomer.transactions ?? [])
+                  .length === 0
+              "
+              class="text-xs text-slate-500"
+            >
+              {{ t('لا توجد حركات بعد.', 'No transactions yet.') }}
+            </div>
+            <ul v-else class="divide-y divide-slate-100 text-xs">
+              <li
+                v-for="tx in (
+                  selectedCustomer.wallet_transactions ??
+                  selectedCustomer.transactions ??
+                  []
+                ).slice(0, 8)"
+                :key="tx.id"
+                class="flex items-center justify-between gap-2 py-1.5"
+              >
+                <span>{{ tx.transaction_type }} · {{ tx.reference_id || tx.notes || '—' }}</span>
+                <strong
+                  class="wr-num"
+                  :class="tx.direction === 'CREDIT' ? 'text-emerald-700' : 'text-rose-700'"
+                  dir="ltr"
+                >
+                  {{ tx.direction === 'CREDIT' ? '+' : '-'
+                  }}{{ formatMoney(tx.amount, tx.currency_code) }}
+                </strong>
+              </li>
+            </ul>
+          </div>
+
+          <div class="rounded-lg border border-slate-200 p-3">
+            <h5 class="mb-2 text-xs font-bold text-slate-800">
+              {{ t('سجل الأمان والتدقيق', 'Security & Audit Events') }}
+            </h5>
+            <div
+              v-if="(selectedCustomer.audit_events ?? []).length === 0"
+              class="text-xs text-slate-500"
+            >
+              {{ t('لا توجد أحداث تدقيق.', 'No audit events recorded.') }}
+            </div>
+            <ul v-else class="divide-y divide-slate-100 text-xs">
+              <li
+                v-for="ev in (selectedCustomer.audit_events ?? []).slice(0, 8)"
+                :key="ev.id"
+                class="flex items-center justify-between gap-2 py-1.5"
+              >
+                <span class="font-mono text-slate-700" dir="ltr">{{ ev.action }}</span>
+                <span class="wr-num text-slate-500" dir="ltr">{{
+                  formatDateTime(ev.created_at, props.locale)
+                }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </BaseCard>
+    </div>
+
+    <!-- SUB-TAB 2: RECHARGE REQUESTS -->
+    <BaseCard
+      v-else-if="activeSubTab === 'recharges'"
+      :title="t('طلبات شحن المحافظ', 'Wallet Recharge Requests')"
+    >
+      <div v-if="rechargeRequests.length === 0" class="text-sm text-slate-500">
+        {{ t('لا توجد طلبات شحن.', 'No recharge requests found.') }}
+      </div>
+      <div v-else class="space-y-3">
+        <div
+          v-for="req in rechargeRequests"
+          :key="req.id"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm"
+        >
+          <div>
+            <div class="font-semibold text-slate-900">
+              {{ req.customer_name || `#${req.user_id}` }} —
+              <span class="wr-num text-wr-primary" dir="ltr">
+                {{ formatMoney(req.requested_amount, req.currency_code) }}
+              </span>
+            </div>
+            <div class="text-xs text-slate-600">
+              {{ req.payment_method }} ·
+              <span class="wr-num" dir="ltr">{{ req.payment_reference }}</span> ·
+              <span class="wr-num" dir="ltr">{{
+                formatDateTime(req.created_at, props.locale)
+              }}</span>
+            </div>
+          </div>
+          <div class="flex flex-col items-end gap-2">
+            <div class="flex items-center gap-2">
+              <span
+                v-if="req.approved_amount"
+                class="wr-num text-xs font-semibold text-emerald-700"
+                dir="ltr"
+              >
+                {{ t('المعتمد:', 'Approved:') }}
+                {{ formatMoney(req.approved_amount, req.currency_code) }}
+              </span>
+              <StatusBadge :status="req.status" />
+            </div>
+            <div v-if="req.review_notes && req.status !== 'PENDING'" class="text-xs text-slate-500">
+              {{ req.review_notes }}
+            </div>
+            <div
+              v-if="req.status === 'PENDING' && props.canFundWallets"
+              class="flex flex-wrap items-end gap-2"
+            >
+              <input
+                v-model="rechargeApprovedAmounts[req.id]"
+                type="text"
+                dir="ltr"
+                :data-testid="`recharge-approved-amount-${req.id}`"
+                :aria-label="t('المبلغ المعتمد', 'Approved amount')"
+                :placeholder="req.requested_amount"
+                class="w-28 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+              />
+              <input
+                v-model="rechargeReviewNotes[req.id]"
+                type="text"
+                :data-testid="`recharge-review-notes-${req.id}`"
+                :aria-label="t('ملاحظة المراجعة / سبب الرفض', 'Review note / rejection reason')"
+                :placeholder="t('ملاحظة المراجعة / سبب الرفض', 'Review note / rejection reason')"
+                class="w-52 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+              />
+              <UiButton
+                variant="primary"
+                size="sm"
+                :disabled="busy"
+                :data-testid="`approve-recharge-${req.id}`"
+                @click="handleApproveRecharge(req)"
+              >
+                {{ t('اعتماد وشحن', 'Approve & Credit') }}
+              </UiButton>
+              <UiButton
+                variant="danger"
+                size="sm"
+                :disabled="busy"
+                :data-testid="`reject-recharge-${req.id}`"
+                @click="handleRejectRecharge(req)"
+              >
+                {{ t('رفض', 'Reject') }}
+              </UiButton>
+            </div>
+          </div>
+        </div>
+      </div>
+    </BaseCard>
+
+    <!-- SUB-TAB 3: MODIFICATION REQUESTS -->
+    <BaseCard
+      v-else-if="activeSubTab === 'modifications'"
+      :title="t('طلبات تعديل بيانات العملاء', 'Customer Account Modification Requests')"
+    >
+      <div v-if="modificationRequests.length === 0" class="text-sm text-slate-500">
+        {{ t('لا توجد طلبات تعديل.', 'No modification requests found.') }}
+      </div>
+      <div v-else class="space-y-3">
+        <div
+          v-for="req in modificationRequests"
+          :key="req.id"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 text-sm"
+        >
+          <div>
+            <div class="font-semibold text-slate-900">
+              {{ req.customer_name || `#${req.user_id}` }}
+            </div>
+            <div class="text-xs text-slate-600">{{ req.reason }}</div>
+            <div class="mt-1 text-xs text-slate-500">
+              <span v-if="req.requested_name"
+                >{{ t('الاسم:', 'Name:') }} {{ req.requested_name }} ·
+              </span>
+              <span v-if="req.requested_email"
+                >{{ t('البريد:', 'Email:') }} <span dir="ltr">{{ req.requested_email }}</span> ·
+              </span>
+              <span v-if="req.requested_phone"
+                >{{ t('الهاتف:', 'Phone:') }} {{ req.requested_phone }} ·
+              </span>
+              <span v-if="req.requested_address"
+                >{{ t('العنوان:', 'Address:') }} {{ req.requested_address }}</span
+              >
+            </div>
+          </div>
+          <div class="flex flex-col items-end gap-2">
+            <StatusBadge :status="req.status" />
+            <div v-if="req.review_notes && req.status !== 'PENDING'" class="text-xs text-slate-500">
+              {{ req.review_notes }}
+            </div>
+            <div v-if="req.status === 'PENDING'" class="flex flex-wrap items-end gap-2">
+              <input
+                v-model="modReviewNotes[req.id]"
+                type="text"
+                :data-testid="`mod-review-notes-${req.id}`"
+                :aria-label="t('ملاحظة المراجعة', 'Review note')"
+                :placeholder="t('ملاحظة المراجعة', 'Review note')"
+                class="w-48 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+              />
+              <UiButton
+                variant="primary"
+                size="sm"
+                :disabled="busy"
+                @click="handleReviewModification(req, 'APPROVED')"
+              >
+                {{ t('اعتماد', 'Approve') }}
+              </UiButton>
+              <UiButton
+                variant="danger"
+                size="sm"
+                :disabled="busy"
+                @click="handleReviewModification(req, 'REJECTED')"
+              >
+                {{ t('رفض', 'Reject') }}
+              </UiButton>
+            </div>
+          </div>
+        </div>
+      </div>
+    </BaseCard>
+
+    <!-- SUB-TAB 4: CUSTOMER PURCHASES -->
+    <BaseCard v-else :title="t('سجل مشتريات الكروت من المحافظ', 'Customer Card Purchases Ledger')">
+      <div v-if="customerPurchases.length === 0" class="text-sm text-slate-500">
+        {{ t('لا توجد عمليات شراء كروت بعد.', 'No customer card purchases recorded yet.') }}
+      </div>
+      <div v-else class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold text-slate-600">
+            <tr>
+              <th class="px-3 py-2 text-start">{{ t('العميل', 'Customer') }}</th>
+              <th class="px-3 py-2 text-start">{{ t('الباقة', 'Package') }}</th>
+              <th class="px-3 py-2 text-start">{{ t('السعر المعتمد', 'Price') }}</th>
+              <th class="px-3 py-2 text-start">{{ t('التاريخ', 'Purchased At') }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr v-for="p in customerPurchases" :key="p.id">
+              <td class="px-3 py-2.5">{{ p.customer_name || `#${p.user_id}` }}</td>
+              <td class="px-3 py-2.5">
+                {{ props.locale === 'ar' ? p.package_name_ar : p.package_name_en }}
+              </td>
+              <td class="wr-num px-3 py-2.5 font-semibold text-slate-900" dir="ltr">
+                {{ formatMoney(p.price_amount, p.currency_code) }}
+              </td>
+              <td class="wr-num px-3 py-2.5 text-xs text-slate-500" dir="ltr">
+                {{ formatDateTime(p.purchased_at_utc, props.locale) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </BaseCard>
+  </div>
+</template>

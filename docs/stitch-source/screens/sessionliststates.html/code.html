@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>الجلسات والاستهلاك — حالات النظام | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight" data-design-text-token="title-sm">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr" data-design-text-token="label-sm">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <div class="flex items-center gap-sm">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">العودة للعرض القياسي</a>
+      </div>
+    </header>
+
+    <main class="flex-1 min-w-0 p-lg lg:p-xl max-w-6xl w-full mx-auto flex flex-col gap-lg">
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">حالات الجلسات والاستهلاك</h1>
+        <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">توثيق الجلسات المؤقتة مقابل المؤكدة، وتأخر الرصد لأكثر من 300 ثانية، وانعدام حركة المرور المحلية.</p>
+      </div>
+
+      <!-- State 1: Provisional vs Confirmed -->
+      <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">1. الجلسات المؤقتة مقابل المؤكدة</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+          <div class="p-md rounded-lg bg-status-info text-on-status-info flex flex-col gap-1">
+            <span class="font-title text-title-sm" data-design-text-token="title-sm">جلسة مؤقتة (<span dir="ltr" class="tabular-nums">SES-782109</span>)</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">محجوزة مبدئياً بانتظار إشعار RADIUS Interim المؤكد؛ لا تُخصم نهائياً قبل التأكيد.</span>
+          </div>
+          <div class="p-md rounded-lg bg-status-success text-on-status-success flex flex-col gap-1">
+            <span class="font-title text-title-sm" data-design-text-token="title-sm">جلسة مؤكدة (<span dir="ltr" class="tabular-nums">SES-782104</span>)</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">موثقة في سجل المحاسبة المركزي برصيد بايت فعلي دون تكرار احتساب الكرت.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- State 2: Stale > 300s Observation -->
+      <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">2. رصد متأخر لأكثر من 300 ثانية</h2>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">تأخر تحديث NAS</span>
+        </div>
+        <div class="p-md rounded-lg bg-status-warning text-on-status-warning flex items-start gap-sm">
+          <i data-lucide="clock" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-title text-title-sm" data-design-text-token="title-sm">آخر تحديث للجلسة <span dir="ltr" class="tabular-nums">SES-782088</span> منذ <span dir="ltr" class="tabular-nums">420</span> ثانية</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">لم يصل إشعار محاسبي جديد من <span dir="ltr">NAS-CRTR-02</span>؛ القيم المعروضة تمثل آخر قراءة مؤكدة فقط.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- State 3: No Local Traffic / Loading / Error -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+        <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <span class="inline-flex items-center self-start px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">لا توجد حركة محلية</span>
+          <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">3. انعدام حركة المرور المحلية</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance" data-design-text-token="body-sm">لا تُحتسب حركة الشبكة المحلية ضمن استهلاك الباقة؛ العداد يعكس حركة الإنترنت المعتمدة فقط.</p>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">4. جاري تحميل الجلسات</h2>
+          <div class="h-4 w-2/3 rounded bg-surface-canvas"></div>
+          <div class="h-10 w-full rounded bg-surface-canvas"></div>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col items-center text-center justify-center gap-sm">
+          <i data-lucide="wifi-off" class="w-8 h-8 text-on-status-danger" aria-hidden="true"></i>
+          <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">5. تعذّر جلب سجل الجلسات</h2>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">إعادة المحاولة</a>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

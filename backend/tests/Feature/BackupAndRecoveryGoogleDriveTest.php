@@ -317,4 +317,282 @@ final class BackupAndRecoveryGoogleDriveTest extends TestCase
             ->assertStatus(200)
             ->assertJsonStructure(['data', 'meta']);
     }
+
+    public function test_backup_key_file_provisioning_fails_closed_on_missing_or_world_readable_key(): void
+    {
+        $admin = User::query()->create([
+            'name' => 'Key Provisioning Admin',
+            'email' => 'key-admin@wifi-roam.test',
+            'password' => Hash::make('StrongPass#2026!'),
+            'status' => 'ACTIVE',
+        ]);
+        $roleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $roleId]);
+
+        $service = app(BackupAndRecoveryService::class);
+
+        // 1. Missing configured key file -> must fail closed (never fall back silently)
+        config()->set('wifi_roam.backup_policy.encryption_key_file', $this->tmpBackupDir.'/missing.key');
+        try {
+            $service->createBackupSnapshot($admin, 'MANUAL');
+            $this->fail('Expected missing configured key file to fail closed.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('BACKUP_ENCRYPTION_KEY_FILE_UNREADABLE', $e->getMessage());
+        }
+
+        // 2. World-readable (0644) key file -> must fail closed
+        File::ensureDirectoryExists($this->tmpBackupDir, 0750, true);
+        $badKeyFile = $this->tmpBackupDir.'/insecure.key';
+        file_put_contents($badKeyFile, str_repeat('K', 48)."\n");
+        chmod($badKeyFile, 0644);
+        config()->set('wifi_roam.backup_policy.encryption_key_file', $badKeyFile);
+        try {
+            $service->createBackupSnapshot($admin, 'MANUAL');
+            $this->fail('Expected world-readable 0644 key file to fail closed.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('BACKUP_ENCRYPTION_KEY_FILE_INSECURE_PERMISSIONS', $e->getMessage());
+        }
+
+        // 3. Protected 0600 key file -> succeeds, and wrong-key verify fails closed
+        chmod($badKeyFile, 0600);
+        $snap = $service->createBackupSnapshot($admin, 'MANUAL');
+        $this->assertSame('VERIFIED', $snap['local_status']);
+
+        $this->expectException(\RuntimeException::class);
+        $service->verifySnapshotIntegrity((int) $snap['id'], $admin, 'wrong-key-material-must-fail');
+    }
+
+    public function test_authenticated_host_binlog_receipt_ingestion_rejects_forged_stale_replay_and_regression(): void
+    {
+        $service = app(BackupAndRecoveryService::class);
+        $key = '0123456789abcdef0123456789abcdef0123456789abcdef';
+
+        $sign = static function (array $payload, string $k): array {
+            ksort($payload);
+            $canonical = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            $macKey = hash('sha256', "wifi-roam:binlog-host-receipt-v1\0".$k, true);
+            $payload['hmac_sha256'] = hash_hmac('sha256', $canonical, $macKey);
+
+            return $payload;
+        };
+
+        $sha1 = str_repeat('a', 64);
+        $uuid1 = '11111111-1111-4111-8111-111111111111';
+        $validReceipt = $sign([
+            'schema_version' => 'wifi-roam.binlog-receipt.v1',
+            'receipt_uuid' => $uuid1,
+            'host_id' => 'vps-prod-01.wifi-roam.local',
+            'binlog_file' => 'wifi-roam-bin.000010',
+            'binlog_position' => 4096,
+            'first_sequence' => 8,
+            'last_sequence' => 10,
+            'shipped_count' => 3,
+            'manifest_sha256' => $sha1,
+            'remote_sha256' => $sha1,
+            'destination_readback_verified' => true,
+            'shipped_at_utc' => now('UTC')->subMinutes(2)->toIso8601String(),
+        ], $key);
+
+        // 1. Valid signed receipt -> VERIFIED + chain_valid=true -> RPO state WITHIN_TARGET
+        $ingested = $service->ingestHostBinlogReceipt($validReceipt, null, $key);
+        $this->assertSame('VERIFIED', $ingested['external_status']);
+        $this->assertTrue((bool) $ingested['chain_valid']);
+        $this->assertFalse((bool) $ingested['deduplicated']);
+        $this->assertSame('WITHIN_TARGET', $service->getStatus()['binlog_rpo_status']['state']);
+
+        // 2. Identical replay -> idempotent deduplicated=true
+        $dup = $service->ingestHostBinlogReceipt($validReceipt, null, $key);
+        $this->assertTrue((bool) $dup['deduplicated']);
+
+        // 3. Forged signature -> rejected
+        $forged = $validReceipt;
+        $forged['receipt_uuid'] = '22222222-2222-4222-8222-222222222222';
+        $forged['hmac_sha256'] = str_repeat('f', 64);
+        try {
+            $service->ingestHostBinlogReceipt($forged, null, $key);
+            $this->fail('Expected forged HMAC to be rejected.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('BINLOG_RECEIPT_INVALID_SIGNATURE', $e->getMessage());
+        }
+
+        // 4. Stale receipt (> 30m) -> rejected
+        $stale = $sign([
+            'schema_version' => 'wifi-roam.binlog-receipt.v1',
+            'receipt_uuid' => '33333333-3333-4333-8333-333333333333',
+            'host_id' => 'vps-prod-01.wifi-roam.local',
+            'binlog_file' => 'wifi-roam-bin.000011',
+            'binlog_position' => 1024,
+            'first_sequence' => 11,
+            'last_sequence' => 11,
+            'shipped_count' => 1,
+            'manifest_sha256' => $sha1,
+            'remote_sha256' => $sha1,
+            'destination_readback_verified' => true,
+            'shipped_at_utc' => now('UTC')->subMinutes(45)->toIso8601String(),
+        ], $key);
+        try {
+            $service->ingestHostBinlogReceipt($stale, null, $key);
+            $this->fail('Expected stale receipt to be rejected.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('BINLOG_RECEIPT_STALE_OR_FUTURE', $e->getMessage());
+        }
+
+        // 5. Sequence regression (seq 9 after verified seq 10) -> rejected
+        $regressed = $sign([
+            'schema_version' => 'wifi-roam.binlog-receipt.v1',
+            'receipt_uuid' => '44444444-4444-4444-8444-444444444444',
+            'host_id' => 'vps-prod-01.wifi-roam.local',
+            'binlog_file' => 'wifi-roam-bin.000009',
+            'binlog_position' => 512,
+            'first_sequence' => 9,
+            'last_sequence' => 9,
+            'shipped_count' => 1,
+            'manifest_sha256' => $sha1,
+            'remote_sha256' => $sha1,
+            'destination_readback_verified' => true,
+            'shipped_at_utc' => now('UTC')->subMinute()->toIso8601String(),
+        ], $key);
+        try {
+            $service->ingestHostBinlogReceipt($regressed, null, $key);
+            $this->fail('Expected sequence regression to be rejected.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('BINLOG_RECEIPT_SEQUENCE_REGRESSION', $e->getMessage());
+        }
+    }
+
+    public function test_independent_external_recovery_retrieval_verifies_bytes_hmac_decrypt_and_rejects_corruption_or_quota_exceeded(): void
+    {
+        $admin = User::query()->create([
+            'name' => 'Recovery Retrieval Admin',
+            'email' => 'retrieval-admin@wifi-roam.test',
+            'password' => Hash::make('StrongPass#2026!'),
+            'status' => 'ACTIVE',
+        ]);
+        $roleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $roleId]);
+
+        config()->set('wifi_roam.backup_policy.google_oauth.client_id', 'test-client-id');
+        config()->set('wifi_roam.backup_policy.google_oauth.client_secret', 'test-client-secret');
+        config()->set('wifi_roam.backup_policy.google_oauth.redirect_uri', 'https://app.wifi-roam.test/oauth/google/callback');
+
+        $remoteBytes = [];
+        $corruptDownload = false;
+        $quotaExceeded = false;
+
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'ya29.retrieval-access',
+                'refresh_token' => '1//retrieval-refresh',
+                'expires_in' => 3600,
+            ]),
+            'https://www.googleapis.com/drive/v3/about*' => Http::response([
+                'user' => ['permissionId' => 'acct-retrieval', 'emailAddress' => 'recovery@example.test'],
+                'storageQuota' => ['limit' => '16106127360', 'usage' => '1048576'],
+            ]),
+            'https://www.googleapis.com/upload/drive/v3/files*' => function (Request $request) use (&$remoteBytes, &$quotaExceeded) {
+                if ($quotaExceeded) {
+                    return Http::response(['error' => ['errors' => [['reason' => 'storageQuotaExceeded']]]], 403);
+                }
+                $this->assertSame(1, preg_match('/\r\nContent-Type: application\/octet-stream\r\n\r\n(.*)\r\n--wifi_roam_[a-f0-9]+--$/sD', $request->body(), $m));
+                $this->assertSame(1, preg_match('/"name":"([^"]+)"/', $request->body(), $nm));
+                $id = 'drv-ret-'.(count($remoteBytes) + 1);
+                $remoteBytes[$id] = [
+                    'id' => $id,
+                    'name' => $nm[1],
+                    'bytes' => $m[1],
+                    'sha256Checksum' => hash('sha256', $m[1]),
+                    'ownedByMe' => true,
+                    'trashed' => false,
+                    'parents' => ['folder-ret'],
+                ];
+
+                return Http::response([
+                    'id' => $id,
+                    'name' => $nm[1],
+                    'sha256Checksum' => $remoteBytes[$id]['sha256Checksum'],
+                    'size' => (string) strlen($m[1]),
+                ], 200);
+            },
+            'https://www.googleapis.com/drive/v3/files/*' => function (Request $request) use (&$remoteBytes, &$corruptDownload) {
+                $id = basename((string) parse_url($request->url(), PHP_URL_PATH));
+                if (! isset($remoteBytes[$id])) {
+                    return Http::response([], 404);
+                }
+                if (str_contains($request->url(), 'alt=media')) {
+                    $bytes = $remoteBytes[$id]['bytes'];
+                    if ($corruptDownload && ! str_ends_with($remoteBytes[$id]['name'], '.sha256') && ! str_ends_with($remoteBytes[$id]['name'], '.hmac')) {
+                        $bytes .= 'CORRUPTED';
+                    }
+
+                    return Http::response($bytes, 200, ['Content-Type' => 'application/octet-stream']);
+                }
+
+                return Http::response([
+                    'id' => $remoteBytes[$id]['id'],
+                    'name' => $remoteBytes[$id]['name'],
+                    'parents' => $remoteBytes[$id]['parents'],
+                    'ownedByMe' => true,
+                    'trashed' => false,
+                    'sha256Checksum' => $remoteBytes[$id]['sha256Checksum'],
+                ], 200);
+            },
+        ]);
+
+        $state = (string) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/google-drive/oauth/initiate')->json('data.state');
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/google-drive/oauth/complete', [
+            'code' => 'code-ret',
+            'state' => $state,
+        ])->assertOk();
+
+        $snap = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/snapshots')
+            ->assertCreated()
+            ->assertJsonPath('data.external_status', 'VERIFIED');
+        $snapId = (int) $snap->json('data.id');
+
+        $service = app(BackupAndRecoveryService::class);
+        $stagingDir = $this->tmpBackupDir.'/isolated_retrieve';
+
+        // 1. Valid independent retrieval verifies SHA-256, HMAC, and AES-256-CBC + gzip decrypt
+        $retrieved = $service->retrieveVerifiedExternalSnapshot($snapId, $stagingDir, $admin);
+        $this->assertTrue((bool) $retrieved['sha256_verified']);
+        $this->assertTrue((bool) $retrieved['hmac_verified']);
+        $this->assertTrue((bool) $retrieved['decrypt_and_gzip_verified']);
+        $this->assertFileExists((string) $retrieved['encrypted_path']);
+
+        // 2. Corrupted download bytes fail closed with GOOGLE_DRIVE_RETRIEVAL_CORRUPT_CHECKSUM
+        $corruptDownload = true;
+        try {
+            $service->retrieveVerifiedExternalSnapshot($snapId, $stagingDir, $admin);
+            $this->fail('Expected corrupted external retrieval to fail closed.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('GOOGLE_DRIVE_RETRIEVAL_CORRUPT_CHECKSUM', $e->getMessage());
+        }
+
+        // 3. Quota exceeded upload preserves local verified backup and marks external FAILED with GOOGLE_DRIVE_QUOTA_EXCEEDED
+        $corruptDownload = false;
+        $quotaExceeded = true;
+        $this->travel(2)->seconds();
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/backups/snapshots')
+            ->assertCreated()
+            ->assertJsonPath('data.local_status', 'VERIFIED')
+            ->assertJsonPath('data.external_status', 'FAILED')
+            ->assertJsonPath('data.failure_reason', 'GOOGLE_DRIVE_QUOTA_EXCEEDED');
+
+        // 4. An expired credential without refresh token must request a reconnect
+        // before download or staging. No provider request is allowed.
+        DB::table('backup_provider_connections')->where('provider', 'google_drive')->update([
+            'encrypted_refresh_token' => null,
+            'token_expires_at_utc' => now('UTC')->subMinute(),
+        ]);
+        $sentBefore = count(Http::recorded());
+        $staleStagingDir = $this->tmpBackupDir.'/expired_token_retrieve';
+        try {
+            $service->retrieveVerifiedExternalSnapshot($snapId, $staleStagingDir, $admin);
+            $this->fail('Expected expired token without refresh credential to fail closed.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('GOOGLE_DRIVE_OAUTH_RECONNECT_REQUIRED', $e->getMessage());
+        }
+        $this->assertSame($sentBefore, count(Http::recorded()));
+        $this->assertDirectoryDoesNotExist($staleStagingDir);
+    }
 }

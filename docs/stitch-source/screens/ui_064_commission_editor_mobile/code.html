@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إضافة وتعديل العمولة (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>قواعد العمولة</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:55 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">إضافة وتعديل العمولة</h1>
+        <p class="font-body text-body-sm text-text-secondary">إصدار مستقبلي فقط • <span dir="ltr">REV-2026-12-23</span></p>
+      </header>
+
+      <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md" data-stitch-element="form">
+        <div class="flex flex-col gap-1">
+          <label for="m-comm-name" class="font-label text-label-sm text-on-surface">اسم قاعدة العمولة <span class="text-danger">*</span></label>
+          <input id="m-comm-name" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+        </div>
+
+        <fieldset class="flex flex-col gap-xs" disabled>
+          <legend class="font-label text-label-sm text-on-surface">صيغة احتساب العمولة</legend>
+          <label class="flex items-center gap-sm min-h-[44px] px-sm rounded border border-border-strong bg-surface">
+            <input type="radio" class="text-primary" disabled>
+            <span class="font-label text-label-sm text-on-surface">نسبة مئوية</span>
+          </label>
+          <label class="flex items-center gap-sm min-h-[44px] px-sm rounded border border-border-strong bg-surface">
+            <input type="radio" class="text-primary" disabled>
+            <span class="font-label text-label-sm text-on-surface">مبلغ ثابت</span>
+          </label>
+          <label class="flex items-center gap-sm min-h-[44px] px-sm rounded border border-primary bg-primary-soft">
+            <input type="radio" checked class="text-primary" disabled>
+            <span class="font-label text-label-sm text-on-primary-soft">مركبة (نسبة + مبلغ ثابت)</span>
+          </label>
+        </fieldset>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-comm-pct" class="font-label text-label-sm text-on-surface">النسبة المئوية (%)</label>
+          <input id="m-comm-pct" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" dir="ltr" disabled>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-comm-fixed" class="font-label text-label-sm text-on-surface">المبلغ الثابت لكل فترة (YER)</label>
+          <input id="m-comm-fixed" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" dir="ltr" disabled>
+          <span class="font-label text-label-sm text-text-secondary">مرة واحدة لكل فترة تسوية.</span>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-comm-basis" class="font-label text-label-sm text-on-surface">الأساس</label>
+          <select id="m-comm-basis" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+            <option selected>إجمالي قيمة الاستهلاك المعتمد</option>
+            <option>صافي قيمة التجوال المعتمد</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-comm-liable" class="font-label text-label-sm text-on-surface">الطرف الملزم</label>
+          <select id="m-comm-liable" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+            <option selected>الشبكة المستضيفة</option>
+            <option>الشبكة البائعة</option>
+            <option>المنصة</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-comm-scope" class="font-label text-label-sm text-on-surface">النطاق المعتمد والاتفاقية</label>
+          <select id="m-comm-scope" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+            <option selected>شبكة المنصورة السريعة (AGR-2026-021)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-comm-start" class="font-label text-label-sm text-on-surface">تاريخ البدء الفعلي (Asia/Aden)</label>
+          <input id="m-comm-start" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" dir="ltr" disabled>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-comm-ref" class="font-label text-label-sm text-on-surface">مرجع الاعتماد</label>
+          <input id="m-comm-ref" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" dir="ltr" disabled>
+        </div>
+
+        <!-- Impact Preview -->
+        <div class="bg-surface-canvas border border-border rounded-lg p-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-center">
+            <span class="font-label text-label-sm text-on-surface">فحص التداخل والأثر</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">لا يوجد تداخل</span>
+          </div>
+          <div class="flex justify-between"><span class="text-text-secondary">الإصدار السابق</span><span class="tabular-nums" dir="ltr">v3 (يُغلق 2026-12-31)</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">الكشوف التاريخية</span><span>محفوظة دون تغيير</span></div>
+        </div>
+
+        <div class="flex flex-col gap-sm pt-sm border-t border-border">
+          <button type="button" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" disabled>حفظ واعتماد الإصدار المستقبلي</button>
+          <button type="button" class="min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>التحقق من التداخل والمعاينة</button>
+          <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border bg-surface text-text-secondary font-label text-label-sm" aria-disabled="true">إلغاء</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

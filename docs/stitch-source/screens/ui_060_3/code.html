@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>لوحة المالية — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col p-xl gap-lg max-w-6xl mx-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between gap-md border-b border-border pb-md">
+      <div class="flex items-center gap-sm">
+        
+        <div>
+          <h1 class="font-headline text-headline-md text-on-surface">لوحة المالية — حالات النظام والسلامة</h1>
+          <p class="font-body text-body-sm text-text-secondary">بيانات قديمة بعد الترحيل، حالة التحميل، الفارغ المؤكد، وتقييد الصلاحية.</p>
+        </div>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة للوضع الافتراضي</a>
+    </header>
+
+    <!-- 1. Stale Data After Commit -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-md">
+        <h2 class="font-title text-title-sm text-on-surface">1. بيانات قديمة بعد الترحيل (Stale Data After Commit)</h2>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">لقطة غير محدثة</span>
+      </div>
+      <div class="bg-status-warning border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-warning">
+          <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">تم تسجيل ترحيل جديد على الخادم بعد آخر قراءة</span>
+            <span class="font-body text-body-sm">المعروض حالياً يعود للمراجعة <span class="tabular-nums font-medium" dir="ltr">REV-2026-12-22</span> (الملاحظة: <span class="tabular-nums" dir="ltr">19:19 Asia/Aden</span>). المراجعة الأحدث المتاحة: <span class="tabular-nums font-medium" dir="ltr">REV-2026-12-23</span>.</span>
+          </div>
+        </div>
+        <button type="button" class="min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>تحديث إلى المراجعة الأحدث</button>
+      </div>
+    </section>
+
+    <!-- 2. Loading State -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">2. جاري جلب القراءة المالية المعتمدة (Loading)</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+        <div class="h-24 rounded-lg bg-surface-canvas border border-border p-md flex flex-col justify-between">
+          <div class="h-3 w-24 rounded bg-border"></div>
+          <div class="h-5 w-36 rounded bg-border-strong"></div>
+        </div>
+        <div class="h-24 rounded-lg bg-surface-canvas border border-border p-md flex flex-col justify-between">
+          <div class="h-3 w-24 rounded bg-border"></div>
+          <div class="h-5 w-36 rounded bg-border-strong"></div>
+        </div>
+        <div class="h-24 rounded-lg bg-surface-canvas border border-border p-md flex flex-col justify-between">
+          <div class="h-3 w-24 rounded bg-border"></div>
+          <div class="h-5 w-36 rounded bg-border-strong"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Confirmed Empty -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col items-center text-center gap-sm">
+      <div class="w-11 h-11 rounded-lg bg-surface-canvas border border-border flex items-center justify-center text-text-secondary">
+        <i data-lucide="inbox" class="w-5 h-5" aria-hidden="true"></i>
+      </div>
+      <h2 class="font-title text-title-sm text-on-surface">3. لا توجد حركات مالية مؤكدة في الفترة المحددة</h2>
+      <p class="font-body text-body-sm text-text-secondary max-w-md">تم التحقق من مصدر القراءة المعتمد للفترة المحددة (<span dir="ltr">2026-01</span>) ولا توجد قيود استحقاق أو سداد مسجلة.</p>
+      <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إعادة ضبط الفترة</button>
+    </section>
+
+    <!-- 4. Permission Denied / Error -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">4. تعذر التحميل أو تقييد الصلاحية</h2>
+      <div class="bg-status-danger border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-danger">
+          <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">صلاحية غير كافية أو تعذر الوصول لمصدر القراءة المالي</span>
+            <span class="font-body text-body-sm">حسابك الحالي لا يملك صلاحية الاطلاع على نطاق الشبكات المحدد، أو تعذر الاتصال بالخادم المالي.</span>
+          </div>
+        </div>
+        <button type="button" class="min-h-[44px] px-md rounded bg-danger text-on-danger font-label text-label-sm" disabled>إعادة المحاولة</button>
+      </div>
+    </section>
+  </div>
+
+
+
+</body></html>

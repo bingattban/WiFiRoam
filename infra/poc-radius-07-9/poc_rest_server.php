@@ -100,6 +100,7 @@ if ($uri === '/authorize') {
         echo json_encode([
             'control:Auth-Type' => 'Accept',
             'reply:Session-Timeout' => 3600,
+            'reply:Acct-Interim-Interval' => 300,
             'reply:Mikrotik-Total-Limit' => $lowOctets,
             'reply:Mikrotik-Total-Limit-Gigawords' => $gigawords,
             'reply:Class' => 'wfr:'.$resId,

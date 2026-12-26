@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تفاصيل الدفعة والتمويل — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى الدفعة</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">تفاصيل الدفعة والتمويل — الحالات الحرجة والأمان</h1>
+          <p class="font-body text-body-md text-text-secondary">تمويل خارجي غير معروف، مرجع مكرر، عدم تطابق الكميات، رفض الصلاحية، وحالة التحقق عبر الخادم.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:11 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- State 1: Unknown External Funding -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">1. تمويل خارجي غير معروف / غير موثق</h2>
+            <span class="px-sm py-0.5 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">غير معروف</span>
+          </div>
+          <div class="bg-status-warning border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-warning">
+            <span class="font-label text-label-md">تعذر مطابقة إثبات التمويل مع السجل المعتمد</span>
+            <p class="font-body text-body-sm">المرجع الخارجي غير مؤكد؛ لا يمكن اعتماد التمويل أو طباعة الدفعة أو تخصيصها حتى التحقق.</p>
+          </div>
+          <div class="flex justify-between text-body-sm">
+            <span class="text-text-secondary">المرجع: — غير مؤكد</span>
+            <button type="button" disabled class="min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary cursor-not-allowed font-label text-label-sm">اعتماد التمويل (معطل)</button>
+          </div>
+        </section>
+
+        <!-- State 2: Duplicate Reference -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">2. مرجع تمويل مكرر</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مكرر</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-danger">
+            <span class="font-label text-label-md">المرجع <span dir="ltr">REF-••••-7842</span> مستخدم مسبقاً في الدفعة <span dir="ltr">BATCH-2026-12-20-02</span></span>
+            <p class="font-body text-body-sm">تم حظر الاعتماد لمنع الازدواج المالي؛ يلزم إرفاق مرجع فريد ومطابق من الخادم.</p>
+          </div>
+        </section>
+
+        <!-- State 3: Mismatched Count -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">3. عدم تطابق الكميات (الممولة مقابل المصدرة)</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">فارق مطابقة</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-danger">
+            <span class="font-label text-label-md">الكمية الممولة (500 كرت) لا تطابق المصدرة فعلياً (498 كرت) — فارق 2</span>
+            <p class="font-body text-body-sm">تتوقف الطباعة والتخصيص تلقائياً حتى إتمام التسوية في السجل التاريخي.</p>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" disabled class="min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary cursor-not-allowed font-label text-label-sm">طباعة الدفعة (محظورة)</button>
+          </div>
+        </section>
+
+        <!-- State 4: Permission Denied / No Entitlement -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">4. غياب صلاحية اعتماد التمويل</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مقيد</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm text-on-status-danger">
+            <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-md">دورك الحالي يسمح بالعرض والمطابقة فقط دون اعتماد التمويل</span>
+              <p class="font-body text-body-sm">لا تُجرى أي تعديلات على العملاء أو الوكلاء من هذه الشاشة؛ يتطلب الاعتماد تفويضاً مالياً صريحاً.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

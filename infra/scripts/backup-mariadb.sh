@@ -27,7 +27,7 @@ RESTIC_REPOSITORY="${RESTIC_REPOSITORY:-}"
 GDRIVE_RCLONE_REMOTE="${GDRIVE_RCLONE_REMOTE:-}"
 BACKUP_TZ="${BACKUP_TZ:-Asia/Aden}"
 BACKUP_STATUS_FILE="${BACKUP_STATUS_FILE:-/var/www/wifi-roam/backend/storage/app/backup_status.json}"
-LOCK_FILE="${LOCK_FILE:-/tmp/wifi_roam_backup.lock}"
+LOCK_FILE="${LOCK_FILE:-${BACKUP_DIR}/.wifi_roam_backup.lock}"
 MAX_RETAIN_COUNT="${MAX_RETAIN_COUNT:-20}"
 BACKUP_ENCRYPTION_KEY_FILE="${BACKUP_ENCRYPTION_KEY_FILE:-}"
 BACKUP_ENCRYPTION_PASSPHRASE="${BACKUP_ENCRYPTION_PASSPHRASE:-}"
@@ -102,6 +102,17 @@ if [[ -n "${BACKUP_ENCRYPTION_KEY_FILE}" ]]; then
   if [[ ! -f "${BACKUP_ENCRYPTION_KEY_FILE}" || ! -r "${BACKUP_ENCRYPTION_KEY_FILE}" ]]; then
     write_status "failed" "false" "" 0 "false" "missing_or_unreadable_key_file"
     echo "ERROR: BACKUP_ENCRYPTION_KEY_FILE is missing or unreadable." >&2
+    exit 1
+  fi
+  key_mode="$(stat -c '%a' "${BACKUP_ENCRYPTION_KEY_FILE}" 2>/dev/null || echo '777')"
+  if (( (8#${key_mode} & 0007) != 0 )); then
+    write_status "failed" "false" "" 0 "false" "insecure_world_readable_key_file"
+    echo "ERROR: BACKUP_ENCRYPTION_KEY_FILE must not be world-readable (mode ${key_mode}; require 0400/0600/0440/0640)." >&2
+    exit 1
+  fi
+  if [[ ! -s "${BACKUP_ENCRYPTION_KEY_FILE}" ]]; then
+    write_status "failed" "false" "" 0 "false" "empty_key_file"
+    echo "ERROR: BACKUP_ENCRYPTION_KEY_FILE is empty." >&2
     exit 1
   fi
   PASS_ARG=("-pass" "file:${BACKUP_ENCRYPTION_KEY_FILE}")

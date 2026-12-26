@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>UI-019 — لوحة تحكم الإدارة | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Admin Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <!-- Mobile menu trigger -->
+        <button type="button" aria-label="فتح قائمة التنقل" class="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <!-- AppShell Brand Mark (36px teal rounded-lg [12px] square + white Wi-Fi icon + wordmark) -->
+        <a data-stitch-href="#dashboard" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+
+      <!-- Global Header Actions -->
+      <div class="flex items-center gap-sm lg:gap-md">
+        <!-- Locale Toggle -->
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-md" class="font-label text-label-md" dir="ltr">EN</span>
+        </button>
+
+        <!-- Notifications -->
+        <button type="button" aria-label="الإشعارات (4 إشعارات غير مقروءة)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" dir="ltr">4</span>
+        </button>
+
+        <!-- Profile / Sign Out -->
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="hidden sm:flex flex-col items-start">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">أحمد باوزير</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">مدير العمليات</span>
+          </div>
+          <button type="button" aria-label="تسجيل الخروج" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Body Shell: 240px Logical-Start Sidebar + Main Content -->
+    <div class="flex-1 flex min-h-0">
+      <!-- Admin Navigation Sidebar (240px) -->
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a data-stitch-href="#dashboard" aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+
+          <a data-stitch-href="#partners" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+
+          <a data-stitch-href="#cards" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">البطاقات الموحدة</span>
+          </a>
+
+          <a data-stitch-href="#sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الجلسات والاستخدام</span>
+          </a>
+
+          <a data-stitch-href="#finance" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">المالية والتسويات</span>
+          </a>
+
+          <a data-stitch-href="#hotspot-pages" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="panel-top" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">صفحات الهوتسبوت</span>
+          </a>
+
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="file-bar-chart" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">التقارير</span>
+          </a>
+
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الدعم الفني</span>
+          </a>
+
+          <a data-stitch-href="#alerts" class="flex items-center justify-between gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">التنبيهات</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-xs rounded-full bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">2</span>
+          </a>
+
+          <div class="my-xs border-t border-border"></div>
+
+          <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">النظام والمراقبة</span>
+          </a>
+
+          <a data-stitch-href="#identity" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الهوية والأدوار</span>
+          </a>
+
+          <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الإعدادات</span>
+          </a>
+        </nav>
+
+        <!-- System Observation Footer -->
+        <div class="pt-md border-t border-border flex flex-col gap-xs">
+          <div class="flex items-center gap-xs">
+            <span class="w-2 h-2 rounded-full bg-primary shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">خدمة RADIUS متصلة</span>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">2026-12-23 16:38 Asia/Aden</span>
+        </div>
+      </aside>
+
+      <!-- Main Operational Content -->
+      <main class="flex-1 p-lg lg:p-xl flex flex-col gap-xl min-w-0">
+        <!-- Top Title Row + Time/Timezone + Period Selector + Refresh -->
+        <section class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-lg">
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">لوحة التحكم الرئيسية</h1>
+            <div class="flex flex-wrap items-center gap-md text-body-sm text-text-secondary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">
+                آخر رصد مؤكد: <span class="tabular-nums text-on-surface" dir="ltr">2026-12-23 16:38 Asia/Aden</span>
+              </span>
+              <span class="text-border-strong" aria-hidden="true">|</span>
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-warning text-on-status-warning">
+                <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">دفعة تسوية مسجلة — تحديث الرصيد قيد الانتظار</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <label for="dashboard-period" class="sr-only">الفترة الزمنية</label>
+            <select id="dashboard-period" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              <option>اليوم (حتى الآن)</option>
+              <option selected>آخر 7 أيام</option>
+              <option>آخر 30 يوماً</option>
+              <option>الشهر الحالي</option>
+            </select>
+
+            <!-- Primary Teal Action: Refresh -->
+            <!-- COMPONENT: button-with-icon -->
+            <button type="button" class="inline-flex items-center justify-center gap-sm min-h-11 px-lg py-sm rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">تحديث البيانات</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Row 1 of Aligned KPI Groups (4 cards) -->
+        <section aria-label="المؤشرات المالية والتشغيلية المؤكدة" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-lg items-stretch">
+          <!-- KPI 1: Confirmed Unified Usage -> UI-056 Session-List -->
+          <a data-stitch-href="#sessions" class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-md h-full hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">الاستخدام الموحّد المؤكد</h2>
+              <i data-lucide="hard-drive" class="w-4 h-4 text-text-muted shrink-0" aria-hidden="true"></i>
+            </header>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">412,850 MB</p>
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">محاسبة RADIUS مقبولة</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">الجلسات</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- KPI 2: Confirmed Payable -> UI-065 Network-Accounting -->
+          <a data-stitch-href="#finance" class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-md h-full hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">المستحقات المؤكدة للدفع</h2>
+              <i data-lucide="banknote" class="w-4 h-4 text-text-muted shrink-0" aria-hidden="true"></i>
+            </header>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">1,248,500.00 YER</p>
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">مؤقت: <span dir="ltr" class="tabular-nums">18,400.00 YER</span></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">المحاسبة</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- KPI 3: Recognized Commission/Revenue -> UI-065 Network-Accounting -->
+          <a data-stitch-href="#finance" class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-md h-full hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">العمولة المعترف بها</h2>
+              <i data-lucide="percent" class="w-4 h-4 text-text-muted shrink-0" aria-hidden="true"></i>
+            </header>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">187,275.00 YER</p>
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">وفق تسويات الفترة</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">التفاصيل</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- KPI 4: Networks / Routers -> UI-028 Network-List / UI-032 Router-Inventory -->
+          <a data-stitch-href="#partners" class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-md h-full hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">الشبكات والموجهات</h2>
+              <i data-lucide="router" class="w-4 h-4 text-text-muted shrink-0" aria-hidden="true"></i>
+            </header>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">38 / 114</p>
+              <div class="flex items-center justify-between gap-sm">
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-danger text-on-status-danger">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">2 موجه منقطع</span>
+                </span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">الجرد</span>
+              </div>
+            </div>
+          </a>
+        </section>
+
+        <!-- Row 2 of Aligned KPI Groups (4 cards) -->
+        <section aria-label="حالة التشغيل والطلبات والتنبيهات" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-lg items-stretch">
+          <!-- KPI 5: Active Sessions & Distinct Cards -> UI-056 Session-List -->
+          <a data-stitch-href="#sessions" class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-md h-full hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">الجلسات والبطاقات النشطة</h2>
+              <i data-lucide="activity" class="w-4 h-4 text-text-muted shrink-0" aria-hidden="true"></i>
+            </header>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">1,482</p>
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted"><span dir="ltr" class="tabular-nums">1,394</span> بطاقة مميزة</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">الجلسات</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- KPI 6: Pending Applications -> UI-022 Application-List -->
+          <a data-stitch-href="#partners" class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-md h-full hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">طلبات الانضمام المعلقة</h2>
+              <i data-lucide="file-clock" class="w-4 h-4 text-text-muted shrink-0" aria-hidden="true"></i>
+            </header>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">5</p>
+              <div class="flex items-center justify-between gap-sm">
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">بانتظار المراجعة</span>
+                </span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">الطلبات</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- KPI 7: Active Alerts -> UI-020 Operations-Center -->
+          <a data-stitch-href="#alerts" class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-md h-full hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">التنبيهات النشطة</h2>
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-text-muted shrink-0" aria-hidden="true"></i>
+            </header>
+            <div class="flex flex-col gap-xs">
+              <p data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr">2</p>
+              <div class="flex items-center justify-between gap-sm">
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-danger text-on-status-danger">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">حرج</span>
+                </span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">مركز العمليات</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- KPI 8: Backup Status -> UI-085 Backup-Overview -->
+          <a data-stitch-href="#system" class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col justify-between gap-md h-full hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">النسخ الاحتياطي</h2>
+              <i data-lucide="database-backup" class="w-4 h-4 text-text-muted shrink-0" aria-hidden="true"></i>
+            </header>
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-success text-on-status-success">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">مكتمل</span>
+                </span>
+              </div>
+              <div class="flex items-center justify-between gap-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">04:00 Asia/Aden</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">النسخ</span>
+              </div>
+            </div>
+          </a>
+        </section>
+
+        <!-- Below KPIs: Usage Time-Series (Logical Start) + Network Comparison & Recent Incidents (Logical End) -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-lg items-start">
+          <!-- Usage Time-Series (7 cols, logical start) -->
+          <article class="xl:col-span-7 bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+            <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">السلسلة الزمنية للاستخدام الموحّد</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">إجمالي الاستهلاك المؤكد مقابل الرصد المؤقت (بالميجابايت)</p>
+              </div>
+
+              <!-- Period Toggle Above Chart -->
+              <div role="group" aria-label="نطاق الرسم البياني" class="inline-flex items-center rounded border border-border-strong bg-surface-canvas p-xs gap-xs">
+                <button type="button" aria-pressed="true" class="min-h-9 px-md rounded bg-surface text-on-surface shadow-sm font-label text-label-md" disabled>7 أيام</button>
+                <button type="button" aria-pressed="false" class="min-h-9 px-md rounded text-text-secondary hover:text-on-surface font-label text-label-md" disabled>30 يوماً</button>
+              </div>
+            </header>
+
+            <!-- Accessible Legend -->
+            <div class="flex items-center gap-lg">
+              <span class="inline-flex items-center gap-xs">
+                <span class="w-3 h-3 rounded-sm bg-primary shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">استخدام مؤكد</span>
+              </span>
+              <span class="inline-flex items-center gap-xs">
+                <span class="w-3 h-3 rounded-sm bg-on-status-warning shrink-0" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">رصد مؤقت</span>
+              </span>
+            </div>
+
+            <!-- Bar Chart -->
+            <div class="grid grid-cols-7 gap-md items-end h-56 pt-md border-b border-border pb-md" role="img" aria-label="رسم بياني للاستخدام اليومي خلال 7 أيام">
+              <div class="flex flex-col items-center gap-xs h-full justify-end">
+                <div class="w-full max-w-9 flex flex-col items-center gap-xs">
+                  <div class="w-full h-3 bg-on-status-warning rounded-t-sm"></div>
+                  <div class="w-full h-28 bg-primary rounded-b-sm"></div>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">12/17</span>
+              </div>
+              <div class="flex flex-col items-center gap-xs h-full justify-end">
+                <div class="w-full max-w-9 flex flex-col items-center gap-xs">
+                  <div class="w-full h-2 bg-on-status-warning rounded-t-sm"></div>
+                  <div class="w-full h-32 bg-primary rounded-b-sm"></div>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">12/18</span>
+              </div>
+              <div class="flex flex-col items-center gap-xs h-full justify-end">
+                <div class="w-full max-w-9 flex flex-col items-center gap-xs">
+                  <div class="w-full h-2 bg-on-status-warning rounded-t-sm"></div>
+                  <div class="w-full h-24 bg-primary rounded-b-sm"></div>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">12/19</span>
+              </div>
+              <div class="flex flex-col items-center gap-xs h-full justify-end">
+                <div class="w-full max-w-9 flex flex-col items-center gap-xs">
+                  <div class="w-full h-4 bg-on-status-warning rounded-t-sm"></div>
+                  <div class="w-full h-36 bg-primary rounded-b-sm"></div>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">12/20</span>
+              </div>
+              <div class="flex flex-col items-center gap-xs h-full justify-end">
+                <div class="w-full max-w-9 flex flex-col items-center gap-xs">
+                  <div class="w-full h-2 bg-on-status-warning rounded-t-sm"></div>
+                  <div class="w-full h-32 bg-primary rounded-b-sm"></div>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">12/21</span>
+              </div>
+              <div class="flex flex-col items-center gap-xs h-full justify-end">
+                <div class="w-full max-w-9 flex flex-col items-center gap-xs">
+                  <div class="w-full h-3 bg-on-status-warning rounded-t-sm"></div>
+                  <div class="w-full h-40 bg-primary rounded-b-sm"></div>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">12/22</span>
+              </div>
+              <div class="flex flex-col items-center gap-xs h-full justify-end">
+                <div class="w-full max-w-9 flex flex-col items-center gap-xs">
+                  <div class="w-full h-2 bg-on-status-warning rounded-t-sm"></div>
+                  <div class="w-full h-36 bg-primary rounded-b-sm"></div>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums" dir="ltr">12/23</span>
+              </div>
+            </div>
+
+            <!-- Accessible Table Alternative Summary -->
+            <div class="flex flex-wrap items-center justify-between gap-md">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                إجمالي 7 أيام: <strong class="text-on-surface tabular-nums" dir="ltr">2,740,120 MB</strong> (عينات معاينة <span dir="ltr">SAMPLE</span>)
+              </span>
+              <a data-stitch-href="#sessions" class="inline-flex items-center gap-xs text-primary hover:text-primary-hover font-label text-label-md" aria-disabled="true">
+                <span>عرض سجل الجلسات</span>
+                <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              </a>
+            </div>
+          </article>
+
+          <!-- Right Logical Column (5 cols): Network Comparison + Recent Incidents -->
+          <div class="xl:col-span-5 flex flex-col gap-lg">
+            <!-- Network Comparison Card -> UI-031 Compare-Networks -->
+            <article class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-sm">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">مقارنة الشبكات</h2>
+                <a data-stitch-href="#compare-networks" class="inline-flex items-center gap-xs px-md py-xs rounded border border-border-strong text-on-surface hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+                  <span>مقارنة تفصيلية</span>
+                </a>
+              </header>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-start border-collapse">
+                  <thead class="border-b border-border">
+                    <tr>
+                      <th scope="col" class="py-sm text-start font-label text-label-sm text-text-secondary">الشبكة</th>
+                      <th scope="col" class="py-sm text-start font-label text-label-sm text-text-secondary">الجلسات</th>
+                      <th scope="col" class="py-sm text-end font-label text-label-sm text-text-secondary">المستحق (YER)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border">
+                    <tr>
+                      <td class="py-sm font-body text-body-sm text-on-surface">شبكة عدن المركزية</td>
+                      <td class="py-sm font-body text-body-sm text-on-surface tabular-nums" dir="ltr">512</td>
+                      <td class="py-sm text-end font-body text-body-sm text-on-surface tabular-nums" dir="ltr">492,100.00</td>
+                    </tr>
+                    <tr>
+                      <td class="py-sm font-body text-body-sm text-on-surface">شبكة المنصورة اللاسلكية</td>
+                      <td class="py-sm font-body text-body-sm text-on-surface tabular-nums" dir="ltr">418</td>
+                      <td class="py-sm text-end font-body text-body-sm text-on-surface tabular-nums" dir="ltr">384,250.00</td>
+                    </tr>
+                    <tr>
+                      <td class="py-sm font-body text-body-sm text-on-surface">شبكة المكلا الساحلية</td>
+                      <td class="py-sm font-body text-body-sm text-on-surface tabular-nums" dir="ltr">304</td>
+                      <td class="py-sm text-end font-body text-body-sm text-on-surface tabular-nums" dir="ltr">218,750.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <!-- Recent Incidents Card -> UI-020 Operations-Center -->
+            <article class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-md">
+              <header class="flex items-center justify-between gap-sm">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">أحدث الحوادث والتنبيهات</h2>
+                <a data-stitch-href="#operations" class="inline-flex items-center gap-xs px-md py-xs rounded border border-border-strong text-on-surface hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+                  <span>عرض الحوادث</span>
+                </a>
+              </header>
+
+              <ul class="flex flex-col divide-y divide-border">
+                <li class="py-sm first:pt-0 flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">انقطاع موجه كريتر-04</span>
+                    <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-danger text-on-status-danger">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">منقطع</span>
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between gap-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">16:20 Asia/Aden</span>
+                    <a data-stitch-href="#operations" class="text-primary hover:text-primary-hover font-label text-label-sm" aria-disabled="true">فحص الموجه</a>
+                  </div>
+                </li>
+
+                <li class="py-sm last:pb-0 flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-sm">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">تأخر مزامنة محاسبة المكلا</span>
+                    <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-warning text-on-status-warning">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">رصد مؤقت</span>
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between gap-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">16:34 Asia/Aden</span>
+                    <a data-stitch-href="#operations" class="text-primary hover:text-primary-hover font-label text-label-sm" aria-disabled="true">مراجعة السجل</a>
+                  </div>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

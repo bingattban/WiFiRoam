@@ -1,0 +1,11 @@
+# Default repository ownership and required reviewer boundary (Step 00.4)
+# All changes require review by the repository owner under GitHub branch protection.
+* @bingattban
+
+# Governance, legal, security, and CI/CD workflows
+/AGENTS.md @bingattban
+/LICENSE @bingattban
+/NOTICE @bingattban
+/SECURITY.md @bingattban
+/docs/governance/ @bingattban
+/.github/ @bingattban

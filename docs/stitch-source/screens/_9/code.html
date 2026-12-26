@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إضافة أو تعديل شبكة (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Admin Shell Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح قائمة التنقل" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+        </a>
+      </div>
+      <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <main class="flex-1 px-lg py-lg flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-xs">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>إدارة الشبكات</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">18:13 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">إضافة أو تعديل شبكة</h1>
+        <p class="font-body text-body-sm text-text-secondary">تُخصَّص هويات أجهزة التوجيه لاحقاً بعد حفظ سجل الشبكة.</p>
+      </header>
+
+      <div class="flex flex-col gap-md" data-stitch-element="form">
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface border-b border-border pb-xs">1. المالك والطلب المعتمد</h2>
+          <div class="flex flex-col gap-xs">
+            <label for="m-owner" class="font-label text-label-sm text-on-surface">مالك الشبكة</label>
+            <div class="relative">
+              <select id="m-owner" class="w-full appearance-none h-11 pr-sm pl-10 rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+                <option>OWN-1042 — سالم عمر بن محفوظ</option>
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-text-secondary pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+            </div>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-app" class="font-label text-label-sm text-on-surface">الطلب المعتمد</label>
+            <div class="relative">
+              <select id="m-app" class="w-full appearance-none h-11 pr-sm pl-10 rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+                <option>APP-2026-0112 — معتمد</option>
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-text-secondary pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface border-b border-border pb-xs">2. اسم الشبكة ورمزها</h2>
+          <div class="flex flex-col gap-xs">
+            <label for="m-name" class="font-label text-label-sm text-on-surface">اسم الشبكة (بالعربية)</label>
+            <input id="m-name" type="text" class="h-11 px-md rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-code" class="font-label text-label-sm text-on-surface">رمز الشبكة الفريد</label>
+            <input id="m-code" type="text" dir="ltr" class="h-11 px-md rounded border border-border-strong bg-surface text-body-sm text-on-surface tabular-nums" disabled>
+          </div>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface border-b border-border pb-xs">3. التغطية والاتفاقية والتواصل</h2>
+          <div class="flex flex-col gap-xs">
+            <label for="m-area" class="font-label text-label-sm text-on-surface">التغطية الجغرافية</label>
+            <input id="m-area" type="text" class="h-11 px-md rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-agr" class="font-label text-label-sm text-on-surface">مرجع الاتفاقية المعتمدة</label>
+            <input id="m-agr" type="text" dir="ltr" class="h-11 px-md rounded border border-border-strong bg-surface text-body-sm text-on-surface tabular-nums" disabled>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-phone" class="font-label text-label-sm text-on-surface">هاتف التشغيل</label>
+            <input id="m-phone" type="tel" dir="ltr" class="h-11 px-md rounded border border-border-strong bg-surface text-body-sm text-on-surface tabular-nums" disabled>
+          </div>
+        </section>
+
+        <div class="flex flex-col gap-xs pt-xs">
+          <button type="submit" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>حفظ الشبكة المعتمدة</button>
+          <button type="button" disabled class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary opacity-60 font-label text-label-sm">تسجيل جهاز توجيه (بعد الحفظ)</button>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" aria-disabled="true">إلغاء</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

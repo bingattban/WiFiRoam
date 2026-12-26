@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>طلب تعديل بيانات الشريك — الجوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Partner Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح قائمة تنقل الشريك" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+        <a data-stitch-href="#ui-110-partner-dashboard" class="flex items-center gap-sm rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight">بوابة الشريك</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-xs">
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" dir="ltr" disabled>EN</button>
+      </div>
+    </header>
+
+    <!-- Main Mobile Content (16px padding, 360px-safe) -->
+    <main class="flex-1 p-lg flex flex-col gap-lg min-w-0">
+      <div>
+        <a data-stitch-href="#ui-123-partner-profile" class="inline-flex items-center gap-xs min-h-[44px] text-text-secondary font-label text-label-md" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>العودة إلى ملف الشريك</span>
+        </a>
+      </div>
+
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">طلب تعديل بيانات الشريك</h1>
+        <div class="flex flex-wrap items-center gap-xs">
+          <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">يتطلب موافقة منفصلة</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">As of 2026-12-23 17:00 Asia/Aden</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-md" data-stitch-element="form">
+        <!-- Step 1 -->
+        <section aria-label="الحقول المعتمدة" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">1. الحقل والقيمة المقترحة</h2>
+          <div class="flex flex-col gap-xs">
+            <label for="m-crq-field" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">الحقل المطلوب تعديله</label>
+            <select id="m-crq-field" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+              <option selected>رقم التواصل التشغيلي</option>
+              <option>مرجع الحساب البنكي المقنّع</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-crq-old" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">القيمة الحالية</label>
+            <input id="m-crq-old" type="text" readonly dir="ltr" class="h-11 px-md rounded border border-border bg-surface-canvas text-body-md text-text-secondary tabular-nums" disabled>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-crq-new" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">القيمة المقترحة <span class="text-danger">*</span></label>
+            <input id="m-crq-new" type="text" required dir="ltr" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums" disabled>
+          </div>
+        </section>
+
+        <!-- Step 2 -->
+        <section aria-label="السبب والمستند" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">2. السبب والمستند المؤيد</h2>
+          <div class="flex flex-col gap-xs">
+            <label for="m-crq-reason" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">سبب التعديل <span class="text-danger">*</span></label>
+            <textarea id="m-crq-reason" required class="p-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>تحديث رقم التشغيل المعتمد لاستلام تنبيهات الصيانة.</textarea>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-crq-ev" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">مرجع الإثبات</label>
+            <input id="m-crq-ev" type="text" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+          </div>
+        </section>
+
+        <!-- Step 3 -->
+        <section aria-label="التحقق" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">3. التحقق من التواصل</h2>
+          <div class="flex flex-col gap-xs">
+            <label for="m-crq-otp" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">رمز التحقق</label>
+            <input id="m-crq-otp" type="text" maxlength="6" placeholder="000000" dir="ltr" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums" disabled>
+          </div>
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>
+            <i data-lucide="key-round" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+            <span>إرسال رمز التحقق</span>
+          </button>
+        </section>
+
+        <!-- Action Row -->
+        <div class="flex flex-col gap-sm">
+          <button type="submit" class="inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg" disabled>
+            <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>تقديم طلب التعديل للمراجعة</span>
+          </button>
+          <a data-stitch-href="#ui-123-partner-profile" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" aria-disabled="true">
+            إلغاء والعودة
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

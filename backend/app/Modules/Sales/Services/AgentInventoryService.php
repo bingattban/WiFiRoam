@@ -57,7 +57,15 @@ final class AgentInventoryService
                 ->leftJoin('agent_voucher_inventory as inv', 'inv.voucher_id', '=', 'v.id')
                 ->where('v.batch_id', $batchId)
                 ->where('v.status', 'GENERATED')
+                ->where('v.customer_purchase_approved', false)
+                ->whereNull('v.customer_allocated_at_utc')
+                ->whereNull('v.sold_at_utc')
                 ->whereNull('inv.id')
+                ->whereNotExists(function ($q): void {
+                    $q->selectRaw('1')
+                        ->from('customer_card_purchases as ccp')
+                        ->whereColumn('ccp.voucher_id', 'v.id');
+                })
                 ->orderBy('v.id')
                 ->select(['v.id'])
                 ->lockForUpdate();

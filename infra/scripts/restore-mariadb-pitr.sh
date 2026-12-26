@@ -28,9 +28,24 @@ expected_sha="$5"
   exit 1
 }
 case "${DB_NAME,,}" in mysql|information_schema|performance_schema|sys) exit 1 ;; esac
+
+# Enforce fail-closed independent key file permissions (never world-readable).
+python3 - "$BACKUP_ENCRYPTION_KEY_FILE" <<'PYTHON'
+import os, stat, sys
+p = sys.argv[1]
+st = os.stat(p)
+if not stat.S_ISREG(st.st_mode):
+    raise SystemExit("BACKUP_ENCRYPTION_KEY_FILE must be a regular file")
+if st.st_mode & 0o004:
+    raise SystemExit("BACKUP_ENCRYPTION_KEY_FILE must not be world-readable (expected 0600 or 0640)")
+PYTHON
+
 export DB_HOST DB_PORT DB_NAME DB_USER BACKUP_ENCRYPTION_KEY_FILE
 export DB_PASS="${DB_PASS:-}"
 export ALLOW_LEGACY_UNAUTHENTICATED_BACKUP=false
+
+START_EPOCH="$(date -u +%s)"
+STARTED_AT_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # Stage only the authenticated catalog members in an owner-only workspace.
 # All later reads use these private copies, not the download directory.
@@ -79,6 +94,8 @@ done
 python3 "$ROOT/recovery-binlog-chain.py" verify "$staged_snapshot" "$tmp/archives" \
   "$next_active" "$staged_manifest" "$expected_sha"
 
+snapshot_sha="$(sha256sum "$staged_snapshot" | cut -d' ' -f1)"
+
 MYSQL_BIN="$(command -v mariadb || command -v mysql)"
 sql() {
   MYSQL_PWD="$DB_PASS" "$MYSQL_BIN" --protocol=TCP --host="$DB_HOST" --port="$DB_PORT" --user="$DB_USER" -N -B "$@"
@@ -108,4 +125,73 @@ docker run --rm --pull=never --network none --mount "type=bind,src=$tmp/replay,d
 # CREATE DATABASE without IF NOT EXISTS also closes the concurrent creation gap.
 WR_RESTORE_REQUIRE_NEW_DATABASE=true bash "$ROOT/restore-mariadb.sh" "$staged_snapshot"
 sql "$DB_NAME" < "$tmp/replay.sql"
-echo "PITR_REPLAY_OK segments=${#segments[@]} (isolated replay only; application reconciliation and grant hold remain mandatory)"
+
+END_EPOCH="$(date -u +%s)"
+COMPLETED_AT_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+MEASURED_RTO_SECONDS="$((END_EPOCH - START_EPOCH))"
+
+if [[ -n "${WR_RECOVERY_RECEIPT_OUT:-}" ]]; then
+  python3 - \
+    "$WR_RECOVERY_RECEIPT_OUT" \
+    "$BACKUP_ENCRYPTION_KEY_FILE" \
+    "$snapshot_sha" \
+    "$expected_sha" \
+    "${#segments[@]}" \
+    "$WR_RECOVERY_TARGET_SERVER_ID" \
+    "$MEASURED_RTO_SECONDS" \
+    "$STARTED_AT_UTC" \
+    "$COMPLETED_AT_UTC" \
+    "${WR_RECOVERY_SOURCE_PROVIDER:-ISOLATED_LOCAL}" \
+    "${WR_RECOVERY_RECONCILIATION_PASSED:-false}" \
+    "${WR_RECOVERY_MEASURED_RPO_SECONDS:-}" <<'PYTHON'
+import hashlib, hmac, json, os, sys, uuid
+from pathlib import Path
+
+(
+    out_path,
+    key_file,
+    snapshot_sha,
+    manifest_sha,
+    segments_count,
+    server_id,
+    rto_sec,
+    started_at,
+    completed_at,
+    env_type,
+    recon_raw,
+    rpo_raw,
+) = sys.argv[1:13]
+
+key_bytes = Path(key_file).read_text(encoding="utf-8").strip().encode("utf-8")
+mac_key = hashlib.sha256(b"wifi-roam:recovery-drill-receipt-v1\x00" + key_bytes).digest()
+
+measured_rpo = int(rpo_raw) if rpo_raw.isdigit() else None
+payload = {
+    "schema": "wifi-roam.recovery-drill-receipt.v1",
+    "drill_uuid": str(uuid.uuid4()),
+    "environment_type": env_type,
+    "isolated_target_verified": True,
+    "target_server_id": int(server_id),
+    "snapshot_sha256": snapshot_sha.lower(),
+    "manifest_sha256": manifest_sha.lower(),
+    "segments_replayed": int(segments_count),
+    "database_restored": True,
+    "binlogs_replayed": True,
+    "reconciliation_passed": recon_raw.lower() == "true",
+    "measured_rpo_seconds": measured_rpo,
+    "measured_rto_seconds": int(rto_sec),
+    "started_at_utc": started_at,
+    "completed_at_utc": completed_at,
+}
+canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+payload["hmac_sha256"] = hmac.new(mac_key, canonical, hashlib.sha256).hexdigest()
+
+out_p = Path(out_path)
+out_p.parent.mkdir(parents=True, exist_ok=True)
+fd = os.open(str(out_p), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w", encoding="utf-8") as fh:
+    fh.write(json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
+PYTHON
+fi
+
+echo "PITR_REPLAY_OK segments=${#segments[@]} rto_seconds=${MEASURED_RTO_SECONDS} (isolated replay only; application reconciliation and grant hold remain mandatory)"

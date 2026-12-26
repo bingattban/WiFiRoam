@@ -1,5 +1,5 @@
 export type Locale = 'ar' | 'en';
-export type PortalId = 'website' | 'guest' | 'partner' | 'agent' | 'admin';
+export type PortalId = 'website' | 'guest' | 'customer' | 'partner' | 'agent' | 'admin';
 
 export interface Messages {
   brand: string;
@@ -26,6 +26,7 @@ export interface Messages {
     suspendedNetworksLabel: string;
     onlineRoutersLabel: string;
     offlineRoutersLabel: string;
+    unknownRoutersLabel: string;
     logout: string;
   };
   guest: {
@@ -70,6 +71,13 @@ export interface Messages {
     lifecycle: string;
     paymentStatus: string;
     netPayable: string;
+    paid: string;
+    outstanding: string;
+    syncError: string;
+    networkBreakdown: string;
+    allocationReview: string;
+    unallocatedLegacy: string;
+    acceptedUsage: string;
     holds: string;
     emptyState: string;
     emptyArchives: string;
@@ -227,6 +235,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     portals: {
       website: 'الموقع التعريفي',
       guest: 'فحص الكرت (زائر)',
+      customer: 'حسابي والمحفظة',
       partner: 'بوابة الشريك',
       agent: 'بوابة الوكيل',
       admin: 'الإدارة والمالية',
@@ -251,6 +260,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       suspendedNetworksLabel: 'شبكات معلقة',
       onlineRoutersLabel: 'راوترات متصلة',
       offlineRoutersLabel: 'راوترات غير متصلة',
+      unknownRoutersLabel: 'راوترات بحالة غير مؤكدة',
       logout: 'تسجيل الخروج',
     },
     guest: {
@@ -299,6 +309,14 @@ export const MESSAGES: Record<Locale, Messages> = {
       lifecycle: 'حالة الكشف',
       paymentStatus: 'حالة الدفع',
       netPayable: 'الصافي المستحق',
+      paid: 'المسدّد',
+      outstanding: 'المتبقي',
+      networkBreakdown: 'تفاصيل الشبكات',
+      allocationReview: 'يتطلب مراجعة توزيع المدفوعات',
+      unallocatedLegacy: 'مدفوعات سابقة غير موزعة',
+      acceptedUsage: 'الاستهلاك المؤكد',
+      syncError:
+        'تعذرت مزامنة بعض البيانات. البيانات التي لم يتم التحقق منها غير معروضة؛ أعد المحاولة.',
       holds: 'المبالغ المعلقة',
       emptyState: 'قم بتسجيل الدخول بحساب الشريك لعرض الشبكات والكشوف الحية.',
       emptyArchives: 'لا توجد نسخ أرشيف مقفلة معروضة حالياً.',
@@ -461,6 +479,7 @@ export const MESSAGES: Record<Locale, Messages> = {
     portals: {
       website: 'Public Website',
       guest: 'Guest Voucher Check',
+      customer: 'Customer Account',
       partner: 'Partner Portal',
       agent: 'Agent POS',
       admin: 'Admin & Finance',
@@ -485,6 +504,7 @@ export const MESSAGES: Record<Locale, Messages> = {
       suspendedNetworksLabel: 'Suspended Networks',
       onlineRoutersLabel: 'Online Routers',
       offlineRoutersLabel: 'Offline Routers',
+      unknownRoutersLabel: 'Routers with unverified status',
       logout: 'Sign Out',
     },
     guest: {
@@ -535,6 +555,14 @@ export const MESSAGES: Record<Locale, Messages> = {
       lifecycle: 'Statement Lifecycle',
       paymentStatus: 'Payment Status',
       netPayable: 'Net Payable',
+      paid: 'Paid',
+      outstanding: 'Outstanding',
+      networkBreakdown: 'Network breakdown',
+      allocationReview: 'Payment allocation requires review',
+      unallocatedLegacy: 'Unallocated legacy payments',
+      acceptedUsage: 'Accepted usage',
+      syncError:
+        'Some data could not be synchronized. Unverified data is not displayed; retry the request.',
       holds: 'Held Amount',
       emptyState: 'Sign in with a partner account to view live networks and monthly statements.',
       emptyArchives: 'No archived statement snapshots loaded yet.',

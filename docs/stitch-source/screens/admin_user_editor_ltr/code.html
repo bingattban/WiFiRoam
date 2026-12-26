@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Admin User Editor | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">Operations Admin</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications Center" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign Out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin Main Navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Cards</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">4</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System &amp; Monitor</span>
+            </a>
+            <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">Tenant Scope</div>
+          <div class="font-label text-label-sm text-on-surface mt-0.5">Aden Primary Tenant</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Back to Admin Users</span>
+            </a>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="layers" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Editor States</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface">Admin User Editor</h1>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Active</span>
+              </div>
+              <p class="font-body text-body-sm text-text-secondary">
+                Editing staff account: Salem Al-Hadhrami (<span class="tabular-nums">ADM-2041</span>) • Tenant: Aden Primary • As of: <span class="tabular-nums">2026-12-23 21:05:00 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="key-round" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Role Permissions</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="history" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Audit Detail</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-lg" data-stitch-element="form">
+          <!-- 1. Name & Contact -->
+          <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm border-b border-border pb-sm">
+              <h2 class="font-headline text-headline-md text-on-surface">1. Name &amp; Contact</h2>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums">ID: ADM-2041</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+              <div class="flex flex-col gap-xs">
+                <label for="staff-name-ltr" class="font-label text-label-md text-on-surface">Full Name <span class="text-danger">*</span></label>
+                <input id="staff-name-ltr" type="text" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-primary" disabled>
+                <span class="font-label text-label-sm text-text-secondary">Displayed in audit trails and operational approvals.</span>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="staff-email-ltr" class="font-label text-label-md text-on-surface">Official Email <span class="text-danger">*</span></label>
+                <input id="staff-email-ltr" type="email" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-primary" disabled>
+                <span class="font-label text-label-sm text-text-secondary">Restricted to verified organization domain.</span>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="staff-phone-ltr" class="font-label text-label-md text-on-surface">Phone Number <span class="text-danger">*</span></label>
+                <input id="staff-phone-ltr" type="tel" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface tabular-nums focus:border-primary focus:ring-primary" disabled>
+                <span class="font-label text-label-sm text-text-secondary">Used for emergency security notifications only.</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Approved Role & 3. Explicit Network Scopes -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+            <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm border-b border-border pb-sm">
+                <h2 class="font-headline text-headline-md text-on-surface">2. Approved Role</h2>
+                <a class="font-label text-label-sm text-primary hover:underline" aria-disabled="true">View Matrix</a>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="approved-role-ltr" class="font-label text-label-md text-on-surface">Assigned Role <span class="text-danger">*</span></label>
+                <select id="approved-role-ltr" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-primary" disabled>
+                  <option selected>Operations Manager</option>
+                  <option>Finance Admin</option>
+                  <option>Support Specialist</option>
+                  <option>Read-Only Auditor</option>
+                  <option disabled>Super Admin (Blocked — no role escalation)</option>
+                </select>
+                <span class="font-label text-label-sm text-text-secondary">Role escalation above your own privileges is blocked, and the last active Super Admin cannot be weakened.</span>
+              </div>
+
+              <div class="p-sm rounded-lg bg-status-info text-on-status-info flex items-start gap-sm">
+                <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+                <p class="font-body text-body-sm">Partner portal accounts remain strictly read-only and are not managed via admin staff roles.</p>
+              </div>
+            </section>
+
+            <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm border-b border-border pb-sm">
+                <h2 class="font-headline text-headline-md text-on-surface">3. Explicit Network Scopes</h2>
+                <span class="inline-flex px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">2 Scopes Selected</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+                <label class="flex items-center gap-sm p-sm rounded border border-primary bg-primary-soft cursor-pointer min-h-[44px]">
+                  <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+                  <span class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface">Aden Primary Network</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums">NET-101</span>
+                  </span>
+                </label>
+
+                <label class="flex items-center gap-sm p-sm rounded border border-primary bg-primary-soft cursor-pointer min-h-[44px]">
+                  <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+                  <span class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface">Al-Mansoora Network</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums">NET-104</span>
+                  </span>
+                </label>
+
+                <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface hover:bg-surface-canvas cursor-pointer min-h-[44px]">
+                  <input type="checkbox" class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+                  <span class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface">Al-Mualla Network</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums">NET-108</span>
+                  </span>
+                </label>
+
+                <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface hover:bg-surface-canvas cursor-pointer min-h-[44px]">
+                  <input type="checkbox" class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+                  <span class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface">Crater Network</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums">NET-112</span>
+                  </span>
+                </label>
+              </div>
+              <span class="font-label text-label-sm text-text-secondary">Scope boundaries are enforced server-side (RBAC + Tenant Scope).</span>
+            </section>
+          </div>
+
+          <!-- 4. Account Status & 5. MFA Evidence + Session Actions -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+            <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm border-b border-border pb-sm">
+                <h2 class="font-headline text-headline-md text-on-surface">4. Account Status</h2>
+                <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-23 18:10 Asia/Aden</span>
+              </div>
+
+              <div class="flex flex-col gap-sm">
+                <label class="flex items-center justify-between gap-sm p-sm rounded border border-primary bg-primary-soft cursor-pointer min-h-[44px]">
+                  <span class="flex items-center gap-sm">
+                    <input type="radio" checked class="border-border-strong text-primary focus:ring-primary" disabled>
+                    <span class="font-label text-label-md text-on-surface">Active</span>
+                  </span>
+                  <span class="font-label text-label-sm text-on-status-success">Authorized access</span>
+                </label>
+
+                <label class="flex items-center justify-between gap-sm p-sm rounded border border-border bg-surface hover:bg-surface-canvas cursor-pointer min-h-[44px]">
+                  <span class="flex items-center gap-sm">
+                    <input type="radio" class="border-border-strong text-primary focus:ring-primary" disabled>
+                    <span class="font-label text-label-md text-on-surface">Suspended</span>
+                  </span>
+                  <span class="font-label text-label-sm text-on-status-warning">Requires reason &amp; confirm</span>
+                </label>
+
+                <label class="flex items-center justify-between gap-sm p-sm rounded border border-border bg-surface hover:bg-surface-canvas cursor-pointer min-h-[44px]">
+                  <span class="flex items-center gap-sm">
+                    <input type="radio" class="border-border-strong text-primary focus:ring-primary" disabled>
+                    <span class="font-label text-label-md text-on-surface">Disabled</span>
+                  </span>
+                  <span class="font-label text-label-sm text-on-status-danger">Immediate session revocation</span>
+                </label>
+              </div>
+              <span class="font-label text-label-sm text-text-secondary">Suspension or disabling is logged in the audit trail and verified by server response.</span>
+            </section>
+
+            <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-sm border-b border-border pb-sm">
+                <h2 class="font-headline text-headline-md text-on-surface">5. MFA &amp; Sessions</h2>
+                <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">MFA Active (TOTP)</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-sm p-sm rounded-lg bg-surface-canvas border border-border">
+                <div>
+                  <div class="font-label text-label-sm text-text-secondary">Last MFA Verification</div>
+                  <div class="font-label text-label-md text-on-surface tabular-nums mt-0.5">2026-12-23 19:42:10</div>
+                </div>
+                <div>
+                  <div class="font-label text-label-sm text-text-secondary">Recovery Codes Left</div>
+                  <div class="font-label text-label-md text-on-surface tabular-nums mt-0.5">6 / 10</div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="font-label text-label-md text-on-surface">Active Sessions (<span class="tabular-nums">2</span>)</span>
+                  <button type="button" class="font-label text-label-sm text-danger hover:underline min-h-[36px] px-xs" disabled>Revoke All Sessions</button>
+                </div>
+
+                <div class="flex items-center justify-between gap-sm p-sm rounded border border-border">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm text-on-surface">SES-9081 • Chrome / Linux</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums">10.24.8.14 • 2026-12-23 20:58 Asia/Aden</span>
+                  </div>
+                  <button type="button" class="inline-flex items-center justify-center min-h-[36px] px-sm rounded border border-danger text-danger hover:bg-status-danger font-label text-label-sm" disabled>Revoke</button>
+                </div>
+
+                <div class="flex items-center justify-between gap-sm p-sm rounded border border-border">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm text-on-surface">SES-9044 • Mobile Safari</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums">10.24.9.33 • 2026-12-23 17:15 Asia/Aden</span>
+                  </div>
+                  <button type="button" class="inline-flex items-center justify-center min-h-[36px] px-sm rounded border border-danger text-danger hover:bg-status-danger font-label text-label-sm" disabled>Revoke</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- 6. Preview Privileges & Risk -->
+          <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-sm border-b border-border pb-sm">
+              <h2 class="font-headline text-headline-md text-on-surface">6. Privilege Preview &amp; Risk Assessment</h2>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Risk Level: Medium</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+              <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-text-secondary">Effective Privileges</span>
+                <ul class="font-body text-body-sm text-on-surface flex flex-col gap-1 list-disc list-inside">
+                  <li>Manage selected networks (<span class="tabular-nums">2</span>)</li>
+                  <li>Monitor sessions &amp; alerts</li>
+                  <li>Finance access: <span class="text-text-secondary">— (Not in role)</span></li>
+                </ul>
+              </div>
+
+              <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-text-secondary">Security &amp; Governance Checks</span>
+                <ul class="font-body text-body-sm text-on-surface flex flex-col gap-1">
+                  <li class="text-on-status-success">✓ No role escalation</li>
+                  <li class="text-on-status-success">✓ Last Super Admin protected</li>
+                  <li class="text-on-status-success">✓ Mandatory MFA enforced</li>
+                </ul>
+              </div>
+
+              <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-text-secondary">Mutation Verification</span>
+                <p class="font-body text-body-sm text-text-secondary">Pending, failed, and verified states reflect confirmed server responses with audit log recording.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- High-Risk Confirmation Guard -->
+          <section id="high-risk-guard" class="hidden bg-surface border-2 border-danger rounded-lg p-lg shadow-sm flex flex-col gap-md" aria-live="polite">
+            <div class="flex items-start justify-between gap-md">
+              <div class="flex items-start gap-sm">
+                <i data-lucide="alert-octagon" class="w-5 h-5 text-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+                <div class="flex flex-col gap-xs">
+                  <h3 id="guard-action-title" class="font-title text-title-sm text-danger">High-Risk Action Confirmation</h3>
+                  <p class="font-body text-body-sm text-on-surface">Target: <strong id="guard-target-label">Salem Al-Hadhrami (ADM-2041)</strong></p>
+                  <p id="guard-impact-text" class="font-body text-body-sm text-text-secondary">This action immediately impacts staff access and active sessions.</p>
+                </div>
+              </div>
+              <button type="button" class="inline-flex items-center justify-center w-9 h-9 rounded border border-border text-text-secondary hover:bg-surface-canvas" aria-label="Close" disabled>
+                <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+              <div class="flex flex-col gap-xs">
+                <label for="guard-reason-ltr" class="font-label text-label-md text-on-surface">Mandatory Reason <span class="text-danger">*</span></label>
+                <input id="guard-reason-ltr" type="text" placeholder="e.g., Shift ended or unauthorized session suspected" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface" disabled>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <label for="guard-reauth-ltr" class="font-label text-label-md text-on-surface">Reauthentication (MFA Code) <span class="text-danger">*</span></label>
+                <input id="guard-reauth-ltr" type="text" placeholder="000000" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface tabular-nums" disabled>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-sm">
+              <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md" disabled>Cancel</button>
+              <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-danger hover:bg-danger-hover text-on-danger font-label text-label-md" disabled>Confirm Action</button>
+            </div>
+          </section>
+
+          <!-- Bottom Action Row -->
+          <div class="flex flex-wrap items-center justify-between gap-md pt-sm border-t border-border">
+            <a class="inline-flex items-center justify-center min-h-[44px] px-lg rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">Cancel</a>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded border border-danger bg-surface text-danger hover:bg-status-danger font-label text-label-md" disabled>
+                <i data-lucide="user-x" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Disable Account</span>
+              </button>
+              <button type="submit" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-xl rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>
+                <i data-lucide="save" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Save Changes</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

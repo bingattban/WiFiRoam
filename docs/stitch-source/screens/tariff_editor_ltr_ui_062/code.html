@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Tariff Editor | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazeer</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin main navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Cards</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a data-stitch-href="#hotspot" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">5</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">Change Policy</div>
+          <div class="font-label text-label-sm text-on-surface mt-0.5">Prospective only</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg max-w-5xl">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Tariff Rules</span>
+            </a>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Network Detail</a>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <h1 class="font-headline text-headline-lg text-on-surface">Tariff Editor</h1>
+            <p class="font-body text-body-sm text-text-secondary">
+              Prospective Version Setup • Revision: <span class="tabular-nums font-medium text-on-surface">REV-2026-12-23</span> • As of: <span class="tabular-nums">2026-12-23 19:50 Asia/Aden</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-lg" data-stitch-element="form">
+          <div class="flex flex-col gap-1">
+            <label for="ltr-rule-name" class="font-label text-label-md text-on-surface">Rule Name <span class="text-danger">*</span></label>
+            <input id="ltr-rule-name" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+            <span class="font-label text-label-sm text-text-secondary">Displayed in audit logs and tariff rule listings.</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+            <div class="flex flex-col gap-1">
+              <label for="ltr-byte" class="font-label text-label-md text-on-surface">Approved Byte Convention</label>
+              <input id="ltr-byte" type="text" readonly class="h-11 rounded border border-border-strong bg-surface-canvas text-on-surface font-body text-body-sm px-sm tabular-nums" disabled>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="ltr-price" class="font-label text-label-md text-on-surface">Price Per GB <span class="text-danger">*</span></label>
+              <input id="ltr-price" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" disabled>
+              <span class="font-label text-label-sm text-text-secondary">Per MB: <span class="tabular-nums font-medium text-on-surface">0.0928 YER / MB</span></span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="ltr-currency" class="font-label text-label-md text-on-surface">Currency</label>
+              <select id="ltr-currency" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+                <option selected>YER (2 decimals / DECIMAL(18,4))</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-1">
+              <label for="ltr-scope" class="font-label text-label-md text-on-surface">Eligible Network / Package Scope <span class="text-danger">*</span></label>
+              <select id="ltr-scope" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+                <option selected>Al-Mina Wireless (Network A) — NET-0142</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="ltr-agreement" class="font-label text-label-md text-on-surface">Source Agreement <span class="text-danger">*</span></label>
+              <select id="ltr-agreement" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+                <option selected>AGR-2026-0142 — Active Partner Agreement</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-1">
+              <label for="ltr-start" class="font-label text-label-md text-on-surface">Effective Start (Asia/Aden) <span class="text-danger">*</span></label>
+              <input id="ltr-start" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" disabled>
+              <span class="font-label text-label-sm text-text-secondary">Prospective only; historical usage remains unchanged.</span>
+            </div>
+          </div>
+
+          <section aria-label="Precedence and overlap preview" class="bg-surface-canvas border border-border rounded-lg p-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm border-b border-border pb-xs">
+              <span class="font-label text-label-md text-on-surface">Precedence &amp; Overlap Preview</span>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">No Overlap</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-sm font-body text-body-sm">
+              <div><span class="text-text-secondary">Precedence:</span> <span class="font-medium">Network Scope (over Default)</span></div>
+              <div><span class="text-text-secondary">Prior Version:</span> <span class="font-medium tabular-nums">v2 (ends 2026-12-31 23:59)</span></div>
+              <div><span class="text-text-secondary">Historical Usage:</span> <span class="font-medium tabular-nums">120 GB (unchanged)</span></div>
+            </div>
+          </section>
+
+          <div class="pt-md border-t border-border flex flex-wrap items-center justify-between gap-md">
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">Cancel</a>
+              <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-danger font-label text-label-sm" disabled>Retire Scoped Rule (Policy-Safe)</button>
+            </div>
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+              <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Validate &amp; Preview Approval</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>طباعة الكروت — جوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+        <a class="flex items-center gap-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-xs">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="التنبيهات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+      </div>
+    </header>
+
+    <div id="mobile-nav-drawer" hidden class="bg-surface border-b border-border p-lg flex flex-col gap-xs">
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded text-text-secondary" aria-disabled="true">لوحة التحكم</a>
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">الكروت الموحدة</a>
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded text-text-secondary" aria-disabled="true">مخزون الكروت الممولة</a>
+    </div>
+
+    <main class="flex-1 min-w-0 p-lg flex flex-col gap-lg">
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">طباعة الكروت</h1>
+        <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">الدفعة: <span dir="ltr" class="tabular-nums">STK-2026-12-A</span> • <span dir="ltr">SAMPLE</span></p>
+      </div>
+
+      <!-- Configuration Card -->
+      <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">إعدادات الطباعة</h2>
+        <div class="flex flex-col gap-xs">
+          <label for="m-prt-batch" class="font-label text-label-sm text-on-surface">الدفعة الممولة</label>
+          <select id="m-prt-batch" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface" disabled>
+            <option>STK-2026-12-A • 265 كرت • باقة 2 جيجا</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="m-prt-qty" class="font-label text-label-sm text-on-surface">الكمية</label>
+            <input id="m-prt-qty" type="number" dir="ltr" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface tabular-nums" disabled>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-prt-cols" class="font-label text-label-sm text-on-surface">الأعمدة</label>
+            <select id="m-prt-cols" class="h-11 rounded border-border-strong bg-surface px-sm font-body text-body-sm text-on-surface" disabled>
+              <option>2</option>
+              <option selected>3</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-col gap-sm pt-xs">
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>توليد PDF بعد الاعتماد</button>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح أرشيف الطباعة</a>
+        </div>
+      </section>
+
+      <!-- Mobile Print Preview -->
+      <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">معاينة الصفحة (مقنّعة)</h2>
+        <div class="bg-surface-canvas border border-border-strong rounded-lg p-md flex flex-col gap-sm">
+          <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">VCH-90412</span>
+            </div>
+            <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4821</div>
+            <div class="font-label text-label-sm text-text-secondary" dir="ltr">1,500.00 YER</div>
+          </article>
+          <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">VCH-90413</span>
+            </div>
+            <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4822</div>
+            <div class="font-label text-label-sm text-text-secondary" dir="ltr">1,500.00 YER</div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

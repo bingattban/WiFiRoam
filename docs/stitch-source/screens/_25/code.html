@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>استثناءات المطابقة — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-6xl mx-auto flex flex-col p-xl gap-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between gap-md border-b border-border pb-md">
+      <div class="flex items-center gap-sm">
+        
+        <div>
+          <h1 class="font-headline text-headline-md text-on-surface">استثناءات المطابقة — الحالات والضوابط</h1>
+          <p class="font-body text-body-sm text-text-secondary">القراءة فقط افتراضياً، تمييز المجهول عن الصفر، البيانات القديمة، الفراغ، وتقييد الصلاحية.</p>
+        </div>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">العودة للاستثناءات</a>
+      </div>
+    </header>
+
+    <!-- 1. Unknown not zero & Read-only / No auto-repair -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-wrap items-center justify-between gap-md">
+      <div class="flex items-start gap-sm text-on-status-info">
+        <i data-lucide="shield-check" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+        <div class="flex flex-col gap-0.5">
+          <span class="font-label text-label-md">1. للقراءة فقط افتراضياً • المجهول لا يساوي صفراً</span>
+          <span class="font-body text-body-sm">الاستثناءات غير المحسومة تُعرض برمز (<span dir="ltr">—</span>) مع السبب؛ لا يُسمح بالإصلاح التلقائي أو التعليق الشامل على مستوى المنصة.</span>
+        </div>
+      </div>
+      <div>
+        <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">مسار التصحيح المعتمد</a>
+      </div>
+    </section>
+
+    <!-- 2. Stale / Failed Refresh -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">2. تعذر تحديث بيانات المطابقة (لقطة قديمة)</h2>
+      <div class="bg-status-warning border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-warning">
+          <i data-lucide="clock-alert" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">بيانات قديمة — آخر رصد مؤكد: <span class="tabular-nums" dir="ltr">2026-12-23 19:10 Asia/Aden</span></span>
+            <span class="font-body text-body-sm">تعذر جلب قراءة المطابقة اللحظية من خدمة التدقيق؛ يُمنع تنفيذ أي تعليق مقيد قبل إعادة التحميل بنجاح.</span>
+          </div>
+        </div>
+        <div>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>إعادة المحاولة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Empty Confirmed -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col items-center text-center gap-sm">
+      <div class="w-11 h-11 rounded-lg bg-status-success border border-border flex items-center justify-center text-on-status-success">
+        <i data-lucide="check-circle-2" class="w-5 h-5" aria-hidden="true"></i>
+      </div>
+      <h2 class="font-title text-title-sm text-on-surface">3. لا توجد استثناءات مطابقة ضمن النطاق المحدد</h2>
+      <p class="font-body text-body-sm text-text-secondary max-w-md">كافة السجلات والبايتات والمبالغ متطابقة في فترة القطع المحددة (<span class="tabular-nums" dir="ltr">2026-12-23 20:02 Asia/Aden</span>).</p>
+    </section>
+  </div>
+
+
+
+</body></html>

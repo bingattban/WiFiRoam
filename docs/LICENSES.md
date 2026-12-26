@@ -50,9 +50,10 @@ All four hotspot/RADIUS reference projects studied in Phase 02 carry strong copy
 | **MariaDB Server** | `mariadb:10.11.19` | GPL-2.0 | Standalone DB service over TCP | External process/container; no static linking — **Compliant** |
 | **FreeRADIUS Server** | `freeradius/freeradius-server:3.2.6-alpine` | GPL-2.0 (server) | Standalone AAA daemon over loopback HTTP/UDP | External process/container; custom configs original — **Compliant** |
 | **Valkey (Queue/Cache)** | `valkey/valkey:8.0-alpine` | BSD-3-Clause | Standalone optional cache/queue broker | **Resolved in Phase 23.9 (`LIC-23.9-01`)**: replaced RSALv2/SSPLv1 `redis:7.4-alpine` with BSD-3-Clause Valkey |
-| **Nginx** | `nginx:1.27-alpine` | BSD-2-Clause | Reverse proxy / TLS termination | Permissive infrastructure — **Compliant** |
-| **PHP-FPM** | `php:8.2-fpm-bookworm` | PHP-3.01 | Application runtime container | Permissive runtime — **Compliant** |
-| **Arabic Typography** | Google Fonts (`Tajawal` / `Cairo`) / system fallback | SIL OFL 1.1 | Web CSS & PDF print layout | Retain OFL 1.1 notice if font files are bundled offline — **Compliant** |
+| **Nginx** | `nginx:1.30.9-alpine` (`infra/docker/nginx/Dockerfile:10`) | BSD-2-Clause | Reverse proxy / TLS termination / SPA static hosting | Permissive infrastructure — **Compliant** |
+| **PHP-FPM** | `php:8.2.37-fpm-bookworm` (`Dockerfile:4`, `infra/docker/php/Dockerfile:4`) | PHP-3.01 | Application runtime container | Permissive runtime — **Compliant** |
+| **Node.js Build Stage** | `node:22.24.0-alpine` (`infra/docker/nginx/Dockerfile:3`) | MIT | Multi-stage frontend build only (not shipped in runtime stage) | Permissive build tool — **Compliant** |
+| **Arabic/Latin Typography & PDF Fonts** | Web CSS stack (`"IBM Plex Sans Arabic"`, `Inter`, `system-ui` — `frontend/tailwind.config.js:18`, zero external CDN); Container PDF fonts (`fonts-noto-core` SIL OFL 1.1, `fonts-dejavu-core` Bitstream Vera/Public Domain — `infra/docker/php/Dockerfile:9`) | SIL OFL 1.1 / Bitstream Vera | Web CSS & headless Chromium PDF voucher/statement rendering | Zero external CDN calls; preserve OFL 1.1 & Bitstream Vera notices when bundled — **Compliant** |
 
 ---
 

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات نسخ إعدادات MikroTik الأصلية | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <div class="flex flex-col">
+          <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+          <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+        </div>
+      </a>
+      <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between">
+        <nav aria-label="القائمة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="archive" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">نسخ إعدادات MikroTik</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">SAMPLE • BASELINE-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface">حالات نسخ إعدادات MikroTik الأصلية</h1>
+            <p class="font-body text-body-sm text-text-secondary">حظر الإعداد عند تلف أو فقدان النسخة، حالة انتظار التحقق، الحالة الفارغة، وتقييد الصلاحية.</p>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" class="min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>نسخة مفقودة / تالفة</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>قيد التحقق</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>لا توجد نسخ</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>صلاحية مقيدة</button>
+          </div>
+        </div>
+
+        <!-- State 1: Missing / Corrupt Backup Blocks Configuration -->
+        <section id="state-corrupt" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="archive-x" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">تم حظر تغييرات الإعداد — النسخة الأصلية مفقودة أو تالفة البصمة</span>
+              <span class="font-body text-body-sm text-on-status-danger">فشل التحقق من بصمة <span dir="ltr">SHA256</span> للنسخة <span dir="ltr">BASE-264-ORIG</span> الخاصة بـ <span dir="ltr">Router A</span>. لا يمكن المتابعة إلى خطة الإعداد (<span dir="ltr">Configuration Plan</span>) قبل التقاط نسخة أصلية موثقة.</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-md">
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى خطة الإعداد (محظور)</a>
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>إعادة قراءة البيانات الوصفية</button>
+          </div>
+        </section>
+
+        <!-- State 2: Pending Verification -->
+        <section id="state-pending" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="clock" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-warning">قيد التحقق من الخادم — لم يكتمل التثبيت بعد</span>
+              <span class="font-body text-body-sm text-on-status-warning">جاري مطابقة البصمة ومرجع التشفير <span dir="ltr">KMS-REF-04</span> للقطة <span dir="ltr">BACKUP-264-09</span>. تبقى أزرار التنزيل ومعاينة الاستعادة معطلة حتى ورود التأكيد الرسمي.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 3: Confirmed Empty -->
+        <section id="state-empty" class="hidden bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col items-center text-center gap-sm">
+          <i data-lucide="archive" class="w-8 h-8 text-text-muted" aria-hidden="true"></i>
+          <h2 class="font-headline text-headline-md text-on-surface">لا توجد نسخ أصلية مسجلة لهذا الجهاز</h2>
+          <p class="font-body text-body-sm text-text-secondary max-w-md">لم يتم التقاط أي لقطة خط أساس لـ <span dir="ltr">Router A</span> حتى تاريخ <span class="tabular-nums" dir="ltr">2026-12-23 18:52 Asia/Aden</span>. يبدأ إنشاء اللقطة الأصلية تلقائياً عند خطوة الربط الموثق.</p>
+        </section>
+
+        <!-- State 4: Permission Denied -->
+        <section id="state-denied" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">الوصول مقيد — لا تملك صلاحية التنزيل المحمي أو معاينة الاستعادة</span>
+              <span class="font-body text-body-sm text-on-status-danger">يتطلب هذا الإجراء صلاحية مشرف عمليات معتمد ضمن نطاق المستأجر <span dir="ltr">NET-264</span> وتوثيقاً ثنائياً نشطاً.</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

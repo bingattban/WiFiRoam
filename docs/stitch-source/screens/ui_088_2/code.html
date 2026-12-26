@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات أرشيف النسخ الاحتياطي | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">حالات أرشيف النسخ الاحتياطي</span>
+          </div>
+        </a>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى الأرشيف</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-xl max-w-6xl w-full mx-auto flex flex-col gap-lg">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-on-surface">حالات وسلامة أرشيف النسخ الاحتياطي</h1>
+        <p class="font-body text-body-sm text-text-secondary">
+          عدم تطابق البصمة، تعذر المزود، السلسلة المفقودة، واستثناء خط الأساس — <span class="tabular-nums" dir="ltr">2026-12-23 20:30 Asia/Aden</span>
+        </p>
+      </div>
+
+      <div class="rounded-lg border border-border bg-status-info p-md flex items-center gap-sm text-on-status-info">
+        <i data-lucide="shield-check" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+        <span class="font-body text-body-sm font-medium">يُمنع حذف آخر نسخة مطلوبة أو خط الأساس المستثنى، ولا تُعرض مفاتيح التشفير الفعلية أبداً (المرجع فقط).</span>
+      </div>
+
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-md">
+        <article class="bg-surface border border-danger rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">بصمة غير مطابقة</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">فشل التحقق من بصمة SHA-256</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">البصمة المحسوبة لا تطابق البصمة المسجلة؛ تم حظر الاستعادة من هذه اللقطة.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فحص التفاصيل</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">مزود غير متاح</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">تعذر الوصول إلى Google Drive</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">حالة التحقق الخارجي: — (تعذر الاتصال). النسخ المحلية متاحة ومحقّقة.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فحص ربط Drive</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-danger rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">سلسلة مفقودة</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">انقطاع سلسلة السجل الثنائي (Binlog)</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">تتوفر النسخة الكاملة، لكن مقطع Binlog الوسيط مفقود ولا تتاح الاستعادة النقطية.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">سجل المهام</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">خط أساس محمي</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">خط أساس مستثنى من التقليم</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">هذه النسخة محمية من الحذف التلقائي ولا يُسمح بحذف آخر نسخة مطلوبة.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة للأرشيف</a>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

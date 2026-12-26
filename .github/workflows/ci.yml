@@ -5,6 +5,7 @@ on:
     branches: [main, 'feat/**', 'docs/**']
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -49,8 +50,10 @@ jobs:
           docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized
           docker exec -e MYSQL_PWD=root "$MARIADB_CONTAINER" mariadb --user=root --batch --skip-column-names -e 'SHOW MASTER STATUS' | grep 'wifi-roam-ci-bin'
           sudo apt-get update
-          sudo apt-get install -y freeradius-utils
+          sudo apt-get install -y freeradius-utils mariadb-client fonts-noto-core fonts-dejavu-core
           command -v radclient
+          command -v mariadb-dump
+          command -v google-chrome || command -v chromium
       - name: Install Composer dependencies (pinned lockfile)
         working-directory: backend
         run: composer install --no-interaction --prefer-dist
@@ -74,6 +77,9 @@ jobs:
           DB_DATABASE: wifi_roam_test
           DB_USERNAME: root
           DB_PASSWORD: root
+          # Integration tests use the disposable database identity; production requires scoped backup credentials.
+          DB_BACKUP_USERNAME: ''
+          DB_BACKUP_PASSWORD: ''
         run: php artisan test
       - name: Verify isolated MariaDB backup and restore
         run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
@@ -88,12 +94,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '18.20.4'
+          node-version: '22.24.0'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
       - name: Install npm dependencies (pinned lockfile)
         working-directory: frontend
         run: npm ci
+      - name: Verify pre-paint theme-init.js syntax
+        working-directory: frontend
+        run: node --check public/theme-init.js
       - name: Prettier format check
         working-directory: frontend
         run: npm run format:check
@@ -137,8 +146,14 @@ jobs:
           sudo apt-get install -y restic rclone
           bash infra/tests/backup-restic-integrity.sh --real
           bash infra/tests/binlog-shipping-integrity.sh --real
+      - name: Verify production environment policy and integrity (Step 06.5)
+        run: bash infra/tests/production-env-integrity.sh
+      - name: Verify RADIUS REST JSON string encoding contract
+        run: python3 infra/tests/radius-rest-json-contract.py
       - name: Verify Step 25.7 secure network templates
         run: bash infra/network/verify-templates.sh
+      - name: Verify Phase VIS-01..04 visual identity, SVG security, Zero-CDN & WCAG AA gates
+        run: python3 infra/scripts/verify-vis-gates.py
       - name: Gitleaks secret scan
         uses: gitleaks/gitleaks-action@v2
         env:

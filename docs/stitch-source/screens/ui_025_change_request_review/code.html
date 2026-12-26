@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مراجعة تعديل البيانات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Admin Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-sm lg:gap-md">
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas" disabled>
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span class="font-label text-label-md" dir="ltr">EN</span>
+        </button>
+        <a data-stitch-href="#notifications" aria-label="الإشعارات (4)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" dir="ltr">4</span>
+        </a>
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="hidden sm:flex flex-col items-start">
+            <span class="font-label text-label-md text-on-surface">أحمد باوزير</span>
+            <span class="font-label text-label-sm text-text-secondary">مدير العمليات</span>
+          </div>
+          <button type="button" aria-label="تسجيل الخروج" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a aria-current="page" class="flex items-center justify-between gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الشركاء والشبكات</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-xs rounded-full bg-status-warning text-on-status-warning font-label text-label-sm tabular-nums" dir="ltr">4</span>
+          </a>
+          <a data-stitch-href="#cards" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="credit-card" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الكروت الموحدة</span>
+          </a>
+          <a data-stitch-href="#sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الجلسات والاستهلاك</span>
+          </a>
+          <a data-stitch-href="#finance" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">المالية</span>
+          </a>
+          <a class="flex items-center justify-between gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">التنبيهات والعمليات</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-xs rounded-full bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">5</span>
+          </a>
+          <div class="my-xs border-t border-border"></div>
+          <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">النظام والمراقبة</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: CR-REV-0194</span>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <!-- Back Link & Breadcrumb -->
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-right" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>العودة إلى طلبات التعديل</span>
+            </a>
+            <nav aria-label="مسار التنقل">
+              <ol class="flex items-center gap-xs font-label text-label-sm text-text-secondary">
+                <li><a class="hover:text-on-surface" aria-disabled="true">طلبات تعديل البيانات</a></li>
+                <li aria-hidden="true">/</li>
+                <li class="text-on-surface font-medium tabular-nums" dir="ltr">CR-2026-0194</li>
+              </ol>
+            </nav>
+          </div>
+          <span class="px-sm py-0.5 rounded-md bg-surface border border-border font-label text-label-sm text-text-secondary">النطاق: جميع الطلبات المصرح بها</span>
+        </div>
+
+        <!-- Title Row -->
+        <header class="flex flex-wrap items-start justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">مراجعة تعديل البيانات</h1>
+              <span class="px-sm py-0.5 rounded-md bg-surface border border-border font-label text-label-sm text-on-surface tabular-nums" dir="ltr">CR-2026-0194</span>
+              <span id="cr-status-badge" class="px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">قيد المراجعة</span>
+              <span class="px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">تعديل تسوية مالية (تحقق مشدد)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-md">
+              <p class="font-body text-body-md text-text-secondary">مقارنة القيم الحالية والمقترحة واعتماد التغييرات الدقيقة مع التوثيق في سجل التدقيق.</p>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 18:04 Asia/Aden</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Audit Result Banner (shown after confirmed decision) -->
+        <section id="cr-audit-banner" hidden aria-live="polite" class="bg-status-success border border-border rounded-lg p-lg flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-start gap-md">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-on-status-success shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-sm text-on-status-success">تم اعتماد التغييرات الدقيقة وتوثيقها في سجل التدقيق</h2>
+              <p class="font-body text-body-sm text-on-status-success">رقم سجل التدقيق: <span dir="ltr" class="tabular-nums font-medium">AUD-2026-9941</span> — لن يُسمح بإعادة تطبيق هذا الطلب.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm">
+            <a data-stitch-href="#ui-027-owner-detail" class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">ملف المالك</a>
+            <a data-stitch-href="#ui-100-audit-detail" class="inline-flex items-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">عرض سجل التدقيق</a>
+          </div>
+        </section>
+
+        <!-- 1. Old / New Side-by-Side Comparison Table -->
+        <section aria-label="جدول مقارنة القيم الحالية والمقترحة" class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div class="px-lg py-md border-b border-border flex items-center justify-between">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">مقارنة القيم الحالية مقابل المقترحة</h2>
+            <span class="font-label text-label-sm text-text-secondary">فئة الحقل: بيانات التسوية المالية</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border">
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">الحقل</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">القيمة الحالية (القديمة)</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">القيمة المقترحة (الجديدة)</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">حالة التحقق</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <tr>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface">وسيلة التسوية</td>
+                  <td class="px-lg py-md font-body text-body-sm text-text-secondary">حوالة محلية</td>
+                  <td class="px-lg py-md font-body text-body-sm text-on-surface font-medium bg-primary-soft/50">حساب بنكي (بنك التضامن)</td>
+                  <td class="px-lg py-md"><span class="px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">تم التحقق</span></td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface">رقم الحساب / المحفظة</td>
+                  <td class="px-lg py-md font-body text-body-sm text-text-secondary tabular-nums" dir="ltr">•••• •••• 7842</td>
+                  <td class="px-lg py-md font-body text-body-sm text-on-surface font-medium bg-primary-soft/50 tabular-nums" dir="ltr">•••• •••• 9310</td>
+                  <td class="px-lg py-md"><span class="px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مطابق للمستند</span></td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface">اسم المستفيد</td>
+                  <td class="px-lg py-md font-body text-body-sm text-text-secondary">سالم عمر بن محفوظ</td>
+                  <td class="px-lg py-md font-body text-body-sm text-text-secondary">سالم عمر بن محفوظ</td>
+                  <td class="px-lg py-md"><span class="px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">دون تغيير</span></td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface">عملة التسوية</td>
+                  <td class="px-lg py-md font-label text-label-sm text-text-secondary" dir="ltr">YER</td>
+                  <td class="px-lg py-md font-label text-label-sm text-text-secondary" dir="ltr">YER</td>
+                  <td class="px-lg py-md"><span class="px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">دون تغيير</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 2. Affected Object, Validation, Request Evidence & Actor/Time -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
+          <section aria-label="الكائن المتأثر ومصدر الطلب" class="lg:col-span-6 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface border-b border-border pb-sm">الكائن المتأثر ومصدر الطلب</h2>
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <div class="flex flex-col gap-0.5">
+                <dt class="font-label text-label-sm text-text-secondary">المالك</dt>
+                <dd><a data-stitch-href="#ui-027-owner-detail" class="font-label text-label-md text-primary hover:underline" aria-disabled="true">سالم عمر بن محفوظ</a></dd>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <dt class="font-label text-label-sm text-text-secondary">الشبكة المتأثرة</dt>
+                <dd class="font-body text-body-md text-on-surface">شبكة البرق نت</dd>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <dt class="font-label text-label-sm text-text-secondary">مقدم الطلب</dt>
+                <dd class="font-body text-body-md text-on-surface">سالم عمر بن محفوظ (بوابة الشريك)</dd>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <dt class="font-label text-label-sm text-text-secondary">وقت التقديم</dt>
+                <dd class="font-label text-label-sm text-on-surface tabular-nums" dir="ltr">2026-12-23 15:10 Asia/Aden</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section aria-label="الأدلة والتحقق المشدد" class="lg:col-span-6 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-center justify-between border-b border-border pb-sm">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">الأدلة والتحقق المشدد</h2>
+              <span class="px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">حماية بيانات التسوية</span>
+            </div>
+            <p class="font-body text-body-sm text-text-secondary">يتطلب تعديل بيانات التسوية المالية تحقق OTP مزدوجاً ومرفقاً رسمياً يثبت ملكية الحساب الجديد.</p>
+            <ul class="flex flex-col gap-sm">
+              <li class="p-sm rounded bg-surface-canvas border border-border flex items-center justify-between gap-sm">
+                <span class="font-label text-label-sm text-on-surface" dir="ltr">bank-statement-0194.pdf</span>
+                <span class="px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مرفق موثق</span>
+              </li>
+              <li class="p-sm rounded bg-surface-canvas border border-border flex items-center justify-between gap-sm">
+                <span class="font-label text-label-sm text-on-surface">تحقق OTP عبر الهاتف المسجل</span>
+                <span class="px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مكتمل</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- Reason & Bottom Decision Bar -->
+        <section aria-label="ملاحظات القرار" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+          <label for="cr-reason" class="font-label text-label-md text-on-surface">سبب القرار / ملاحظة التدقيق</label>
+          <textarea id="cr-reason" placeholder="أدخل سبب الرفض أو ملاحظة التدقيق..." class="w-full p-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled></textarea>
+          <p id="cr-reason-err" hidden role="alert" class="font-label text-label-sm text-on-status-danger">يرجى إدخال سبب الرفض لتوثيقه في سجل التدقيق.</p>
+        </section>
+
+        <footer class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-md">
+          <a class="inline-flex items-center justify-center min-h-[44px] px-lg rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">إلغاء / رجوع</a>
+          <div class="flex flex-wrap items-center gap-sm">
+            <button id="cr-reject-btn" type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-danger text-on-danger hover:bg-danger-hover font-label text-label-md" disabled>رفض التعديل</button>
+            <button id="cr-approve-btn" type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>اعتماد التغييرات الدقيقة</button>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Sensitive Confirmation Dialog with Audit -->
+  <div id="cr-confirm-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="cr-dialog-title" class="fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-lg">
+    <div class="bg-surface border border-border rounded-lg shadow-lg max-w-md w-full p-lg flex flex-col gap-md">
+      <h2 id="cr-dialog-title" class="font-headline text-headline-md text-on-surface">تأكيد حساس — تعديل بيانات التسوية</h2>
+      <p class="font-body text-body-sm text-text-secondary">سيتم تحديث بيانات التسوية المالية للمالك «سالم عمر بن محفوظ» وتوثيق العملية في سجل التدقيق بشكل نهائي.</p>
+      <label class="flex items-start gap-sm min-h-[44px]">
+        <input id="cr-audit-ack" type="checkbox" class="mt-1 h-4 w-4 rounded border-border-strong text-primary" disabled>
+        <span class="font-body text-body-sm text-on-surface">أؤكد مطابقة الأدلة البنكية وتطبيق التغييرات الدقيقة.</span>
+      </label>
+      <div class="flex items-center justify-end gap-sm pt-sm border-t border-border">
+        <button id="cr-dialog-cancel" type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>تراجع</button>
+        <button id="cr-dialog-confirm" type="button" class="min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>تأكيد وتوثيق</button>
+      </div>
+    </div>
+  </div>
+
+  
+
+
+</body></html>

@@ -26,8 +26,13 @@ final class AuditLogger
         array $metadata = [],
         ?Request $request = null,
     ): void {
+        $effectiveRequest = $request;
+        if ($effectiveRequest === null && app()->bound('request')) {
+            $effectiveRequest = request();
+        }
+
         DB::table('audit_logs')->insert([
-            'correlation_id' => $request?->attributes->get('correlation_id'),
+            'correlation_id' => $effectiveRequest?->attributes->get('correlation_id'),
             'actor_user_id' => $actorUserId,
             'actor_role' => $actorRole,
             'partner_id' => $partnerId,
@@ -36,7 +41,7 @@ final class AuditLogger
             'target_id' => $targetId,
             'reason_code' => $reasonCode,
             'metadata_redacted_json' => json_encode(SecretRedactor::redact($metadata)),
-            'ip_address' => $request?->ip(),
+            'ip_address' => $effectiveRequest?->ip(),
             'created_at_utc' => now('UTC'),
         ]);
     }

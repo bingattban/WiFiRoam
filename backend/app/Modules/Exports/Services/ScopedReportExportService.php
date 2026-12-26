@@ -60,13 +60,35 @@ final class ScopedReportExportService
         int $ttlMinutes = self::DEFAULT_LINK_TTL_MINUTES,
     ): array {
         $normalizedFormat = strtoupper(trim($format));
-        if (! in_array($normalizedFormat, ['PDF', 'XLSX'], true)) {
-            throw new InvalidArgumentException("Unsupported export format: {$format}. Use PDF or XLSX.");
+        if (! in_array($normalizedFormat, ['PDF', 'CSV', 'XLSX'], true)) {
+            throw new InvalidArgumentException("Unsupported export format: {$format}. Use PDF, CSV, or XLSX.");
         }
 
-        // Reuse exact same authorization & scoped query engine (Step 22.7)
-        $reportFilters = array_merge($filters, ['page' => 1, 'per_page' => 100]);
-        $report = $this->reports->generate($user, $reportType, $reportFilters);
+        // Reuse exact same authorization & scoped query engine across ALL pages (Step 22.7 / File 012)
+        $perPage = 100;
+        $maxPages = 100; // up to 10,000 rows per synchronous export
+        $page = 1;
+        $allRows = [];
+        $report = null;
+
+        while ($page <= $maxPages) {
+            $pageResult = $this->reports->generate($user, $reportType, array_merge($filters, [
+                'page' => $page,
+                'per_page' => $perPage,
+            ]));
+            if ($report === null) {
+                $report = $pageResult;
+            }
+            $pageRows = is_array($pageResult['rows'] ?? null) ? $pageResult['rows'] : [];
+            foreach ($pageRows as $r) {
+                $allRows[] = $r;
+            }
+            if (count($pageRows) < $perPage) {
+                break;
+            }
+            $page++;
+        }
+        $report['rows'] = $allRows;
 
         [$titleAr, $titleEn, $headers, $tableRows, $summaryTotals] = $this->mapReportToTabular($report);
 
@@ -85,6 +107,15 @@ final class ScopedReportExportService
             $ext = 'xlsx';
             $mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
             $exportType = 'REPORT_XLSX';
+        } elseif ($normalizedFormat === 'CSV') {
+            $binary = $this->buildCsv(
+                headers: $headers,
+                rows: $tableRows,
+                summaryTotals: $summaryTotals,
+            );
+            $ext = 'csv';
+            $mimeType = 'text/csv; charset=UTF-8';
+            $exportType = 'REPORT_CSV';
         } else {
             $html = $this->pdfRenderer->renderReportHtml(
                 titleAr: $titleAr,
@@ -367,5 +398,58 @@ final class ScopedReportExportService
                 $totals,
             ],
         };
+    }
+
+    /**
+     * Build UTF-8 CSV (with BOM for Arabic spreadsheet compatibility) with formula-injection protection.
+     *
+     * @param  list<string>  $headers
+     * @param  list<list<string|int|float|null>>  $rows
+     * @param  array<string, string|int|float>  $summaryTotals
+     */
+    private function buildCsv(array $headers, array $rows, array $summaryTotals): string
+    {
+        $handle = fopen('php://temp', 'r+');
+        if ($handle === false) {
+            throw new \RuntimeException('Failed to open temporary CSV stream.');
+        }
+
+        // UTF-8 BOM for Arabic compatibility
+        fwrite($handle, "\xEF\xBB\xBF");
+        fputcsv($handle, array_map(fn (string $cell): string => $this->sanitizeCsvCell($cell), $headers));
+
+        foreach ($rows as $row) {
+            $escaped = array_map(
+                fn (string|int|float|null $cell): string => $this->sanitizeCsvCell($cell === null ? '' : (string) $cell),
+                $row
+            );
+            fputcsv($handle, $escaped);
+        }
+
+        if ($summaryTotals !== []) {
+            fputcsv($handle, []);
+            fputcsv($handle, ['SUMMARY_METRIC', 'VALUE']);
+            foreach ($summaryTotals as $metric => $val) {
+                fputcsv($handle, [
+                    $this->sanitizeCsvCell((string) $metric),
+                    $this->sanitizeCsvCell((string) $val),
+                ]);
+            }
+        }
+
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return is_string($csv) ? $csv : '';
+    }
+
+    private function sanitizeCsvCell(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) && ! is_numeric($value)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

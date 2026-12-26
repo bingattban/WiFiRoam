@@ -20,6 +20,7 @@ final class SafeHandoverService
     /**
      * Request safe handover from a prior active session to a target router (Phase 13.5, A21).
      * Never grants target access until prior session closure and quota settlement are verified.
+     * Canonical lock order: vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
      *
      * @return array{
      *   status: string,
@@ -32,6 +33,10 @@ final class SafeHandoverService
     public function initiateHandover(int $voucherId, int $targetRouterId, ?int $actorUserId = null): array
     {
         return DB::transaction(function () use ($voucherId, $targetRouterId, $actorUserId): array {
+            // Canonical lock order matching QuotaRoamingEngine::authorize()
+            DB::table('vouchers')->where('id', $voucherId)->lockForUpdate()->first();
+            DB::table('voucher_quotas')->where('voucher_id', $voucherId)->lockForUpdate()->first();
+
             $existingReservation = DB::table('quota_reservations')
                 ->where('voucher_id', $voucherId)
                 ->whereIn('state', ['ACTIVE', 'UNCERTAIN'])
@@ -134,8 +139,9 @@ final class SafeHandoverService
     }
 
     /**
-     * Correlate CoA Disconnect response (ACK / NAK / TIMEOUT) with session state.
+     * Correlate CoA Disconnect response (ACK / NAK / TIMEOUT) with session state atomically.
      * Disconnect ACK alone NEVER releases quota or closes the session — verified Accounting Stop is required (A21, 13.5).
+     * Canonical lock order: vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions -> coa_requests.
      *
      * @return array{coa_status: string, session_state: string, quota_released: bool, reason_code: string}
      */
@@ -146,55 +152,77 @@ final class SafeHandoverService
             throw new DomainException("Unsupported CoA disconnect outcome: {$outcome}");
         }
 
-        $coa = DB::table('coa_requests')->where('id', $coaRequestId)->first();
-        if (! $coa) {
-            throw new DomainException('CoA disconnect request not found.');
-        }
+        return DB::transaction(function () use ($coaRequestId, $normalized, $reasonCode): array {
+            $coaMeta = DB::table('coa_requests')
+                ->where('id', $coaRequestId)
+                ->select('id', 'roaming_session_id')
+                ->first();
+            if (! $coaMeta) {
+                throw new DomainException('CoA disconnect request not found.');
+            }
 
-        $nowUtc = Carbon::now('UTC');
-        DB::table('coa_requests')->where('id', $coaRequestId)->update([
-            'status' => $normalized,
-            'reason_code' => $reasonCode ?? $coa->reason_code,
-            'responded_at_utc' => $nowUtc,
-        ]);
+            $sessionMeta = DB::table('roaming_sessions')
+                ->where('id', $coaMeta->roaming_session_id)
+                ->select('id', 'voucher_id', 'reservation_id')
+                ->first();
+            if (! $sessionMeta) {
+                throw new DomainException('Linked roaming session not found.');
+            }
 
-        $session = DB::table('roaming_sessions')->where('id', $coa->roaming_session_id)->first();
-        if (! $session) {
-            throw new DomainException('Linked roaming session not found.');
-        }
+            // Acquire locks in canonical deadlock-free order matching QuotaRoamingEngine
+            DB::table('vouchers')->where('id', $sessionMeta->voucher_id)->lockForUpdate()->first();
+            DB::table('voucher_quotas')->where('voucher_id', $sessionMeta->voucher_id)->lockForUpdate()->first();
+            DB::table('quota_reservations')->where('id', $sessionMeta->reservation_id)->lockForUpdate()->first();
+            $session = DB::table('roaming_sessions')->where('id', $sessionMeta->id)->lockForUpdate()->first();
+            $coa = DB::table('coa_requests')->where('id', $coaRequestId)->lockForUpdate()->first();
 
-        if ($this->stateMachine->isTerminal((string) $session->state)) {
+            if (! $coa) {
+                throw new DomainException('CoA disconnect request not found.');
+            }
+            if (! $session) {
+                throw new DomainException('Linked roaming session not found.');
+            }
+
+            $nowUtc = Carbon::now('UTC');
+            DB::table('coa_requests')->where('id', $coaRequestId)->update([
+                'status' => $normalized,
+                'reason_code' => $reasonCode ?? $coa->reason_code,
+                'responded_at_utc' => $nowUtc,
+            ]);
+
+            if ($this->stateMachine->isTerminal((string) $session->state)) {
+                return [
+                    'coa_status' => $normalized,
+                    'session_state' => (string) $session->state,
+                    'quota_released' => false,
+                    'reason_code' => 'SESSION_ALREADY_CLOSED',
+                ];
+            }
+
+            if ($normalized === 'ACK') {
+                // ACK alone is NOT reliable final counter evidence: keep waiting for Accounting Stop
+                return [
+                    'coa_status' => 'ACK',
+                    'session_state' => (string) $session->state,
+                    'quota_released' => false,
+                    'reason_code' => 'AWAITING_ACCOUNTING_STOP',
+                ];
+            }
+
+            // NAK or TIMEOUT: disconnect failed — conservatively lock reservation as UNCERTAIN (A22)
+            if ((string) $session->state !== SessionStateMachine::STATE_UNCERTAIN) {
+                $this->roaming->markSessionUncertain(
+                    (int) $session->id,
+                    $reasonCode ?? ('COA_DISCONNECT_'.$normalized),
+                );
+            }
+
             return [
                 'coa_status' => $normalized,
-                'session_state' => (string) $session->state,
+                'session_state' => SessionStateMachine::STATE_UNCERTAIN,
                 'quota_released' => false,
-                'reason_code' => 'SESSION_ALREADY_CLOSED',
+                'reason_code' => 'DISCONNECT_FAILED_LOCKED_UNCERTAIN',
             ];
-        }
-
-        if ($normalized === 'ACK') {
-            // ACK alone is NOT reliable final counter evidence: keep waiting for Accounting Stop
-            return [
-                'coa_status' => 'ACK',
-                'session_state' => (string) $session->state,
-                'quota_released' => false,
-                'reason_code' => 'AWAITING_ACCOUNTING_STOP',
-            ];
-        }
-
-        // NAK or TIMEOUT: disconnect failed — conservatively lock reservation as UNCERTAIN (A22)
-        if ((string) $session->state !== SessionStateMachine::STATE_UNCERTAIN) {
-            $this->roaming->markSessionUncertain(
-                (int) $session->id,
-                $reasonCode ?? ('COA_DISCONNECT_'.$normalized),
-            );
-        }
-
-        return [
-            'coa_status' => $normalized,
-            'session_state' => SessionStateMachine::STATE_UNCERTAIN,
-            'quota_released' => false,
-            'reason_code' => 'DISCONNECT_FAILED_LOCKED_UNCERTAIN',
-        ];
+        }, 3);
     }
 }

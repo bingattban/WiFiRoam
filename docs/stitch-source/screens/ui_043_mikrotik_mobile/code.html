@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>نسخ إعدادات MikroTik الأصلية (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <!-- Back Link + As-Of -->
+      <div class="flex flex-wrap items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>خطة الإعداد</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">18:52 Asia/Aden</span>
+      </div>
+
+      <!-- Title & Context -->
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">نسخ إعدادات MikroTik الأصلية</h1>
+        <p class="font-body text-body-sm text-text-secondary">
+          لقطات أصلية وقبل العمليات منفصلة عن النسخ الاحتياطي الكامل لقاعدة البيانات. المفاتيح ونصوص الأوامر غير معروضة.
+        </p>
+      </header>
+
+      <!-- Primary Action + Linked Navigation -->
+      <div class="flex flex-col gap-sm">
+        <button type="button" class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>
+          <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+          <span>التحقق من البيانات الوصفية</span>
+        </button>
+        <div class="grid grid-cols-2 gap-sm">
+          <a data-stitch-href="#ui-042-router-revisions" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">سجل المراجعات</a>
+          <a data-stitch-href="#ui-088-backup-catalog" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">كتالوج النظام</a>
+        </div>
+      </div>
+
+      <!-- Target Context Card -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="flex justify-between gap-sm">
+          <span class="text-text-secondary">الجهاز / الملف</span>
+          <span class="font-label text-on-surface" dir="ltr">Router A • Roaming-Hotspot-v2</span>
+        </div>
+        <div class="flex justify-between gap-sm">
+          <span class="text-text-secondary">إصدار النظام</span>
+          <span class="font-label text-on-surface">غير مرصود (not observed)</span>
+        </div>
+        <div class="flex justify-between gap-sm">
+          <span class="text-text-secondary">النفق / الإدارة / AAA</span>
+          <span class="font-label text-on-surface">متصل / موثقة / جاهز</span>
+        </div>
+        <div class="flex justify-between gap-sm">
+          <span class="text-text-secondary">المحاسبة / الأهلية</span>
+          <span class="font-label text-text-secondary">مفعلة / تحقق ميداني مطلوب</span>
+        </div>
+      </section>
+
+      <!-- Stacked Search & Filter -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex flex-col gap-xs">
+          <label for="m-filter-search" class="font-label text-label-sm text-on-surface">بحث في اللقطات</label>
+          <input id="m-filter-search" type="search" placeholder="معرف اللقطة أو البصمة..." class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+        </div>
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="m-filter-type" class="font-label text-label-sm text-on-surface">النوع</label>
+            <select id="m-filter-type" class="w-full h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+              <option>الكل (3)</option>
+              <option>أصل غير معدل</option>
+              <option>قبل العملية</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-filter-status" class="font-label text-label-sm text-on-surface">الحالة</label>
+            <select id="m-filter-status" class="w-full h-11 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+              <option>الكل</option>
+              <option>موثقة</option>
+              <option>قيد التحقق</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Snapshot Cards (Mobile Labelled Cards preserving all columns) -->
+      <section class="flex flex-col gap-sm" aria-label="قائمة اللقطات">
+        <!-- Card 1 -->
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm text-body-sm">
+          <div class="flex items-start justify-between gap-sm border-b border-border pb-xs">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-on-surface" dir="ltr">BASE-264-ORIG</span>
+              <span class="font-label text-label-sm text-primary">أصل غير قابل للتعديل</span>
+            </div>
+            <span class="inline-flex items-center gap-1 px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">موثقة</span>
+          </div>
+          <div class="flex justify-between gap-sm"><span class="text-text-secondary">تاريخ الإنشاء</span><span class="tabular-nums" dir="ltr">2026-11-14 09:18</span></div>
+          <div class="flex justify-between gap-sm"><span class="text-text-secondary">البصمة</span><span class="tabular-nums" dir="ltr">SHA256: 9f81...c304</span></div>
+          <div class="flex justify-between gap-sm"><span class="text-text-secondary">مرجع التشفير</span><span class="tabular-nums" dir="ltr">KMS-REF-01 (مخفي)</span></div>
+          <div class="flex justify-between gap-sm"><span class="text-text-secondary">الاحتفاظ</span><span>أساس إلزامي — الحذف محظور</span></div>
+          <div class="grid grid-cols-2 gap-sm pt-xs border-t border-border">
+            <button type="button" class="min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>معاينة الاستعادة</button>
+            <button type="button" class="min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تنزيل محمي</button>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm text-body-sm">
+          <div class="flex items-start justify-between gap-sm border-b border-border pb-xs">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-on-surface" dir="ltr">BACKUP-264-08</span>
+              <span class="font-label text-label-sm text-text-secondary">لقطة ما قبل العملية</span>
+            </div>
+            <span class="inline-flex items-center gap-1 px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">موثقة</span>
+          </div>
+          <div class="flex justify-between gap-sm"><span class="text-text-secondary">تاريخ الإنشاء</span><span class="tabular-nums" dir="ltr">2026-12-23 18:36</span></div>
+          <div class="flex justify-between gap-sm"><span class="text-text-secondary">البصمة</span><span class="tabular-nums" dir="ltr">SHA256: 4b2a...9e1c</span></div>
+          <div class="flex justify-between gap-sm"><span class="text-text-secondary">مرجع التشفير</span><span class="tabular-nums" dir="ltr">KMS-REF-04 (مخفي)</span></div>
+          <div class="flex justify-between gap-sm"><span class="text-text-secondary">الاحتفاظ</span><span class="tabular-nums" dir="ltr">REV-2026-12-23-08</span></div>
+          <div class="grid grid-cols-2 gap-sm pt-xs border-t border-border">
+            <button type="button" class="min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>معاينة الاستعادة</button>
+            <button type="button" class="min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تنزيل محمي</button>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

@@ -38,10 +38,16 @@ final class BackupAndRecoveryService
 
     public const MAX_BINLOG_INTERVAL_MINUTES = 15;
 
+    public const RECOVERY_DRILL_RECEIPT_SCHEMA = 'wifi-roam.recovery-drill-receipt.v1';
+
+    public const MAX_RPO_SECONDS = 900;
+
+    public const MAX_RTO_SECONDS = 3600;
+
     public function __construct(
         private readonly GoogleDriveOAuthAdapter $googleDrive,
         private readonly AuditLogger $auditLogger,
-        private readonly ?NotificationService $notifications = null,
+        private readonly NotificationService $notifications,
     ) {}
 
     /**
@@ -100,20 +106,56 @@ final class BackupAndRecoveryService
             ->orderByDesc('id')
             ->limit(10)
             ->get()
-            ->map(static fn (object $row): array => [
-                'id' => (int) $row->id,
-                'drill_uuid' => (string) $row->drill_uuid,
-                'backup_snapshot_id' => $row->backup_snapshot_id !== null ? (int) $row->backup_snapshot_id : null,
-                'environment_type' => (string) $row->environment_type,
-                // Historical drill rows were preflight checks, not proof of an isolated restore.
-                'status' => $row->status === 'PASSED' ? 'UNVERIFIED_LEGACY' : (string) $row->status,
-                'measured_rpo_seconds' => null,
-                'measured_rto_seconds' => null,
-                'reconciliation_passed' => false,
-                'started_at_utc' => (string) $row->started_at_utc,
-                'completed_at_utc' => $row->completed_at_utc !== null ? (string) $row->completed_at_utc : null,
-            ])
+            ->map(static function (object $row): array {
+                $evidence = is_string($row->evidence_json ?? null) && $row->evidence_json !== ''
+                    ? json_decode($row->evidence_json, true)
+                    : null;
+                $isAuthenticatedIsolatedDrill = is_array($evidence)
+                    && ($evidence['receipt_authenticated'] ?? false) === true
+                    && in_array((string) $row->environment_type, ['ISOLATED_LOCAL', 'EXTERNAL_DRIVE'], true)
+                    && ($evidence['database_restored'] ?? false) === true
+                    && ($evidence['binlogs_replayed'] ?? false) === true;
+
+                if ($isAuthenticatedIsolatedDrill) {
+                    return [
+                        'id' => (int) $row->id,
+                        'drill_uuid' => (string) $row->drill_uuid,
+                        'backup_snapshot_id' => $row->backup_snapshot_id !== null ? (int) $row->backup_snapshot_id : null,
+                        'environment_type' => (string) $row->environment_type,
+                        'status' => (string) $row->status,
+                        'measured_rpo_seconds' => $row->measured_rpo_seconds !== null ? (int) $row->measured_rpo_seconds : null,
+                        'measured_rto_seconds' => $row->measured_rto_seconds !== null ? (int) $row->measured_rto_seconds : null,
+                        'reconciliation_passed' => (bool) $row->reconciliation_passed,
+                        'receipt_authenticated' => true,
+                        'safety_hold_released' => false,
+                        'started_at_utc' => (string) $row->started_at_utc,
+                        'completed_at_utc' => $row->completed_at_utc !== null ? (string) $row->completed_at_utc : null,
+                    ];
+                }
+
+                // Historical / preflight drill rows are never proof of an isolated restore.
+                return [
+                    'id' => (int) $row->id,
+                    'drill_uuid' => (string) $row->drill_uuid,
+                    'backup_snapshot_id' => $row->backup_snapshot_id !== null ? (int) $row->backup_snapshot_id : null,
+                    'environment_type' => (string) $row->environment_type,
+                    'status' => $row->status === 'PASSED' ? 'UNVERIFIED_LEGACY' : (string) $row->status,
+                    'measured_rpo_seconds' => null,
+                    'measured_rto_seconds' => null,
+                    'reconciliation_passed' => false,
+                    'receipt_authenticated' => false,
+                    'safety_hold_released' => false,
+                    'started_at_utc' => (string) $row->started_at_utc,
+                    'completed_at_utc' => $row->completed_at_utc !== null ? (string) $row->completed_at_utc : null,
+                ];
+            })
             ->all();
+
+        $hasVerifiedRestoreDrill = collect($drills)->contains(
+            static fn (array $drill): bool => $drill['receipt_authenticated'] === true
+                && $drill['status'] === 'PASSED'
+                && $drill['reconciliation_passed'] === true
+        );
 
         $retainedVerifiedCount = (int) DB::table('backup_snapshots')
             ->where('is_retained', true)
@@ -151,10 +193,18 @@ final class BackupAndRecoveryService
                 'disconnected_at_utc' => $connection->disconnected_at_utc !== null ? (string) $connection->disconnected_at_utc : null,
             ],
             'retained_verified_count' => $retainedVerifiedCount,
-            'binlog_rpo_status' => $this->computeBinlogRpoStatus($binlogs, (int) $policy->rpo_target_minutes),
+            'binlog_rpo_status' => $this->computeBinlogRpoStatus($binlogs, (int) $policy->rpo_target_minutes, $hasVerifiedRestoreDrill),
             'snapshots' => $snapshots,
             'binlog_checkpoints' => $binlogs,
             'recovery_drills' => $drills,
+            'wallet_recharge_evidence' => [
+                'included_in_backup_policy' => (bool) config('wifi_roam.backup_policy.include_wallet_recharge_evidence', true),
+                'storage_disk' => (string) config('wifi_roam.wallet_recharge_evidence.disk', 'recharge_evidence'),
+                'private_storage_dir' => (string) config('wifi_roam.backup_policy.private_evidence_dir', storage_path('app/private/wallet_recharge_evidence')),
+                'active_evidence_files' => DB::table('customer_wallet_recharge_evidences')->whereNull('deleted_at_utc')->count(),
+                'locked_approved_files' => DB::table('customer_wallet_recharge_evidences')->whereNull('deleted_at_utc')->where('is_locked', true)->count(),
+                'total_size_bytes' => (int) DB::table('customer_wallet_recharge_evidences')->whereNull('deleted_at_utc')->sum('file_size_bytes'),
+            ],
         ];
     }
 
@@ -746,6 +796,7 @@ final class BackupAndRecoveryService
             'captured_at_utc' => CarbonImmutable::now('UTC')->toIso8601String(),
         ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
         file_put_contents($manifestPath, $payload);
+        @chmod($manifestPath, 0600);
         $sha256 = hash('sha256', $payload);
 
         $id = DB::table('backup_binlog_checkpoints')->insertGetId([
@@ -776,6 +827,282 @@ final class BackupAndRecoveryService
      *
      * @return array<string, mixed>
      */
+    /**
+     * Ingest an HMAC-SHA256 authenticated off-host binlog shipping receipt emitted by the
+     * protected host runner (`ship-mariadb-binlogs.sh`). Never trusts caller-supplied booleans
+     * without valid cryptographic signature, matching remote readback digest, freshness, and
+     * sequence monotonicity (Steps 24.5-24.10 / File 016).
+     *
+     * @param  array<string, mixed>  $receipt
+     * @return array<string, mixed>
+     */
+    public function ingestHostBinlogReceipt(array $receipt, ?User $actor = null, ?string $encryptionKeyOverride = null): array
+    {
+        if (($receipt['schema_version'] ?? '') !== 'wifi-roam.binlog-receipt.v1') {
+            throw new InvalidArgumentException('BINLOG_RECEIPT_INVALID_SCHEMA');
+        }
+
+        $receiptUuid = trim((string) ($receipt['receipt_uuid'] ?? ''));
+        if ($receiptUuid === '' || ! Str::isUuid($receiptUuid)) {
+            throw new InvalidArgumentException('BINLOG_RECEIPT_INVALID_UUID');
+        }
+
+        $hostId = trim((string) ($receipt['host_id'] ?? ''));
+        if ($hostId === '' || strlen($hostId) > 190) {
+            throw new InvalidArgumentException('BINLOG_RECEIPT_INVALID_HOST_ID');
+        }
+
+        $binlogFile = trim((string) ($receipt['binlog_file'] ?? ''));
+        if (preg_match('/^[^\/]*bin\.([0-9]{1,18})$/', $binlogFile, $seqMatch) !== 1) {
+            throw new InvalidArgumentException('BINLOG_RECEIPT_INVALID_BINLOG_FILE');
+        }
+        $fileSequence = (int) ltrim($seqMatch[1], '0');
+
+        $binlogPosition = (int) ($receipt['binlog_position'] ?? -1);
+        $firstSequence = (int) ($receipt['first_sequence'] ?? 0);
+        $lastSequence = (int) ($receipt['last_sequence'] ?? 0);
+        $shippedCount = (int) ($receipt['shipped_count'] ?? 0);
+        if ($binlogPosition < 0 || $firstSequence < 1 || $lastSequence < $firstSequence || $shippedCount < 1 || $lastSequence !== $fileSequence) {
+            throw new InvalidArgumentException('BINLOG_RECEIPT_INVALID_SEQUENCE_RANGE');
+        }
+
+        $manifestSha = strtolower(trim((string) ($receipt['manifest_sha256'] ?? '')));
+        $remoteSha = strtolower(trim((string) ($receipt['remote_sha256'] ?? '')));
+        $readbackVerified = ($receipt['destination_readback_verified'] ?? false) === true;
+        if (! $readbackVerified || preg_match('/^[0-9a-f]{64}$/', $manifestSha) !== 1 || ! hash_equals($manifestSha, $remoteSha)) {
+            throw new RuntimeException('BINLOG_RECEIPT_DIGEST_MISMATCH');
+        }
+
+        $providedHmac = strtolower(trim((string) ($receipt['hmac_sha256'] ?? '')));
+        if (preg_match('/^[0-9a-f]{64}$/', $providedHmac) !== 1) {
+            throw new RuntimeException('BINLOG_RECEIPT_INVALID_SIGNATURE');
+        }
+
+        // Verify domain-separated HMAC-SHA256 over canonical sorted JSON payload (excluding hmac_sha256).
+        $signedFields = $receipt;
+        unset($signedFields['hmac_sha256']);
+        ksort($signedFields);
+        $canonicalJson = json_encode($signedFields, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $rawKey = $this->resolveEncryptionKey($encryptionKeyOverride);
+        $macKey = hash('sha256', "wifi-roam:binlog-host-receipt-v1\0".$rawKey, true);
+        $expectedHmac = hash_hmac('sha256', $canonicalJson, $macKey);
+        if (! hash_equals($expectedHmac, $providedHmac)) {
+            throw new RuntimeException('BINLOG_RECEIPT_INVALID_SIGNATURE');
+        }
+
+        // Validate freshness (reject stale or future-dated receipts).
+        $shippedAtStr = trim((string) ($receipt['shipped_at_utc'] ?? ''));
+        if ($shippedAtStr === '') {
+            throw new InvalidArgumentException('BINLOG_RECEIPT_MISSING_TIMESTAMP');
+        }
+        $shippedAt = CarbonImmutable::parse($shippedAtStr, 'UTC');
+        $nowUtc = CarbonImmutable::now('UTC');
+        $maxAgeMinutes = (int) config('wifi_roam.backup_policy.receipt_max_age_minutes', 30);
+        if ($shippedAt->lessThan($nowUtc->subMinutes($maxAgeMinutes)) || $shippedAt->greaterThan($nowUtc->addMinutes(5))) {
+            throw new RuntimeException('BINLOG_RECEIPT_STALE_OR_FUTURE');
+        }
+
+        // Anti-replay / idempotency on receipt_uuid.
+        $existing = DB::table('backup_binlog_checkpoints')->where('checkpoint_uuid', $receiptUuid)->first();
+        if ($existing !== null) {
+            if ((string) $existing->binlog_file === $binlogFile && hash_equals((string) $existing->sha256, $manifestSha)) {
+                return [
+                    ...(array) $existing,
+                    'deduplicated' => true,
+                ];
+            }
+
+            throw new RuntimeException('BINLOG_RECEIPT_REPLAY_CONFLICT');
+        }
+
+        // Enforce monotonic sequence progression against latest verified off-host checkpoint with the same prefix.
+        $prefix = substr($binlogFile, 0, (int) strrpos($binlogFile, '.'));
+        $latestVerified = DB::table('backup_binlog_checkpoints')
+            ->where('external_status', 'VERIFIED')
+            ->where('chain_valid', true)
+            ->orderByDesc('id')
+            ->first();
+        if ($latestVerified !== null && preg_match('/^([^\/]*bin)\.([0-9]{1,18})$/', (string) $latestVerified->binlog_file, $prevMatch) === 1) {
+            if ($prevMatch[1] === $prefix && $lastSequence < (int) ltrim($prevMatch[2], '0')) {
+                throw new RuntimeException('BINLOG_RECEIPT_SEQUENCE_REGRESSION');
+            }
+        }
+
+        $gtidPosition = isset($receipt['gtid_position']) && is_string($receipt['gtid_position']) && trim($receipt['gtid_position']) !== ''
+            ? trim($receipt['gtid_position'])
+            : null;
+
+        $id = DB::table('backup_binlog_checkpoints')->insertGetId([
+            'checkpoint_uuid' => $receiptUuid,
+            'binlog_file' => $binlogFile,
+            'binlog_position' => $binlogPosition,
+            'gtid_position' => $gtidPosition,
+            'local_path' => "host-receipt://{$hostId}/{$binlogFile}",
+            'sha256' => $manifestSha,
+            'external_status' => 'VERIFIED',
+            'chain_valid' => true,
+            'shipped_at_utc' => $shippedAt,
+            'verified_at_utc' => $nowUtc,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->recordAudit('BACKUP_BINLOG_HOST_RECEIPT_INGESTED', $actor, 'backup_binlog_checkpoint', (int) $id, [
+            'host_id' => $hostId,
+            'binlog_file' => $binlogFile,
+            'first_sequence' => $firstSequence,
+            'last_sequence' => $lastSequence,
+            'shipped_count' => $shippedCount,
+            'manifest_sha256' => $manifestSha,
+        ]);
+
+        return [
+            ...(array) DB::table('backup_binlog_checkpoints')->where('id', $id)->first(),
+            'deduplicated' => false,
+        ];
+    }
+
+    /**
+     * Independently retrieve an encrypted backup triplet (.enc + .sha256 + .hmac) from Google Drive
+     * into an isolated staging directory (never overwriting existing local backups), verify SHA-256,
+     * verify domain-separated HMAC-SHA256, and prove AES-256-CBC + gzip decryption using the independent key.
+     *
+     * @return array<string, mixed>
+     */
+    public function retrieveVerifiedExternalSnapshot(
+        int $snapshotId,
+        string $stagingDirectory,
+        ?User $actor = null,
+        ?string $encryptionKeyOverride = null,
+    ): array {
+        // Serialize access-token refresh/download against reconnect, disconnect,
+        // and retention pruning. An operation cannot outlive its connection scope.
+        return Cache::lock('wifi-roam:backup-operation', 7200)->get(
+            fn (): array => $this->retrieveVerifiedExternalSnapshotLocked($snapshotId, $stagingDirectory, $actor, $encryptionKeyOverride)
+        ) ?: throw new RuntimeException('BACKUP_OPERATION_IN_PROGRESS');
+    }
+
+    private function retrieveVerifiedExternalSnapshotLocked(
+        int $snapshotId,
+        string $stagingDirectory,
+        ?User $actor,
+        ?string $encryptionKeyOverride
+    ): array {
+        $snapshot = DB::table('backup_snapshots')->where('id', $snapshotId)->first();
+        if ($snapshot === null) {
+            throw new InvalidArgumentException('BACKUP_SNAPSHOT_NOT_FOUND');
+        }
+        if ((string) $snapshot->external_status !== 'VERIFIED' || empty($snapshot->external_file_id) || empty($snapshot->external_sha256)) {
+            throw new RuntimeException('BACKUP_EXTERNAL_SNAPSHOT_NOT_VERIFIED');
+        }
+
+        $catalog = is_string($snapshot->external_catalog) && $snapshot->external_catalog !== ''
+            ? json_decode($snapshot->external_catalog, true)
+            : null;
+        if (! is_array($catalog) || count($catalog) !== 3) {
+            throw new RuntimeException('BACKUP_EXTERNAL_CATALOG_INCOMPLETE');
+        }
+
+        $connection = $this->ensureGoogleDriveConnection();
+        $accessToken = $this->getAccessToken($connection);
+
+        $safeDir = rtrim($stagingDirectory, '/').'/retrieve_'.(int) $snapshot->id.'_'.bin2hex(random_bytes(4));
+        File::ensureDirectoryExists($safeDir, 0700, true);
+
+        try {
+            $encPath = null;
+            $shaPath = null;
+            $hmacPath = null;
+
+            $filename = (string) $snapshot->filename;
+            if ($filename !== basename($filename) || ! str_ends_with($filename, '.sql.gz.enc')) {
+                throw new RuntimeException('BACKUP_EXTERNAL_CATALOG_ENTRY_INVALID');
+            }
+            $expectedNames = [$filename, $filename.'.sha256', $filename.'.hmac'];
+            $seenNames = [];
+            $seenIds = [];
+            foreach ($catalog as $entry) {
+                if (! is_array($entry)
+                    || ! is_string($entry['id'] ?? null) || $entry['id'] === ''
+                    || ! is_string($entry['name'] ?? null) || ! in_array($entry['name'], $expectedNames, true)
+                    || ! is_string($entry['sha256'] ?? null) || preg_match('/^[a-f0-9]{64}$/iD', $entry['sha256']) !== 1
+                    || isset($seenNames[$entry['name']]) || isset($seenIds[$entry['id']])) {
+                    throw new RuntimeException('BACKUP_EXTERNAL_CATALOG_ENTRY_INVALID');
+                }
+                $entryName = $entry['name'];
+                $seenNames[$entryName] = true;
+                $seenIds[$entry['id']] = true;
+                $dest = $safeDir.'/'.$entryName;
+                $this->googleDrive->downloadEncryptedFile(
+                    accessToken: $accessToken,
+                    fileId: (string) $entry['id'],
+                    destinationPath: $dest,
+                    expectedSha256: (string) $entry['sha256'],
+                );
+
+                if (str_ends_with($entryName, '.sha256')) {
+                    $shaPath = $dest;
+                } elseif (str_ends_with($entryName, '.hmac')) {
+                    $hmacPath = $dest;
+                } else {
+                    $encPath = $dest;
+                }
+            }
+
+            if ($encPath === null || $shaPath === null || $hmacPath === null) {
+                throw new RuntimeException('BACKUP_EXTERNAL_COMPANIONS_MISSING');
+            }
+
+            $actualSha = hash_file('sha256', $encPath);
+            if ($actualSha === false || ! hash_equals(strtolower((string) $snapshot->external_sha256), strtolower($actualSha))) {
+                throw new RuntimeException('GOOGLE_DRIVE_RETRIEVAL_CORRUPT_CHECKSUM');
+            }
+            $recordedSha = trim(explode(' ', trim((string) file_get_contents($shaPath)))[0]);
+            if (! hash_equals(strtolower($actualSha), strtolower($recordedSha))) {
+                throw new RuntimeException('GOOGLE_DRIVE_RETRIEVAL_CORRUPT_CHECKSUM');
+            }
+
+            $encKey = $this->resolveEncryptionKey($encryptionKeyOverride);
+            $expectedHmac = trim(explode(' ', trim((string) file_get_contents($hmacPath)))[0]);
+            $macKey = hash('sha256', "wifi-roam:backup-hmac-v1\0".$encKey, true);
+            $actualHmac = hash_hmac_file('sha256', $encPath, $macKey);
+            if ($actualHmac === false || ! hash_equals(strtolower($expectedHmac), strtolower($actualHmac))) {
+                throw new RuntimeException('GOOGLE_DRIVE_RETRIEVAL_HMAC_FAILED');
+            }
+
+            try {
+                $this->inspectAuthenticatedSnapshot($encPath, $encKey);
+            } catch (\Throwable $e) {
+                throw new RuntimeException('GOOGLE_DRIVE_RETRIEVAL_DECRYPT_FAILED', previous: $e);
+            }
+
+            $this->recordAudit('BACKUP_EXTERNAL_RECOVERY_RETRIEVED', $actor, 'backup_snapshot', (int) $snapshot->id, [
+                'staging_dir' => $safeDir,
+                'sha256' => $actualSha,
+                'hmac_verified' => true,
+                'decrypt_and_gzip_verified' => true,
+            ]);
+
+            return [
+                'snapshot_id' => (int) $snapshot->id,
+                'staging_dir' => $safeDir,
+                'encrypted_path' => $encPath,
+                'sha256_path' => $shaPath,
+                'hmac_path' => $hmacPath,
+                'sha256_verified' => true,
+                'hmac_verified' => true,
+                'decrypt_and_gzip_verified' => true,
+                'retrieved_at_utc' => CarbonImmutable::now('UTC')->toIso8601String(),
+            ];
+        } catch (\Throwable $e) {
+            File::deleteDirectory($safeDir);
+            $this->recordAudit('BACKUP_EXTERNAL_RECOVERY_FAILED', $actor, 'backup_snapshot', (int) $snapshot->id, [
+                'reason' => SecretRedactor::redactText($e->getMessage()),
+            ]);
+            throw $e;
+        }
+    }
+
     public function verifySnapshotIntegrity(int $snapshotId, User $actor, ?string $encryptionKeyOverride = null): array
     {
         $snapshot = DB::table('backup_snapshots')->where('id', $snapshotId)->first();
@@ -893,6 +1220,204 @@ final class BackupAndRecoveryService
         ];
     }
 
+    /**
+     * Ingest an HMAC-SHA256 authenticated isolated PITR recovery drill receipt emitted by
+     * infra/scripts/restore-mariadb-pitr.sh after real restore, binlog replay, and reconciliation
+     * (Steps 24.8-24.10 / 25.5 / ADR-013).
+     *
+     * Never releases safety holds or triggers production cutover automatically.
+     *
+     * @param  array<string, mixed>  $receipt
+     * @return array<string, mixed>
+     */
+    public function ingestIsolatedRecoveryDrillReceipt(
+        array $receipt,
+        ?User $actor = null,
+        ?string $encryptionKeyOverride = null,
+    ): array {
+        if (($receipt['schema'] ?? null) !== self::RECOVERY_DRILL_RECEIPT_SCHEMA) {
+            throw new InvalidArgumentException('RECOVERY_DRILL_RECEIPT_SCHEMA_INVALID');
+        }
+
+        $drillUuid = trim((string) ($receipt['drill_uuid'] ?? ''));
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $drillUuid) !== 1) {
+            throw new InvalidArgumentException('RECOVERY_DRILL_RECEIPT_UUID_INVALID');
+        }
+
+        $envType = (string) ($receipt['environment_type'] ?? '');
+        if (! in_array($envType, ['ISOLATED_LOCAL', 'EXTERNAL_DRIVE'], true)) {
+            throw new InvalidArgumentException('RECOVERY_DRILL_ENVIRONMENT_INVALID');
+        }
+
+        $snapshotSha = strtolower(trim((string) ($receipt['snapshot_sha256'] ?? '')));
+        $manifestSha = strtolower(trim((string) ($receipt['manifest_sha256'] ?? '')));
+        $providedHmac = strtolower(trim((string) ($receipt['hmac_sha256'] ?? '')));
+        if (
+            preg_match('/^[a-f0-9]{64}$/', $snapshotSha) !== 1
+            || preg_match('/^[a-f0-9]{64}$/', $manifestSha) !== 1
+            || preg_match('/^[a-f0-9]{64}$/', $providedHmac) !== 1
+        ) {
+            throw new InvalidArgumentException('RECOVERY_DRILL_RECEIPT_DIGEST_INVALID');
+        }
+
+        // Reject incomplete, preflight-only, or un-reconciled evidence fail-closed.
+        if (
+            ($receipt['isolated_target_verified'] ?? false) !== true
+            || ($receipt['database_restored'] ?? false) !== true
+            || ($receipt['binlogs_replayed'] ?? false) !== true
+            || ($receipt['reconciliation_passed'] ?? false) !== true
+        ) {
+            throw new RuntimeException('RECOVERY_DRILL_INCOMPLETE_EVIDENCE');
+        }
+
+        $segmentsReplayed = (int) ($receipt['segments_replayed'] ?? 0);
+        $targetServerId = (int) ($receipt['target_server_id'] ?? 0);
+        if ($segmentsReplayed < 1 || $targetServerId < 1) {
+            throw new InvalidArgumentException('RECOVERY_DRILL_METADATA_INVALID');
+        }
+
+        if (! isset($receipt['measured_rpo_seconds']) || ! is_int($receipt['measured_rpo_seconds']) || $receipt['measured_rpo_seconds'] < 0) {
+            throw new InvalidArgumentException('RECOVERY_DRILL_RPO_MEASUREMENT_REQUIRED');
+        }
+        if (! isset($receipt['measured_rto_seconds']) || ! is_int($receipt['measured_rto_seconds']) || $receipt['measured_rto_seconds'] < 0) {
+            throw new InvalidArgumentException('RECOVERY_DRILL_RTO_MEASUREMENT_REQUIRED');
+        }
+        $measuredRpo = $receipt['measured_rpo_seconds'];
+        $measuredRto = $receipt['measured_rto_seconds'];
+
+        $encKey = $this->resolveEncryptionKey($encryptionKeyOverride);
+        $payloadForSigning = $receipt;
+        unset($payloadForSigning['hmac_sha256']);
+        $canonicalPayload = self::canonicalizeReceiptPayload($payloadForSigning);
+        $canonicalJson = json_encode($canonicalPayload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $macKey = hash('sha256', "wifi-roam:recovery-drill-receipt-v1\0".$encKey, true);
+        $expectedHmac = hash_hmac('sha256', $canonicalJson, $macKey);
+
+        if (! hash_equals($expectedHmac, $providedHmac)) {
+            throw new RuntimeException('RECOVERY_DRILL_RECEIPT_HMAC_FAILED');
+        }
+
+        $existing = DB::table('backup_recovery_drills')->where('drill_uuid', $drillUuid)->first();
+        if ($existing !== null) {
+            $existingEv = is_string($existing->evidence_json ?? null) ? json_decode($existing->evidence_json, true) : null;
+            if (
+                is_array($existingEv)
+                && hash_equals((string) ($existingEv['hmac_sha256'] ?? ''), $providedHmac)
+                && hash_equals((string) ($existingEv['manifest_sha256'] ?? ''), $manifestSha)
+            ) {
+                return [
+                    'drill_id' => (int) $existing->id,
+                    'drill_uuid' => $drillUuid,
+                    'status' => (string) $existing->status,
+                    'environment_type' => (string) $existing->environment_type,
+                    'measured_rpo_seconds' => (int) $existing->measured_rpo_seconds,
+                    'measured_rto_seconds' => (int) $existing->measured_rto_seconds,
+                    'reconciliation_passed' => (bool) $existing->reconciliation_passed,
+                    'deduplicated' => true,
+                    'safety_hold_released' => false,
+                ];
+            }
+            throw new RuntimeException('RECOVERY_DRILL_RECEIPT_UUID_CONFLICT');
+        }
+
+        $rpoMet = $measuredRpo <= self::MAX_RPO_SECONDS;
+        $rtoMet = $measuredRto <= self::MAX_RTO_SECONDS;
+        $status = ($rpoMet && $rtoMet) ? 'PASSED' : 'FAILED';
+
+        $matchedSnapshot = DB::table('backup_snapshots')
+            ->where('local_sha256', $snapshotSha)
+            ->orWhere('external_sha256', $snapshotSha)
+            ->orderByDesc('id')
+            ->first();
+
+        $startedAt = isset($receipt['started_at_utc'])
+            ? CarbonImmutable::parse((string) $receipt['started_at_utc'], 'UTC')
+            : CarbonImmutable::now('UTC');
+        $completedAt = isset($receipt['completed_at_utc'])
+            ? CarbonImmutable::parse((string) $receipt['completed_at_utc'], 'UTC')
+            : CarbonImmutable::now('UTC');
+
+        $evidence = [
+            'receipt_schema' => self::RECOVERY_DRILL_RECEIPT_SCHEMA,
+            'receipt_authenticated' => true,
+            'hmac_sha256' => $providedHmac,
+            'isolated_target_verified' => true,
+            'target_server_id' => $targetServerId,
+            'snapshot_sha256' => $snapshotSha,
+            'manifest_sha256' => $manifestSha,
+            'segments_replayed' => $segmentsReplayed,
+            'database_restored' => true,
+            'binlogs_replayed' => true,
+            'reconciliation_passed' => true,
+            'rpo_target_seconds' => self::MAX_RPO_SECONDS,
+            'rto_target_seconds' => self::MAX_RTO_SECONDS,
+            'rpo_met' => $rpoMet,
+            'rto_met' => $rtoMet,
+            'safety_hold_released' => false,
+        ];
+
+        $drillId = DB::table('backup_recovery_drills')->insertGetId([
+            'drill_uuid' => $drillUuid,
+            'backup_snapshot_id' => $matchedSnapshot !== null ? (int) $matchedSnapshot->id : null,
+            'environment_type' => $envType,
+            'status' => $status,
+            'measured_rpo_seconds' => $measuredRpo,
+            'measured_rto_seconds' => $measuredRto,
+            'reconciliation_passed' => true,
+            'evidence_json' => json_encode($evidence, JSON_THROW_ON_ERROR),
+            'executed_by_user_id' => $actor?->id,
+            'started_at_utc' => $startedAt,
+            'completed_at_utc' => $completedAt,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->recordAudit('BACKUP_RECOVERY_DRILL_RECEIPT_INGESTED', $actor, 'backup_recovery_drill', (int) $drillId, [
+            'drill_uuid' => $drillUuid,
+            'environment_type' => $envType,
+            'status' => $status,
+            'measured_rpo_seconds' => $measuredRpo,
+            'measured_rto_seconds' => $measuredRto,
+            'rpo_met' => $rpoMet,
+            'rto_met' => $rtoMet,
+            'safety_hold_released' => false,
+        ]);
+
+        return [
+            'drill_id' => (int) $drillId,
+            'drill_uuid' => $drillUuid,
+            'status' => $status,
+            'environment_type' => $envType,
+            'measured_rpo_seconds' => $measuredRpo,
+            'measured_rto_seconds' => $measuredRto,
+            'rpo_met' => $rpoMet,
+            'rto_met' => $rtoMet,
+            'reconciliation_passed' => true,
+            'deduplicated' => false,
+            'safety_hold_released' => false,
+        ];
+    }
+
+    /**
+     * Preserve JSON list order and recursively sort object keys before signing.
+     *
+     * @param  array<array-key, mixed>  $data
+     * @return array<array-key, mixed>
+     */
+    private static function canonicalizeReceiptPayload(array $data): array
+    {
+        if (! array_is_list($data)) {
+            ksort($data);
+        }
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = self::canonicalizeReceiptPayload($value);
+            }
+        }
+
+        return $data;
+    }
+
     private function ensurePolicy(): object
     {
         $row = DB::table('backup_policies')->orderBy('id')->first();
@@ -941,11 +1466,20 @@ final class BackupAndRecoveryService
         }
 
         $keyFile = trim((string) config('wifi_roam.backup_policy.encryption_key_file', ''));
-        if ($keyFile !== '' && is_file($keyFile) && is_readable($keyFile)) {
-            $contents = trim((string) file_get_contents($keyFile));
-            if ($contents !== '') {
-                return $contents;
+        if ($keyFile !== '') {
+            if (! is_file($keyFile) || ! is_readable($keyFile)) {
+                throw new RuntimeException('BACKUP_ENCRYPTION_KEY_FILE_UNREADABLE');
             }
+            $perms = @fileperms($keyFile);
+            if ($perms !== false && ($perms & 0007) !== 0) {
+                throw new RuntimeException('BACKUP_ENCRYPTION_KEY_FILE_INSECURE_PERMISSIONS');
+            }
+            $contents = trim((string) file_get_contents($keyFile));
+            if ($contents === '') {
+                throw new RuntimeException('BACKUP_ENCRYPTION_KEY_FILE_EMPTY');
+            }
+
+            return $contents;
         }
 
         $envKey = trim((string) config('wifi_roam.backup_policy.encryption_key', ''));
@@ -1124,14 +1658,25 @@ final class BackupAndRecoveryService
 
     private function getAccessToken(object $connection): string
     {
+        if ($connection->status !== 'CONNECTED') {
+            throw new RuntimeException('GOOGLE_DRIVE_OAUTH_RECONNECT_REQUIRED');
+        }
+
         if ($connection->encrypted_access_token !== null && $connection->token_expires_at_utc !== null
             && CarbonImmutable::parse((string) $connection->token_expires_at_utc, 'UTC')->isAfter(CarbonImmutable::now('UTC')->addMinutes(5))) {
-            return Crypt::decryptString((string) $connection->encrypted_access_token);
+            $token = Crypt::decryptString((string) $connection->encrypted_access_token);
+            if (trim($token) !== '') {
+                return $token;
+            }
         }
         if ($connection->encrypted_refresh_token === null) {
             throw new RuntimeException('GOOGLE_DRIVE_OAUTH_RECONNECT_REQUIRED');
         }
-        $refreshed = $this->googleDrive->refreshAccessToken(Crypt::decryptString((string) $connection->encrypted_refresh_token));
+        $refreshToken = Crypt::decryptString((string) $connection->encrypted_refresh_token);
+        if (trim($refreshToken) === '') {
+            throw new RuntimeException('GOOGLE_DRIVE_OAUTH_RECONNECT_REQUIRED');
+        }
+        $refreshed = $this->googleDrive->refreshAccessToken($refreshToken);
         DB::table('backup_provider_connections')->where('id', $connection->id)->update([
             'encrypted_access_token' => Crypt::encryptString($refreshed['access_token']),
             'token_expires_at_utc' => now()->addSeconds($refreshed['expires_in']),
@@ -1253,14 +1798,23 @@ final class BackupAndRecoveryService
         $statusPath = (string) config('wifi_roam.backup_status_path', storage_path('app/backup_status.json'));
         File::ensureDirectoryExists(dirname($statusPath), 0750, true);
 
+        $nowIso = CarbonImmutable::now('UTC')->toIso8601String();
+        $offServerSynced = strtoupper($externalStatus) === 'VERIFIED';
+
         $payload = [
-            'status' => 'ok',
-            'last_success_utc' => CarbonImmutable::now('UTC')->toIso8601String(),
+            'status' => 'success',
+            'completed_at_utc' => $nowIso,
+            'last_success_utc' => $nowIso,
+            'encrypted' => true,
             'filename' => $filename,
+            'sha256' => $localSha256,
             'local_sha256' => $localSha256,
+            'local_status' => 'VERIFIED',
             'external_status' => $externalStatus,
+            'off_server_synced' => $offServerSynced,
         ];
         file_put_contents($statusPath, json_encode($payload, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+        @chmod($statusPath, 0600);
     }
 
     /**
@@ -1288,19 +1842,89 @@ final class BackupAndRecoveryService
         $status = $this->getStatus();
         $rpo = $status['binlog_rpo_status'];
         $alertsEmitted = [];
+        $hourBucket = CarbonImmutable::now('UTC')->format('YmdH');
 
-        if (($rpo['breach_detected'] ?? false) === true) {
+        $rpoState = (string) ($rpo['state'] ?? 'UNKNOWN');
+        if ($rpoState === 'RPO_BREACHED') {
             $age = (string) ($rpo['latest_age_minutes'] ?? 'unknown');
             $target = (string) ($rpo['target_minutes'] ?? self::MAX_BINLOG_INTERVAL_MINUTES);
             $this->notifyBackupOperators(
                 eventType: 'BACKUP_BINLOG_RPO_BREACH',
-                titleAr: 'تنبيه RPO: تأخر شحن سجلات MariaDB binlog عن 15 دقيقة',
-                titleEn: 'RPO Alert: MariaDB binlog checkpoint exceeded 15-minute target',
-                bodyAr: "آخر نقطة binlog عمرها {$age} دقيقة (الحد المستهدف {$target} دقيقة). يرجى فحص ship-mariadb-binlogs.sh.",
-                bodyEn: "Latest binlog checkpoint age is {$age} minutes (target {$target} minutes). Please inspect ship-mariadb-binlogs.sh.",
+                titleAr: 'تنبيه RPO: تأخر شحن سجلات MariaDB binlog عن الحد المستهدف',
+                titleEn: 'RPO Alert: MariaDB binlog checkpoint exceeded target',
+                bodyAr: "آخر نقطة binlog خارجية موثقة عمرها {$age} دقيقة (الحد المستهدف {$target} دقيقة). يرجى فحص ship-mariadb-binlogs.sh.",
+                bodyEn: "Latest verified off-host binlog checkpoint age is {$age} minutes (target {$target} minutes). Please inspect ship-mariadb-binlogs.sh.",
                 fallbackActor: $actor,
+                dedupKey: "backup:rpo-breach:{$hourBucket}",
             );
             $alertsEmitted[] = 'BACKUP_BINLOG_RPO_BREACH';
+        } elseif ($rpoState === 'NO_CHECKPOINTS_YET') {
+            $this->notifyBackupOperators(
+                eventType: 'BACKUP_BINLOG_NO_CHECKPOINTS',
+                titleAr: 'تنبيه نسخ احتياطي: لا توجد نقاط MariaDB binlog مسجلة بعد',
+                titleEn: 'Backup Alert: No MariaDB binlog checkpoints recorded yet',
+                bodyAr: 'لم يتم تسجيل أي نقطة شحن لسجلات MariaDB binlog بعد؛ حالة الاسترداد اللحظي (RPO) غير موثّقة وتُعد مخاطرة تشغيلية.',
+                bodyEn: 'No MariaDB binlog shipping checkpoints have been recorded yet; RPO recovery evidence is missing and treated as operational risk.',
+                fallbackActor: $actor,
+                dedupKey: "backup:binlog-none:{$hourBucket}",
+            );
+            $alertsEmitted[] = 'BACKUP_BINLOG_NO_CHECKPOINTS';
+        } elseif (in_array($rpoState, ['OFF_HOST_CHAIN_UNVERIFIED', 'UNKNOWN'], true)) {
+            $this->notifyBackupOperators(
+                eventType: 'BACKUP_BINLOG_OFF_HOST_UNVERIFIED',
+                titleAr: 'تنبيه نسخ احتياطي: سلسلة MariaDB binlog غير موثقة خارج الخادم',
+                titleEn: 'Backup Alert: MariaDB binlog off-host chain unverified',
+                bodyAr: 'توجد نقاط binlog محلية فقط دون دليل تحقق خارجي سليم السلسلة؛ لا يمكن اعتمادها للاسترداد الخارجي.',
+                bodyEn: 'Only local or unverified MariaDB binlog checkpoints exist; off-host recoverability is unverified.',
+                fallbackActor: $actor,
+                dedupKey: "backup:binlog-offhost-unverified:{$hourBucket}",
+            );
+            $alertsEmitted[] = 'BACKUP_BINLOG_OFF_HOST_UNVERIFIED';
+        }
+
+        if ((int) ($rpo['chain_broken_count'] ?? 0) > 0) {
+            $broken = (int) $rpo['chain_broken_count'];
+            $this->notifyBackupOperators(
+                eventType: 'BACKUP_BINLOG_CHAIN_BROKEN',
+                titleAr: 'تنبيه حرج: كسر في سلسلة MariaDB binlog',
+                titleEn: 'Critical Alert: Broken MariaDB binlog checkpoint chain detected',
+                bodyAr: "تم رصد {$broken} نقطة سجل ثنائي بسلسلة غير صالحة (chain_valid=false). يلزم أخذ نسخة كاملة موثقة فورًا.",
+                bodyEn: "{$broken} MariaDB binlog checkpoint(s) failed chain integrity (chain_valid=false). Take a verified full backup immediately.",
+                fallbackActor: $actor,
+                dedupKey: "backup:binlog-chain-broken:{$hourBucket}",
+            );
+            $alertsEmitted[] = 'BACKUP_BINLOG_CHAIN_BROKEN';
+        }
+
+        if ((int) ($status['retained_verified_count'] ?? 0) === 0) {
+            $this->notifyBackupOperators(
+                eventType: 'BACKUP_FULL_SNAPSHOT_MISSING',
+                titleAr: 'تنبيه نسخ احتياطي: لا توجد نسخة كاملة محلية موثقة محتفظ بها',
+                titleEn: 'Backup Alert: No retained locally verified full snapshot',
+                bodyAr: 'لا توجد أي نسخة قاعدة بيانات كاملة محلية موثقة حاليًا.',
+                bodyEn: 'Zero retained locally verified full database snapshots currently exist.',
+                fallbackActor: $actor,
+                dedupKey: "backup:full-missing:{$hourBucket}",
+            );
+            $alertsEmitted[] = 'BACKUP_FULL_SNAPSHOT_MISSING';
+        } else {
+            $hasExternalVerified = collect($status['snapshots'] ?? [])->contains(
+                static fn (array $snap): bool => ($snap['scope'] ?? '') === 'FULL_DATABASE'
+                    && ($snap['is_retained'] ?? false) === true
+                    && ($snap['external_status'] ?? '') === 'VERIFIED'
+            );
+            if (! $hasExternalVerified) {
+                $this->notifyBackupOperators(
+                    eventType: 'BACKUP_OFF_HOST_SNAPSHOT_UNVERIFIED',
+                    titleAr: 'تنبيه نسخ احتياطي: لا توجد نسخة كاملة موثقة خارج الخادم',
+                    titleEn: 'Backup Alert: No retained off-host verified full snapshot',
+                    bodyAr: 'توجد نسخة محلية موثقة فقط دون نسخة خارجية موثقة في Google Drive.',
+                    bodyEn: 'Only local verified snapshot(s) exist; no retained full database snapshot is verified off-host.',
+                    fallbackActor: $actor,
+                    dedupKey: "backup:offhost-snapshot-unverified:{$hourBucket}",
+                );
+                $alertsEmitted[] = 'BACKUP_OFF_HOST_SNAPSHOT_UNVERIFIED';
+            }
         }
 
         $connection = $this->ensureGoogleDriveConnection();
@@ -1314,6 +1938,7 @@ final class BackupAndRecoveryService
                     bodyAr: 'ستنتهي صلاحية توكن Google Drive خلال أقل من 24 ساعة. يرجى تجديد الربط لضمان استمرار النسخ الخارجي.',
                     bodyEn: 'Google Drive OAuth token expires within 24 hours. Please refresh or reconnect to maintain external backups.',
                     fallbackActor: $actor,
+                    dedupKey: "backup:gdrive-token-expiring:{$hourBucket}",
                 );
                 $alertsEmitted[] = 'BACKUP_GOOGLE_DRIVE_TOKEN_EXPIRING';
             }
@@ -1329,16 +1954,25 @@ final class BackupAndRecoveryService
      * @param  list<array<string, mixed>>  $binlogs
      * @return array<string, mixed>
      */
-    private function computeBinlogRpoStatus(array $binlogs, int $targetMinutes): array
+    private function computeBinlogRpoStatus(array $binlogs, int $targetMinutes, bool $hasVerifiedRestoreDrill = false): array
     {
         if ($binlogs === []) {
             return [
                 'target_minutes' => $targetMinutes,
                 'latest_age_minutes' => null,
                 'breach_detected' => false,
+                'alert_required' => true,
+                'risk_level' => 'warning',
+                'chain_broken_count' => 0,
+                'local_latest_shipped_at_utc' => null,
+                'external_verified_at_utc' => null,
+                'rpo_rto_verified_by_restore_drill' => $hasVerifiedRestoreDrill,
                 'state' => 'NO_CHECKPOINTS_YET',
             ];
         }
+
+        $brokenCount = count(array_filter($binlogs, static fn (array $row): bool => ! (bool) ($row['chain_valid'] ?? false)));
+        $localLatest = (string) ($binlogs[0]['shipped_at_utc'] ?? '');
 
         // A locally captured coordinate does not establish an independently recoverable binlog.
         $verified = array_values(array_filter($binlogs, static fn (array $row): bool => $row['external_status'] === 'VERIFIED' && $row['chain_valid']));
@@ -1347,6 +1981,12 @@ final class BackupAndRecoveryService
                 'target_minutes' => $targetMinutes,
                 'latest_age_minutes' => null,
                 'breach_detected' => false,
+                'alert_required' => true,
+                'risk_level' => $brokenCount > 0 ? 'critical' : 'warning',
+                'chain_broken_count' => $brokenCount,
+                'local_latest_shipped_at_utc' => $localLatest !== '' ? $localLatest : null,
+                'external_verified_at_utc' => null,
+                'rpo_rto_verified_by_restore_drill' => $hasVerifiedRestoreDrill,
                 'state' => 'OFF_HOST_CHAIN_UNVERIFIED',
             ];
         }
@@ -1357,6 +1997,12 @@ final class BackupAndRecoveryService
                 'target_minutes' => $targetMinutes,
                 'latest_age_minutes' => null,
                 'breach_detected' => false,
+                'alert_required' => true,
+                'risk_level' => 'warning',
+                'chain_broken_count' => $brokenCount,
+                'local_latest_shipped_at_utc' => $localLatest !== '' ? $localLatest : null,
+                'external_verified_at_utc' => null,
+                'rpo_rto_verified_by_restore_drill' => $hasVerifiedRestoreDrill,
                 'state' => 'UNKNOWN',
             ];
         }
@@ -1368,7 +2014,13 @@ final class BackupAndRecoveryService
             'target_minutes' => $targetMinutes,
             'latest_age_minutes' => $ageMinutes,
             'breach_detected' => $breached,
-            'state' => $breached ? 'RPO_BREACHED' : 'WITHIN_TARGET',
+            'alert_required' => $breached || $brokenCount > 0,
+            'risk_level' => ($breached || $brokenCount > 0) ? 'critical' : 'none',
+            'chain_broken_count' => $brokenCount,
+            'local_latest_shipped_at_utc' => $localLatest !== '' ? $localLatest : null,
+            'external_verified_at_utc' => $latestShipped,
+            'rpo_rto_verified_by_restore_drill' => $hasVerifiedRestoreDrill,
+            'state' => $breached ? 'RPO_BREACHED' : ($brokenCount > 0 ? 'CHAIN_BROKEN' : 'WITHIN_TARGET'),
         ];
     }
 
@@ -1379,11 +2031,8 @@ final class BackupAndRecoveryService
         string $bodyAr,
         string $bodyEn,
         ?User $fallbackActor = null,
+        ?string $dedupKey = null,
     ): void {
-        if ($this->notifications === null) {
-            return;
-        }
-
         try {
             $recipientIds = DB::table('users')
                 ->join('role_user', 'role_user.user_id', '=', 'users.id')
@@ -1407,6 +2056,7 @@ final class BackupAndRecoveryService
                     titleEn: $titleEn,
                     bodyAr: $bodyAr,
                     bodyEn: $bodyEn,
+                    dedupKey: $dedupKey,
                 );
             }
         } catch (\Throwable $e) {

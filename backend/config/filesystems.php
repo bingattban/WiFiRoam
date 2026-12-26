@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        'recharge_evidence' => [
+            'driver' => 'local',
+            'root' => env('WIFI_ROAM_RECHARGE_EVIDENCE_DIR', storage_path('app/private/wallet_recharge_evidence')),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

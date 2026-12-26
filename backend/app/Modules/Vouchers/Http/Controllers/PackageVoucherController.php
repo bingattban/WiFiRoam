@@ -48,6 +48,7 @@ final class PackageVoucherController extends Controller
                 'code' => (string) $pkg->code,
                 'name_ar' => (string) $pkg->name_ar,
                 'name_en' => (string) $pkg->name_en,
+                'visual_tier' => (string) ($pkg->visual_tier ?? 'generic'),
                 'status' => (string) $pkg->status,
                 'versions' => $versions,
             ];
@@ -68,6 +69,7 @@ final class PackageVoucherController extends Controller
             'code' => ['required', 'string', 'max:64', 'unique:packages,code'],
             'name_ar' => ['required', 'string', 'max:160'],
             'name_en' => ['required', 'string', 'max:160'],
+            'visual_tier' => ['sometimes', 'nullable', 'in:economy_daily,economy_weekly,economy_monthly,standard_daily,standard_weekly,standard_monthly,generic'],
             'package_model' => ['sometimes', 'nullable', 'in:DATA_ONLY,TIME_ONLY,COMBINED,DATA_UNLIMITED'],
             'data_limit_bytes' => ['nullable', 'integer', 'min:0'],
             'time_limit_seconds' => ['nullable', 'integer', 'min:1'],
@@ -88,6 +90,7 @@ final class PackageVoucherController extends Controller
                     'code' => $validated['code'],
                     'name_ar' => $validated['name_ar'],
                     'name_en' => $validated['name_en'],
+                    'visual_tier' => $validated['visual_tier'] ?? 'generic',
                     'package_model' => $validated['package_model'] ?? null,
                     'data_limit_bytes' => isset($validated['data_limit_bytes']) ? (int) $validated['data_limit_bytes'] : null,
                     'time_limit_seconds' => isset($validated['time_limit_seconds']) ? (int) $validated['time_limit_seconds'] : null,
@@ -205,7 +208,11 @@ final class PackageVoucherController extends Controller
             return ApiResponse::error('VOUCHER_BATCH_REJECTED', $e->getMessage(), 422, [], $request);
         }
 
-        return ApiResponse::ok($batch, 201, $request);
+        return ApiResponse::ok($batch, 201, $request)
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', '0')
+            ->header('Referrer-Policy', 'no-referrer');
     }
 
     public function updatePackageStatus(Request $request, int $packageId): JsonResponse
@@ -222,17 +229,28 @@ final class PackageVoucherController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => ['required', 'in:ACTIVE,DISABLED'],
+            'status' => ['required_without:visual_tier', 'in:ACTIVE,DISABLED'],
+            'visual_tier' => ['sometimes', 'in:economy_daily,economy_weekly,economy_monthly,standard_daily,standard_weekly,standard_monthly,generic'],
         ]);
 
-        DB::table('packages')->where('id', $packageId)->update([
-            'status' => $validated['status'],
-            'updated_at' => now('UTC'),
-        ]);
+        $updates = ['updated_at' => now('UTC')];
+        if (isset($validated['status'])) {
+            $updates['status'] = $validated['status'];
+        }
+        if (isset($validated['visual_tier'])) {
+            $updates['visual_tier'] = $validated['visual_tier'];
+        }
 
-        $this->audit->record('package.status_changed', $user->id, $user->roleSlugs()[0] ?? null, null, 'package', (string) $packageId, null, $validated, $request);
+        DB::table('packages')->where('id', $packageId)->update($updates);
 
-        return ApiResponse::ok(['id' => $packageId, 'status' => $validated['status']], 200, $request);
+        $action = isset($validated['status']) ? 'package.status_changed' : 'package.visual_tier_updated';
+        $this->audit->record($action, $user->id, $user->roleSlugs()[0] ?? null, null, 'package', (string) $packageId, null, $validated, $request);
+
+        return ApiResponse::ok([
+            'id' => $packageId,
+            'status' => (string) ($validated['status'] ?? $pkg->status),
+            'visual_tier' => (string) ($validated['visual_tier'] ?? ($pkg->visual_tier ?? 'generic')),
+        ], 200, $request);
     }
 
     public function indexVoucherBatches(Request $request): JsonResponse
@@ -297,7 +315,7 @@ final class PackageVoucherController extends Controller
         }
 
         $validated = $request->validate([
-            'target_status' => ['required', 'in:SUSPENDED,CANCELLED,EXPIRED,REACTIVATE'],
+            'target_status' => ['required', 'in:SUSPENDED,CANCELLED,REVOKED,EXPIRED,REACTIVATE'],
             'reason_code' => ['required', 'string', 'max:64'],
         ]);
 

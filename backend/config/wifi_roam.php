@@ -17,6 +17,15 @@ return [
         'radclient_binary' => env('WIFI_ROAM_RADCLIENT_BIN', 'radclient'),
         'disconnect_timeout_seconds' => (int) env('WIFI_ROAM_DISCONNECT_TIMEOUT_SECONDS', 3),
         'disconnect_retries' => (int) env('WIFI_ROAM_DISCONNECT_RETRIES', 2),
+        'require_nas_source_ip' => (bool) env('WIFI_ROAM_RADIUS_REQUIRE_NAS_SOURCE_IP', false),
+        'clients_d_dir' => env('WIFI_ROAM_FREERADIUS_CLIENTS_DIR', storage_path('app/freeradius/clients.d')),
+        'clients_backup_dir' => env('WIFI_ROAM_FREERADIUS_CLIENTS_BACKUP_DIR', storage_path('app/freeradius/backups')),
+        'freeradius_binary' => env('WIFI_ROAM_FREERADIUS_BIN', 'freeradius'),
+        'freeradius_config_dir' => env('WIFI_ROAM_FREERADIUS_CONF_DIR', '/etc/raddb'),
+    ],
+    'exports' => [
+        'use_chromium_pdf' => (bool) env('WIFI_ROAM_USE_CHROMIUM_PDF', true),
+        'chromium_binary' => env('WIFI_ROAM_CHROMIUM_BIN', ''),
     ],
     'monitoring' => [
         'queue_backlog_warn_threshold' => (int) env('WIFI_ROAM_QUEUE_WARN_THRESHOLD', 50),
@@ -39,14 +48,20 @@ return [
     // OD-20261221: deliberately source-controlled; not an environment or UI toggle.
     'release_access' => [
         'agent_sales_enabled' => false,
-        'customer_accounts_enabled' => false,
+        'customer_accounts_enabled' => true,
     ],
     'commercial_policy' => [
         'rounding_scale' => 4, // ADR-009: DECIMAL(18,4) internal precision
         'yer_display_decimals' => 2, // ADR-009: exactly 2 decimal places in YER display with English digits
         'require_per_partner_tariff' => true, // ADR-009: no hardcoded commercial rates
         'require_per_partner_platform_commission' => true, // ADR-010: configurable per package/network
-        'allow_direct_customer_checkout' => false, // ADR-010 / v1.4: no direct customer purchase/checkout on server
+        'allow_direct_customer_checkout' => false, // ADR-010 / v1.4: no external payment gateway checkout
+        'allow_customer_wallet_purchase' => true, // Internal wallet-only internet card purchasing
+        'customer_purchase_min_quantity' => max(1, (int) env('WIFI_ROAM_CUSTOMER_PURCHASE_MIN_QTY', 1)),
+        'customer_purchase_max_quantity' => max(1, (int) env('WIFI_ROAM_CUSTOMER_PURCHASE_MAX_QTY', 20)),
+        'customer_purchase_allow_partial_fulfillment' => false, // Owner-locked: full-quantity atomic orders only
+        'customer_purchase_tx_max_attempts' => max(1, min(5, (int) env('WIFI_ROAM_CUSTOMER_PURCHASE_TX_ATTEMPTS', 3))),
+        'allow_external_payment_gateways' => false, // External payment gateways remain prohibited
         'allow_customer_refunds' => false, // ADR-011: no ordinary customer refund for unused or partly used cards
         'allow_unused_balance_refunds' => false, // ADR-011: usage-only ceiling, no unused-balance refund
         'recognize_expired_breakage_as_revenue' => false, // ADR-011: expired unused balance is not platform revenue
@@ -64,6 +79,8 @@ return [
         'rto_target_minutes' => 60,
         'local_backup_dir' => env('WIFI_ROAM_LOCAL_BACKUP_DIR', storage_path('app/backups/db')),
         'binlog_archive_dir' => env('WIFI_ROAM_BINLOG_ARCHIVE_DIR', storage_path('app/backups/binlog')),
+        'private_evidence_dir' => env('WIFI_ROAM_RECHARGE_EVIDENCE_DIR', storage_path('app/private/wallet_recharge_evidence')),
+        'include_wallet_recharge_evidence' => true,
         'encryption_key_file' => env('BACKUP_ENCRYPTION_KEY_FILE', ''),
         'encryption_key' => env('BACKUP_ENCRYPTION_KEY', ''),
         'encryption_key_ref' => env('WIFI_ROAM_BACKUP_KEY_REF', 'external-owner-vault:key-v1'),
@@ -78,6 +95,22 @@ return [
             'drive_api_base' => 'https://www.googleapis.com/drive/v3',
             'drive_upload_base' => 'https://www.googleapis.com/upload/drive/v3',
         ],
+    ],
+    'wallet_recharge_evidence' => [
+        'disk' => env('WIFI_ROAM_RECHARGE_EVIDENCE_DISK', 'recharge_evidence'),
+        'max_file_size_bytes' => max(65_536, (int) env('WIFI_ROAM_RECHARGE_EVIDENCE_MAX_BYTES', 5_242_880)),
+        'max_attachments_per_request' => max(1, min(10, (int) env('WIFI_ROAM_RECHARGE_EVIDENCE_MAX_FILES', 5))),
+        'allowed_mime_types' => ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+        'allowed_extensions' => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+        'evidence_required_methods' => ['BANK_TRANSFER', 'REMITTANCE', 'ELECTRONIC_WALLET'],
+        'malware_scanner_enabled' => (bool) env('WIFI_ROAM_MALWARE_SCANNER_ENABLED', false),
+        'malware_scanner_binary' => env('WIFI_ROAM_MALWARE_SCANNER_BIN', 'clamscan'),
+        'malware_scanner_fail_closed' => (bool) env('WIFI_ROAM_MALWARE_SCANNER_FAIL_CLOSED', true),
+    ],
+    'wallet_funding_deduplication' => [
+        'cash_receipt_prefix' => env('WIFI_ROAM_CASH_RECEIPT_PREFIX', 'CASH'),
+        'provider_aliases' => [],
+        'strip_leading_zeros_providers' => ['KURAIMI', 'CAC_BANK'],
     ],
     'feature_flags' => [
         'time_only_and_open_plan_enabled' => (bool) env('WIFI_ROAM_OPEN_PLAN_ENABLED', false), // ADR-012: deferred by default

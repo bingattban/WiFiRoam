@@ -1,9 +1,9 @@
 # Wi-Fi Roam — Requirements Specification (Phase 01)
 
-- **Document Version**: 1.2
-- **Date**: 2026-12-20
+- **Document Version**: 1.3
+- **Date**: 2026-12-23
 - **Roadmap Coverage**: Phase 01 (Steps 01.1–01.11)
-- **Governing Baseline**: `Wi-Fi-Roam-Technical-Specification-v2.3.txt` (`A01`–`A46`, including corrected `A13`), `Approved-Owner-Decisions-EN-v1.2.txt` (`OD-20261220`, `OD-20261220-HOTSPOT`), and `Wi-Fi-Roam-Hotspot-Page-Management-Specification-EN-v1.1.txt` (`LP-01`–`LP-07`)
+- **Governing Baseline**: `OD-20261225-CUSTOMER-ACCESS.md` (customer scope only), `OD-20261221-STOCK-FUNDING.md`, and `OD-20261221-RELEASE-ACCESS.md` (all remaining scope) > `Approved-Owner-Decisions-EN-v1.2.txt` (`OD-20261220`, `OD-20261220-HOTSPOT`) > `Wi-Fi-Roam-Hotspot-Page-Management-Specification-EN-v1.1.txt` (`LP-01`–`LP-07`) > `Wi-Fi-Roam-Technical-Specification-v2.3.txt` (`A01`–`A46`, including corrected `A13`)
 
 ---
 
@@ -32,6 +32,14 @@ CONTROL, AUTHENTICATION & ACCOUNTING PLANE (Separate Cloud Path):
 4. Roams and connects to **Network C**: consumes the final **5 GB** (`5,000,000,000` bytes) → central remaining balance = **0 GB** (voucher transitions to `EXHAUSTED`); Network C earns entitlement for **5 GB**.
 5. Attempts to connect at **Network D**: central authorization returns **`Access-Reject`** (`0 GB` remaining; zero credit to Network D).
 
+> **Current Release Boundary Note (`OD-20261225-CUSTOMER-ACCESS` / `OD-20261221-RELEASE-ACCESS` / `OD-20261221-STOCK-FUNDING`)**: Unified vouchers are issued/printed by authorized administration and funded via verified stock-funding attestation. Customer registration and the existing self-service portal, including internal-wallet card purchases and recharge requests for review, are approved. Recharge requests are not payment proof or automatic wallet credits. External payment capture/gateways, external checkout, customer refunds and breakage revenue remain prohibited. Agent registration, allocation, sales, commission writes and agent access remain disabled.
+
+### Failure Paths & Non-Interference Guarantees (Step 01.1 | A04)
+- **Central Server or Management VPN Unreachable**: New unified-voucher logins fail closed (`Access-Reject` / timeout) with zero unfunded grant issued; each partner router's **independent local vouchers**, **original local login page**, and **local ISP Internet egress** continue operating without interruption.
+- **Exhausted / Expired / Unfunded Voucher**: Central FreeRADIUS + Laravel authorization returns `Access-Reject` immediately; no local data-plane session is opened and zero serving-network entitlement is created.
+- **Active or Unresolved Grant on Another Network**: Attempting concurrent login while a prior grant is `ACTIVE` or `UNRESOLVED` fails closed (`Access-Reject`) until the prior session is closed and reconciled.
+- **Zero Cloud Subscriber Traffic**: Under all normal and failure conditions, the management VPN (`WireGuard v7` / `IKEv2 v6`) carries control/RADIUS/Connector traffic only—never subscriber Internet packets.
+
 ---
 
 ## 2. Central Administration Functional Requirements (Step 01.2 | A10, A12, A42, Q23–Q29, LP-01)
@@ -47,7 +55,7 @@ All administrative workspaces (Administration, Finance, Support, Monitoring, Bac
 6. **Voucher & Batch Administration**: Generate voucher batches across all three credential modes, manage lifecycle states (`GENERATED`, `AVAILABLE`, `SOLD_ISSUED`, `ACTIVE`, `EXHAUSTED`, `EXPIRED`, `SUSPENDED`, `CANCELLED`), control secure printing/QR/CSV export, and audit revocations with mandatory reason codes.
 7. **Session Supervision & CoA**: Inspect active, historical, and `UNRESOLVED`/`UNCERTAIN` sessions, issue authorized RADIUS `Disconnect-Request` (PoD/CoA), and run conservative reconciliation without blind quota release.
 8. **System Settings**: Configure versioned platform defaults (`YER` with 2 displayed decimals, `Asia/Aden` accounting timezone, `UTC` storage, `300`-second interim accounting interval, stale-session thresholds, and feature flags) with full audit trails.
-9. **Sales, Agent Inventory & Promotional Funding**: Manage sales agent inventory, record authentic authorized externally evidenced sales (zero on-server customer checkout/purchase/recharge), and enforce pre-funded `promotional_budget` caps so unfunded free grants fail closed.
+9. **Stock Funding Attestation, Issuance & Sales Boundaries (`OD-20261221`, `OD-20261225`)**: Record authorized stock-funding attestations (`voucher_stock_fundings`: atomic balanced cash/deferred liability, idempotent, zero `sales_orders`/`sold_at`/agent side effects), manage voucher printing, and enforce pre-funded `promotional_budget` caps (fail-closed). Customer portal access and internal-wallet card purchases are approved by `OD-20261225`; agent registration/allocation/sales/commission writes and agent portal access remain disabled.
 10. **Finances, Tariffs, Statements & Reporting**: Configure versioned shared/per-network/per-package tariffs and platform/agent commissions (no hardcoded commercial rates), inspect the append-only double-entry ledger, review/reconcile/archive 4-state monthly partner statements, record 3-state payments (`UNPAID`/`PARTIAL`/`PAID`), post linked adjustments/reversals, manage anomaly payout holds, and generate operational/financial PDF & Excel reports.
 11. **Monitoring & Audit Logs**: Monitor service, router, queue, accounting, and backup health indicators, and inspect append-only redacted audit logs.
 12. **Backup & Recovery (`OD-20261220` | `Q23–Q29`)**:
@@ -98,7 +106,23 @@ Login Page Management is integrated directly into the existing central administr
 | `monitor_viewer` | Global | None | Health read-only | Health/version read-only | None | Summary read-only | None | Health read-only |
 | `updater_admin` | Global | None | None | None | None | None | None | Verified updates & backups (MFA) |
 | `partner_owner` | Owned `partner_id` | None | Own networks/routers read-only | Non-sensitive deployment status read-only | Own usage stats only | Own sessions read-only | Own statements/payments/archives read-only | None |
-| `sales_agent` | Own `agent_id` | None | None | None | Assigned inventory & externally evidenced sales | None | Own commissions read-only | None |
+| `sales_agent` *(DEFERRED — Disabled by default per `OD-20261221-RELEASE-ACCESS`)* | Own `agent_id` (gated `false`) | None | None | None | Deferred (blocked by default) | None | Deferred (blocked by default) | None |
+
+
+### 2.4 Admin Capability-to-Endpoint, Mutation/Audit & Screen Inventory (Step 01.2 | v4.0 Screen Map Ch. 02, 09, 17–27, 44–49)
+
+| Admin Capability / Screen Domain | Authoritative Backend Entry Point(s) | Access Type | Primary Affected Data & Audit Record | Release Scope |
+| :--- | :--- | :--- | :--- | :--- |
+| **Operators, Roles & MFA** (Ch. 24, 48) | `GET/POST/PATCH /api/v1/admin/users`, `GET /api/v1/admin/roles`, `POST /api/v1/auth/mfa/*` | Read + State-changing (MFA) | `users`, `roles`, `user_roles` + `audit_logs` | First Release |
+| **Partners, Networks & Routers** (Ch. 18–20, 44) | `GET/POST/PATCH /api/v1/admin/{partners,networks,routers}`, `/routers/{id}/{connector-script,credentials/*,diagnostics}` | Read + State-changing | `partners`, `networks`, `routers`, `device_credentials` + `audit_logs` | First Release |
+| **Login Page Management & Router Login Tab** (`LP-01`, Ch. 20) | `GET /api/v1/admin/login-pages`, `POST .../designs`, `.../approve`, `.../profiles/{id}/{preview,operations}`, `.../publish-batch`, `GET /api/v1/admin/routers/{id}/login-page` | Read + State-changing | `login_page_designs`, `login_page_releases`, `router_login_page_profiles`, `login_page_operations` + immutable audit & baseline backup | First Release (field-gated) |
+| **Packages, Vouchers, Print & Stock Funding** (Ch. 11–13) | `GET/POST/PATCH /api/v1/admin/{packages,voucher-batches,vouchers}`, `GET /api/v1/admin/voucher-stock`, `POST /api/v1/admin/voucher-batches/{id}/funding-approval`, `POST /api/v1/vouchers/print` | Read + State-changing | `packages`, `package_versions`, `voucher_batches`, `vouchers`, `voucher_stock_fundings`, `journal_entries` + `audit_logs` | First Release (`TIME_ONLY`/`DATA_UNLIMITED` fail-closed) |
+| **Operations Center, Sessions, CoA & Diagnostics** (Ch. 02, 21–22, 44–45) | `GET /api/v1/admin/sessions{,/stats}`, `POST /api/v1/admin/sessions/{id}/{disconnect,reconcile}`, `GET /api/v1/admin/accounting/diagnostics`, `GET /api/v1/operations/anomalies`, `GET /api/v1/admin/monitoring/{health,metrics}` | Read + State-changing | `sessions`, `accounting_events`, `quota_reservations`, `coa_requests` + `audit_logs` | First Release |
+| **Ledger, Tariffs, Statements, Running Balance & Archives** (Ch. 14–15, 23, 46) | `GET /api/v1/admin/ledger/{accounts,trial-balance,entries}`, `POST .../entries/{id}/{reverse,adjust}`, `GET/POST /api/v1/admin/billing/{tariffs,entitlements,holds}`, `POST /api/v1/admin/statements/{id}/{transition,payments,adjustments}`, `GET /api/v1/admin/archives*` | Read + State-changing | `ledger_accounts`, `journal_entries`, `journal_lines`, `tariff_rules`, `partner_statements`, `statement_payments`, `statement_archives` + `audit_logs` | First Release (rates pending owner) |
+| **Backup & Recovery (`Q23–Q29`) & Readiness** (Ch. 25–27, 47, 49) | `GET /api/v1/admin/backups/status`, `PUT /api/v1/admin/backups/policy`, `POST /api/v1/admin/backups/{google-drive/oauth/*,snapshots,binlogs/ship,snapshots/{id}/verify,snapshots/{id}/recovery-drill}` | Read + State-changing (MFA) | `backup_policies`, `backup_snapshots`, `backup_oauth_connections`, `binlog_shipments` + `audit_logs` | First Release (OAuth & drill field-gated) |
+| **Verified Platform Updater** (Ch. 26–27) | `GET /api/v1/admin/system/updates/status`, `POST /api/v1/admin/system/updates/{apply,rollback,reconcile-release-hold}` | Read + State-changing (MFA) | `platform_update_runs` + `audit_logs` | First Release (CI/VPS field-gated) |
+| **Agent Sales & Allocations** (Ch. 09, 17, 34) | `/api/v1/agent/sales/*`, `/api/v1/admin/sales/*` | Gated `false` (`HTTP 403`) | Preserved schema/routes; agent registration, allocation, sales, and commission writes disabled | **Deferred Extension (`OD-20261221`)** |
+| **Customer Registration & Self-Service Portal** (`OD-20261225`) | `/api/v1/customer/*`, customer auth routes | Customer role and authenticated routes | Registration, wallet/transactions, internal-wallet card purchases, recharge requests/tracking, and purchase history; no external payment capture or customer refunds | **Approved customer scope; production launch remains subject to release gates** |
 
 ---
 
@@ -121,6 +145,7 @@ Consider two independent partners:
 | View combined & per-network usage across `NET-101A` and `NET-101B` | `P-101` | Own networks | **ALLOWED** (read-only) |
 | Export own archived monthly statement (PDF/Excel/CSV) | `P-101` | `P-101` statement | **ALLOWED** (read-only) |
 | View non-sensitive Login Page deployment status on `RTR-101-1` | `P-101` | Own router | **ALLOWED** (read-only, zero credentials) |
+| Change own password, enroll/confirm own MFA, or log out own session | `P-101` (`partner_owner` / `partner_operator`) | Own user security profile | **ALLOWED** (own security self-service only; zero business-data mutation) |
 | Request API `/api/v1/partner/statements/{beta_stmt_id}` or tamper `?partner_id=P-202` | `P-101` | `P-202` data | **DENIED (`HTTP 403`)** + audit log |
 | Export another partner's statement or session CSV via background export job | `P-101` | `P-202` export | **DENIED (`HTTP 403`)** — tenant scope enforced in job & query |
 | Modify balances, tariffs, usage, statements, archives, or system settings | `P-101` | Any record | **DENIED (`HTTP 403`)** — partner portal is strictly read-only |
@@ -131,6 +156,15 @@ Consider two independent partners:
 - **Scoped One-Time Onboarding Consent**: A participating owner grants explicit scoped onboarding permission **once** with an exact scope `(partner_id, network_id, router_id, hotspot_profile_id)`. Joining Wi-Fi Roam **never** implies unrestricted remote router administration.
 - **Consent Revocation / Scope Change**: If a partner withdraws consent or narrows scope, all future automated Login Page operations on the excluded router/profile are **immediately blocked** (fail-closed) while preserving the ability to restore the immutable original baseline if authorized.
 - **Zero Manual HTML Editing by Owner**: Approved automation requires **no manual HTML/CSS editing** by the network owner.
+
+
+### 3.4 Partner Role Parity (`partner_owner` & `partner_operator`), Security Self-Service & Screen Map (Step 01.3 | v4.0 Screen Map Ch. 07–08, 35–39, 45–46, 49)
+- **Role Projection Parity**: Both `partner_owner` and `partner_operator` resolve to the **same tenant-scoped (`partner_id`) read-only business projections** across owned networks, routers, active/historical sessions, own-network timeline, confirmed usage, running balance, monthly statements, payments, and immutable archives—strictly bounded to historical network ownership windows.
+- **Permitted Own Security Self-Service vs. Blocked Business Mutation**: Both roles may execute **only** their own account security actions (`POST /api/v1/auth/password`, `POST /api/v1/auth/mfa/enroll`, `POST /api/v1/auth/mfa/confirm`, `POST /api/v1/auth/logout`). All business-data writes (tariffs, vouchers, balances, statements, payments, router configs, Login Page publishing) remain **strictly blocked (`HTTP 403`)**.
+- **Authoritative Partner Read-Only Endpoints & Screen Views**:
+  - **Partner Overview, Networks & Routers** (Ch. 07–08, 35, 45): `GET /api/v1/partners/{partnerId}/summary`, `GET /api/v1/partner/networks{,/{networkId}}`, `GET /api/v1/partner/routers`, `GET /api/v1/partner/login-pages/status`.
+  - **Own-Network Timeline, Sessions & Accounting Metrics** (Ch. 36–37, 45): `GET /api/v1/partner/sessions{,/stats}`, `GET /api/v1/partner/accounting/metrics`.
+  - **Running Balance, Entitlements, Statements, Payments & Archives** (Ch. 38–39, 46, 49): `GET /api/v1/partner/billing/entitlements`, `GET /api/v1/partner/statements{,/{statementId},/{statementId}/payments}`, `GET /api/v1/partner/archives{,/{archiveId}}`, `POST /api/v1/exports/statements` (tenant-scoped).
 
 ---
 
@@ -143,11 +177,12 @@ Consider two independent partners:
   2. **Matching username and password (`EQUAL_CREDENTIALS`)**: `username == password == voucher_code`, strictly validated.
   3. **Distinct username and password (`DISTINCT_CREDENTIALS`)**: Separate `username` and `password`, both required and validated.
 - **Scoped Guest Balance & Status Access (`A14`)**: Requires valid voucher credentials or a securely established limited voucher session; reveals **only** that single voucher's remaining data/time allowance, expiry, and usage history—never other vouchers or personal account data.
-- **Optional Customer Account & Removal**: Customers may voluntarily register an account and securely associate **or remove/unlink** vouchers to view balances and history together. Associating or removing a voucher MUST NEVER block or disable direct account-free voucher login.
+- **Customer Account & Self-Service Portal (`OD-20261225-CUSTOMER-ACCESS`)**: Customer registration/authentication and the existing full self-service portal are approved, including wallet and transaction views, recharge requests/tracking, internal-wallet card purchases, and purchase history. Recharge requests are not payment proof or automatic wallet credits. These account features remain optional and MUST NEVER block or disable direct account-free voucher login.
 
-### 4.2 Explicit Exclusions from Current Release (`OD-20261220`)
-- **Excluded Commercial Actions**: **Direct customer purchase, on-server checkout, direct electronic payment, online recharge, renewal-for-payment, and customer refunds (for unused or partially used vouchers) are EXPLICITLY EXCLUDED from this release.** No UI button, API endpoint, or self-service flow for these actions may be exposed.
-- **External Voucher Acquisition (Separate)**: Customers obtain unified vouchers externally through authorized physical points of sale, partner outlets, or authorized sales agents. Authentic externally evidenced sales/inventory records are tracked separately in administration without implying on-server customer checkout.
+### 4.2 Customer Purchase, Recharge & Financial Exclusions (`OD-20261225-CUSTOMER-ACCESS`)
+- **Authorized Customer Actions**: Authenticated customers may view wallet/transactions and purchase cards through the existing internal wallet; they may submit and track recharge requests for administrative review. A recharge request is not payment proof and must never automatically credit a wallet. Preserve `DECIMAL(18,4)` precision and the authoritative ledger flow.
+- **Still Prohibited**: External payment gateways or capture, checkout against an external payment method, customer refunds (including unused-balance refunds), and breakage revenue. No feature here changes consumption-based revenue recognition or authorizes retroactive accounting changes.
+- **Separate External Voucher Acquisition**: Authorized physical points of sale, partner outlets, and any separately authorized external sales records remain distinct from customer portal purchases. Do not generate fictitious sales or agent side effects.
 
 ### 4.3 Approved Guest HotSpot Flow & Negative / Outage Requirements (`OD-20261220-HOTSPOT` | `LP-02`)
 
@@ -171,13 +206,18 @@ Consider two independent partners:
 - **Local-First Independence**: The centralized server or unified login page is **never** required to load before normal local authentication. No public Internet access is required prior to authentication because the unified login page is hosted locally on the router.
 - **Negative, Outage & Error Handling**:
   - **Central Server / VPN Unreachable**: New unified voucher logins fail closed with a clear bilingual error message and a one-tap return link to the original local login page; existing local vouchers and local login continue working unaffected.
+  - **Empty or Malformed Credentials**: Rejected client- and server-side before RADIUS/DB write; never triggers empty-password bypass on `EQUAL_CREDENTIALS` or `DISTINCT_CREDENTIALS` vouchers.
   - **Invalid, Exhausted, Expired, Suspended, or Active-Elsewhere Voucher**: Returns a clear bilingual diagnostic message without activating an unused voucher, without resetting validity, and without leaking any other voucher's information.
+  - **Unsupported Router / Unqualified Device**: Router-local unified login page is never deployed to unqualified/unconsented devices; fallback stays 100% on the partner's original local login page.
+- **Separate Guest Flows & Low-Bandwidth Screen Requirements (v4.0 Screen Map Ch. 03–06, 45, 48)**:
+  - **Flow A — Router-Local Unified Login (`hotspot/v1/`)**: Ultra-lightweight, zero-CDN, low-bandwidth router-hosted RTL/LTR page with return link to the original local page and optional qualified QR entry (never requiring an app or account).
+  - **Flow B — Standalone Guest Voucher Status (`POST /api/v1/public/vouchers/status`)**: Separate rate-limited self-service endpoint returning only that single voucher's remaining data/time, calendar validity/expiry, and **masked own-voucher usage history** (zero cross-voucher leakage, zero account creation).
 
 ---
 
 ## 5. Voucher Lifecycle & Promotional Sponsorship (Step 01.5 | A16, A17, A18, A24, ADR-010, ADR-011, ADR-012)
 
-- **Lifecycle States**: `DRAFT` → `GENERATED` → `AVAILABLE` → `SOLD_ISSUED` → `ACTIVE` → (`EXHAUSTED` | `EXPIRED` | `SUSPENDED` | `CANCELLED`).
+- **Lifecycle States**: `DRAFT` → `GENERATED` → `FUNDING_REVIEW` *(unfunded/pending attestation — fail-closed)* → `AVAILABLE` (`APPROVED_FUNDED_STOCK` via `OD-20261221-STOCK-FUNDING`, or deferred `SOLD_ISSUED` only if future external-sale release is approved) → `ACTIVE` → (`EXHAUSTED` | `EXPIRED` | `SUSPENDED` | `CANCELLED`).
 - **First-Successful-Use Activation (`A18`)**: Calendar validity (`activated_at_utc`, `expires_at_utc`) starts atomically **once** upon first verified successful network admission—never on generation, issuance, externally evidenced sale recording, account association, or failed login. Roaming never resets or extends validity.
 - **Four Package Models & Speed Controls (`A17`, `ADR-012` / `Q19–Q22`)**:
   - Code and schema support all four models: **`DATA_ONLY`**, **`TIME_ONLY`**, **`COMBINED`**, and **`DATA_UNLIMITED` (open)**, each with separate configurable download speed, upload speed, or unlimited speed, data limit (or none), connected-time seconds, independent calendar validity, price, and settlement tariff enforced on RouterOS v6/v7.
@@ -192,7 +232,8 @@ Consider two independent partners:
 | Lifecycle Transition / Function | Responsible Actor | Cost / Funding Source | Key Guard & Audit Requirement |
 | :--- | :--- | :--- | :--- |
 | `DRAFT -> GENERATED` (Batch + Printing/QR/Export) | `super_admin` / `operations_admin` | Prepaid inventory or pre-funded `promotional_budget` | Reject unfunded promo grants (`A24`); audit secure print/CSV/QR export; bind immutable `package_version_id` |
-| `GENERATED -> SOLD_ISSUED` (External Sale / Agent Issue) | `sales_agent` / `operations_admin` | Authorized externally evidenced sale or funded inventory (zero on-server checkout) | Distinct from direct customer commerce; sale-based commission disabled unless genuine external sale event & funding exist (`ADR-010`) |
+| `GENERATED / FUNDING_REVIEW -> AVAILABLE` (Authorized Stock Funding Attestation — Active Release `OD-20261221-STOCK-FUNDING`) | `super_admin` / `finance_admin` | Independent funded evidence (`voucher_stock_fundings`), atomic balanced cash/deferred liability | One pristine batch per attestation, idempotent key, **zero `sales_orders`/`sold_at`/agent side effects**; unfunded batches stay fail-closed |
+| `GENERATED -> SOLD_ISSUED` (Deferred External Agent Sale — Disabled by Default `OD-20261221-RELEASE-ACCESS`) | Deferred (`sales_agent` gated `false`) | Future authorized external sale event only (zero on-server checkout) | Preserved in schema/code only; sale-based commission disabled until explicit approved code release (`ADR-010`) |
 | `SOLD_ISSUED -> ACTIVE` (First Verified Admission) | System (RADIUS `Access-Accept`) | Locked against voucher quota | Immutable `activated_at_utc` set atomically once (`A18`); rejected logins never activate |
 | `ACTIVE -> EXHAUSTED / EXPIRED` | System (Accounting / Clock) | Previously funded | Blocks further `Access-Accept`; unused expired bytes/time are **not billable**, create **no** partner payables, usage revenue, cash receipts, or customer cash balance (`ADR-011`) |
 | `SOLD_ISSUED / ACTIVE -> SUSPENDED / CANCELLED` | `super_admin` / `operations_admin` | Audited linked adjustment if erroneous record | Mandatory `reason_code` + append-only `audit_logs`; cancellation is **not** a customer refund |
@@ -202,6 +243,11 @@ Consider two independent partners:
 1. **Sold Unused Voucher**: Remains `SOLD_ISSUED` with `activated_at_utc = NULL`; cannot be refunded; generates zero usage payables or usage revenue prior to confirmed consumption.
 2. **Expired or Cancelled Voucher**: Unused remaining allowance at expiry or cancellation is excluded from usage billing, partner payables, platform usage revenue, and breakage-to-revenue assumptions; linked accounting reversals apply only to genuine erroneous records.
 3. **Funded Free / Promotional Voucher**: Issued only when `promotional_budget` covers maximum liability; when consumed on Partner B's network, Partner B earns its confirmed-byte entitlement funded from the sponsor's reserve.
+4. **Approved Funded Stock Batch (`OD-20261221-STOCK-FUNDING`)**: Attesting a pristine batch transitions it from `FUNDING_REVIEW` to `AVAILABLE` with a balanced cash/deferred-liability journal entry and zero `sales_orders`/`sold_at`/agent writes; unattested batches fail closed at RADIUS authorization.
+
+### 5.3 Single Voucher Timeline & Non-Mutating Events (v4.0 Screen Map Ch. 11–13, 34, 45)
+- **Unified Append-Only Timeline**: Every voucher traces `Batch Generation` → `Print/Export Audit` → `Stock Funding Attestation` → `First-Use Activation (activated_at_utc)` → `Quota Reservation / 300s Interim Consumption / Stop` → `Exhausted or Expired` → `Archived Statement Reference` in one continuous audit timeline without inventing sales or deleting historical evidence.
+- **Events That NEVER Activate or Mutate Entitlement**: Generation, printing/QR export, stock funding attestation, guest status lookup, failed/rejected login, and roaming handover never set or reset `activated_at_utc`, never fabricate `sales_orders`/`sold_at`, and never convert unused quota into billable usage.
 
 ---
 
@@ -221,6 +267,18 @@ Consider two independent partners:
   - **Missing `Stop` / Router Restart**: Locks uncertain exposure (`UNCERTAIN`); rejects new concurrent login until reconciled; never blindly frees reserved quota.
   - **Repeated / Duplicate Requests**: Deduplicated by `(nas_id, acct_unique_session_id, cumulative_signature)` with zero double-debit.
   - **Central Cloud / VPN Outage (`A08`, `A09`)**: New unified logins fail closed (`Access-Reject`); active unified sessions continue strictly within their already-granted local MikroTik limits; independent local partner vouchers and local Internet egress remain 100% unaffected.
+
+
+### 6.1 Session State Transition, Evidence & Diagnostic Visibility Table (Step 01.6 | v4.0 Screen Map Ch. 21, 40–41, 44–45)
+
+| State / Transition | Triggering Source Event | Persisted Evidence & Quota Effect | Diagnostic Visibility & Transition Link |
+| :--- | :--- | :--- | :--- |
+| `NONE -> RESERVED` | RADIUS `Access-Request` (`/api/internal/radius/authorize`) | Row-locked voucher check; atomic `quota_reservations` row (`Safely Available` reduced by bounded grant); `Access-Accept` limits | `GET /api/v1/admin/sessions`, `GET /api/v1/admin/accounting/diagnostics` |
+| `RESERVED -> ACTIVE` | RADIUS `Accounting-Start` (`/api/internal/radius/accounting`) | Binds `acct_session_id` & `acct_unique_session_id`; sets immutable `activated_at_utc` once on first admission | Live session row linked to voucher timeline & serving `(partner_id, network_id, router_id)` |
+| `ACTIVE -> ACTIVE` (Delta) | RADIUS `Interim-Update` (`300s`) | Immutable `accounting_events` observation; 64-bit cumulative delta `max(0, reported - last_accepted)`; durable billing outbox event | Per-interim delta log; duplicate `(nas_id, acct_unique_session_id, cumulative_signature)` ignored with zero double-debit |
+| `ACTIVE -> STALE -> UNCERTAIN` | Missed `Interim-Update` beyond threshold / missing `Stop` / router reboot | Outstanding reserved exposure stays **locked** (`recovery_grant_hold`); **never reissued** to concurrent logins (`Access-Reject`) | Surfaced in `GET /api/v1/operations/anomalies` & `GET /api/v1/admin/sessions?status=UNCERTAIN` with explicit unresolved-grant badge |
+| `ACTIVE -> CLOSED_VERIFIED` | RADIUS `Accounting-Stop` (or verified `Disconnect-ACK` + `Stop`) | Final cumulative delta persisted; strictly unused reservation released back to `Safely Available`; voucher eligible for next handover | Linked to final session summary & serving-network billing entitlement |
+| `UNCERTAIN -> RECONCILED` | Late verified `Accounting-Stop` or authorized `POST /api/v1/admin/sessions/{id}/reconcile` | Conservative reconciliation settles confirmed usage and releases only verified unconsumed exposure; full `audit_logs` record | Audited operator transition linked from anomaly/diagnostic view; **independent local partner HotSpot sessions are never mixed with unified sessions** |
 
 ---
 
@@ -256,6 +314,16 @@ Consider two independent partners:
 - **No Refunds & No Unused-Allowance Billing (`ADR-011` / `Q13–Q18`)**: No customer refund for unused or partially used vouchers, no refund window, no ordinary refund-approval role. Unused bytes/time at expiry generate zero usage billing, zero partner payables, zero platform usage revenue, and zero customer cash balance. Linked accounting corrections/reversals fix erroneous financial records and are never customer refunds.
 - **Monthly Statements, Payments, Archives & Holds (`A31–A35`, `A37`)**: Independent monthly statement per partner with per-network breakdowns; 4-state lifecycle (`OPEN` → `UNDER_REVIEW` → `RECONCILED` → `ARCHIVED`, never auto-closed by calendar rollover); separate 3-state payment status (`UNPAID`, `PARTIAL`, `PAID`); immutable archived snapshots; late evidence posted as linked adjustments; explainable anomaly flags place payout holds pending authorized human review.
 
+
+### 7.3 Funding-to-Settlement Trace, Idempotency & Running Balance Separation (Step 01.7 | `OD-20261221-STOCK-FUNDING` | v4.0 Screen Map Ch. 14–15, 35–39, 46)
+- **Stock Funding to Deferred Liability (`OD-20261221-STOCK-FUNDING`)**: Approved stock-funding attestation (`voucher_stock_fundings`) posts an atomic balanced double-entry journal (`Debit Cash/Funding Clearing` / `Credit Deferred Voucher Liability`) keyed by a unique `idempotency_key` for one pristine batch, with zero `sales_orders`, `sold_at`, or agent commission side effects.
+- **Idempotency & Zero Repeated Settlement**: Every funding attestation, accepted usage delta (`accounting_event_id`), journal entry, statement allocation, and payment record carries a deterministic idempotency key so replayed events never double-post or re-settle confirmed usage.
+- **Three Strictly Separated Financial Projections (Ch. 14–15, 35–39, 46)**:
+  1. **Confirmed Usage Entitlements**: Derived strictly from authenticated 64-bit consumed bytes per serving network multiplied by the single effective versioned tariff (`DECIMAL(18,4)`).
+  2. **Monthly Statement Allocations**: Per-network breakdown inside the partner's 4-state monthly statement (`OPEN` → `UNDER_REVIEW` → `RECONCILED` → `ARCHIVED`), surfacing reconciliation exceptions and anomaly payout holds explicitly.
+  3. **Actual Payment Allocations & Running Balance**: Independent 3-state payment records (`UNPAID` / `PARTIAL` / `PAID`) allocated in exact currency (`YER` 2dp display) against statements to compute the partner's running balance—**never** reverse-computing or guessing "paid bytes" from monetary payments.
+- **Linked Reversals Only**: Erroneous posted entries are corrected exclusively via append-only linked reversing/adjusting entries in the current `OPEN` period; archived snapshots and historical tariffs remain immutable.
+
 ---
 
 ## 8. Non-Functional Requirements, Verification Criteria & Risks (Step 01.8 | A38–A43, A46, ADR-008, Q23–Q28)
@@ -272,6 +340,8 @@ Every non-functional requirement below specifies a **verifiable acceptance crite
 | **Performance, Workloads & Measured Scalability (`A46`)** | Measure real p50/p95/p99 latency and throughput for RADIUS `Access-Request`, 300s `Interim-Update` bursts, and ledger settlement queries under representative concurrent session loads on target VPS before locking formal SLAs (no guessed SLAs). Start on single cost-effective Linux VPS + off-server encrypted backup; scale only on measured evidence. | Target SLA intentionally deferred until Phase 26/28 benchmark measurements on actual VPS & pilot routers; budget-gated scaling requires owner approval. |
 | **Localization & Mobile Accessibility (`A43`)** | Arabic (`RTL`) default + English (`LTR`) toggle; Western/English digits `0–9` across UI, PDF, Excel, print, and backup filenames; decimal GB (`1e9`); mobile-first responsive layout (`360px+`); WCAG 2.2 AA contrast, keyboard/focus navigation, and semantic labels; lightweight offline-safe router-local captive portal pages. | Verified in Vitest (`FormattersAndPortals.spec.ts`) & Vite build; real-device mobile captive-portal rendering verified in Phase 27/28. |
 | **Incremental Deployment & Safe Updates (`A41`)** | Restricted admin-panel Updater verifies release artifact `SHA-256` checksum and provenance before applying; supports documented rollback; no unverified CI/release candidate deployed to production. | Updater & manifest verification tested locally; live GitHub Actions CI (`Linux Core CI` + `Linux Release Pipeline`) and staging rollback drill pending Phases 25/27/29. |
+| **RouterOS v6/v7 Compatibility & Connector Gate (`LP-01`–`LP-07`)** | Pre-change compatibility probe verifies exact RouterOS version, HotSpot profile, free flash space, encrypted immutable original baseline backup, read-back SHA-256 verification, and full original-page restore on real RouterOS v6 & v7 devices; unqualified targets fail closed. | Local contract & template checks pass; **physical MikroTik RouterOS v6 & v7 hardware lab qualification is `EXTERNAL_BLOCKED` / `NOT RUN`** (simulated tests never certify hardware readiness). |
+| **Secure Diagnostics, Incident Correlation, Readiness & Scope Gates (`Ch. 22–27, 32, 44, 47–49`)** | `/api/v1/health/{live,ready}` probes distinguish liveness vs. DB/queue readiness; diagnostic & anomaly views correlate `request_id`/`session_id`/`router_id` with redacted payloads (`0` secrets); reconnect/retry uses bounded backoff; deferred feature gates (`OD-20261221`) enforce `HTTP 403` when `false`; optional UX preferences (RTL/LTR, theme) remain non-blocking and client-scoped. | Verified in automated backend/frontend test suites locally; live VPS alert/probe verification and production log-retention checks pending Phase 26/27 deployment. |
 
 ---
 
@@ -285,10 +355,12 @@ The roadmap strictly preserves all **30 original canonical phases (`00`–`29`)*
 | :--- | :--- | :--- |
 | Multi-partner, multi-network, multi-router (`RouterOS v6/v7`) inventory, VPN/RADIUS Connector & local voucher coexistence | **Mandatory v1.0.0** | Software verified locally; physical RouterOS v6/v7 lab & pilot evidence required (Phases 15, 27–28) |
 | **Login Page Management (`LP-01`–`LP-07`)**: Admin Networks section (3 tabs), Router Details `Login Page` tab, router-local unified entry page, safe Connector lifecycle (immutable pre-change backup, one/fleet publish, observed version, reversible widget controls & recovery) | **Mandatory v1.0.0** (not cosmetic placeholders) | Software verified locally; real RouterOS v6/v7 template/transport/local-auth compatibility qualification required (Phases 23, 27–28) |
-| Direct guest voucher login & status (all 3 credential modes, no account/app) + optional voluntary customer account association/removal | **Mandatory v1.0.0** | Automated tests pass; physical captive-portal verification in Phases 27–28 |
-| Package versioning (`DATA_ONLY` & `COMBINED` active when configured), voucher batches, printing/QR, first-use activation, atomic quota engine, global single-session roaming, 300s cumulative 64-bit accounting | **Mandatory v1.0.0** | `DATA_ONLY` & `COMBINED` require owner-approved tariffs/funding; `TIME_ONLY` & `DATA_UNLIMITED` models supported in code but **commercial activation deferred (`Fail-closed`, `ADR-012`)** |
-| Funded promotional sponsorship, essential agent inventory, authorized externally evidenced sales & commissions, double-entry ledger (`YER` 2-dec / `DECIMAL(18,4)`), 4-state monthly statements, 3-state payments, immutable archives, anomaly holds | **Mandatory v1.0.0** | **Direct customer purchase, checkout, payment, recharge, renewal-for-payment, and customer refunds are EXPLICITLY EXCLUDED** (`ADR-010`, `ADR-011`) |
-| Unified bilingual RTL/LTR role-scoped SPA (Admin, Partners, Users, Agents, Hotspot, Finance, Support, Monitor), PDF/Excel exports, audit logs, monitoring, restricted admin-panel Updater | **Mandatory v1.0.0** | Live GitHub Actions `Linux Core CI` + `Linux Release Pipeline` on candidate SHA required (Phases 25, 29) |
+| Direct guest voucher login & status (`POST /api/v1/public/vouchers/status`, all 3 credential modes, no account/app) | **Mandatory v1.0.0** | Automated tests pass; physical captive-portal verification in Phases 27–28 |
+| Package versioning (`DATA_ONLY` & `COMBINED` active when configured), voucher batches, printing/QR, authorized stock-funding attestation (`OD-20261221-STOCK-FUNDING`), first-use activation, atomic quota engine, global single-session roaming, 300s cumulative 64-bit accounting | **Mandatory v1.0.0** | `DATA_ONLY` & `COMBINED` require owner-approved tariffs/funding; `TIME_ONLY` & `DATA_UNLIMITED` models supported in code but **commercial activation deferred (`Fail-closed`, `ADR-012`)** |
+| Funded promotional sponsorship, double-entry ledger (`YER` 2-dec / `DECIMAL(18,4)`), 4-state monthly statements, 3-state payments, immutable archives, anomaly holds | **Mandatory v1.0.0** | **Direct customer purchase, checkout, payment, recharge, renewal-for-payment, and customer refunds are EXPLICITLY EXCLUDED** (`ADR-010`, `ADR-011`) |
+| Unified bilingual RTL/LTR role-scoped SPA (Admin, Partner Read-Only, Guest Status, Hotspot, Finance, Support, Monitor), PDF/Excel exports, audit logs, monitoring, restricted admin-panel Updater | **Mandatory v1.0.0** | Live GitHub Actions `Linux Core CI` + `Linux Release Pipeline` on candidate SHA required (Phases 25, 29) |
+| Agent registration/allocation/sales/commission writes and Agent portal | **Deferred / Gated `false` (`OD-20261221-RELEASE-ACCESS`)** | Existing code/schema preserved; agent access remains denied; customer approval does not change agent gates |
+| Customer registration and self-service portal | **Approved (`OD-20261225-CUSTOMER-ACCESS`)** | Customer access, internal-wallet card purchases, and recharge requests for review are authorized; external payment capture/checkout, refunds, and breakage revenue remain prohibited |
 | **Backup & Recovery (`Q23–Q28`)**: Role-restricted Backup UI, automatic AES-256-CBC local + Google Drive OAuth 2.0 (`drive.file`), 6h/20-copy cap, independent key, off-server binlogs `<= 15m` | **Mandatory v1.0.0** (Staged: Phase 21 UI contract → Phase 24 full execution & acceptance) | Requires owner Google Drive OAuth test credentials & disposable recovery drill proving `RPO <= 15m` / `RTO <= 60m` before commercial release |
 | Native iOS/Android apps, PWA installable shell, Passpoint / Hotspot 2.0 (`802.11u`), advanced electronic payment gateways & online recharge, distributed multi-region HA clustering, advanced marketing/coverage maps | **Retained Future Backlog (Post-v1.0.0)** | Explicitly retained (never deleted); must not block essential v1.0.0 launch |
 
@@ -296,6 +368,7 @@ The roadmap strictly preserves all **30 original canonical phases (`00`–`29`)*
 1. **Software Completion** (local Linux/MariaDB/FreeRADIUS/Vitest/PHPUnit/CI) ≠ **Lab Qualification** ≠ **Real Device / Production Approval**.
 2. **Unsupported Combinations Fail Closed**: Any router presenting an unsupported custom HotSpot template, transport adapter, storage layout, or local authentication path receives an explicit **`BLOCKED`** or **`DEFERRED`** compatibility status—**never** a pass.
 3. **No Unauthorized Commercial Rollout**: Physical qualification is planned in Phases 27–28 rather than claimed early; production rollout in Phase 29 requires accepted RC, owner legal/commercial sign-offs, and explicit deployment authorization.
+4. **Unresolved Owner Values & Enhancement Authority (v4.0 Screen Map Ch. 31, 43, 49)**: Final legal `LICENSE`/`NOTICE` (`ADR-008`), commercial tariffs/commissions (`ADR-009`/`ADR-010`), Google Drive OAuth credentials (`ADR-013`), VPS/domain/TLS, and physical RouterOS v6/v7 lab hardware remain explicit `OWNER_DECISION_REQUIRED` / `EXTERNAL_BLOCKED` gates—never hardcoded or assumed.
 
 ---
 
@@ -357,6 +430,9 @@ Policy requirements are separated from UI/service implementation so each distinc
 | **`LP-01`–`LP-07`** | `04.2`, `04.7` (service/API ownership); `05.1` (target/profile, draft/release, immutable baseline, observed state, consent/audit) | `08.1`, `08.6` (shared settings/jobs); `09.4` (RBAC); `10.5` (Connector + protected router baseline, no Phase 24 DB backup dependency) | `15.7` (coexistence); `20.1–20.8` (shared UI design); `21.1`, `21.5`, `21.10`, `21.11` (final branded router-local assets & dual UI entry points) | `23.7` (QA); `24.8` (recovery); `25.10` (RC); `27.6`, `28.5`, `29.1` (physical RouterOS v6/v7 pilot & release) | Local/Software verified; Device/Field proof **pending Phases 27–28** |
 | **`Q23–Q29` (Backup & Recovery)** | `04.2` (Backup service/API ownership); `05.1` (policy, provider, job, catalog, binlog checkpoint, key ref, status, evidence) | `08.6` (shared jobs/audit); `09.4` (MFA/RBAC restricted access) | `21.1`, `21.8`, `21.11` (staged role-restricted UI contract, validated settings, explicit disabled state where runner/provider pending) | `24.5–24.10` (full Google Drive OAuth, automatic encryption, 6h/20 cap, binlogs `<=15m`, isolated recovery drill proving `RPO<=15m`/`RTO<=60m`); `26–28` (production requalification) | Local script verified; Provider (Google Drive OAuth) & Disposable Restore RPO/RTO proof **pending Phase 24/26/28** |
 | **`ADR-010` / `ADR-011` (No Refunds & External-Only Sales)** | `03.1`, `03.6`, `03.11` (business rules: no direct purchase/refund/unused-expiry billing) | `11.3–11.8` (voucher lifecycle & funded promo guards) | `16.4`, `16.6`, `17.1`, `18.2–18.7`, `19.4–19.7`, `21.3` (ledger, commissions, external sales, linked reversals, guest UI without checkout/recharge/refund) | `29.1`, `29.8` (release gate confirming commercial policy & zero unapproved rates) | Software verified; Real commercial tariffs/agreements **pending owner decision** |
+| **`OD-20261221` Release Access & Stock Funding, as amended by `OD-20261225` for customer scope only** | `01.2`, `01.4`, `01.5`, `01.7`, `01.9` (release boundary & stock-funding attestation) | `09.4`, `11.3–11.8` (agent gates remain `false`; pristine-batch attestation) | `16.9`, `18.1–18.8`, `21.1–21.4` (`voucher_stock_fundings` balanced cash/deferred liability; zero `sales_orders`/`sold_at`/agent writes; customer gates enabled only under the later decision) | `23.7`, `29.1` (regression gates for applicable agent restrictions, customer access and zero side effects) | Software verified locally; live CI & commercial/release gates remain pending |
+
+- **Subordinate Screen-Chapter Trace Labels (v4.0 Screen Map `Ch. 28, 31, 42–43, 49`)**: Screen chapters map strictly as subordinate trace labels onto existing `REQ-*` and `LP-01–LP-07` IDs (`Ch. 02, 17–27, 44–49` → `REQ-OPS-001`, `REQ-AUDIT-001`, `REQ-UPD-001`, `LP-01..07`; `Ch. 03–06, 45, 48` → `REQ-GUEST-001`, `REQ-AUTH-001`, `LP-02`; `Ch. 07–08, 35–39, 45–46` → `REQ-TENANT-002`, `REQ-SETTLE-001`, `REQ-ARCHV-001`; `Ch. 11–15, 34` → `REQ-VOUCHER-001`, `REQ-FUND-001`, `REQ-BILL-001`, `REQ-LEDGER-001`; `Ch. 21, 40–41` → `REQ-QUOTA-001`, `REQ-ROAM-001`, `REQ-RECON-001`, `REQ-ACCT-001`). **Zero new canonical step or requirement IDs introduced.**
 
 ---
 
@@ -370,6 +446,7 @@ Policy requirements are separated from UI/service implementation so each distinc
 | **Time-Only & Data-Unlimited Plans (`ADR-012`)** | Unbounded time/open plan activation risk | **Reconciled (`ADR-012`, §5, §9)**: Supported in code/schema, **commercial activation deferred (`Fail-closed`)**; future open plans settled strictly by confirmed bytes |
 | **Backup & Recovery Placement (`Q23–Q29`)** | Single-phase vs. staged UI/execution placement | **Reconciled (`v1.4` §2, §8, §10.3)**: Staged Phase 21 role-restricted UI contract → Phase 24 full Google Drive OAuth, automatic encryption, 6h/20 cap, binlogs `<=15m`, and disposable restore proving `RPO<=15m`/`RTO<=60m` |
 | **HotSpot Page Management (`OD-20261220-HOTSPOT`)** | Risk of replacing partner original HotSpot page or adding a separate portal | **Reconciled (`LP-01`–`LP-07`, §2–§4, §9)**: Integrated into existing `Networks` nav + Router Details tab; original local page/auth protected; router-local unified page; immutable pre-change backup independent of Phase 24 DB backup |
+| **Release Access & Stock Funding (`OD-20261221`)** | Earlier v2.3/v1.2 text included active agent sales & customer portals in v1 | **Reconciled (`OD-20261221-RELEASE-ACCESS` & `OD-20261221-STOCK-FUNDING`, §2, §4, §5, §7, §9)**: Admin issuance/print + authorized stock-funding attestation active; agent/customer portals & writes disabled by default (`false`, preserved as deferred code) |
 
 ---
 

@@ -14,7 +14,8 @@ final class StatementExportService
     public function __construct(private readonly AuditLogger $audit) {}
 
     /**
-     * Build a tenant-scoped CSV export of monthly statements with SHA-256 digest and audit trail.
+     * Build a tenant-scoped CSV export of monthly statements with SHA-256 digest,
+     * RFC 4180 quoting, spreadsheet formula-injection protection, and audit trail.
      *
      * @param  array<int, int>|null  $allowedPartnerIds  null means global admin scope
      * @return array{job_id: int, job_uuid: string, row_count: int, content_sha256: string, csv: string}
@@ -35,18 +36,18 @@ final class StatementExportService
 
         foreach ($rows as $r) {
             $lines[] = implode(',', [
-                $r->statement_uuid,
-                (string) $r->partner_id,
-                (string) $r->accounting_period_id,
-                $r->lifecycle_status,
-                $r->payment_status,
-                (string) $r->total_confirmed_bytes,
-                (string) $r->gross_entitlement_amount,
-                (string) $r->adjustments_amount,
-                (string) $r->holds_amount,
-                (string) $r->net_payable_amount,
-                (string) $r->paid_amount,
-                $r->currency_code,
+                $this->escapeCsvField((string) $r->statement_uuid, false),
+                $this->escapeCsvField((string) $r->partner_id, true),
+                $this->escapeCsvField((string) $r->accounting_period_id, true),
+                $this->escapeCsvField((string) $r->lifecycle_status, false),
+                $this->escapeCsvField((string) $r->payment_status, false),
+                $this->escapeCsvField((string) $r->total_confirmed_bytes, true),
+                $this->escapeCsvField((string) $r->gross_entitlement_amount, true),
+                $this->escapeCsvField((string) $r->adjustments_amount, true),
+                $this->escapeCsvField((string) $r->holds_amount, true),
+                $this->escapeCsvField((string) $r->net_payable_amount, true),
+                $this->escapeCsvField((string) $r->paid_amount, true),
+                $this->escapeCsvField((string) $r->currency_code, false),
             ]);
         }
 
@@ -85,5 +86,18 @@ final class StatementExportService
             'content_sha256' => $sha256,
             'csv' => $csv,
         ];
+    }
+
+    public function escapeCsvField(string $value, bool $isNumeric = false): string
+    {
+        if (! $isNumeric && $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            $value = "'".$value;
+        }
+
+        if (strpbrk($value, ",\"\r\n") !== false) {
+            return '"'.str_replace('"', '""', $value).'"';
+        }
+
+        return $value;
     }
 }

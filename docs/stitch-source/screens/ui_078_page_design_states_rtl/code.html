@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات تصميم صفحات الدخول | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        
+        <div class="flex flex-col">
+          <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي — حالات تصميم صفحات الدخول</span>
+          <span class="font-label text-label-sm text-text-secondary leading-tight">الحماية من المسارات غير الآمنة، تأهيل الملفات، وحالات الحفظ</span>
+        </div>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <span>العودة إلى الشاشة الأساسية</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-xl max-w-6xl w-full mx-auto flex flex-col gap-lg">
+      <h1 class="font-headline text-headline-lg text-on-surface">حالات التحقق والحظر في تصميم صفحات الدخول</h1>
+
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <!-- State 1: Unsafe File or Path -->
+        <article class="bg-surface border border-danger rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">1. رفض ملف أو مسار غير آمن</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">محظور أمنياً</span>
+          </div>
+          <div class="p-md rounded-lg bg-status-danger text-on-status-danger flex items-start gap-sm">
+            <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="font-body text-body-sm">
+              تم رفض الأصل <span class="font-medium" dir="ltr">../../scripts/ext.js</span> ورابط <span class="font-medium" dir="ltr">https://untrusted.example/hook.js</span>. يُسمح فقط بالملفات المحلية الآمنة داخل مسار الهوتسبوت.
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-sm">
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إزالة الملف المرفوض</button>
+          </div>
+        </article>
+
+        <!-- State 2: Unqualified Profile -->
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">2. ملف هوتسبوت غير مؤهل</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">يتطلب تهيئة</span>
+          </div>
+          <div class="p-md rounded-lg bg-status-warning text-on-status-warning flex items-start gap-sm">
+            <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="font-body text-body-sm">
+              الملف <span class="font-medium" dir="ltr">legacy-trial-v1</span> لا يضمِّن نطاقات التجوال في <span dir="ltr">Walled Garden</span> أو مصادقة RADIUS الموحدة.
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-sm">
+            <div>
+              <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">مراجعة ملفات الهوتسبوت</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- State 3: Missing Anchor or Baseline Blocks Publish -->
+        <article class="bg-surface border border-danger rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">3. غياب المرساة أو النسخة الأصلية يمنع النشر</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">النشر موقوف</span>
+          </div>
+          <ul class="flex flex-col gap-xs text-body-sm">
+            <li class="flex items-center justify-between p-sm rounded bg-surface-canvas border border-border">
+              <span class="text-on-surface">النسخة الأصلية (Baseline)</span>
+              <span class="text-on-status-danger font-label text-label-sm">مفقودة</span>
+            </li>
+            <li class="flex items-center justify-between p-sm rounded bg-surface-canvas border border-border">
+              <span class="text-on-surface">مرساة الزر (<span dir="ltr">#roam-voucher-anchor</span>)</span>
+              <span class="text-on-status-danger font-label text-label-sm">غير موجودة</span>
+            </li>
+          </ul>
+          <div class="flex items-center justify-between gap-sm">
+            <button type="button" disabled class="min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary font-label text-label-sm cursor-not-allowed">التالي: خطة النشر (معطّل)</button>
+            <div>
+              <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">التقاط النسخة الأصلية</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- State 4: Pending / Failed / Verified Mutation States -->
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <h2 class="font-title text-title-sm text-on-surface">4. حالات حفظ المسودة والتحقق</h2>
+          <div class="flex flex-col gap-sm">
+            <div class="p-sm rounded-lg bg-status-info text-on-status-info flex items-center gap-sm text-body-sm">
+              <i data-lucide="loader-2" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>قيد التحقق: جاري فحص بصمة الملفات والمرساة...</span>
+            </div>
+            <div class="p-sm rounded-lg bg-status-danger text-on-status-danger flex items-center gap-sm text-body-sm">
+              <i data-lucide="x-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>فشل الحفظ: تعذر مطابقة حزمة <span dir="ltr">v2.4-draft</span> مع ملف <span dir="ltr">login.html</span>.</span>
+            </div>
+            <div class="p-sm rounded-lg bg-status-success text-on-status-success flex items-center gap-sm text-body-sm">
+              <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>تم التحقق والحفظ: المسودة <span dir="ltr">v2.4-draft</span> جاهزة للنشر.</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

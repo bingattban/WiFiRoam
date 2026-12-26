@@ -24,6 +24,16 @@ final class PackageManagerService
         'DATA_UNLIMITED',
     ];
 
+    public const SUPPORTED_VISUAL_TIERS = [
+        'economy_daily',
+        'economy_weekly',
+        'economy_monthly',
+        'standard_daily',
+        'standard_weekly',
+        'standard_monthly',
+        'generic',
+    ];
+
     public function __construct(
         private readonly SystemSettingsService $settings,
         private readonly AuditLogger $audit,
@@ -36,6 +46,7 @@ final class PackageManagerService
      *   code: string,
      *   name_ar: string,
      *   name_en: string,
+     *   visual_tier?: ?string,
      *   package_model?: string,
      *   data_limit_bytes: ?int,
      *   time_limit_seconds?: ?int,
@@ -50,7 +61,7 @@ final class PackageManagerService
      *   commercial_activation_approved?: bool,
      *   max_financial_exposure?: ?string
      * }  $input
-     * @return array{package_id: int, version_id: int, version_number: int, package_model: string}
+     * @return array{package_id: int, version_id: int, version_number: int, package_model: string, visual_tier: string}
      */
     public function createPackageWithInitialVersion(
         array $input,
@@ -59,14 +70,16 @@ final class PackageManagerService
         ?Request $request = null,
     ): array {
         $resolvedModel = $this->validateVersionPolicy($input);
+        $visualTier = $this->validateVisualTier(isset($input['visual_tier']) ? (string) $input['visual_tier'] : null);
         $unlimitedSpeed = (bool) ($input['unlimited_speed'] ?? false);
 
-        return DB::transaction(function () use ($input, $resolvedModel, $unlimitedSpeed, $actorUserId, $actorRole, $request): array {
+        return DB::transaction(function () use ($input, $resolvedModel, $visualTier, $unlimitedSpeed, $actorUserId, $actorRole, $request): array {
             $now = now('UTC');
             $packageId = DB::table('packages')->insertGetId([
                 'code' => strtoupper(trim($input['code'])),
                 'name_ar' => $input['name_ar'],
                 'name_en' => $input['name_en'],
+                'visual_tier' => $visualTier,
                 'status' => 'ACTIVE',
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -116,6 +129,7 @@ final class PackageManagerService
                 'version_id' => $versionId,
                 'version_number' => 1,
                 'package_model' => $resolvedModel,
+                'visual_tier' => $visualTier,
             ];
         });
     }
@@ -279,5 +293,19 @@ final class PackageManagerService
         }
 
         return $resolvedModel;
+    }
+
+    public function validateVisualTier(?string $tier): string
+    {
+        if ($tier === null || trim($tier) === '') {
+            return 'generic';
+        }
+
+        $normalized = strtolower(trim($tier));
+        if (! in_array($normalized, self::SUPPORTED_VISUAL_TIERS, true)) {
+            throw new DomainException("Unsupported visual_tier: {$tier}.");
+        }
+
+        return $normalized;
     }
 }

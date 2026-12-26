@@ -50,14 +50,10 @@ final class MikrotikAttributeMapper
         }
 
         $split = (new ByteQuantity($allocatedBytes))->splitForMikrotik64Bit();
-        $interimSeconds = (int) config('wifi_roam.radius.interim_update_seconds', self::APPROVED_INTERIM_INTERVAL_SECONDS);
-        if ($interimSeconds <= 0) {
-            $interimSeconds = self::APPROVED_INTERIM_INTERVAL_SECONDS;
-        }
-
+        // Owner decision N is fixed at 300 seconds on both generations.
         $attributes = [
             'Session-Timeout' => $sessionTimeoutSeconds,
-            'Acct-Interim-Interval' => $interimSeconds,
+            'Acct-Interim-Interval' => self::APPROVED_INTERIM_INTERVAL_SECONDS,
             'Mikrotik-Total-Limit' => $split['low_octets'],
             'Mikrotik-Total-Limit-Gigawords' => $split['gigawords'],
             'Class' => $classToken,
@@ -92,7 +88,7 @@ final class MikrotikAttributeMapper
                 'Mikrotik-Rate-Limit',
                 'Class',
             ],
-            'interim_update_seconds' => (int) config('wifi_roam.radius.interim_update_seconds', self::APPROVED_INTERIM_INTERVAL_SECONDS),
+            'interim_update_seconds' => self::APPROVED_INTERIM_INTERVAL_SECONDS,
             'supports_64bit_gigawords' => true,
             'supports_unlimited_speed_flag' => true,
             'physical_hardware_verified' => false,

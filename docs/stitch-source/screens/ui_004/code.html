@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>نتيجة استعلام الكرت — حالات التنبيه | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- 01-Public Shell Header -->
+    <header class="bg-surface border-b border-border sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto h-16 px-xl flex items-center justify-between gap-lg">
+        <a data-stitch-href="#home" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+
+        <nav aria-label="التنقل العام" class="flex items-center gap-sm md:gap-md">
+          <a data-stitch-href="#networks" class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">الشبكات المتاحة</a>
+
+          <a data-stitch-href="#partner-apply" class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">انضم إلينا</a>
+
+          <a data-stitch-href="#sign-in" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">تسجيل الدخول</a>
+
+          <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+            <span dir="ltr">EN</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Centered Result Container -->
+    <main class="flex-1 w-full max-w-[760px] mx-auto px-xl py-2xl flex flex-col gap-md">
+      <div>
+        <a data-stitch-href="#home" class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded text-text-secondary hover:text-on-surface hover:bg-surface font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>العودة إلى الموقع التعريفي</span>
+        </a>
+      </div>
+
+      <!-- Voucher Result State Card (Exhausted / Held / Unknown & Stale Timestamp) -->
+      <section class="bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col gap-lg">
+        <!-- Stale Observation Warning Banner -->
+        <div role="status" class="p-md rounded bg-status-warning text-on-status-warning flex items-start gap-sm">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md">
+              البيانات المعروضة تعتمد على آخر رصد متاح وقد تكون غير محدّثة لحظياً
+            </span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">
+              آخر رصد مؤكد: <span dir="ltr">2026-12-23 14:15 Asia/Aden</span> — تعذر الوصول الفوري لخادم التحقق عند الطلب الأخير.
+            </span>
+          </div>
+        </div>
+
+        <!-- Header: Masked Reference & Exhausted/Held State -->
+        <header class="flex flex-wrap items-start justify-between gap-md pb-md border-b border-border">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+              مرجع الكرت الموحد
+            </span>
+            <div class="flex flex-wrap items-center gap-md">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums tracking-wide" dir="ltr">
+                WR-••••-4419
+              </h1>
+              <span class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">
+                <i data-lucide="x-circle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>مستنفد الرصيد / منتهي</span>
+              </span>
+              <span class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">
+                <i data-lucide="help-circle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>تسوية غير مؤكدة</span>
+              </span>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+              باقة التجوال اليومية — <span dir="ltr">2.00 GB</span> / 24 ساعة
+            </p>
+          </div>
+
+          <div class="flex flex-col items-start sm:items-end gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+              حالة الرصد (Stale)
+            </span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-status-warning tabular-nums" dir="ltr">
+              2026-12-23 14:15 Asia/Aden
+            </span>
+          </div>
+        </header>
+
+        <!-- Three Clear Separate Figures (Exhausted / Held / Unknown) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <!-- 1. Remaining Data -->
+          <div class="p-lg rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">البيانات المتبقية</span>
+              <i data-lucide="database" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+            </div>
+            <div data-design-text-token="metric-lg" class="font-headline text-metric-lg text-on-surface tabular-nums" dir="ltr">
+              0.00 GB
+            </div>
+            <div class="flex items-center justify-between gap-xs pt-xs border-t border-border">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">
+                <span dir="ltr">0 MB</span> من <span dir="ltr">2.00 GB</span>
+              </span>
+              <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">مستنفد</span>
+            </div>
+          </div>
+
+          <!-- 2. Calendar Validity -->
+          <div class="p-lg rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">الصلاحية الزمنية</span>
+              <i data-lucide="calendar-x" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+            </div>
+            <div data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tabular-nums pt-1" dir="ltr">
+              2026-12-23 12:00
+            </div>
+            <div class="flex items-center justify-between gap-xs pt-xs border-t border-border mt-auto">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+                انتهت الصلاحية (Asia/Aden)
+              </span>
+              <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">منتهي</span>
+            </div>
+          </div>
+
+          <!-- 3. Connected-Time Allowance -->
+          <div class="p-lg rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">رصيد وقت الاتصال</span>
+              <i data-lucide="clock" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+            </div>
+            <div data-design-text-token="metric-lg" class="font-headline text-metric-lg text-on-surface tabular-nums">
+              غير مؤكد
+            </div>
+            <div class="flex items-center justify-between gap-xs pt-xs border-t border-border">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+                بانتظار مطابقة السجل
+              </span>
+              <span class="px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">معلق</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actual Usage & Confirmed vs Pending Distinction -->
+        <div class="rounded-lg border border-border bg-surface p-lg flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">
+              ملخص الاستهلاك الفعلي وحالة التسوية
+            </h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+              Last synced 2026-12-23 14:15 Asia/Aden
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+            <!-- Confirmed Usage -->
+            <div class="p-md rounded bg-surface-canvas border border-border flex items-start justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">الاستهلاك المؤكد والمسجّل</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  محتسب بالكامل حتى آخر نقطة رصد مؤكدة.
+                </span>
+              </div>
+              <div class="flex flex-col items-end gap-xs shrink-0">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">1.92 GB</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">6 ساعات 15 دقيقة</span>
+              </div>
+            </div>
+
+            <!-- Pending / Held Usage -->
+            <div class="p-md rounded bg-status-warning text-on-status-warning flex items-start justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md">استهلاك قيد التسوية (محجوز)</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">
+                  كمية محجوزة لجلسة لم تُغلق تسويتها النهائية بعد.
+                </span>
+              </div>
+              <div class="flex flex-col items-end gap-xs shrink-0">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm tabular-nums" dir="ltr">80.00 MB</span>
+                <span class="px-sm py-0.5 rounded-md bg-surface text-on-status-warning font-label text-label-sm">قيد المعالجة</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-md rounded bg-surface-canvas border border-border flex items-start gap-sm">
+            <i data-lucide="info" class="w-4 h-4 text-text-secondary shrink-0 mt-0.5" aria-hidden="true"></i>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+              لا يمكن استخدام هذا الكرت للاتصال حالياً. إذا كنت تعتقد أن الرصيد لم يُستنفد، أعد تحديث الحالة المؤكدة بعد استقرار الاتصال.
+            </span>
+          </div>
+        </div>
+
+        <!-- Bottom Action Row -->
+        <div class="pt-md border-t border-border flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-wrap items-center gap-sm">
+            <a data-stitch-href="#guest-voucher-lookup" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <i data-lucide="search" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>استعلام كرت آخر</span>
+            </a>
+
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>إعادة تحديث الحالة المؤكدة</span>
+            </button>
+          </div>
+
+          <a data-stitch-href="#home" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-text-secondary border border-border-strong hover:bg-surface-canvas hover:text-on-surface font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">العودة</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

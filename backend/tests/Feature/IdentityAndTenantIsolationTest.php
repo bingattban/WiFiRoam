@@ -23,11 +23,22 @@ class IdentityAndTenantIsolationTest extends TestCase
         $this->seed(RoleAndPermissionSeeder::class);
     }
 
-    public function test_role_seeder_is_idempotent_and_seeds_all_eight_roles_and_defaults(): void
+    public function test_role_seeder_is_idempotent_and_seeds_all_nine_roles_and_defaults(): void
     {
         $this->seed(RoleAndPermissionSeeder::class);
 
-        $this->assertSame(8, DB::table('roles')->count());
+        $this->assertSame([
+            'customer_account',
+            'finance_admin',
+            'general_manager',
+            'network_ops',
+            'partner_operator',
+            'partner_owner',
+            'sales_agent',
+            'super_admin',
+            'support_agent',
+        ], DB::table('roles')->orderBy('slug')->pluck('slug')->all());
+        $this->assertDatabaseHas('roles', ['slug' => 'general_manager', 'requires_mfa' => true]);
         $this->assertSame('"YER"', DB::table('system_settings')->where('key', 'default_currency')->value('value_json'));
         $this->assertSame('"Asia\/Aden"', DB::table('system_settings')->where('key', 'accounting_timezone')->value('value_json'));
     }
@@ -366,11 +377,21 @@ class IdentityAndTenantIsolationTest extends TestCase
             'role_slug' => 'finance_admin',
         ])->assertStatus(403);
 
-        // Super admin lists only the six current-release roles
-        $this->actingAs($superAdmin, 'sanctum')
+        // Verify exactly the eight enabled portal roles; deferred agent sales remains excluded.
+        $roles = $this->actingAs($superAdmin, 'sanctum')
             ->getJson('/api/v1/admin/roles')
             ->assertOk()
-            ->assertJsonCount(6, 'data.roles');
+            ->assertJsonCount(8, 'data.roles');
+        $this->assertEqualsCanonicalizing([
+            'super_admin',
+            'general_manager',
+            'finance_admin',
+            'network_ops',
+            'support_agent',
+            'partner_owner',
+            'partner_operator',
+            'customer_account',
+        ], array_column($roles->json('data.roles'), 'slug'));
 
         // Super admin creates a new finance account (password redacted in audit log)
         $created = $this->actingAs($superAdmin, 'sanctum')

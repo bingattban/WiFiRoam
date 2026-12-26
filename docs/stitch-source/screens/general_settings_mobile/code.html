@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>الإعدادات العامة — الجوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <a class="flex items-center gap-sm min-w-0" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface truncate">تجوال واي فاي</span>
+      </a>
+
+      <div class="flex items-center gap-xs shrink-0">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="مركز الإشعارات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+        <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 min-w-0 p-md flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <h1 class="font-headline text-headline-md text-on-surface">الإعدادات العامة</h1>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <span>الحالات</span>
+        </a>
+      </div>
+
+      <!-- Compact Tabs -->
+      <div class="flex items-center gap-xs overflow-x-auto pb-1">
+        <a data-stitch-href="#m-branding" class="shrink-0 inline-flex items-center min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft font-label text-label-sm" aria-disabled="true">الهوية والنصوص</a>
+        <a data-stitch-href="#m-locale" class="shrink-0 inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">اللغة والعملة</a>
+        <a data-stitch-href="#m-contacts" class="shrink-0 inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">جهات الاتصال</a>
+      </div>
+
+      <div class="flex flex-col gap-md" data-stitch-element="form">
+        <section id="m-branding" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-title-sm text-on-surface">الهوية والنصوص العامة</h2>
+            <span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-brand-ar" class="font-label text-label-sm text-text-secondary">اسم العلامة (عربي)</label>
+            <input id="m-brand-ar" type="text" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-brand-en" class="font-label text-label-sm text-text-secondary">اسم العلامة (إنجليزي)</label>
+            <input id="m-brand-en" type="text" dir="ltr" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+          </div>
+          <div class="p-sm rounded bg-surface-canvas border border-border font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            vault://brand/logo-primary-v2
+          </div>
+        </section>
+
+        <section id="m-locale" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">اللغة والمنطقة والعملة</h2>
+          <div class="grid grid-cols-2 gap-sm">
+            <div class="p-sm rounded bg-surface-canvas border border-border">
+              <div class="font-label text-label-sm text-text-secondary">التوقيت</div>
+              <div class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">Asia/Aden</div>
+            </div>
+            <div class="p-sm rounded bg-surface-canvas border border-border">
+              <div class="font-label text-label-sm text-text-secondary">العملة</div>
+              <div class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">YER (0.00)</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="m-contacts" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">جهات الاتصال</h2>
+          <div class="flex flex-col gap-xs">
+            <label for="m-phone" class="font-label text-label-sm text-text-secondary">الدعم العام</label>
+            <input id="m-phone" type="text" dir="ltr" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface tabular-nums" disabled>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-noc" class="font-label text-label-sm text-text-secondary">بريد الشركاء</label>
+            <input id="m-noc" type="email" dir="ltr" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+          </div>
+        </section>
+
+        <div class="flex flex-col gap-xs">
+          <button type="button" class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>
+            <i data-lucide="check-circle-2" class="w-4 h-4" aria-hidden="true"></i>
+            <span>حفظ مسودة مصرح بها / نشر وفق السياسة</span>
+          </button>
+          <a class="w-full inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">مدير الهوتسبوت للنشر المحلي</a>
+          <a class="w-full inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">الدليل والسياسات المعتمدة</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

@@ -1,8 +1,8 @@
 # Wi-Fi Roam (تجوال واي فاي) — Incremental Database Migration & Seeding Plan
 
-**Phase:** 05 — Database Architecture (Steps 05.8, 05.9 — Updated through Phase 25 + `OD-20261220` & `OD-20261220-HOTSPOT`)  
-**Version:** 2.1.0  
-**Date:** 2026-12-20
+**Phase:** 05 — Database Architecture (Steps 05.8, 05.9 — Updated through Phase 25 + `OD-20261221`, `OD-20261220` & `OD-20261220-HOTSPOT`)  
+**Version:** 2.2.0  
+**Date:** 2026-12-23
 
 ---
 
@@ -20,7 +20,7 @@ Per Mandatory AI Development Rules, Step 05.8, and v1.4 Staged Consistency:
 
 ---
 
-## 2. Implemented Migration Inventory (`31` Migrations | Dependency-Ordered)
+## 2. Implemented Migration Inventory (`33` Migrations / `72` Tables | Dependency-Ordered)
 
 | # | Migration File (`backend/database/migrations/`) | Scope / Phase & Dependency |
 | :-: | :--- | :--- |
@@ -31,10 +31,10 @@ Per Mandatory AI Development Rules, Step 05.8, and v1.4 Staged Consistency:
 | 05 | `2026_12_19_130000_create_identity_access_and_core_tables.php` | Roles, RBAC, MFA, `tenant_memberships`, `system_settings`, `audit_logs`, `outbox_events` (Phases 08–09) |
 | 06 | `2026_12_19_140000_create_partners_networks_routers_tables.php` | `partners`, `networks`, `routers`, `vpn_tunnels`, device credentials/heartbeats (Phase 10; depends on #05) |
 | 07 | `2026_12_19_150000_create_packages_vouchers_promotions_tables.php` | `packages`, `package_versions`, `promotional_budgets`, `voucher_batches`, `vouchers`, `voucher_customer_links` (Phase 11; depends on #05, #06) |
-| 08 | `2026_12_19_160000_create_quota_sessions_accounting_tables.php` | `voucher_quotas`, `quota_reservations`, `quota_ledger_entries`, `roaming_sessions`, `session_handovers`, `radius_auth_logs`, `coa_requests`, `raw_accounting_observations`, `accepted_usage_records` (Phases 12–15; depends on #06, #07) |
+| 08 | `2026_12_19_160000_create_quota_sessions_accounting_tables.php` | `voucher_quotas`, `quota_reservations`, `quota_ledger_entries`, `roaming_sessions`, `coa_requests`, `raw_accounting_observations`, `accepted_usage_records` (Phases 12–15; depends on #06, #07) |
 | 09 | `2026_12_19_170000_create_financial_ledger_tables.php` | `accounting_periods`, `ledger_accounts`, `journal_entries`, `journal_lines` (Phase 16; depends on #05) |
-| 10 | `2026_12_19_180000_create_billing_and_sales_tables.php` | `tariff_versions`, `commission_rule_versions`, `partner_entitlements`, `agents`, `sales_orders`, `sale_items` (+ dormant legacy `refund_requests`, disabled per `ADR-011`) (Phases 17–18; depends on #06–#09) |
-| 11 | `2026_12_19_190000_create_settlement_and_archive_tables.php` | `monthly_statements`, `settlement_payments`, `payment_allocations`, `statement_archives`, `statement_adjustments` (Phase 19; depends on #09, #10) |
+| 10 | `2026_12_19_180000_create_billing_and_sales_tables.php` | `tariff_versions`, `commission_rule_versions`, `partner_entitlements`, `agents`, `sales_orders` (+ dormant legacy `refund_requests`, disabled per `ADR-011`) (Phases 17–18; depends on #06–#09) |
+| 11 | `2026_12_19_190000_create_settlement_and_archive_tables.php` | `monthly_statements`, `payout_holds`, `settlement_payments`, `statement_archives`, `statement_adjustments` (Phase 19; depends on #09, #10) |
 | 12 | `2026_12_19_200000_create_notifications_exports_maintenance_tables.php` | `notifications`, `export_jobs`, `maintenance_audit_refs` (Phase 22; depends on #05, #06) |
 | 13 | `2026_12_19_210000_create_session_state_transitions_table.php` | Explicit roaming session state-transition audit trail (Phase 13.4; depends on #08) |
 | 14 | `2026_12_19_220000_enhance_raw_accounting_observations_table.php` | Counter normalization & ordering metadata (Phase 14.2–14.4; depends on #08) |
@@ -55,6 +55,8 @@ Per Mandatory AI Development Rules, Step 05.8, and v1.4 Staged Consistency:
 | 29 | `2026_12_20_100000_align_packages_and_commissions_with_od_20261220.php` | `ADR-009`–`ADR-012` alignment: `package_model`, `unlimited_speed`, `commercial_activation_approved`, `max_financial_exposure`, `commission_basis`, `liable_party`, `external_source_reference` (depends on #07, #10) |
 | 30 | `2026_12_20_110000_create_hotspot_login_page_management_tables.php` | `LP-01`–`LP-07` (`ADR-014`): `login_page_designs`, `login_page_releases`, `router_hotspot_profiles`, `router_page_snapshots`, `login_page_deployment_jobs` (Phases 10 & 21; depends on #05, #06) |
 | 31 | `2026_12_20_120000_create_backup_and_recovery_tables.php` | `Q23`–`Q29` (`ADR-013`): `backup_policies`, `backup_provider_connections`, `backup_snapshots`, `backup_binlog_checkpoints`, `backup_recovery_drills` (Phases 21 & 24; depends on #05) |
+| 32 | `2026_12_22_000001_create_voucher_batch_funding_approvals_table.php` | `OD-20261221-STOCK-FUNDING`: `voucher_batch_funding_approvals` for verified external stock funding attestation with zero `sales_orders`/`sold_at`/agent side effects (depends on #05, #07, #09) |
+| 33 | `2026_12_22_130000_add_backup_remote_catalog.php` | `Q23`–`Q29` (`ADR-013`): external Google Drive verified catalog & scope-hash retention columns on `backup_snapshots` (depends on #31) |
 
 ---
 

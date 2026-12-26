@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مركز التقارير — الجوال | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm min-w-0">
+        <a aria-label="العودة إلى لوحة التحكم" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface shrink-0" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+        <div class="min-w-0">
+          <h1 class="font-title text-title-sm text-on-surface truncate">مركز التقارير</h1>
+          <div class="font-label text-label-sm text-text-secondary truncate tabular-nums" dir="ltr">rev-2026.12.23-04 • Asia/Aden</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-xs shrink-0">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <!-- Primary Export Action -->
+      <section class="flex flex-col gap-sm">
+        <a class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">
+          <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+          <span>تصدير PDF / CSV آمن</span>
+        </a>
+      </section>
+
+      <!-- Category & Filters -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex flex-col gap-xs">
+          <label for="m-rep-cat" class="font-label text-label-sm text-text-secondary">تصنيف التقرير</label>
+          <select id="m-rep-cat" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+            <option selected>الاستخدام والجلسات</option>
+            <option>الكروت والباقات</option>
+            <option>المخزون</option>
+            <option>التعرفة والعمولات</option>
+            <option>الكشوف والمدفوعات</option>
+            <option>التوفر والجاهزية</option>
+            <option>النسخ الاحتياطية</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="m-rep-date" class="font-label text-label-sm text-text-secondary">التاريخ</label>
+            <input id="m-rep-date" type="date" dir="ltr" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface tabular-nums" disabled>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-rep-net" class="font-label text-label-sm text-text-secondary">الشبكة</label>
+            <select id="m-rep-net" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+              <option selected>الكل</option>
+              <option>NET-101</option>
+              <option>NET-104</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm pt-xs">
+          <button type="reset" class="flex-1 min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إعادة ضبط</button>
+          <button type="button" class="flex-1 min-h-[44px] px-md rounded border border-primary bg-primary-soft text-on-primary-soft font-label text-label-sm font-medium" disabled>تطبيق</button>
+        </div>
+      </section>
+
+      <!-- Report Cards -->
+      <section class="flex flex-col gap-sm">
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface">شبكة عدن المركزية</span>
+            <span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+          </div>
+          <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NET-101 • 1,284 sessions</div>
+          <div class="font-body text-body-sm text-on-surface font-medium tabular-nums" dir="ltr">184,250.00 YER</div>
+          <div class="flex items-center justify-between pt-xs border-t border-border font-label text-label-sm">
+            <a class="text-primary font-medium" aria-disabled="true">تقرير الاستخدام</a>
+            <a class="text-on-surface font-medium" aria-disabled="true">الكشف المالي</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface">شبكة المنصورة</span>
+            <span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+          </div>
+          <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NET-104 • 842 sessions</div>
+          <div class="font-body text-body-sm text-on-surface font-medium tabular-nums" dir="ltr">96,400.50 YER</div>
+          <div class="flex items-center justify-between pt-xs border-t border-border font-label text-label-sm">
+            <a class="text-primary font-medium" aria-disabled="true">تقرير الاستخدام</a>
+            <a class="text-on-surface font-medium" aria-disabled="true">الكشف المالي</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface">شبكة خورمكسر</span>
+            <span class="inline-flex px-2 py-0.5 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">غير معروف</span>
+          </div>
+          <div class="font-label text-label-sm text-text-muted">— (بانتظار المزامنة من المصدر)</div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

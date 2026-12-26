@@ -58,9 +58,14 @@ describe('Phase 21 Part 01 (Steps 21.1–21.3)', () => {
         );
       }
       if (url.includes('/admin/sessions/501/disconnect') && method === 'POST') {
-        return new Response(JSON.stringify({ data: { status: 'DISCONNECT_REQUESTED' } }), {
-          status: 200,
-        });
+        return new Response(
+          JSON.stringify({
+            data: { status: 'PENDING', session_state: 'DISCONNECT_REQUESTED', coa_request_id: 1 },
+          }),
+          {
+            status: 200,
+          },
+        );
       }
       if (url.includes('/admin/sessions')) {
         return new Response(
@@ -79,7 +84,13 @@ describe('Phase 21 Part 01 (Steps 21.1–21.3)', () => {
           JSON.stringify({
             data: {
               entitlements: [
-                { id: 88, partner_id: 1, currency: 'YER', net_payable_amount: '15000.0000' },
+                {
+                  id: 88,
+                  partner_id: 1,
+                  currency_code: 'YER',
+                  net_partner_amount: '15000.0000',
+                  gross_amount: '20000.0000',
+                },
               ],
             },
           }),
@@ -95,7 +106,7 @@ describe('Phase 21 Part 01 (Steps 21.1–21.3)', () => {
                   id: 12,
                   partner_id: 1,
                   period_code: '2026-11',
-                  checksum_sha256: 'abc123def4567890',
+                  snapshot_sha256: 'abc123def4567890',
                   archived_at_utc: '2026-12-01T00:00:00Z',
                 },
               ],
@@ -234,7 +245,7 @@ describe('Phase 21 Part 01 (Steps 21.1–21.3)', () => {
                   period_code: '2026-11',
                   lifecycle_status: 'RECONCILED',
                   payment_status: 'PARTIALLY_PAID',
-                  currency: 'YER',
+                  currency_code: 'YER',
                   net_payable_amount: '84250.5000',
                 },
               ],
@@ -252,7 +263,7 @@ describe('Phase 21 Part 01 (Steps 21.1–21.3)', () => {
                   id: 401,
                   partner_id: 7,
                   period_code: '2026-10',
-                  checksum_sha256: '9f86d081884c7d659a2feaa0c55ad015',
+                  snapshot_sha256: '9f86d081884c7d659a2feaa0c55ad015',
                   archived_at_utc: '2026-11-02T00:00:00Z',
                 },
               ],

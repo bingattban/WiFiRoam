@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   disconnectAdminSession,
   fetchAdminAccountingDiagnostics,
@@ -11,11 +11,20 @@ import {
   type AdminVoucherItem,
   type RoamingSessionItem,
   type RouterDiagnosticsResponse,
+  type SessionReconciliationInput,
 } from '../../api/client';
 import BaseCard from '../BaseCard.vue';
 import MetricTile from '../MetricTile.vue';
 import StatusBadge from '../StatusBadge.vue';
-import { UiAlert, UiButton, UiConfirmDialog, UiInput, UiTable, type TableColumn } from '../ui';
+import {
+  UiAlert,
+  UiButton,
+  UiConfirmDialog,
+  UiInput,
+  UiSelect,
+  UiTable,
+  type TableColumn,
+} from '../ui';
 import { formatNumber } from '../../utils/formatters';
 
 const props = withDefaults(
@@ -23,16 +32,37 @@ const props = withDefaults(
     authToken?: string;
     canAccessSupport?: boolean;
     canMutateSession?: boolean;
+    canReconcileSession?: boolean;
+    locale?: 'ar' | 'en';
   }>(),
   {
     authToken: undefined,
     canAccessSupport: true,
     canMutateSession: false,
+    canReconcileSession: false,
+    locale: 'en',
   },
 );
 
+const t = (ar: string, en: string) => (props.locale === 'ar' ? ar : en);
 const vouchers = ref<AdminVoucherItem[]>([]);
 const sessions = ref<RoamingSessionItem[]>([]);
+const voucherSearch = ref('');
+const sessionSearch = ref('');
+const filteredVouchers = computed(() =>
+  vouchers.value.filter((v) =>
+    String(v.uuid).toLocaleLowerCase().includes(voucherSearch.value.trim().toLocaleLowerCase()),
+  ),
+);
+const filteredSessions = computed(() =>
+  sessions.value.filter((session) =>
+    [session.id, session.voucher_uuid, session.voucher_id, session.nas_identifier].some((v) =>
+      String(v ?? '')
+        .toLocaleLowerCase()
+        .includes(sessionSearch.value.trim().toLocaleLowerCase()),
+    ),
+  ),
+);
 const accountingDiag = ref<AccountingDiagnosticsResponse | null>(null);
 const routerDiag = ref<RouterDiagnosticsResponse | null>(null);
 const routerIdLookup = ref('');
@@ -41,21 +71,67 @@ const feedback = ref<string | null>(null);
 const error = ref<string | null>(null);
 
 const pendingAction = ref<
-  { type: 'disconnect'; sessionId: number } | { type: 'reconcile'; sessionId: number } | null
+  | { type: 'disconnect'; sessionId: number }
+  | { type: 'reconcile'; sessionId: number; evidence: SessionReconciliationInput }
+  | null
 >(null);
 
-const voucherColumns: TableColumn[] = [
-  { key: 'uuid', label: 'Voucher UUID', numeric: true },
-  { key: 'credential_mode', label: 'Mode', hideOnMobile: true },
-  { key: 'status', label: 'Status', align: 'end' },
-];
+const reconcileTarget = ref<number | null>(null);
+const confirmedBytes = ref('');
+const confirmedSeconds = ref('');
+const evidenceReference = ref('');
+const evidenceType = ref<SessionReconciliationInput['evidence_type']>('VERIFIED_STOP_OBSERVATION');
+const evidenceOptions = [
+  'COA_DISCONNECT_ACK',
+  'VERIFIED_STOP_OBSERVATION',
+  'DEVICE_RETURN_ABSENCE',
+].map((value) => ({ value, label: value }));
+function beginReconcile(id: number) {
+  reconcileTarget.value = id;
+  confirmedBytes.value = '';
+  confirmedSeconds.value = '';
+  evidenceReference.value = '';
+}
+function prepareReconcile() {
+  if (
+    !props.canReconcileSession ||
+    !reconcileTarget.value ||
+    !/^\d+$/.test(confirmedBytes.value) ||
+    !/^\d+$/.test(confirmedSeconds.value) ||
+    !Number.isSafeInteger(Number(confirmedBytes.value)) ||
+    !Number.isSafeInteger(Number(confirmedSeconds.value)) ||
+    !evidenceReference.value.trim() ||
+    evidenceReference.value.trim().length > 128
+  ) {
+    error.value =
+      'Enter verified additional counters and termination evidence; no quota release without server verification.';
+    return;
+  }
+  pendingAction.value = {
+    type: 'reconcile',
+    sessionId: reconcileTarget.value,
+    evidence: {
+      confirmed_additional_bytes: Number(confirmedBytes.value),
+      confirmed_additional_seconds: Number(confirmedSeconds.value),
+      reason_code: 'SUPPORT_RECONCILE_ACTION',
+      evidence_type: evidenceType.value,
+      evidence_reference: evidenceReference.value.trim(),
+    },
+  };
+}
 
-const sessionColumns: TableColumn[] = [
-  { key: 'id', label: 'Session #', numeric: true },
-  { key: 'voucher_id', label: 'Voucher ID', numeric: true, hideOnMobile: true },
-  { key: 'state', label: 'State' },
+const voucherColumns = computed<TableColumn[]>(() => [
+  { key: 'uuid', label: t('مرجع الكرت', 'Voucher UUID'), numeric: true },
+  { key: 'credential_mode', label: t('الوضع', 'Mode'), hideOnMobile: true },
+  { key: 'status', label: t('الحالة', 'Status'), align: 'end' },
+]);
+
+const sessionColumns = computed<TableColumn[]>(() => [
+  { key: 'id', label: t('الجلسة #', 'Session #'), numeric: true },
+  { key: 'voucher_uuid', label: t('مرجع الكرت', 'Voucher reference'), hideOnMobile: true },
+  { key: 'state', label: t('الحالة', 'State') },
   { key: 'action', label: '', align: 'end' },
-];
+]);
 
 async function refreshDiagnostics() {
   if (!props.authToken || !props.canAccessSupport) {
@@ -75,6 +151,9 @@ async function refreshDiagnostics() {
     sessions.value = sList;
     accountingDiag.value = aDiag;
   } catch {
+    vouchers.value = [];
+    sessions.value = [];
+    accountingDiag.value = null;
     error.value = 'Unable to load support diagnostics. Verify Support Agent permissions.';
   } finally {
     busy.value = false;
@@ -101,7 +180,14 @@ async function inspectRouter() {
 }
 
 async function executeConfirmedSupportAction() {
-  if (!props.authToken || !props.canMutateSession || !pendingAction.value) {
+  if (
+    busy.value ||
+    !props.authToken ||
+    !pendingAction.value ||
+    (pendingAction.value.type === 'disconnect'
+      ? !props.canMutateSession
+      : !props.canReconcileSession)
+  ) {
     pendingAction.value = null;
     return;
   }
@@ -114,11 +200,18 @@ async function executeConfirmedSupportAction() {
       await disconnectAdminSession(props.authToken, action.sessionId, 'SUPPORT_DIAGNOSTIC_ACTION');
       feedback.value = `Authorized disconnect requested for Session #${action.sessionId}.`;
     } else {
-      await reconcileAdminSession(props.authToken, action.sessionId, 'SUPPORT_RECONCILE_ACTION');
+      await reconcileAdminSession(props.authToken, action.sessionId, action.evidence);
+      reconcileTarget.value = null;
       feedback.value = `Session #${action.sessionId} reconciled.`;
     }
+    try {
+      sessions.value = await fetchAdminSessions(props.authToken);
+    } catch {
+      sessions.value = [];
+      error.value = 'Operation recorded, but session refresh failed; sync before another action.';
+    }
   } catch {
-    error.value = 'Authorized session action failed or was denied by server.';
+    error.value = 'Authorized session action failed or could not be confirmed by server.';
   } finally {
     pendingAction.value = null;
     busy.value = false;
@@ -129,20 +222,35 @@ async function executeConfirmedSupportAction() {
 <template>
   <BaseCard
     data-testid="support-section-card"
-    title="Wi-Fi Roam Support | الدعم الفني والتشخيص"
-    subtitle="Privacy-scoped voucher, connectivity, NAS availability, and missing accounting diagnostics. Voucher secrets are never disclosed."
+    :title="t('الدعم الفني والتشخيص', 'Support & diagnostics')"
+    :subtitle="
+      t(
+        'تشخيص الكروت والاتصال والمحاسبة باحترام الخصوصية ودون كشف أسرار الكروت.',
+        'Privacy-scoped voucher, connectivity, NAS availability, and missing accounting diagnostics. Voucher secrets are never disclosed.',
+      )
+    "
   >
     <UiAlert
       v-if="!canAccessSupport"
       tone="warning"
-      message="Support access denied: Support Agent or authorized operations role required."
+      :message="
+        t(
+          'الوصول إلى الدعم مرفوض: يلزم دور دعم أو تشغيل مفوض.',
+          'Support access denied: Support Agent or authorized operations role required.',
+        )
+      "
     />
 
     <template v-else>
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
         <UiAlert
           tone="info"
-          message="Privacy guardrail: support diagnostics expose redacted voucher UUIDs and session states only — plaintext secrets and unrelated customer accounts are never displayed."
+          :message="
+            t(
+              'التشخيص يعرض مراجع الكروت وحالات الجلسات فقط، دون إظهار أسرار.',
+              'Support diagnostics expose redacted voucher UUIDs and session states only — plaintext secrets and unrelated customer accounts are never displayed.',
+            )
+          "
           class="flex-1"
         />
         <UiButton
@@ -153,7 +261,7 @@ async function executeConfirmedSupportAction() {
           :loading="busy"
           @click="refreshDiagnostics"
         >
-          Load Diagnostics
+          {{ t('تحميل التشخيص', 'Load Diagnostics') }}
         </UiButton>
       </div>
 
@@ -166,16 +274,24 @@ async function executeConfirmedSupportAction() {
         class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3"
       >
         <MetricTile
-          label="Uncertain Sessions"
-          :value="formatNumber(accountingDiag.uncertain_sessions_count ?? 0)"
+          label="Uncertain records (latest 100)"
+          :value="
+            formatNumber(
+              accountingDiag.unresolved_sessions.filter((s) => s.state === 'UNCERTAIN').length,
+            )
+          "
         />
         <MetricTile
-          label="Missing Stop Reports"
-          :value="formatNumber(accountingDiag.missing_stop_count ?? 0)"
+          label="Unresolved accounting records (latest 100)"
+          :value="formatNumber(accountingDiag.unresolved_sessions.length)"
         />
         <MetricTile
-          label="Stale Interim Updates"
-          :value="formatNumber(accountingDiag.stale_interim_count ?? 0)"
+          label="Stale records (latest 100)"
+          :value="
+            formatNumber(
+              accountingDiag.unresolved_sessions.filter((s) => s.state === 'STALE').length,
+            )
+          "
         />
       </div>
 
@@ -215,11 +331,19 @@ async function executeConfirmedSupportAction() {
 
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-900">Redacted Voucher Records</h3>
+          <h3 class="text-sm font-semibold text-slate-900">
+            {{ t('سجل الكروت المحمية', 'Redacted Voucher Records') }}
+          </h3>
+          <UiInput
+            id="support-voucher-search"
+            v-model="voucherSearch"
+            type="search"
+            :label="t('بحث بالمرجع', 'Search by reference')"
+          />
           <UiTable
             data-testid="support-vouchers-table"
             :columns="voucherColumns"
-            :rows="vouchers as unknown as Record<string, unknown>[]"
+            :rows="filteredVouchers as unknown as Record<string, unknown>[]"
             row-key="id"
             :loading="busy"
             empty-title="No voucher diagnostics loaded."
@@ -234,15 +358,26 @@ async function executeConfirmedSupportAction() {
         </div>
 
         <div class="space-y-2">
-          <h3 class="text-sm font-semibold text-slate-900">Session Investigation</h3>
+          <h3 class="text-sm font-semibold text-slate-900">
+            {{ t('تشخيص الجلسات', 'Session Investigation') }}
+          </h3>
+          <UiInput
+            id="support-session-search"
+            v-model="sessionSearch"
+            type="search"
+            :label="t('بحث بالجلسة أو المرجع', 'Search session or reference')"
+          />
           <UiTable
             data-testid="support-sessions-table"
             :columns="sessionColumns"
-            :rows="sessions as unknown as Record<string, unknown>[]"
+            :rows="filteredSessions as unknown as Record<string, unknown>[]"
             row-key="id"
             :loading="busy"
             empty-title="No sessions loaded."
           >
+            <template #cell-voucher_uuid="{ row }"
+              ><bdi>{{ row.voucher_uuid ?? row.voucher_id ?? '—' }}</bdi></template
+            >
             <template #cell-state="{ row }">
               <StatusBadge
                 :tone="row.state === 'ACTIVE' ? 'success' : 'warning'"
@@ -250,9 +385,9 @@ async function executeConfirmedSupportAction() {
               />
             </template>
             <template #cell-action="{ row }">
-              <div v-if="canMutateSession" class="flex justify-end gap-1">
+              <div v-if="canMutateSession || canReconcileSession" class="flex justify-end gap-1">
                 <UiButton
-                  v-if="row.state === 'ACTIVE'"
+                  v-if="canMutateSession && ['ACTIVE', 'STALE'].includes(String(row.state))"
                   :data-testid="`support-disconnect-${row.id}`"
                   variant="danger"
                   size="sm"
@@ -261,11 +396,11 @@ async function executeConfirmedSupportAction() {
                   Disconnect
                 </UiButton>
                 <UiButton
-                  v-else-if="row.state === 'UNCERTAIN'"
+                  v-else-if="canReconcileSession && row.state === 'UNCERTAIN'"
                   :data-testid="`support-reconcile-${row.id}`"
                   variant="secondary"
                   size="sm"
-                  @click="pendingAction = { type: 'reconcile', sessionId: Number(row.id) }"
+                  @click="beginReconcile(Number(row.id))"
                 >
                   Reconcile
                 </UiButton>
@@ -275,6 +410,50 @@ async function executeConfirmedSupportAction() {
         </div>
       </div>
 
+      <div
+        v-if="reconcileTarget !== null && canReconcileSession"
+        class="space-y-3 rounded-lg border p-3"
+      >
+        <h3 class="text-sm font-semibold">
+          Reconcile #{{ reconcileTarget }} with verified evidence
+        </h3>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <UiInput
+            id="support-confirmed-bytes"
+            v-model="confirmedBytes"
+            label="Verified additional bytes"
+            dir="ltr"
+            required
+          />
+          <UiInput
+            id="support-confirmed-seconds"
+            v-model="confirmedSeconds"
+            label="Verified additional seconds"
+            dir="ltr"
+            required
+          />
+          <UiSelect
+            id="support-evidence-type"
+            :model-value="evidenceType"
+            label="Termination evidence type"
+            :options="evidenceOptions"
+            @update:model-value="
+              evidenceType = $event as SessionReconciliationInput['evidence_type']
+            "
+          />
+          <UiInput
+            id="support-evidence-reference"
+            v-model="evidenceReference"
+            label="Verified evidence reference"
+            dir="ltr"
+            required
+          />
+        </div>
+        <UiButton variant="secondary" :loading="busy" @click="prepareReconcile"
+          >Review reconciliation</UiButton
+        >
+        <UiButton variant="ghost" @click="reconcileTarget = null">Cancel</UiButton>
+      </div>
       <UiConfirmDialog
         :open="pendingAction !== null"
         title="Confirm Authorized Support Action"
@@ -282,6 +461,7 @@ async function executeConfirmedSupportAction() {
         confirm-label="Confirm"
         cancel-label="Cancel"
         tone="danger"
+        :loading="busy"
         @cancel="pendingAction = null"
         @confirm="executeConfirmedSupportAction"
       />

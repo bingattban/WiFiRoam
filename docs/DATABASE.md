@@ -1,10 +1,10 @@
 # Wi-Fi Roam (تجوال واي فاي) — Logical Database Architecture
 
 **Phase:** 05 — Database Architecture (Steps 05.1–05.7, 05.9)  
-**Version:** 1.4.0  
-**Date:** 2026-12-20  
+**Version:** 1.5.0  
+**Date:** 2026-12-23  
 **Engine:** MariaDB 10.11+ / 11.x (InnoDB, `utf8mb4_unicode_ci`, strict SQL mode `STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION`)  
-**Governing Decisions:** `A10`, `A13`, `A18`–`A37`, `A41`, `ADR-009`–`ADR-014` (`OD-20261220`, `OD-20261220-HOTSPOT`)
+**Governing Decisions:** `OD-20261221-STOCK-FUNDING`, `OD-20261221-RELEASE-ACCESS` > `OD-20261220` (`ADR-009`–`ADR-013`), `OD-20261220-HOTSPOT` (`ADR-014`, `LP-01`–`LP-07`) > `A10`, `A13`, `A18`–`A37`, `A41` | **Actual Schema:** 33 migrations, 72 tables
 
 ---
 
@@ -57,18 +57,18 @@
               +--> [Finance] tariff_versions <------------------------------------------------+
               |                   |                                                           |
               |                   v                                                           v
-              +--> partner_entitlements ----> journal_entries (balanced) <---- [Sales] sales_orders (external_source_reference) / promotional_budgets
+              +--> partner_entitlements ----> journal_entries (balanced) <---- voucher_batch_funding_approvals (active stock funding) / [Deferred Sales] sales_orders / promotional_budgets
               |                                      |
               v                                      v
 [Settlement] monthly_statements (4-state) ----> journal_lines (SUM debit == SUM credit)
               |           |
-              |           +--> settlement_payments + payment_allocations (3-state independent)
+              |           +--> settlement_payments (3-state independent) + monthly_statement_network_lines
               v
 [Archive]    statement_archives (immutable SHA-256) <---- statement_adjustments (linked, never mutates archive)
 [Backup Q23..Q29] backup_policies (6h / cap 1..20) | backup_provider_connections (encrypted OAuth, no plaintext)
                   backup_snapshots (separate local/external verified) | backup_binlog_checkpoints (separate from cap 20)
                   backup_recovery_drills (RPO/RTO & reconciliation evidence)
-[System]     system_settings | audit_logs | outbox_events | anomaly_flags | payout_holds | maintenance_audit_refs | system_update_runs
+[System]     system_settings | audit_logs | outbox_events | coa_requests | billing_anomaly_holds | payout_holds | notifications | notification_alert_rules | export_jobs | maintenance_audit_refs | system_update_runs
 ```
 
 ---
@@ -80,6 +80,7 @@
 - `roles`, `permissions`, `role_permission`, `role_user`: Implements the 8-role RBAC matrix (`docs/SECURITY.md`).
 - `tenant_memberships`: `id`, `user_id`, `partner_id (nullable)`, `agent_id (nullable)`, `role_id`, `status`.
 - `voucher_customer_links`: `id`, `voucher_id (UNIQUE)`, `customer_user_id (FK -> users.id)`, `linked_at_utc`. **Strictly optional** (`A13`): direct guest vouchers have **zero** row here and never require a fabricated user.
+- **Auth & Framework Session Tables:** `personal_access_tokens` (Laravel Sanctum API tokens), `password_reset_tokens`, `sessions`.
 
 ### Domain 2: Partners & Domain 3: Networks / Routers
 - `partners`: `id`, `uuid`, `legal_name`, `display_name_ar`, `display_name_en`, `status`, `default_currency CHAR(3)`, `created_at_utc`.
@@ -91,13 +92,19 @@
 - `packages`: `id`, `code (UNIQUE)`, `name_ar`, `name_en`, `status`.
 - `package_versions`: `id`, `package_id (FK)`, `version_number INT UNSIGNED`, `package_model VARCHAR(32) DEFAULT 'DATA_ONLY'` (`DATA_ONLY`, `TIME_ONLY`, `DATA_AND_TIME`, `DATA_UNLIMITED`), `data_limit_bytes BIGINT UNSIGNED NULL`, `time_limit_seconds INT UNSIGNED NULL`, `validity_duration_seconds INT UNSIGNED NOT NULL`, `rate_limit_up_kbps INT UNSIGNED`, `rate_limit_down_kbps INT UNSIGNED`, `unlimited_speed BOOLEAN DEFAULT FALSE`, `credential_mode` (`CODE_ONLY`, `EQUAL_CREDENTIALS`, `DISTINCT_CREDENTIALS`), `list_price DECIMAL(18,4)`, `currency_code CHAR(3)`, `is_open_plan BOOLEAN DEFAULT FALSE`, `commercial_activation_approved BOOLEAN DEFAULT FALSE`, `max_financial_exposure DECIMAL(18,4) NULL`, `effective_from_utc`, `effective_to_utc NULL`, `UNIQUE(package_id, version_number)`.
 - `voucher_batches`: `id`, `package_version_id (FK)`, `funding_type` (`COMMERCIAL_PREPAID`, `PROMO_PLATFORM`, `PROMO_PARTNER`), `promotional_budget_id (FK NULL)`, `quantity INT UNSIGNED`, `created_by_user_id`, `created_at_utc`.
+- `voucher_batch_funding_approvals` (`OD-20261221-STOCK-FUNDING`): `id`, `batch_id (UNIQUE FK -> voucher_batches.id, RESTRICT)`, `external_reference VARCHAR(128) UNIQUE`, `per_voucher_amount DECIMAL(18,4)`, `total_amount DECIMAL(18,4)`, `currency_code CHAR(3)`, `journal_entry_id (UNIQUE FK -> journal_entries.id, RESTRICT)`, `approved_by_user_id (FK -> users.id)`, `approved_at_utc DATETIME(6)`. Records administrator stock funding attestation for one pristine batch with atomic cash/deferred-liability journal and **zero** `sales_orders`/`sold_at`/agent side effects.
 - `vouchers`: `id`, `uuid`, `batch_id (FK)`, `package_version_id (FK)`, `code_lookup_hash CHAR(64) UNIQUE`, `username_display`, `secret_verifier`, `credential_mode`, `status` (`DRAFT`, `GENERATED`, `SOLD`, `ACTIVE`, `EXHAUSTED`, `EXPIRED`, `SUSPENDED`, `REVOKED`), `sold_at_utc NULL`, `activated_at_utc NULL`, `expires_at_utc NULL`, `INDEX(status, expires_at_utc)`. *(Ordinary customer `REFUNDED` status intentionally excluded per `ADR-011`.)*
   - **Immutable First-Use Guard (`A18`):** Application service + DB guard prevents updating `activated_at_utc` once non-null.
 
-### Domain 5: Sales, Agents & Promotional Funding (`ADR-010`, `ADR-011`)
-- `agents`: `id`, `user_id (FK)`, `partner_id (FK NULL)`, `display_name`, `status`, `credit_limit DECIMAL(18,4) NULL`, `currency_code CHAR(3)`.
+### Domain 5: Promotional Funding & Preserved Commercial Schema (`ADR-010`, `ADR-011`, `OD-20261221-RELEASE-ACCESS`, `OD-20261225-CUSTOMER-ACCESS`)
 - `promotional_budgets`: `id`, `sponsor_type` (`PLATFORM`, `PARTNER`), `sponsor_partner_id (FK NULL)`, `name`, `total_budget_amount DECIMAL(18,4)`, `reserved_amount DECIMAL(18,4)`, `consumed_amount DECIMAL(18,4)`, `currency_code CHAR(3)`, `max_exposure_cap DECIMAL(18,4)`, `status`, `CHECK(reserved_amount + consumed_amount <= total_budget_amount)`.
-- `sales_orders` & `sale_items`: `id`, `idempotency_key (UNIQUE)`, `external_source_reference VARCHAR(128) UNIQUE NULL` (enforces authorized external sale evidence per `ADR-010`; zero direct customer checkout), `agent_id (FK NULL)`, `voucher_id (UNIQUE FK)`, `gross_amount DECIMAL(18,4)`, `currency_code CHAR(3)`, `commission_rule_version_id (FK NULL)`, `journal_entry_id (FK)`, `sold_at_utc`. *(No `refund_requests` table in active commercial flow per `ADR-011`; erroneous records use linked `journal_entries.reverses_journal_entry_id`.)*
+- **Preserved Commercial Schema (agent sales remain disabled; customer wallet purchases are authorized under `OD-20261225-CUSTOMER-ACCESS`; zero external checkout/refund writes):**
+  - `agents`: `id`, `user_id (FK)`, `partner_id (FK NULL)`, `display_name`, `status`, `credit_limit DECIMAL(18,4) NULL`, `currency_code CHAR(3)`.
+  - `agent_voucher_inventory`: per-agent allocated voucher inventory tracking (`agent_id`, `voucher_id`, status/timestamps).
+  - `agent_commission_records`: per-sale/usage agent commission records linked to `commission_rule_versions` and `journal_entries`.
+  - `sales_orders`: `id`, `idempotency_key (UNIQUE)`, `external_source_reference VARCHAR(128) UNIQUE NULL` (requires authorized external evidence per `ADR-010`), `agent_id (FK NULL)`, `voucher_id (UNIQUE FK)`, `gross_amount DECIMAL(18,4)`, `currency_code CHAR(3)`, `commission_rule_version_id (FK NULL)`, `journal_entry_id (FK)`, `sold_at_utc`.
+  - `refund_requests`: retained dormant schema table; ordinary customer refund workflows remain strictly disabled (`ADR-011`) and erroneous financial records use linked `journal_entries.reverses_journal_entry_id`.
+  - `promotional_campaigns` & `reward_issuances`: preserved campaign and reward issuance tables linked to funded `promotional_budgets`.
 
 ### Domain 6: Quota & Domain 7: Sessions (Step 05.4)
 - `voucher_quotas`: `voucher_id (PK, FK -> vouchers.id)`, `total_bytes_granted BIGINT UNSIGNED`, `confirmed_bytes_consumed BIGINT UNSIGNED DEFAULT 0`, `active_bytes_reserved BIGINT UNSIGNED DEFAULT 0`, `uncertain_bytes_locked BIGINT UNSIGNED DEFAULT 0`, `total_seconds_granted INT UNSIGNED`, `confirmed_seconds_consumed INT UNSIGNED DEFAULT 0`, `active_seconds_reserved INT UNSIGNED DEFAULT 0`, `uncertain_seconds_locked INT UNSIGNED DEFAULT 0`, `version INT UNSIGNED DEFAULT 1`, `CHECK(confirmed_bytes_consumed + active_bytes_reserved + uncertain_bytes_locked <= total_bytes_granted)`.
@@ -114,6 +121,7 @@
 - `roaming_sessions`: `id`, `session_uuid (UNIQUE)`, `voucher_id (FK)`, `reservation_id (UNIQUE FK)`, `partner_id (FK)`, `network_id (FK)`, `router_id (FK)`, `nas_identifier`, `acct_session_id`, `acct_unique_session_id`, `class_token`, `calling_station_id`, `state` (`ACTIVE`, `UNCERTAIN`, `CLOSED_VERIFIED`, `CLOSED_RECONCILED`), `last_accepted_input_octets BIGINT UNSIGNED DEFAULT 0`, `last_accepted_output_octets BIGINT UNSIGNED DEFAULT 0`, `last_accepted_session_seconds INT UNSIGNED DEFAULT 0`, `started_at_utc`, `last_interim_at_utc NULL`, `stopped_at_utc NULL`, `terminate_cause NULL`, `INDEX(router_id, acct_unique_session_id)`.
 - `session_state_transitions`: Append-only transition audit (`roaming_session_id`, `from_state`, `to_state`, `reason_code`, `correlation_id`, `transitioned_at_utc`).
 - `quota_ledger_entries`: Append-only audit of every `GRANT`, `RESERVE`, `CONSUME_DELTA`, `LOCK_UNCERTAIN`, `RELEASE`, `RECONCILE` byte/second movement.
+- `coa_requests`: Tracks RFC 5176 `Disconnect-Request` / `CoA-Request` dispatch attempts (`roaming_session_id`, `router_id`, `idempotency_key`, outcome `ACK`/`NAK`/`TIMEOUT`, timestamps) outside DB transactions.
 - **Concurrent Devices & Reboot/Reused `Acct-Session-Id` Disambiguation (Step 05.4):**
   - Session identity combines trusted `router_id` + `acct_session_id` + `acct_unique_session_id` + signed `class_token` (`wfr:<reservation_uuid>:<hmac>`) + `started_at_utc` (restart epoch). If a MikroTik reboots and reuses a sequential `Acct-Session-Id`, the new session binds to a distinct `reservation_uuid` and `session_uuid`, ensuring **unrelated session counters are never merged**.
   - Two concurrent devices attempting login on the same voucher collide atomically on `uq_quota_reservations_single_global_active` inside the `voucher_quotas` `SELECT ... FOR UPDATE` lock.
@@ -135,7 +143,10 @@
 - `partner_entitlements`: `id`, `idempotency_key (UNIQUE)`, `partner_id (FK)`, `accepted_usage_id (UNIQUE FK)`, `tariff_version_id (FK)`, `accounting_period_id (FK)`, `billable_bytes BIGINT UNSIGNED`, `gross_amount DECIMAL(18,4)`, `currency_code CHAR(3)`, `journal_entry_id (FK)`, `status` (`CONFIRMED`, `ADJUSTED`).
 - `accounting_periods`: `id`, `period_code CHAR(7) UNIQUE` (e.g. `2026-12`), `timezone VARCHAR(64)` (`Asia/Aden`), `period_start_utc DATETIME(6)`, `period_end_utc DATETIME(6)`, `status` (`OPEN`, `CLOSED`).
 - `monthly_statements`: `id`, `statement_uuid (UNIQUE)`, `partner_id (FK)`, `accounting_period_id (FK)`, `lifecycle_status` (`OPEN`, `UNDER_REVIEW`, `RECONCILED`, `ARCHIVED`), `payment_status` (`UNPAID`, `PARTIAL`, `PAID`), `total_confirmed_bytes BIGINT UNSIGNED`, `gross_entitlement_amount DECIMAL(18,4)`, `adjustments_amount DECIMAL(18,4)`, `holds_amount DECIMAL(18,4)`, `net_payable_amount DECIMAL(18,4)`, `paid_amount DECIMAL(18,4) DEFAULT 0`, `currency_code CHAR(3)`, `reconciled_by_user_id NULL`, `archived_at_utc NULL`, `UNIQUE(partner_id, accounting_period_id)`.
-- `settlement_payments` & `payment_allocations`: Independent payment tracking (`A36`) with `idempotency_key (UNIQUE)`, `payment_reference`, `amount DECIMAL(18,4)`, `currency_code CHAR(3)`, `journal_entry_id (FK)`, `paid_at_utc`.
+- `monthly_statement_network_lines`: Per-network breakdown lines (`monthly_statement_id`, `network_id`, confirmed bytes, gross/net amounts) supporting multi-network partner statements (`A11`).
+- `settlement_payments`: Independent payment & partial-payout tracking (`A36`) with `idempotency_key (UNIQUE)`, `payment_reference`, `amount DECIMAL(18,4)`, `currency_code CHAR(3)`, `journal_entry_id (FK)`, `paid_at_utc`.
+- `settlement_payment_allocations`: Explicit network-level attribution for NEW payments only; FK `settlement_payment_id`, FK `network_id` (both restrict deletion), positive `DECIMAL(18,4)` amount, unique (payment, network). Service transaction validates exact sum, scope, remaining network due and immutable request identity. Existing payments have no fabricated allocation records. The migration does not backfill; rollback refuses to remove recorded allocations. Historic ambiguous balances remain pending evidence-based review.
+
 - `statement_archives`: `id`, `monthly_statement_id (UNIQUE FK)`, `snapshot_json LONGTEXT`, `snapshot_sha256 CHAR(64)`, `archived_by_user_id`, `archived_at_utc`. (Append-only; never updated.)
 - `statement_adjustments`: `id`, `origin_statement_id (FK)`, `target_open_period_id (FK)`, `reason_code`, `delta_amount DECIMAL(18,4)`, `currency_code CHAR(3)`, `journal_entry_id (FK)`, `created_by_user_id`, `created_at_utc`.
 - **Financial ERD & Balancing / Correction Invariants (Step 05.6 | `A27`–`A36`, `ADR-010`, `ADR-011`):**
@@ -145,12 +156,12 @@
                                         ▼                              ▼
                               monthly_statements (per partner + period + network breakdown)
                                ├── lifecycle_status: OPEN -> UNDER_REVIEW -> RECONCILED -> ARCHIVED
-                               ├── payment_status:   UNPAID -> PARTIAL -> PAID (via settlement_payments + payment_allocations)
+                               ├── payment_status:   UNPAID -> PARTIAL -> PAID (via settlement_payments)
                                ├── (1:1) statement_archives (immutable snapshot_json + snapshot_sha256)
                                └── (1:N) statement_adjustments (linked post-archive corrections in next OPEN period)
   ```
   - **Strict Append-Only Ledger:** Posted `journal_entries`, `journal_lines`, and `statement_archives` are **never deleted or mutated**. Erroneous financial postings are corrected exclusively through linked reversal entries (`reverses_journal_entry_id`) or post-archive `statement_adjustments` (distinct from prohibited ordinary customer refunds per `ADR-011`).
-  - **Partial Payments & Per-Network Detail:** `monthly_statements` preserves per-network usage/entitlement breakdown for multi-network partners (`A11`) and tracks partial settlements independently through `payment_allocations` without reopening an `ARCHIVED` statement (`A36`).
+  - **Partial Payments & Per-Network Detail:** `monthly_statements` preserves per-network usage/entitlement breakdown for multi-network partners (`A11`) and tracks partial settlements independently through `settlement_payments` without reopening an `ARCHIVED` statement (`A36`).
 
 ### Domain 12: HotSpot Login Page Management (`LP-01`–`LP-07`, `ADR-014` — v1.4 Step 05.1)
 - `login_page_designs`: `id`, `slug (UNIQUE)`, `name_ar`, `name_en`, `button_label_ar`, `button_label_en`, `layout_variant`, `design_tokens_json`, `strings_json`, `status` (`DRAFT`, `ARCHIVED`), `created_by_user_id`, `updated_by_user_id`.
@@ -169,8 +180,9 @@
 ### Domain 14: System, Outbox, Fraud Review & FreeRADIUS Boundary (Step 05.7)
 - `system_settings`: `key (PK)`, `value_json`, `updated_by_user_id`, `updated_at_utc`.
 - `audit_logs`: Append-only (`id`, `correlation_id`, `actor_user_id NULL`, `actor_role`, `partner_id NULL`, `action`, `target_type`, `target_id`, `reason_code NULL`, `before_redacted_json`, `after_redacted_json`, `ip_address`, `created_at_utc`).
-- `outbox_events`: `id`, `event_uuid (UNIQUE)`, `event_type`, `idempotency_key (UNIQUE)`, `payload_json`, `status` (`PENDING`, `PROCESSING`, `COMPLETED`, `FAILED`), `attempts TINYINT UNSIGNED`, `last_error NULL`, `available_at_utc`, `processed_at_utc NULL`.
-- `anomaly_flags`, `payout_holds`, `notifications`, `export_jobs`, `maintenance_audit_refs`, `system_update_runs`.
+- `outbox_events`: `id`, `event_uuid (UNIQUE)`, `event_type`, `idempotency_key (UNIQUE)`, `payload_json`, `status` (`PENDING`, `COMPLETED`, `NEEDS_REVIEW`, `DEAD_LETTER`), `attempts TINYINT UNSIGNED`, `available_at_utc`, `processed_at_utc NULL`.
+- `billing_anomaly_holds`, `payout_holds`, `notifications`, `notification_alert_rules`, `export_jobs`, `maintenance_audit_refs`, `system_update_runs`.
+- **Laravel Queue & Cache Tables:** `jobs`, `job_batches`, `failed_jobs`, `cache`, `cache_locks`.
 - **FreeRADIUS SQL Boundary:** Because FreeRADIUS integrates via `rlm_rest` (`ADR-004`), standard FreeRADIUS SQL tables (`radcheck`, `radreply`, `radacct`) are **not** used as authoritative application stores.
 
 ---
@@ -218,8 +230,8 @@
 | **Historical Ownership & Tariff Snapshots (`A29`)** | Immutable `package_versions`, `tariff_versions`, `commission_rule_versions` referenced by FK on vouchers & usage | Yes |
 | **Idempotent Balanced Ledger (`A27`, `A28`)** | `DECIMAL(18,4)` + `journal_entries.idempotency_key UNIQUE` + transaction-level `SUM(debit) == SUM(credit)` check | Yes |
 | **4-State Statements, Immutable Archives & Linked Adjustments (`A32`–`A35`)** | `monthly_statements.lifecycle_status` + append-only `statement_archives` (SHA-256) + `statement_adjustments` | Yes |
-| **Independent 3-State Payment Status (`A36`)** | Separate `monthly_statements.payment_status` + `settlement_payments` / `payment_allocations` | Yes |
-| **Explainable Fraud/Payout Holds (`A37`)** | `anomaly_flags` + `payout_holds` requiring non-null `reason_code` & `explanation_text` | Yes |
+| **Independent 3-State Payment Status (`A36`)** | Separate `monthly_statements.payment_status` + `settlement_payments` | Yes |
+| **Explainable Fraud/Payout Holds (`A37`)** | `billing_anomaly_holds` + `payout_holds` requiring non-null `reason_code` & `explanation_text` | Yes |
 | **Four-Model Packages & Fail-Closed Open/Time Plans (`ADR-012`)** | `package_versions.package_model` + `commercial_activation_approved DEFAULT FALSE` + `max_financial_exposure` | Yes |
 | **Login Page Consent, Baseline & Desired vs. Observed (`LP-01`–`LP-07`, `ADR-014`)** | `router_hotspot_profiles` (`UNIQUE(router_id, profile_name)`, `consent_recorded`, `desired_release_id` vs `observed_release_id`) + `router_page_snapshots` (`immutable_protected`) + `login_page_deployment_jobs` (`UNIQUE idempotency_key`) | Yes |
 | **Backup Separation, Cap 20 & Encrypted OAuth (`Q23`–`Q29`, `ADR-013`)** | `backup_policies` (`6h`, `1..20`), `backup_provider_connections` (encrypted tokens only, nullable quota), `backup_snapshots` (separate local/external status), `backup_binlog_checkpoints` (independent of cap 20) | Yes |
@@ -228,5 +240,18 @@
 | **Zero Page-to-Quota / Accounting Coupling (`LP-05`, `ADR-014`)** | Login Page tables have zero FK write path or service mutation into `voucher_quotas`, `accepted_usage_records`, or `journal_entries` | Yes |
 
 ### 5.1 Deferred Implementation & Qualification Boundary (Step 05.9)
-- Logical schema, constraints, and local MariaDB `10.11.19` migrations (`docs/MIGRATION_PLAN.md`, 31 migrations) are validated locally against all approved Phase 03, `OD-20261220`, and `OD-20261220-HOTSPOT` invariants with **zero reliance on unapproved commercial prices/tariffs**.
+- Logical schema, constraints, and local MariaDB `10.11+` migrations (`docs/MIGRATION_PLAN.md`, 33 migrations / 72 tables) are validated locally against all approved Phase 03, `OD-20261220`, and `OD-20261220-HOTSPOT` invariants with **zero reliance on unapproved commercial prices/tariffs**.
 - Live Google Drive OAuth 2.0 mirroring, disposable representative restore/reconciliation (`RPO <= 15m`, `RTO <= 60m` certification), and physical MikroTik RouterOS v6/v7 qualification remain explicitly pending external credentials and hardware lab phases (`Phases 15, 24, 27–28`).
+
+---
+
+## Customer Accounts, Restricted Wallets & Card Purchasing Schema
+
+Added by migration `2026_12_25_000001_create_customer_wallets_and_purchases_tables.php` (MariaDB InnoDB, `DECIMAL(18,4)` monetary precision, `YER` default currency):
+
+1. **`customer_profiles`** (`user_id` unique FK -> `users.id`, `phone`, `address`, `notes`) — stores optional customer contact metadata separately from privileged staff/partner accounts.
+2. **`customer_wallets`** (`user_id` unique FK -> `users.id`, `currency_code`, `balance DECIMAL(18,4) CHECK (balance >= 0)`, `status` `ACTIVE|FROZEN|CLOSED`) — one restricted internal wallet per customer, strictly limited to internet card purchases.
+3. **`customer_wallet_transactions`** (`wallet_id`, `user_id`, `idempotency_key` unique, `transaction_type`, `direction` `CREDIT|DEBIT`, `amount DECIMAL(18,4) CHECK (amount > 0)`, `balance_before`, `balance_after CHECK (balance_after >= 0)`, `journal_entry_id`, `actor_user_id`) — immutable ledger-linked wallet audit trail.
+4. **`customer_wallet_recharge_requests`** (`user_id`, `wallet_id`, `requested_amount CHECK (requested_amount > 0)`, `approved_amount`, `payment_method`, `payment_reference`, `status` `PENDING|APPROVED|REJECTED`, `reviewed_by_user_id`, `reviewed_at_utc`, unique `wallet_transaction_id`, unique `journal_entry_id`, unique `approval_idempotency_key`) — controlled recharge approval workflow preventing duplicate credits.
+5. **`customer_card_purchases`** (`user_id`, `wallet_id`, `package_id`, `package_version_id`, unique `voucher_id`, `price_amount`, unique `idempotency_key`, unique `wallet_transaction_id`, unique `journal_entry_id`, `status`, `purchased_at_utc`) — atomic card purchase ledger.
+6. **`customer_account_modification_requests`** (`user_id`, `requested_name`, `requested_email`, `requested_phone`, `requested_address`, `reason`, `status` `PENDING|APPROVED|REJECTED`, `reviewed_by_user_id`, `reviewed_at_utc`, `review_notes`) — controlled account profile change workflow.

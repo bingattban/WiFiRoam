@@ -438,10 +438,11 @@ final class FinanceBillingSalesSettlementTest extends TestCase
         }
 
         // 7. Independent 3-state payment tracking on ARCHIVED statement (UNPAID -> PARTIAL -> PAID, A36)
-        $settlement->recordPayment($stmtAId, '150.0000', 'BANK-TX-001', 'pay-a-1', $this->financeAdmin->id);
+        $networkId = (int) DB::table('networks')->where('partner_id', $this->partnerAId)->value('id');
+        $settlement->recordPayment($stmtAId, '150.0000', 'BANK-TX-001', 'pay-a-1', $this->financeAdmin->id, networkAllocations: [['network_id' => $networkId, 'amount' => '150.0000']]);
         $this->assertSame('PARTIAL', DB::table('monthly_statements')->where('id', $stmtAId)->value('payment_status'));
 
-        $settlement->recordPayment($stmtAId, '250.0000', 'BANK-TX-002', 'pay-a-2', $this->financeAdmin->id);
+        $settlement->recordPayment($stmtAId, '250.0000', 'BANK-TX-002', 'pay-a-2', $this->financeAdmin->id, networkAllocations: [['network_id' => $networkId, 'amount' => '250.0000']]);
         $this->assertSame('PAID', DB::table('monthly_statements')->where('id', $stmtAId)->value('payment_status'));
         $this->assertSame('400.0000', (string) DB::table('monthly_statements')->where('id', $stmtAId)->value('paid_amount'));
 

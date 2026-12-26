@@ -25,6 +25,11 @@ final class RadiusGatewayController
             return response()->json(['Reply-Message' => 'Unauthorized internal gateway call'], 401);
         }
 
+        $nasSourceIp = $this->extractAndValidateNasSourceIp($request, $sourceIpError);
+        if ($sourceIpError !== null) {
+            return response()->json(['Reply-Message' => $sourceIpError], 401);
+        }
+
         try {
             $result = $this->roaming->authorize(
                 nasIdentifier: (string) $request->input('nas_id', ''),
@@ -32,7 +37,7 @@ final class RadiusGatewayController
                 password: (string) $request->input('password', ''),
                 acctSessionId: (string) $request->input('acct_session_id', 's-'.bin2hex(random_bytes(4))),
                 callingStationId: $request->input('calling_station_id') ? (string) $request->input('calling_station_id') : null,
-                nasSourceIp: $request->input('nas_src_ip') ? (string) $request->input('nas_src_ip') : null,
+                nasSourceIp: $nasSourceIp,
             );
         } catch (Throwable) {
             return response()->json(['Reply-Message' => 'AUTHORITATIVE_DECISION_UNAVAILABLE'], 503);
@@ -66,19 +71,54 @@ final class RadiusGatewayController
             return response()->json(['error' => 'Unauthorized internal gateway call'], 401);
         }
 
+        $nasSourceIp = $this->extractAndValidateNasSourceIp($request, $sourceIpError);
+        if ($sourceIpError !== null) {
+            return response()->json([
+                'accepted' => false,
+                'anomaly_flag' => $sourceIpError,
+                'processing_status' => 'REJECTED_'.$sourceIpError,
+            ], 422);
+        }
+
+        // FreeRADIUS sends decimal strings; missing/empty not-present counters
+        // are zero, but malformed supplied values must never be coerced to zero.
+        $counters = [];
+        foreach (['in_octets', 'in_gigawords', 'out_octets', 'out_gigawords', 'session_time'] as $field) {
+            $raw = $request->input($field);
+            if ($raw === null || $raw === '') {
+                $counters[$field] = 0;
+
+                continue;
+            }
+
+            if ((! is_int($raw) && (! is_string($raw) || ! ctype_digit($raw)))
+                || (float) $raw < 0 || (float) $raw > 4_294_967_295) {
+                return response()->json([
+                    'accepted' => false,
+                    'deduplicated' => false,
+                    'delta_bytes' => 0,
+                    'anomaly_flag' => 'MALFORMED_PACKET',
+                    'receipt_uuid' => null,
+                    'processing_status' => 'REJECTED_MALFORMED',
+                ], 422);
+            }
+
+            $counters[$field] = (int) $raw;
+        }
+
         $result = $this->accounting->ingest(
             nasIdentifier: (string) $request->input('nas_id', ''),
             acctSessionId: (string) $request->input('acct_session_id', ''),
             statusType: (string) $request->input('status_type', ''),
-            inputOctets: (int) $request->input('in_octets', 0),
-            inputGigawords: (int) $request->input('in_gigawords', 0),
-            outputOctets: (int) $request->input('out_octets', 0),
-            outputGigawords: (int) $request->input('out_gigawords', 0),
-            sessionTimeSeconds: (int) $request->input('session_time', 0),
-            classToken: $request->input('class_token') ? (string) $request->input('class_token') : null,
+            inputOctets: $counters['in_octets'],
+            inputGigawords: $counters['in_gigawords'],
+            outputOctets: $counters['out_octets'],
+            outputGigawords: $counters['out_gigawords'],
+            sessionTimeSeconds: $counters['session_time'],
+            classToken: $this->normalizeClassToken($request->input('class_token')),
             terminateCause: $request->input('terminate_cause') ? (string) $request->input('terminate_cause') : null,
             eventTimestampUtc: $request->input('event_timestamp_utc') ? (string) $request->input('event_timestamp_utc') : null,
-            nasSourceIp: $request->input('nas_src_ip') ? (string) $request->input('nas_src_ip') : null,
+            nasSourceIp: $nasSourceIp,
         );
 
         $statusCode = ($result['anomaly_flag'] ?? null) === 'MALFORMED_PACKET' ? 422 : 200;
@@ -105,6 +145,56 @@ final class RadiusGatewayController
         );
 
         return response()->json($result, 200);
+    }
+
+    /**
+     * Normalize RFC 2865 Class attribute echoed by FreeRADIUS rlm_rest (%{Class} expands octets as 0x... hex).
+     */
+    private function normalizeClassToken(mixed $raw): ?string
+    {
+        if (! is_string($raw)) {
+            return null;
+        }
+
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (str_starts_with(strtolower($trimmed), '0x')) {
+            $hex = substr($trimmed, 2);
+            if ($hex !== '' && strlen($hex) % 2 === 0 && ctype_xdigit($hex)) {
+                $decoded = hex2bin($hex);
+                if (is_string($decoded) && $decoded !== '' && ctype_print($decoded)) {
+                    return $decoded;
+                }
+            }
+        }
+
+        return $trimmed;
+    }
+
+    private function extractAndValidateNasSourceIp(Request $request, ?string &$errorCode): ?string
+    {
+        $errorCode = null;
+        $raw = $request->input('nas_src_ip');
+        $trimmed = is_string($raw) ? trim($raw) : '';
+
+        if ($trimmed === '') {
+            if ((bool) config('wifi_roam.radius.require_nas_source_ip', false) || app()->isProduction()) {
+                $errorCode = 'NAS_SOURCE_IP_REQUIRED';
+            }
+
+            return null;
+        }
+
+        if (filter_var($trimmed, FILTER_VALIDATE_IP) === false) {
+            $errorCode = 'INVALID_NAS_SOURCE_IP';
+
+            return null;
+        }
+
+        return $trimmed;
     }
 
     private function isAuthorizedGatewayCall(Request $request): bool

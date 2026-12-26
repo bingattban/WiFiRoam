@@ -185,7 +185,7 @@ final class ServiceHealthService
     /**
      * @return array<string, mixed>
      */
-    private function probeFreeRadiusBoundary(): array
+    public function probeFreeRadiusBoundary(): array
     {
         $tokenConfigured = trim((string) config('wifi_roam.radius_internal_token', '')) !== '';
 

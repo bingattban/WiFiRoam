@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Core\Http;
 
+use App\Modules\Core\Support\SecretRedactor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -33,10 +34,12 @@ final class ApiResponse
         array $details = [],
         ?Request $request = null,
     ): JsonResponse {
+        $safeMessage = SecretRedactor::redactText($message) ?? $message;
+
         return response()->json([
             'error' => [
                 'code' => $code,
-                'message' => $message,
+                'message' => $safeMessage,
                 'details' => $details,
                 'correlation_id' => $request?->attributes->get('correlation_id'),
             ],

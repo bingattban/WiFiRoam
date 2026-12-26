@@ -11,6 +11,13 @@ describe('Phase 21 Part 04 (Steps 21.10–21.11)', () => {
   });
 
   it('21.10 (A42): enforces role-segmented unified administration — support denied finance, partner denied central admin', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: 'TEST_API_UNAVAILABLE' } }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
     const pinia = createPinia();
     setActivePinia(pinia);
     const session = useSessionStore();
@@ -37,19 +44,23 @@ describe('Phase 21 Part 04 (Steps 21.10–21.11)', () => {
     expect(app.find('[data-testid="admin-access-denied"]').exists()).toBe(false);
     expect(app.find('[data-testid="support-section-card"]').exists()).toBe(true);
 
-    await app.find('[data-admin-section="finance"]').trigger('click');
+    expect(app.find('[data-admin-section="finance"]').exists()).toBe(false);
+    await router.push('/admin/finance');
     await flushPromises();
     expect(router.currentRoute.value.name).toBe('admin-finance');
     expect(app.find('[data-testid="central-finance-card"]').text()).toContain(
-      'Finance access denied',
+      'الوصول المالي مرفوض',
     );
+
+    expect(app.find('[data-testid="finance-refresh-btn"]').exists()).toBe(false);
+    expect(app.find('[data-testid="finance-payment-form"]').exists()).toBe(false);
 
     // 3. Super Admin switches across Operations, Finance, Support, Monitor, Identity in one app
     session.setAuthenticatedSession('super-admin-token', ['super_admin']);
     await router.push('/admin/finance');
     await flushPromises();
     expect(app.find('[data-testid="central-finance-card"]').text()).not.toContain(
-      'Finance access denied',
+      'الوصول المالي مرفوض',
     );
     expect(app.find('[data-testid="finance-refresh-btn"]').exists()).toBe(true);
 
@@ -111,6 +122,9 @@ describe('Phase 21 Part 04 (Steps 21.10–21.11)', () => {
           status: 201,
         });
       }
+      if (url.includes('/admin/packages') && method === 'GET') {
+        return new Response(JSON.stringify({ data: { packages: [] } }), { status: 200 });
+      }
       if (url.includes('/public/vouchers/status')) {
         return new Response(
           JSON.stringify({
@@ -160,7 +174,7 @@ describe('Phase 21 Part 04 (Steps 21.10–21.11)', () => {
                   period_code: '2026-12',
                   lifecycle_status: 'OPEN',
                   payment_status: 'UNPAID',
-                  currency: 'YER',
+                  currency_code: 'YER',
                   net_payable_amount: '12500.0000',
                 },
               ],
@@ -237,6 +251,9 @@ describe('Phase 21 Part 04 (Steps 21.10–21.11)', () => {
     await flushPromises();
     await app.find('[data-testid="finance-refresh-btn"]').trigger('click');
     await flushPromises();
-    expect(app.find('[data-testid="finance-trial-balance"]').text()).toContain('BALANCED');
+    const trial = app.get('[data-testid="finance-trial-balance"]');
+    expect(trial.text()).toContain('متوازن');
+    expect(trial.text()).not.toContain('غير متوازن');
+    expect(trial.text().match(/12,500\.00 YER/g)).toHaveLength(2);
   });
 });

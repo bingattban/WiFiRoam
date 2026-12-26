@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { LockKeyhole, RefreshCw, Ticket } from 'lucide-vue-next';
+import { computed, ref, watch } from 'vue';
 import {
   bindCustomerVoucher,
   checkGuestVoucherStatus,
@@ -8,6 +9,9 @@ import {
   type GuestVoucherStatus,
 } from '../api/client';
 import BaseCard from '../components/BaseCard.vue';
+import BrandedVoucherCard from '../components/branding/BrandedVoucherCard.vue';
+import { useThemeMode } from '../composables/useThemeMode';
+import { BRANDING_ASSETS } from '../config/brandingAssets';
 import MetricTile from '../components/MetricTile.vue';
 import StatusBadge from '../components/StatusBadge.vue';
 import {
@@ -28,12 +32,32 @@ const props = defineProps<{
   customerToken?: string;
 }>();
 
+const { isNightMode, themeBackgroundUrl } = useThemeMode();
 const voucherCode = ref('');
 const voucherPassword = ref('');
 const loading = ref(false);
 const validationError = ref<string | null>(null);
 const requestError = ref<string | null>(null);
 const result = ref<GuestVoucherStatus | null>(null);
+
+watch([voucherCode, voucherPassword], () => {
+  result.value = null;
+  requestError.value = null;
+  validationError.value = null;
+});
+
+function clearLookup() {
+  if (loading.value) return;
+  voucherCode.value = '';
+  voucherPassword.value = '';
+  result.value = null;
+  requestError.value = null;
+  validationError.value = null;
+}
+
+function hasBalance(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
 
 // Strictly optional voluntary customer voucher association state
 const bindCode = ref('');
@@ -50,12 +74,20 @@ const boundColumns = computed<TableColumn[]>(() => [
 ]);
 
 async function submitLookup() {
+  if (loading.value) return;
   validationError.value = null;
   requestError.value = null;
 
   const trimmedCode = voucherCode.value.trim();
-  if (!trimmedCode) {
-    validationError.value = props.messages.codePlaceholder;
+  if (
+    trimmedCode.length < 4 ||
+    trimmedCode.length > 64 ||
+    voucherPassword.value.trim().length > 64
+  ) {
+    validationError.value =
+      props.locale === 'ar'
+        ? 'يجب أن يتكون رمز الكرت من 4 إلى 64 حرفًا، وألا تتجاوز كلمة المرور 64 حرفًا.'
+        : 'Enter a voucher code of 4–64 characters and a password of no more than 64 characters.';
     return;
   }
 
@@ -102,12 +134,56 @@ async function submitVoluntaryBind() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <BaseCard :title="messages.title" :subtitle="messages.subtitle">
-      <UiAlert tone="success" :message="messages.noAccountNotice" class="mb-4" />
-
-      <UiForm :disabled="loading" @submit="submitLookup">
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+  <div :lang="locale" :dir="locale === 'ar' ? 'rtl' : 'ltr'" class="mx-auto max-w-4xl space-y-6">
+    <!-- Stitch UI-003: compact, account-free lookup form. -->
+    <section
+      class="mx-auto max-w-[500px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+    >
+      <header class="relative overflow-hidden p-5 sm:p-6" data-testid="guest-brand-header">
+        <img
+          :src="themeBackgroundUrl"
+          :alt="locale === 'ar' ? 'خلفية تجوال واي فاي' : 'Wi-Fi Roam backdrop'"
+          class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div
+          class="pointer-events-none absolute inset-0"
+          :class="
+            isNightMode
+              ? 'bg-gradient-to-t from-slate-950/92 via-slate-950/80 to-slate-900/60'
+              : 'bg-gradient-to-t from-white/95 via-white/88 to-teal-50/65'
+          "
+        />
+        <div class="relative z-10 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div
+              class="inline-flex rounded-lg bg-white/95 p-2.5 text-wr-primary ring-1 ring-teal-200 shadow-xs"
+            >
+              <Ticket class="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div
+              class="wr-logo-frame flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-teal-200 p-1 shadow-xs"
+            >
+              <img
+                :src="BRANDING_ASSETS.logo"
+                :alt="locale === 'ar' ? 'شعار تجوال واي فاي' : 'Wi-Fi Roam Logo'"
+                class="h-full w-full object-contain"
+              />
+            </div>
+          </div>
+          <h1 class="text-2xl font-semibold" :class="isNightMode ? 'text-white' : 'text-slate-900'">
+            {{ messages.title }}
+          </h1>
+          <p
+            class="text-sm leading-relaxed"
+            :class="isNightMode ? 'text-slate-100' : 'text-slate-700'"
+          >
+            {{ messages.subtitle }}
+          </p>
+        </div>
+      </header>
+      <div class="space-y-4 p-5 sm:p-6">
+        <UiAlert tone="success" :message="messages.noAccountNotice" />
+        <UiForm :disabled="loading" @submit="submitLookup">
           <UiInput
             id="guest-voucher-code"
             v-model="voucherCode"
@@ -116,7 +192,11 @@ async function submitVoluntaryBind() {
             :error="validationError"
             dir="ltr"
             required
-            hide-label
+            :hint="
+              locale === 'ar'
+                ? 'أدخل الرمز كما هو مطبوع على الكرت.'
+                : 'Enter the code as printed on your voucher.'
+            "
           />
           <UiInput
             id="guest-voucher-password"
@@ -124,51 +204,131 @@ async function submitVoluntaryBind() {
             type="password"
             :label="messages.passwordLabel"
             :placeholder="messages.passwordPlaceholder"
+            :hint="
+              locale === 'ar'
+                ? 'مطلوب فقط للكروت ذات كلمة المرور.'
+                : 'Required only for vouchers protected by a password.'
+            "
             dir="ltr"
-            hide-label
           />
-          <UiButton type="submit" variant="primary" :loading="loading" block>
-            {{ loading ? messages.checking : messages.checkButton }}
-          </UiButton>
-        </div>
-      </UiForm>
-
-      <div v-if="loading" class="mt-4">
-        <UiStatePanel state="loading" :title="messages.checking" />
+          <p
+            class="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600"
+          >
+            <LockKeyhole class="mt-0.5 h-4 w-4 shrink-0 text-wr-primary" aria-hidden="true" />
+            {{
+              locale === 'ar'
+                ? 'الاستعلام لحظي ولا ينشئ حسابًا شخصيًا. لا تشارك بيانات الكرت مع أي طرف غير مخول.'
+                : 'This lookup does not create an account. Never share voucher credentials with unauthorized parties.'
+            }}
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <UiButton variant="secondary" block @click="clearLookup">
+              {{ locale === 'ar' ? 'مسح' : 'Clear' }}
+            </UiButton>
+            <UiButton type="submit" variant="primary" :loading="loading" block>
+              {{ loading ? messages.checking : messages.checkButton }}
+            </UiButton>
+          </div>
+        </UiForm>
+        <UiStatePanel v-if="loading" state="loading" :title="messages.checking" />
+        <UiAlert v-else-if="requestError" tone="danger" :message="requestError" />
+        <UiStatePanel
+          v-else-if="result && !result.found"
+          state="empty"
+          :title="messages.errorGeneric"
+        />
       </div>
+    </section>
 
-      <div v-else-if="requestError" class="mt-4">
-        <UiAlert tone="danger" :message="requestError" />
-      </div>
-
-      <div
-        v-else-if="result && result.found"
-        class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+    <!-- Stitch UI-004: only fields supplied by a successful authoritative lookup. -->
+    <section
+      v-if="result && result.found"
+      data-testid="guest-voucher-result"
+      class="mx-auto max-w-[760px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+      aria-live="polite"
+    >
+      <header
+        class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 sm:px-6"
       >
-        <MetricTile :label="messages.status" :value="result.status ?? '-'" />
-        <MetricTile
-          :label="messages.remainingData"
-          :value="formatDecimalGb(result.remaining_bytes ?? 0)"
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">
+            {{ locale === 'ar' ? 'نتيجة استعلام الكرت' : 'Voucher lookup result' }}
+          </h2>
+          <p class="mt-1 text-xs text-slate-600">
+            {{
+              locale === 'ar'
+                ? 'القيم وفق آخر استجابة مؤكدة من الخادم'
+                : 'Values from the latest confirmed server response'
+            }}
+          </p>
+        </div>
+        <StatusBadge
+          :tone="result.status === 'ACTIVE' ? 'success' : 'neutral'"
+          :label="result.status ?? '-'"
         />
-        <MetricTile
-          :label="messages.remainingTime"
-          :value="formatDuration(result.remaining_seconds ?? 0, locale)"
-        />
-        <MetricTile
-          :label="messages.credentialMode"
-          :value="result.credential_mode ?? '-'"
-          :hint="
-            result.expires_at_utc
-              ? `${messages.expiresAt}: ${formatDateTime(result.expires_at_utc, locale, 'UTC')}`
-              : messages.notActivatedYet
-          "
-        />
+      </header>
+      <div class="space-y-4 p-5 sm:p-6">
+        <div class="mx-auto max-w-sm">
+          <BrandedVoucherCard
+            :locale="locale"
+            :validity-seconds="
+              hasBalance(result.remaining_seconds) ? result.remaining_seconds : 86400
+            "
+            :pill-text="
+              hasBalance(result.remaining_bytes)
+                ? formatDecimalGb(result.remaining_bytes)
+                : (result.status ?? '-')
+            "
+            :primary-text="voucherCode.trim() || 'WI-FI ROAM'"
+            :badge-text="result.status ?? '-'"
+            :mono-primary="true"
+          />
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <MetricTile
+            :label="messages.remainingData"
+            :value="
+              hasBalance(result.remaining_bytes) ? formatDecimalGb(result.remaining_bytes) : '-'
+            "
+          />
+          <MetricTile
+            :label="messages.remainingTime"
+            :value="
+              hasBalance(result.remaining_seconds)
+                ? formatDuration(result.remaining_seconds, locale)
+                : '-'
+            "
+          />
+          <MetricTile :label="messages.credentialMode" :value="result.credential_mode ?? '-'" />
+          <MetricTile
+            :label="messages.expiresAt"
+            :value="
+              result.expires_at_utc
+                ? formatDateTime(result.expires_at_utc, locale, 'Asia/Aden')
+                : messages.notActivatedYet
+            "
+            :hint="result.expires_at_utc ? 'Asia/Aden' : undefined"
+          />
+        </div>
+        <p class="text-xs leading-relaxed text-slate-600">
+          {{
+            locale === 'ar'
+              ? 'تعرض هذه الصفحة الرصيد الإجمالي فقط. لإدارة الاتصال الحالي استخدم بوابة الشبكة المحلية.'
+              : 'This page displays overall balance only. Manage a current connection through the local network portal.'
+          }}
+        </p>
+        <div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <UiButton variant="secondary" @click="clearLookup">{{
+            locale === 'ar' ? 'استعلام كرت آخر' : 'Check another voucher'
+          }}</UiButton>
+          <UiButton @click="submitLookup"
+            ><RefreshCw class="h-4 w-4" aria-hidden="true" />{{
+              locale === 'ar' ? 'تحديث الرصيد' : 'Refresh balance'
+            }}</UiButton
+          >
+        </div>
       </div>
-
-      <div v-else-if="result && !result.found" class="mt-4">
-        <UiStatePanel state="empty" :title="messages.errorGeneric" />
-      </div>
-    </BaseCard>
+    </section>
 
     <BaseCard
       v-if="customerToken"

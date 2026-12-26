@@ -230,7 +230,9 @@ describe('Phase 22 Frontend Integration (Notifications, Exports, Print/QR, Anoma
       props: { locale: 'ar' },
     });
 
-    await wrapper.get('[data-testid="public-discovery-btn"]').trigger('click');
+    // The Stitch layout uses a semantic submit form (also supports keyboard submission).
+    expect(wrapper.get('[data-testid="public-discovery-btn"]').attributes('type')).toBe('submit');
+    await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(wrapper.get('[data-testid="public-discovery-results"]').text()).toContain('NET-GHB-01');
     expect(wrapper.get('[data-testid="public-discovery-results"]').text()).toContain(

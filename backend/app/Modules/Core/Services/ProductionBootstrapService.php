@@ -38,7 +38,61 @@ final class ProductionBootstrapService
             $errors[] = 'DB_CONNECTION must be mariadb in production.';
         }
 
+        // Source-controlled governance invariants (OD-20261221-RELEASE-ACCESS, OD-20261225-CUSTOMER-ACCESS, ADR-010, ADR-011, ADR-013)
+        if ((bool) config('wifi_roam.release_access.agent_sales_enabled', false) === true) {
+            $errors[] = 'RELEASE_ACCESS_VIOLATION: agent_sales_enabled must remain false per OD-20261221-RELEASE-ACCESS.';
+        }
+        if ((bool) config('wifi_roam.commercial_policy.allow_external_payment_gateways', false) === true) {
+            $errors[] = 'COMMERCIAL_POLICY_VIOLATION: allow_external_payment_gateways must remain false.';
+        }
+        if ((bool) config('wifi_roam.commercial_policy.allow_direct_customer_checkout', false) === true) {
+            $errors[] = 'COMMERCIAL_POLICY_VIOLATION: allow_direct_customer_checkout must remain false (ADR-010).';
+        }
+        if ((bool) config('wifi_roam.commercial_policy.allow_customer_refunds', false) === true) {
+            $errors[] = 'COMMERCIAL_POLICY_VIOLATION: allow_customer_refunds must remain false (ADR-011).';
+        }
+        if ((bool) config('wifi_roam.commercial_policy.recognize_expired_breakage_as_revenue', false) === true) {
+            $errors[] = 'COMMERCIAL_POLICY_VIOLATION: recognize_expired_breakage_as_revenue must remain false (ADR-011).';
+        }
+        if ((int) config('wifi_roam.backup_policy.max_retained_copies', 20) > 20) {
+            $errors[] = 'BACKUP_POLICY_VIOLATION: max_retained_copies must not exceed 20 (ADR-013).';
+        }
+        if ((int) config('wifi_roam.backup_policy.binlog_shipping_interval_minutes', 15) > 15) {
+            $errors[] = 'BACKUP_POLICY_VIOLATION: binlog_shipping_interval_minutes must not exceed 15 (ADR-013).';
+        }
+
         return $errors;
+    }
+
+    /**
+     * Audit recommended production hardening flags without breaking minimal bootstrap tests.
+     *
+     * @return list<string>
+     */
+    public function auditProductionHardeningWarnings(): array
+    {
+        $warnings = [];
+        if ((string) config('app.env') !== 'production') {
+            return $warnings;
+        }
+        if (! (bool) config('wifi_roam.enforce_privileged_mfa', false)) {
+            $warnings[] = 'WIFI_ROAM_ENFORCE_PRIVILEGED_MFA should be true in production.';
+        }
+        if (! (bool) config('wifi_roam.radius.require_nas_source_ip', false)) {
+            $warnings[] = 'WIFI_ROAM_RADIUS_REQUIRE_NAS_SOURCE_IP should be true in production.';
+        }
+        if (! (bool) config('wifi_roam.require_ledger_backed_funding', false)) {
+            $warnings[] = 'WIFI_ROAM_REQUIRE_LEDGER_BACKED_FUNDING should be true in production.';
+        }
+        if (! (bool) config('wifi_roam.backup_policy.require_binlog_coordinates', false)) {
+            $warnings[] = 'BACKUP_REQUIRE_BINLOG_COORDINATES should be true in production.';
+        }
+        $scrapeToken = trim((string) config('wifi_roam.metrics_scrape_token', ''));
+        if (strlen($scrapeToken) < 24 || str_contains(strtolower($scrapeToken), 'change_me')) {
+            $warnings[] = 'WIFI_ROAM_METRICS_SCRAPE_TOKEN should be at least 24 random characters in production.';
+        }
+
+        return $warnings;
     }
 
     /**

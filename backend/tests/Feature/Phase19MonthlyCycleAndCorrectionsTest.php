@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Billing\Services\TariffManagerService;
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Finance\Services\AccountingPeriodService;
+use App\Modules\Finance\Services\FinancialAccountingDashboardService;
 use App\Modules\Finance\Services\FundedIssuanceService;
 use App\Modules\Finance\Services\LedgerQueryService;
 use App\Modules\Settlement\Services\CrossMonthAttributionService;
@@ -29,6 +30,8 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
     use RefreshDatabase;
 
     private User $financeAdmin;
+
+    private User $generalManager;
 
     private User $partnerAUser;
 
@@ -68,6 +71,18 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         DB::table('role_user')->insert([
             'user_id' => $this->financeAdmin->id,
             'role_id' => $financeRoleId,
+        ]);
+
+        $this->generalManager = User::create([
+            'name' => 'General Manager 19P3',
+            'email' => 'gm19p3@wifi-roam.test',
+            'password' => Hash::make('AdminPass!2026'),
+            'status' => 'ACTIVE',
+        ]);
+        $gmRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        DB::table('role_user')->insert([
+            'user_id' => $this->generalManager->id,
+            'role_id' => $gmRoleId,
         ]);
 
         $this->partnerAId = DB::table('partners')->insertGetId([
@@ -389,7 +404,7 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $settlement->transitionLifecycle($stmtAId, 'UNDER_REVIEW', (int) $this->financeAdmin->id);
         $settlement->transitionLifecycle($stmtAId, 'RECONCILED', (int) $this->financeAdmin->id);
         $settlement->transitionLifecycle($stmtAId, 'ARCHIVED', (int) $this->financeAdmin->id);
-        $engine->allocateApprovedPayment($stmtAId, '100.0000', 'PAY-199-A1', 'k-199-a1', (int) $this->financeAdmin->id);
+        $engine->allocateApprovedPayment($stmtAId, '100.0000', 'PAY-199-A1', 'k-199-a1', (int) $this->financeAdmin->id, networkAllocations: [['network_id' => $this->networkA1Id, 'amount' => '100.0000']]);
 
         // Partner A can read its own statements, detail, payments, archives, and CSV export
         Sanctum::actingAs($this->partnerAUser);
@@ -463,16 +478,27 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $origSha = (string) $archiveRow->snapshot_sha256;
 
         // 4. Partial payment (200 YER) -> PARTIAL, remaining 300 YER
-        $engine->allocateApprovedPayment($octStmtId, '200.0000', 'QUAL-BANK-001', 'qual-pay-1', (int) $this->financeAdmin->id, 'BANK_TRANSFER');
+        $engine->allocateApprovedPayment($octStmtId, '200.0000', 'QUAL-BANK-001', 'qual-pay-1', (int) $this->financeAdmin->id, 'BANK_TRANSFER', networkAllocations: [['network_id' => $this->networkA1Id, 'amount' => '200.0000']]);
         $midSummary = $engine->calculatePayableSummary($octStmtId);
         $this->assertSame('PARTIAL', $midSummary['derived_payment_status']);
         $this->assertSame('300.0000', $midSummary['remaining_payable_balance']);
+        $this->assertSame('200.0000', $midSummary['network_allocations'][0]['allocated_paid_amount']);
+        $this->assertSame('100.0000', $midSummary['network_allocations'][0]['remaining_payable_balance']);
+        $this->assertSame('0.0000', $midSummary['network_allocations'][1]['allocated_paid_amount']);
+        $this->assertSame('200.0000', $midSummary['network_allocations'][1]['remaining_payable_balance']);
+        $this->assertSame('0.0000', $midSummary['unallocated_legacy_paid_amount']);
 
         // 5. Final payment (300 YER) -> PAID, remaining 0.0000
-        $engine->allocateApprovedPayment($octStmtId, '300.0000', 'QUAL-BANK-002', 'qual-pay-2', (int) $this->financeAdmin->id, 'BANK_TRANSFER');
+        $engine->allocateApprovedPayment($octStmtId, '300.0000', 'QUAL-BANK-002', 'qual-pay-2', (int) $this->financeAdmin->id, 'BANK_TRANSFER', networkAllocations: [
+            ['network_id' => $this->networkA1Id, 'amount' => '100.0000'],
+            ['network_id' => $this->networkA2Id, 'amount' => '200.0000'],
+        ]);
         $finalSummary = $engine->calculatePayableSummary($octStmtId);
         $this->assertSame('PAID', $finalSummary['derived_payment_status']);
         $this->assertSame('0.0000', $finalSummary['remaining_payable_balance']);
+        $this->assertSame('0.0000', $finalSummary['network_allocations'][0]['remaining_payable_balance']);
+        $this->assertSame('0.0000', $finalSummary['network_allocations'][1]['remaining_payable_balance']);
+        $this->assertDatabaseCount('settlement_payment_allocations', 3);
 
         // 6. Post-archival linked correction (+50 YER) posted into OPEN November period
         $settlement->postLateAdjustment(
@@ -504,6 +530,93 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $trialBalance = $ledgerQuery->trialBalance(null, 'YER');
         $this->assertTrue($trialBalance['is_balanced']);
         $this->assertSame($trialBalance['total_debits'], $trialBalance['total_credits']);
+    }
+
+    public function test_explicit_network_allocations_reject_cross_scope_and_mismatches_and_legacy_is_not_distributed(): void
+    {
+        $periods = app(AccountingPeriodService::class);
+        $settlement = app(MonthlySettlementService::class);
+        $engine = app(SettlementEngineService::class);
+        $period = $periods->resolveOrCreateByCode('2026-09', 'Asia/Aden');
+        $at = Carbon::parse('2026-09-15 08:00:00', 'UTC');
+        $v1 = $this->createFundedVoucher('NETWORK-PAY-A1');
+        $v2 = $this->createFundedVoucher('NETWORK-PAY-A2');
+        $this->postUsageAndBill($v1, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 3_000_000_000, $at);
+        $this->postUsageAndBill($v2, $this->partnerAId, $this->networkA2Id, $this->routerA2Id, 2_000_000_000, $at->copy()->addMinute());
+        $statementId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $period->id, 'YER');
+        $settlement->transitionLifecycle($statementId, 'UNDER_REVIEW', (int) $this->financeAdmin->id);
+        $settlement->transitionLifecycle($statementId, 'RECONCILED', (int) $this->financeAdmin->id);
+
+        Sanctum::actingAs($this->generalManager);
+        foreach ([
+            [['network_id' => $this->networkB1Id, 'amount' => '100.0000']],
+            [['network_id' => $this->networkA1Id, 'amount' => '99.0000']],
+            [['network_id' => $this->networkA1Id, 'amount' => '50.0000'], ['network_id' => $this->networkA1Id, 'amount' => '50.0000']],
+        ] as $allocations) {
+            $this->postJson("/api/v1/admin/statements/{$statementId}/payments", [
+                'amount' => '100.0000',
+                'payment_reference' => 'NETWORK-INVALID',
+                'idempotency_key' => 'NETWORK-INVALID',
+                'network_allocations' => $allocations,
+            ])->assertStatus(422);
+        }
+        $this->assertDatabaseCount('settlement_payments', 0);
+        $this->assertDatabaseCount('settlement_payment_allocations', 0);
+
+        $first = $engine->allocateApprovedPayment($statementId, '300.0000', 'NETWORK-A1', 'NETWORK-A1', (int) $this->financeAdmin->id, networkAllocations: [
+            ['network_id' => $this->networkA1Id, 'amount' => '300.0000'],
+        ]);
+        $summary = $engine->calculatePayableSummary($statementId);
+        $this->assertSame('200.0000', $summary['remaining_payable_balance']);
+        $this->assertSame('0.0000', $summary['network_allocations'][0]['remaining_payable_balance']);
+        $this->assertSame('200.0000', $summary['network_allocations'][1]['remaining_payable_balance']);
+
+        $this->postJson("/api/v1/admin/statements/{$statementId}/payments", [
+            'amount' => '100.0000',
+            'payment_reference' => 'NETWORK-EXCESS',
+            'idempotency_key' => 'NETWORK-EXCESS',
+            'network_allocations' => [['network_id' => $this->networkA1Id, 'amount' => '100.0000']],
+        ])->assertStatus(422);
+        $this->assertDatabaseCount('settlement_payments', 1);
+
+        // Emulate a row imported from the pre-allocation schema; retain its exact
+        // original payment, journal and statement totals. No implicit distribution.
+        DB::table('settlement_payment_allocations')->where('settlement_payment_id', $first)->delete();
+        $legacy = $engine->calculatePayableSummary($statementId);
+        $this->assertSame('300.0000', $legacy['unallocated_legacy_paid_amount']);
+        $this->assertSame('200.0000', $legacy['remaining_payable_balance']);
+        $this->assertTrue($legacy['network_allocation_review_required']);
+
+        // Dashboard keeps the statement-level obligation accurate while leaving ambiguous legacy
+        // cash unapplied to individual networks until evidence-backed reconciliation.
+        $dashboard = app(FinancialAccountingDashboardService::class)->getAdminAccountingDashboard(
+            periodCode: '2026-09',
+            partnerId: $this->partnerAId,
+            currencyCode: 'YER',
+        );
+        $this->assertSame('300.0000', $dashboard['settlements']['unallocated_legacy_paid_amount']);
+        $this->assertSame('200.0000', $dashboard['settlements']['outstanding_obligations_amount']);
+        $this->assertTrue($dashboard['settlements']['legacy_reconciliation_required']);
+        $this->assertSame(['300.0000', '200.0000'], collect($dashboard['networks'])
+            ->sortBy('network_id')->pluck('outstanding_amount')->values()->all());
+        $this->assertNull($legacy['network_allocations'][0]['remaining_payable_balance']);
+        $this->assertNull($legacy['network_allocations'][1]['remaining_payable_balance']);
+        $this->postJson("/api/v1/admin/statements/{$statementId}/payments", [
+            'amount' => '100.0000',
+            'payment_reference' => 'NETWORK-LEGACY-PENDING',
+            'idempotency_key' => 'NETWORK-LEGACY-PENDING',
+            'network_allocations' => [['network_id' => $this->networkA2Id, 'amount' => '100.0000']],
+        ])->assertStatus(422)->assertJsonPath('error.code', 'SETTLEMENT_PAYMENT_REJECTED');
+        $this->assertDatabaseCount('settlement_payments', 1);
+
+        Sanctum::actingAs($this->partnerAUser);
+        $this->getJson("/api/v1/partner/statements/{$statementId}")
+            ->assertOk()
+            ->assertJsonPath('data.unallocated_legacy_paid_amount', '300.0000')
+            ->assertJsonPath('data.networks.0.remaining_payable_balance', null)
+            ->assertJsonPath('data.networks.1.remaining_payable_balance', null);
+        Sanctum::actingAs($this->partnerBUser);
+        $this->getJson("/api/v1/partner/statements/{$statementId}")->assertStatus(403);
     }
 
     private function createFundedVoucher(string $ref): int

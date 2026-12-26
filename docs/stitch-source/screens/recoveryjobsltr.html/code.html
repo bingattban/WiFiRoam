@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Recovery Jobs | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight" data-design-text-token="title-sm">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="rtl" data-design-text-token="label-sm">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">AR</span>
+        </a>
+
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Operations Manager</div>
+          </div>
+          <a aria-label="Sign out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin main navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Dashboard</span>
+          </a>
+
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-current="page" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Partners &amp; Networks</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface text-on-primary-soft font-label text-label-sm tabular-nums">24</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Unified Cards</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Sessions &amp; Usage</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Finance</span>
+          </a>
+
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">5</span>
+          </a>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-1">
+          <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Shared Connector: Connected</span>
+          <span class="font-label text-label-sm text-text-muted tabular-nums" data-design-text-token="label-sm">SAMPLE • RECOVERY-01</span>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 min-w-0 p-lg lg:p-xl flex flex-col gap-xl">
+        <div class="flex flex-col gap-md">
+          <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-xs text-text-secondary font-label text-label-sm">
+            <a class="inline-flex items-center gap-1 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span data-design-text-token="label-sm">Router Detail</span>
+            </a>
+            <span aria-hidden="true">/</span>
+            <a class="hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1" data-design-text-token="label-sm" aria-disabled="true">Operations Center</a>
+            <span aria-hidden="true">/</span>
+            <span class="text-on-surface" data-design-text-token="label-sm">Recovery Jobs</span>
+          </nav>
+
+          <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <div class="flex flex-wrap items-center gap-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Recovery Jobs</h1>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm" data-design-text-token="label-sm">SAMPLE</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-lg gap-y-xs font-body text-body-sm text-text-secondary">
+                <span data-design-text-token="body-sm">Scope: Authorized MikroTik routers via Shared Connector</span>
+                <span data-design-text-token="body-sm">Last observed: <span class="tabular-nums">2026-12-23 14:25</span> (Asia/Aden)</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">Operations Center</a>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">Network Diagnostics</a>
+              <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Refresh</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Jobs Table -->
+        <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-sm">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Recovery &amp; Reconnect Jobs</h2>
+            <span class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">No factory reset or silent configuration overwrite.</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-surface-canvas">
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Job Type</th>
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Target</th>
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Attempt / Backoff</th>
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Next Run</th>
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Last Observation</th>
+                  <th scope="col" class="py-sm px-md text-start font-label text-label-sm text-text-secondary">Actual Result</th>
+                  <th scope="col" class="py-sm px-md text-end font-label text-label-sm text-text-secondary">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <tr class="bg-primary-soft/40">
+                  <td class="py-md px-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Managed Tunnel Reconnect</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums" data-design-text-token="label-sm">JOB-7721</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">Router A (RTR-014)</td>
+                  <td class="py-md px-md font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">2 / 5 (120s backoff)</td>
+                  <td class="py-md px-md font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">2026-12-23 14:28</td>
+                  <td class="py-md px-md font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">2026-12-23 14:25</td>
+                  <td class="py-md px-md"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm" data-design-text-token="label-sm">Pending</span></td>
+                  <td class="py-md px-md text-end"><button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>Safe Cancel</button></td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Approved Config Restore</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums" data-design-text-token="label-sm">JOB-7718</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">Router B (RTR-021)</td>
+                  <td class="py-md px-md font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">5 / 5 (Exhausted)</td>
+                  <td class="py-md px-md font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">—</td>
+                  <td class="py-md px-md font-body text-body-sm text-text-secondary tabular-nums" data-design-text-token="body-sm">not observed</td>
+                  <td class="py-md px-md"><span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm" data-design-text-token="label-sm">Exhausted</span></td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>Retry</button>
+                      <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">Open Incident</a>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Timeline & Related Incidents -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+          <section class="lg:col-span-2 bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Retry &amp; Readback Timeline (JOB-7721)</h2>
+            <ol class="flex flex-col gap-md">
+              <li class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Readback — Attempt 2</span>
+                  <span class="font-label text-label-sm text-text-muted tabular-nums" data-design-text-token="label-sm">2026-12-23 14:25</span>
+                </div>
+                <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">Tunnel stability not yet confirmed; scheduled attempt 3 after 120s backoff.</p>
+              </li>
+              <li class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Job Created</span>
+                  <span class="font-label text-label-sm text-text-muted tabular-nums" data-design-text-token="label-sm">2026-12-23 14:20</span>
+                </div>
+                <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">Created via Shared Connector after observed tunnel drop on Router A.</p>
+              </li>
+            </ol>
+          </section>
+
+          <aside class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Related Incidents &amp; Dimensions</h2>
+            <div class="p-md rounded-lg bg-status-warning border border-border flex flex-col gap-xs">
+              <span class="font-label text-label-md text-on-status-warning tabular-nums" data-design-text-token="label-md">INC-9042 — Open</span>
+              <p class="font-body text-body-sm text-on-status-warning" data-design-text-token="body-sm">Repeated management tunnel drop on Router A.</p>
+            </div>
+            <div class="flex flex-col divide-y divide-border">
+              <div class="py-sm flex items-center justify-between">
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Tunnel Reachability</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm" data-design-text-token="label-sm">Unstable</span>
+              </div>
+              <div class="py-sm flex items-center justify-between">
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Management Identity</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm" data-design-text-token="label-sm">Verified</span>
+              </div>
+              <div class="py-sm flex items-center justify-between">
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Eligibility</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm" data-design-text-token="label-sm">Suspended</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

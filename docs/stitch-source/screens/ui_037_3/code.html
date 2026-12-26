@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات متابعة ربط الجهاز | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <div class="flex flex-col">
+          <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+          <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+        </div>
+      </a>
+      <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between">
+        <nav aria-label="القائمة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="list-checks" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">متابعة ربط الجهاز</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: PROG-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface">حالات متابعة ربط الجهاز</h1>
+            <p class="font-body text-body-sm text-text-secondary">معاينة فقدان الاستجابة وقراءة الحالة قبل الإعادة، فشل التطبيق وانتظار التراجع، وإعادة الاتصال أو الانحراف.</p>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" class="min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>فقدان الاستجابة</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>فشل / تراجع معلق</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>انحراف / إعادة اتصال</button>
+          </div>
+        </div>
+
+        <!-- State 1: Lost Response Readback Before Retry -->
+        <section id="state-readback" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="help-circle" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-warning">فقدان استجابة الجهاز — قراءة الحالة مطلوبة قبل إعادة المحاولة</span>
+              <span class="font-body text-body-sm text-on-status-warning">انقطعت استجابة <span dir="ltr">Router A</span> أثناء خطوة التطبيق. تم حظر إعادة الإرسال التلقائي لمنع التكرار؛ يجب قراءة الحالة الفعلية أولاً.</span>
+            </div>
+          </div>
+          <div class="flex justify-end gap-sm">
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>قراءة الحالة من الجهاز</button>
+          </div>
+        </section>
+
+        <!-- State 2: Failure / Rollback Pending -->
+        <section id="state-rollback" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="alert-octagon" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">فشل تطبيق الخطة — التراجع التلقائي قيد الانتظار</span>
+              <span class="font-body text-body-sm text-on-status-danger">تعذر التحقق من إعدادات AAA بعد التطبيق؛ التراجع إلى النسخة الاحتياطية الموثقة (<span dir="ltr">SHA256: 4b2a...9e1c</span>) قيد الانتظار.</span>
+            </div>
+          </div>
+          <div class="flex justify-end gap-sm">
+            <a data-stitch-href="#ui-044-recovery-jobs" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" aria-disabled="true">فتح مهام الاستعادة</a>
+          </div>
+        </section>
+
+        <!-- State 3: Reconnect / Drift -->
+        <section id="state-drift" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="git-compare" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-warning">رُصد انحراف في الإعدادات بعد إعادة الاتصال</span>
+              <span class="font-body text-body-sm text-on-status-warning">أعاد <span dir="ltr">Router A</span> الاتصال في <span dir="ltr">18:40 Asia/Aden</span> مع اختلاف في ملف تعريف الهوتسبوت؛ التفعيل التجاري مقفل حتى إعادة المزامنة.</span>
+            </div>
+          </div>
+          <div class="flex justify-end gap-sm">
+            <a data-stitch-href="#ui-038-configuration-plan" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">مراجعة خطة الإعداد</a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

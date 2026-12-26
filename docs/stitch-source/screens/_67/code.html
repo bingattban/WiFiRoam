@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إيصال تسجيل السداد — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى الإيصال</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">إيصال تسجيل السداد — الحالات والاستثناءات</h1>
+          <p class="font-body text-body-md text-text-secondary">عدم توفر الإيصال، فشل أو تقادم توليد PDF الموثق، حالة انتظار التحقق، وتقييد الصلاحية.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:28 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Unavailable receipt -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">1. الإيصال غير متاح</h2>
+            <span class="px-sm py-0.5 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">غير متوفر</span>
+          </div>
+          <div class="bg-surface-canvas border border-border rounded-lg p-md flex flex-col gap-xs text-body-sm">
+            <div class="flex justify-between"><span class="text-text-secondary">معرف السداد</span><span dir="ltr">PAY-2026-1210-01</span></div>
+            <div class="flex justify-between"><span class="text-text-secondary">رقم الإيصال</span><span>— (لم يُصدر بعد أو تم عكس الحركة)</span></div>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary">لا يُنشأ إيصال افتراضي أو تقديري في حال عدم توفر المستند المعتمد من الخادم.</p>
+        </section>
+
+        <!-- 2. Stale / Failed PDF generation -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">2. فشل توليد نسخة PDF الموثقة</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">فشل التوليد</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-center justify-between gap-md text-on-status-danger">
+            <span class="font-body text-body-sm">تعذر التحقق من التوقيع الرقمي لنسخة PDF منذ <span dir="ltr">19:20 Asia/Aden</span>.</span>
+            <button type="button" class="min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm shrink-0" disabled>إعادة المحاولة</button>
+          </div>
+        </section>
+
+        <!-- 3. Pending generation -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">3. جاري تجهيز الإيصال الموثق</h2>
+            <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">قيد المعالجة</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary">طلب تجهيز مستند الطباعة قيد التنفيذ في الخادم؛ لن يظهر زر التنزيل إلا بعد تأكيد الجاهزية.</p>
+        </section>
+
+        <!-- 4. Permission denied -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">4. صلاحية مقيدة</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">غير مصرح</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary">حسابك خارج نطاق الشبكة المستهدفة أو لا يملك صلاحية طباعة الإيصالات المالية.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

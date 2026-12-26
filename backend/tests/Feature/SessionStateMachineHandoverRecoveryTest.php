@@ -42,7 +42,7 @@ final class SessionStateMachineHandoverRecoveryTest extends TestCase
      *   voucher_code: string
      * }
      */
-    private function createRoamingFixture(): array
+    private function createRoamingFixture(int $dataLimitBytes = 1_000_000_000, int $timeLimitSeconds = 7200): array
     {
         $partnerA = SyntheticRoamingFixtures::createPartner('S13-A');
         $partnerB = SyntheticRoamingFixtures::createPartner('S13-B');
@@ -54,8 +54,8 @@ final class SessionStateMachineHandoverRecoveryTest extends TestCase
         $versionId = SyntheticRoamingFixtures::createPackageVariant(
             code: 'PKG-S13-1GB',
             credentialMode: 'EQUAL_CREDENTIALS',
-            dataLimitBytes: 1_000_000_000,
-            timeLimitSeconds: 7200,
+            dataLimitBytes: $dataLimitBytes,
+            timeLimitSeconds: $timeLimitSeconds,
             validityDurationSeconds: 86400,
         );
 
@@ -339,5 +339,64 @@ final class SessionStateMachineHandoverRecoveryTest extends TestCase
         $this->assertSame('UNCERTAIN', (string) DB::table('roaming_sessions')->where('id', $session2Id)->value('state'));
         $quotaAfterSweep = DB::table('voucher_quotas')->where('voucher_id', $fixture['voucher_id'])->first();
         $this->assertSame(750_000_000, (int) $quotaAfterSweep->uncertain_bytes_locked);
+    }
+
+    public function test_file005_admin_reconcile_rejects_unverified_manual_release_and_permits_conservative_full_forfeit(): void
+    {
+        $fixture = $this->createRoamingFixture(1_000_000_000, 3600);
+        $roaming = app(QuotaRoamingEngine::class);
+
+        $netOps = User::query()->create([
+            'name' => 'Ops F005',
+            'email' => 'ops-f005@wifiroam.test',
+            'password' => Hash::make('Ops#Pass123'),
+            'status' => 'ACTIVE',
+        ]);
+        DB::table('role_user')->insert(['user_id' => $netOps->id, 'role_id' => DB::table('roles')->where('slug', 'network_ops')->value('id')]);
+
+        $auth = $roaming->authorize($fixture['router_a_nas'], $fixture['voucher_code'], $fixture['voucher_code'], 'sess-f005-01');
+        $sessionId = (int) $auth['session_id'];
+
+        // Pending/NAK disconnect is NOT verified termination evidence
+        DB::table('coa_requests')->insert([
+            'roaming_session_id' => $sessionId,
+            'router_id' => $fixture['router_a_id'],
+            'request_type' => 'DISCONNECT',
+            'status' => 'NAK',
+            'reason_code' => 'ROUTER_REJECTED_COA',
+            'created_at_utc' => now('UTC'),
+        ]);
+        $roaming->markSessionUncertain($sessionId, 'DISCONNECT_NAK_UNCERTAIN');
+
+        // 1. Attempting to release 750MB manually without verified termination evidence MUST fail with 409 UNVERIFIED_TERMINATION_EVIDENCE
+        $this->actingAs($netOps, 'sanctum')
+            ->postJson("/api/v1/admin/sessions/{$sessionId}/reconcile", [
+                'confirmed_additional_bytes' => 250_000_000,
+                'reason_code' => 'UNVERIFIED_MANUAL_RELEASE',
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('error.code', 'UNVERIFIED_TERMINATION_EVIDENCE');
+
+        // Session stays UNCERTAIN and new admission remains blocked
+        $this->assertSame('UNCERTAIN', (string) DB::table('roaming_sessions')->where('id', $sessionId)->value('state'));
+        $blocked = $roaming->authorize($fixture['router_b_nas'], $fixture['voucher_code'], $fixture['voucher_code'], 'sess-f005-B');
+        $this->assertSame('REJECT', $blocked['decision']);
+        $this->assertSame('UNCERTAIN_RESERVATION_LOCKED', $blocked['reason_code']);
+
+        // 2. Full conservative forfeit (releasing 0 bytes and 0 seconds) is allowed without router ACK
+        $this->actingAs($netOps, 'sanctum')
+            ->postJson("/api/v1/admin/sessions/{$sessionId}/reconcile", [
+                'confirmed_additional_bytes' => 1_000_000_000,
+                'confirmed_additional_seconds' => 3600,
+                'reason_code' => 'DESTROYED_ROUTER_FULL_FORFEIT',
+                'evidence_type' => 'CONSERVATIVE_FULL_FORFEIT',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'CLOSED_RECONCILED')
+            ->assertJsonPath('data.evidence_type', 'CONSERVATIVE_FULL_FORFEIT')
+            ->assertJsonPath('data.released_bytes', 0)
+            ->assertJsonPath('data.released_seconds', 0);
+
+        $this->assertSame('EXHAUSTED', (string) DB::table('vouchers')->where('id', $fixture['voucher_id'])->value('status'));
     }
 }

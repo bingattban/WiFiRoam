@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مصفوفة الأدوار والصلاحيات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" dir="ltr" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>EN</span>
+        </a>
+
+        <a aria-label="مركز الإشعارات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">أحمد باوزير</div>
+            <div class="font-label text-label-sm text-text-secondary">مدير العمليات</div>
+          </div>
+          <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الكروت الموحدة</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الجلسات والاستهلاك</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">المالية</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">صفحات الهوتسبوت</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">التقارير</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الدعم</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">التنبيهات والعمليات</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">4</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">النظام والمراقبة</span>
+            </a>
+            <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الهوية والأدوار</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الإعدادات</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">نطاق المستأجر</div>
+          <div class="font-label text-label-sm text-on-surface mt-0.5">مستأجر عدن الرئيسي</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <!-- Back & States Row -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+              <span>العودة إلى مستخدمي الإدارة</span>
+            </a>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="layers" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>حالات المصفوفة</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">مصفوفة الأدوار والصلاحيات</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                عرض الصلاحيات الفعلية حسب الدور والنطاق • الرفض الافتراضي مفعّل • آخر رصد: <span class="tabular-nums" dir="ltr">2026-12-23 21:10:00 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="user-cog" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>محرر حساب موظف</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="history" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>سجل التدقيق</span>
+              </a>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>
+                <i data-lucide="edit-3" class="w-4 h-4" aria-hidden="true"></i>
+                <span>تعديل مسار معتمد</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. Role Selector & Scope Filter -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-md items-end">
+            <div class="flex flex-col gap-xs">
+              <label for="role-select" class="font-label text-label-md text-on-surface">الدور المحدد</label>
+              <select id="role-select" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-primary" disabled>
+                <option selected>مدير عمليات — دور فعلي معتمد</option>
+                <option>مدير عام — دور فعلي معتمد</option>
+                <option>مدير مالي — دور فعلي معتمد</option>
+                <option>دعم فني — دور فعلي معتمد</option>
+                <option>مجموعة تدقيق موسّعة — مقترحة (غير مفعّلة)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="scope-select" class="font-label text-label-md text-on-surface">نطاق الشبكة</label>
+              <select id="scope-select" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-primary" disabled>
+                <option selected>عدن الرئيسي (NET-101)</option>
+                <option>المنصورة (NET-104)</option>
+                <option disabled>كامل المستأجر (يتطلب دور مدير عام)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm justify-start md:justify-end">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-status-success text-on-status-success font-label text-label-sm">دور فعلي معتمد</span>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-status-info text-on-status-info font-label text-label-sm">الرفض الافتراضي مفعّل</span>
+            </div>
+          </div>
+
+          <div class="p-sm rounded-lg bg-surface-canvas border border-border flex flex-wrap items-center justify-between gap-sm">
+            <span class="font-body text-body-sm text-text-secondary">
+              تمييز المجموعات: <strong class="text-on-surface">الأدوار الفعلية</strong> تُفرض عبر خادم الهوية، بينما <strong class="text-on-surface">المجموعات المقترحة</strong> للعرض التخطيطي فقط وغير مفعّلة للإسناد.
+            </span>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">Policy Rev: v4.0-RBAC</span>
+          </div>
+        </section>
+
+        <!-- 2. Resource / Action Matrix -->
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div class="px-lg py-md border-b border-border flex flex-wrap items-center justify-between gap-sm">
+            <h2 class="font-headline text-headline-md text-on-surface">مصفوفة الموارد والإجراءات (مدير عمليات • عدن الرئيسي)</h2>
+            <span class="font-label text-label-sm text-text-secondary">7 موارد رئيسية • صلاحيات حساسة تتطلب إعادة مصادقة</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border font-label text-label-sm text-text-secondary">
+                  <th class="py-sm px-md text-start">المورد / القسم</th>
+                  <th class="py-sm px-md text-center">قراءة</th>
+                  <th class="py-sm px-md text-center">إنشاء</th>
+                  <th class="py-sm px-md text-center">تعديل</th>
+                  <th class="py-sm px-md text-center">تصدير</th>
+                  <th class="py-sm px-md text-center">اعتماد</th>
+                  <th class="py-sm px-md text-center">تنفيذ</th>
+                  <th class="py-sm px-md text-start">ضابط النطاق والحساسية</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">الشبكات والأجهزة</div>
+                    <div class="font-label text-label-sm text-text-secondary" dir="ltr">/admin/networks</div>
+                  </td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">بتأكيد</span></td>
+                  <td class="py-sm px-md text-text-secondary">نطاق الشبكة المخصصة فقط</td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">الكروت الموحدة</div>
+                    <div class="font-label text-label-sm text-text-secondary" dir="ltr">/admin/vouchers</div>
+                  </td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-text-secondary">لا يُسمح بالإصدار بدون تمويل معتمد</td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">الجلسات والاستهلاك</div>
+                    <div class="font-label text-label-sm text-text-secondary" dir="ltr">/admin/sessions</div>
+                  </td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">فصل جلسة</span></td>
+                  <td class="py-sm px-md text-text-secondary">تسجيل السبب إلزامي في التدقيق</td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">المالية والتسويات</div>
+                    <div class="font-label text-label-sm text-text-secondary" dir="ltr">/admin/finance</div>
+                  </td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض</span></td>
+                  <td class="py-sm px-md text-text-secondary">مقتصر على الدور المالي والمدير العام</td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">النظام والنسخ والتحديثات</div>
+                    <div class="font-label text-label-sm text-text-secondary" dir="ltr">/admin/monitor</div>
+                  </td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض</span></td>
+                  <td class="py-sm px-md text-text-secondary">الاستعادة والتحديث تتطلب مدير عام + MFA</td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">الهوية والأدوار</div>
+                    <div class="font-label text-label-sm text-text-secondary" dir="ltr">/admin/identity</div>
+                  </td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">ضمن النطاق</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-text-secondary">يُمنع تصعيد الدور أو إضعاف المدير الأخير</td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-sm px-md">
+                    <div class="font-medium text-on-surface">بوابة الشركاء (قراءة فقط)</div>
+                    <div class="font-label text-label-sm text-text-secondary" dir="ltr">/partner</div>
+                  </td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">قراءة فقط</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">محظور</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">محظور</span></td>
+                  <td class="py-sm px-md text-center text-text-secondary">—</td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">محظور</span></td>
+                  <td class="py-sm px-md text-center"><span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">محظور</span></td>
+                  <td class="py-sm px-md text-text-secondary">لا كتابة تجارية للشركاء أو دخول وكلاء</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Before/After + Reauthentication Box (Hidden until triggered) -->
+        <section id="reauth-diff-box" class="hidden bg-surface border-2 border-primary rounded-lg p-lg shadow-sm flex flex-col gap-md" aria-live="polite">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <h3 class="font-title text-title-sm text-on-surface">تعديل مسار معتمد — معاينة قبل/بعد وإعادة المصادقة</h3>
+              <p class="font-body text-body-sm text-text-secondary">يتم تطبيق التغييرات على الأدوار الفعلية المعتمدة فقط بعد التحقق من MFA وتسجيل السجل.</p>
+            </div>
+            <button type="button" class="inline-flex items-center justify-center w-9 h-9 rounded border border-border text-text-secondary hover:bg-surface-canvas" aria-label="إغلاق" disabled>
+              <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md p-sm rounded-lg bg-surface-canvas border border-border">
+            <div>
+              <div class="font-label text-label-sm text-text-secondary">قبل التعديل (الحالي)</div>
+              <div class="font-body text-body-sm text-on-surface mt-1">الكروت الموحدة: قراءة، إنشاء، تصدير (بدون تعديل)</div>
+            </div>
+            <div>
+              <div class="font-label text-label-sm text-primary">بعد التعديل (المطلوب)</div>
+              <div class="font-body text-body-sm text-on-surface mt-1">الكروت الموحدة: قراءة، إنشاء، تصدير (نطاق عدن الرئيسي)</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="diff-reason" class="font-label text-label-md text-on-surface">سبب التعديل <span class="text-danger">*</span></label>
+              <input id="diff-reason" type="text" placeholder="مثال: مراجعة صلاحيات فريق العمليات للربع الرابع" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface" disabled>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="diff-mfa" class="font-label text-label-md text-on-surface">رمز التحقق (MFA) <span class="text-danger">*</span></label>
+              <input id="diff-mfa" type="text" placeholder="000000" dir="ltr" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface tabular-nums text-start" disabled>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm">
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md" disabled>إلغاء</button>
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-xl rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>اعتماد التعديل</button>
+          </div>
+        </section>
+
+        <!-- 3. Sensitive Action Enforcement -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm grid grid-cols-1 md:grid-cols-3 gap-md">
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-text-secondary">الرفض الافتراضي (Deny by Default)</span>
+            <p class="font-body text-body-sm text-on-surface">أي مورد أو إجراء غير منصوص عليه صراحةً في المصفوفة يُرفض تلقائياً من الخادم.</p>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-text-secondary">العضوية الملغاة</span>
+            <p class="font-body text-body-sm text-on-surface">عند تعطيل الموظف أو سحب عضويته تسقط كافة الصلاحيات وتُلغى الجلسات فوراً.</p>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-text-secondary">قيود الشركاء والوكلاء</span>
+            <p class="font-body text-body-sm text-on-surface">لا يمكن منح صلاحيات كتابة تجارية لحسابات الشركاء أو تفعيل دخول وكلاء غير معتمد.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

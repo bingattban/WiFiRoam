@@ -35,6 +35,16 @@ final class MonthlySettlementService
     public function generateOrRefreshStatement(int $partnerId, int $accountingPeriodId, string $currencyCode = 'YER'): int
     {
         return DB::transaction(function () use ($partnerId, $accountingPeriodId, $currencyCode): int {
+            // Serialize concurrent statement creation/refresh per partner via parent row lock
+            // to eliminate InnoDB gap-lock deadlocks on empty (partner_id, accounting_period_id) ranges.
+            $partnerExists = DB::table('partners')
+                ->where('id', $partnerId)
+                ->lockForUpdate()
+                ->exists();
+            if (! $partnerExists) {
+                throw new DomainException("Partner #{$partnerId} not found.");
+            }
+
             $existing = DB::table('monthly_statements')
                 ->where('partner_id', $partnerId)
                 ->where('accounting_period_id', $accountingPeriodId)
@@ -53,26 +63,9 @@ final class MonthlySettlementService
             );
 
             $now = now('UTC');
-            if ($existing) {
-                $statementId = (int) $existing->id;
-                DB::table('monthly_statements')->where('id', $statementId)->update([
-                    'total_confirmed_bytes' => $computed['total_confirmed_bytes'],
-                    'distinct_vouchers_count' => $computed['distinct_vouchers_count'],
-                    'known_registered_customers_count' => $computed['known_registered_customers_count'],
-                    'guest_vouchers_count' => $computed['guest_vouchers_count'],
-                    'gross_entitlement_amount' => $computed['gross_entitlement_amount'],
-                    'provisional_amount' => $computed['provisional_amount'],
-                    'adjustments_amount' => $computed['adjustments_amount'],
-                    'holds_amount' => $computed['holds_amount'],
-                    'net_payable_amount' => $computed['net_payable_amount'],
-                    'payment_status' => $this->engine->derivePaymentStatus(
-                        $computed['net_payable_amount'],
-                        (string) $existing->paid_amount
-                    ),
-                    'updated_at' => $now,
-                ]);
-            } else {
-                $statementId = DB::table('monthly_statements')->insertGetId([
+            if (! $existing) {
+                // Concurrency-safe creation: insertOrIgnore eliminates 1062 race on UNIQUE(partner_id, accounting_period_id)
+                DB::table('monthly_statements')->insertOrIgnore([
                     'statement_uuid' => Str::uuid()->toString(),
                     'partner_id' => $partnerId,
                     'accounting_period_id' => $accountingPeriodId,
@@ -92,12 +85,40 @@ final class MonthlySettlementService
                     'created_at' => $now,
                     'updated_at' => $now,
                 ]);
+
+                $existing = DB::table('monthly_statements')
+                    ->where('partner_id', $partnerId)
+                    ->where('accounting_period_id', $accountingPeriodId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($existing->lifecycle_status !== 'OPEN') {
+                    throw new DomainException("Cannot refresh statement in lifecycle_status {$existing->lifecycle_status} (A34).");
+                }
             }
+
+            $statementId = (int) $existing->id;
+            DB::table('monthly_statements')->where('id', $statementId)->update([
+                'total_confirmed_bytes' => $computed['total_confirmed_bytes'],
+                'distinct_vouchers_count' => $computed['distinct_vouchers_count'],
+                'known_registered_customers_count' => $computed['known_registered_customers_count'],
+                'guest_vouchers_count' => $computed['guest_vouchers_count'],
+                'gross_entitlement_amount' => $computed['gross_entitlement_amount'],
+                'provisional_amount' => $computed['provisional_amount'],
+                'adjustments_amount' => $computed['adjustments_amount'],
+                'holds_amount' => $computed['holds_amount'],
+                'net_payable_amount' => $computed['net_payable_amount'],
+                'payment_status' => $this->engine->derivePaymentStatus(
+                    $computed['net_payable_amount'],
+                    (string) $existing->paid_amount
+                ),
+                'updated_at' => $now,
+            ]);
 
             $this->syncNetworkLines($statementId, $partnerId, $computed['networks'], $now);
 
             return $statementId;
-        });
+        }, 3);
     }
 
     /**
@@ -151,6 +172,7 @@ final class MonthlySettlementService
             DB::table('monthly_statements')->where('id', $statementId)->update([
                 'holds_amount' => $newHolds,
                 'net_payable_amount' => $newNet,
+                'payment_status' => $this->engine->derivePaymentStatus($newNet, (string) $statement->paid_amount),
                 'updated_at' => $now,
             ]);
 
@@ -362,6 +384,8 @@ final class MonthlySettlementService
 
     /**
      * Record a settlement payout with independent 3-state payment_status (UNPAID -> PARTIAL -> PAID) (19.4, 19.5 / A33, A36).
+     *
+     * @param  array<int, array{network_id: int, amount: string}>  $networkAllocations
      */
     public function recordPayment(
         int $statementId,
@@ -374,6 +398,7 @@ final class MonthlySettlementService
         ?string $approvalNotes = null,
         ?Carbon $paidAtUtc = null,
         bool $allowOpenPeriodAllocation = false,
+        array $networkAllocations = [],
     ): int {
         return $this->engine->allocateApprovedPayment(
             statementId: $statementId,
@@ -386,6 +411,7 @@ final class MonthlySettlementService
             approvalNotes: $approvalNotes,
             paidAtUtc: $paidAtUtc,
             allowOpenPeriodAllocation: $allowOpenPeriodAllocation,
+            networkAllocations: $networkAllocations,
         );
     }
 

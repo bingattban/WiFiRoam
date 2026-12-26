@@ -1,9 +1,9 @@
 # Wi-Fi Roam (تجوال واي فاي) — Internal & External API Contracts
 
 **Phase:** 04 & 08 — Software Architecture & API Conventions (Steps 04.5, 08.8 — Updated through Phase 25)  
-**Version:** 2.1.0 (`136` `/api/v1/*` operations across `127` paths — 100% matched in [`docs/openapi.yaml`](openapi.yaml) — plus `3` internal loopback `/internal/radius/*` endpoints = `139` total routes in `backend/routes/api.php`)  
-**Date:** 2026-12-20  
-**Governing Decisions:** `A01`–`A46`, `ADR-008`–`ADR-014` (`OD-20261220`, `OD-20261220-HOTSPOT`)
+**Version:** 2.2.0 (`142` `/api/v1/*` operations across `132` paths — 100% matched in [`docs/openapi.yaml`](openapi.yaml) via `verify-openapi-sync.py` — plus `3` internal loopback `/internal/radius/*` endpoints = `145` total routes in `backend/routes/api.php`)  
+**Date:** 2026-12-24  
+**Governing Decisions:** `OD-20261221-STOCK-FUNDING`, `OD-20261221-RELEASE-ACCESS`, `A01`–`A46`, `ADR-008`–`ADR-014` (`OD-20261220`, `OD-20261220-HOTSPOT`), `v3.0 Ch. 31–32, 36–38, 44, 47`, `v4.0 Ch. 55, 57`
 
 ---
 
@@ -11,7 +11,7 @@
 
 | Surface | Base Path | Auth Mechanism | Consumers |
 | :--- | :--- | :--- | :--- |
-| **External REST API** | `/api/v1/*` | Laravel Sanctum Bearer Token + Mandatory TOTP MFA (privileged roles) | Vue.js 3 SPA (Admin, Networks/Login Pages, Backup & Recovery, Finance, Support, Monitor, Partner Read-Only, Agent, Optional Customer portals) |
+| **External REST API** | `/api/v1/*` | Laravel Sanctum Bearer Token + Mandatory TOTP MFA (privileged roles); least-privilege RBAC + release gates (`OD-20261221-RELEASE-ACCESS`) | Vue.js 3 SPA (Admin, Networks/Login Pages, Backup & Recovery, Finance, Support, Monitor, Partner Read-Only; Agent/Customer portals preserved as deferred & gated `FALSE` by default) |
 | **Public Guest & Discovery API** | `/api/v1/public/*`, `/api/v1/health*` | Rate-limited unauthenticated (`A13`) | Guest voucher status check, public discovery, liveness/readiness probes |
 | **Internal RADIUS Gateway** | `/internal/radius/*` | Loopback-only (`127.0.0.1`) + `X-Radius-Internal-Token` | FreeRADIUS 3.2.x `rlm_rest` daemon exclusively |
 
@@ -47,7 +47,7 @@
   }
 }
 ```
-- **Error Categories:** `VALIDATION_ERROR` (`422`), `UNAUTHENTICATED` (`401`), `MFA_REQUIRED` (`403`), `FORBIDDEN_ROLE` / `FORBIDDEN_CROSS_TENANT` (`403`), `CONSENT_REQUIRED` (`403`), `UNSUPPORTED_TARGET` (`422`), `NOT_CONFIGURED` (`409`), `CONFLICT` / `IDEMPOTENCY_CONFLICT` (`409`), `RECOVERY_REQUIRED` (`409`), `RATE_LIMITED` (`429`), `UPSTREAM_UNAVAILABLE` (`503`).
+- **Error Categories:** `VALIDATION_ERROR` (`422`), `UNAUTHENTICATED` (`401`), `MFA_REQUIRED` (`403`), `FORBIDDEN_ROLE` / `FORBIDDEN_CROSS_TENANT` (`403`), `CONSENT_REQUIRED` (`403`), `UNSUPPORTED_TARGET` (`422`), `NOT_CONFIGURED` (`409`), `CONFLICT` / `IDEMPOTENCY_CONFLICT` (`409`), `RECOVERY_REQUIRED` (`409`), `RATE_LIMITED` (`429`), `INTERNAL_ERROR` (`500`), `UPSTREAM_UNAVAILABLE` (`503`).
 - **Error Discipline:** Stack traces, SQL errors, OAuth tokens, and secrets are never returned in HTTP responses (`SecretRedactor`).
 
 ---
@@ -72,13 +72,21 @@
 | Event Type | Producer Module | Consumer Module(s) | Idempotency Key |
 | :--- | :--- | :--- | :--- |
 | `usage.accepted.v1` | `UsageAccounting` | `Billing`, `FraudReview` | `usage:<accepted_usage_id>` |
-| `voucher.sold.v1` | `Sales` | `Ledger`, `Commissions` | `sale:<sale_item_id>` |
+| `voucher_batch.funded.v1` | `Vouchers` | `Finance` (`FundedIssuanceService`), `Audit` | `stock_fund:<batch_id>:<funding_ref>` |
+| `voucher.sold.v1` *(Deferred per `OD-20261221`)* | `Sales` (Gated `FALSE`) | `Ledger`, `Commissions` | `sale:<sale_item_id>` |
 | `voucher.cancelled.v1` | `Sales` | `Vouchers`, `CoaControl`, `Audit` | `cancel:<voucher_id>:<correlation_id>` |
 | `entitlement.accrued.v1` | `Billing` | `Ledger` | `entitlement:<entitlement_id>` |
 | `statement.archived.v1` | `Settlement` | `Archives`, `Operations` | `archive:<statement_id>` |
 | `coa.disconnect.requested.v1` | `Roaming` / `Vouchers` | `CoaControl` | `coa:<coa_request_id>` |
 | `login_page.job.dispatched.v1` | `Routers` | `Routers` (Connector Worker), `Audit` | `lpjob:<job_uuid>:<target_id>` |
 | `backup.snapshot.verified.v1` | `Operations` | `Operations` (External Mirror Worker), `Audit` | `backup:<snapshot_id>:mirror` |
+
+### 3.3 Typed Preview/Confirm/Revision, Scoped Cache Invalidation, Delivery Retry & Scoped Drift Resolution (`v3.0 Ch. 31–32, 36–38, 44, 47` | `v4.0 Ch. 55, 57`)
+- **Typed Preview / Confirm / Reference / Revision Envelopes:** State-changing financial, stock-funding, tariff, statement, and Login Page operations bind explicit `revision_id` / `version_number`, non-secret `reference` (`funding_reference`, `credential_ref`, `baseline_ref`), and preview-before-confirm tokens where applicable, preventing blind mutations against stale state (`409 CONFLICT` on revision mismatch).
+- **Scoped Invalidation After Durable Commit:** Any read-only projection or UI cache invalidation fires **strictly after** the authoritative MariaDB transaction commits (`DB::afterCommit`), scoped to the affected `partner_id` / resource key rather than global flushes.
+- **Delivery Retry & Diagnostic Statuses:** Outbox events (`outbox_events`) enforce replay-safe `idempotency_key` deduplication, bounded exponential backoff (`attempts`, `next_attempt_at_utc`), and `DEAD_LETTER` escalation with structured diagnostic statuses (`PENDING`, `DELIVERED`, `RETRYING`, `DEAD_LETTER`) visible to Ops without blocking synchronous RADIUS AAA.
+- **Configuration Drift with Scoped & Reversible Resolution (`v4.0 Ch. 55`):** Login Page and Connector responses expose explicit `desired_version`, `observed_version`, and `drift_status` (`NONE` | `DRIFT_DETECTED` | `RECOVERY_REQUIRED`) scoped strictly per `(router_id, hotspot_profile_name)`. Resolution is always scoped and reversible—either re-applying an approved release after verifying the immutable baseline or invoking `restore` against the verified pre-change baseline—never a blind fleet overwrite.
+- **Least-Privilege Authorization & Deferred Gate Enforcement (`v4.0 Ch. 57`, `OD-20261221-RELEASE-ACCESS`):** Every `/api/v1/*` contract enforces server-side least-privilege RBAC and `TenantScope`; deferred Agent/Customer endpoints reject all calls and stale tokens fail-closed (`403`) while default gates remain `FALSE`.
 
 ---
 
@@ -122,7 +130,7 @@ Both **Phase 10 Network Connector adapters** and **Phase 21 Administration SPA p
 
 ---
 
-## 5. Implemented `/api/v1/*` Endpoint Groups (`backend/routes/api.php` — `136` `/api/v1/*` + `3` Internal RADIUS = `139` Routes)
+## 5. Implemented `/api/v1/*` Endpoint Groups (`backend/routes/api.php` — `141` `/api/v1/*` + `3` Internal RADIUS = `144` Routes)
 
 1. **Health & Monitoring (Phases 08, 24):** `/api/v1/health`, `/health/live`, `/health/ready`, `/admin/monitoring/health`, `/admin/monitoring/metrics`, `/admin/monitoring/metrics/prometheus`.
 2. **Authentication, MFA, Recovery & Identity Admin (Phase 09):** `/api/v1/auth/{login,recovery/request,recovery/reset,me,logout,password,mfa/enroll,mfa/confirm}`, `/api/v1/admin/{roles,users,users/{userId}}`.
@@ -138,4 +146,47 @@ Both **Phase 10 Network Connector adapters** and **Phase 21 Administration SPA p
 12. **HotSpot Login Page Management (`OD-20261220-HOTSPOT` | `LP-01`–`LP-07`, 9 Routes):** `/api/v1/admin/login-pages`, `/admin/login-pages/designs`, `/admin/login-pages/designs/{designId}/approve`, `/admin/login-pages/profiles/qualify`, `/admin/login-pages/profiles/{profileId}/preview`, `/admin/login-pages/profiles/{profileId}/operations`, `/admin/login-pages/publish-batch`, `/admin/routers/{routerId}/login-page`, `/api/v1/partner/login-pages/status`.
 13. **Backup & Recovery & Google Drive OAuth (`OD-20261220` | `Q23`–`Q29`, 10 Routes):** `/api/v1/admin/backups/status`, `/admin/backups/policy`, `/admin/backups/google-drive/oauth/{initiate,complete}`, `/admin/backups/google-drive/disconnect`, `/admin/backups/google-drive/quota/refresh`, `/admin/backups/snapshots`, `/admin/backups/binlogs/ship`, `/admin/backups/snapshots/{snapshotId}/{verify,recovery-drill}`.
 
-For full request/response schemas and security schemes for all **136** `/api/v1/*` operations across **127** paths, see [`docs/openapi.yaml`](openapi.yaml).
+For full request/response schemas and security schemes for all **141** `/api/v1/*` operations across **132** paths (verified via `infra/scripts/verify-openapi-sync.py`), see [`docs/openapi.yaml`](openapi.yaml).
+
+## Local v4.0 reconciliation changes (2026-12-24)
+
+- The administrative settlement payment endpoint accepts a mandatory `network_allocations` list of distinct eligible network IDs and positive decimal-string amounts whose exact sum equals `amount`. The idempotency comparison binds the allocations as well as all other payment inputs.
+- Statement detail exposes `network_allocations`, `unallocated_legacy_paid_amount` and `network_allocation_review_required`. An unknown remaining network balance is `null`, not zero. A statement with ambiguous legacy attribution is blocked from further payments until supported evidence has been reviewed. No inferred redistribution, new customer payment system or automatic transfer is introduced.
+- Router provisioning GET responses contain only redacted status/preview data. Sensitive reveal is a separate authorized POST operation; see the OpenAPI contract for the exact route and constraints.
+- Existing permission, tenant, and feature flag gates remain binding. Clients should consume the current OpenAPI contract rather than the historical route register.
+
+### Stitch follow-up integration (v4.0)
+All paths below are under `/api/v1`. Public endpoints have throttling. Every non-public endpoint is registered inside the authenticated portal/MFA middleware; controllers additionally enforce authorization. Do not send credentials, bank data or RouterOS exports in these requests.
+
+- Public: `GET /public/legal`, `POST /public/partner-applications`, `POST /public/partner-applications/verify`, `POST /public/partner-applications/status`, `GET /public/sales-locations`, `GET /public/packages?page=1`. Applications require consent to a published immutable version; confirmation and status use the opaque original receipt, not an asserted SMS or email identity. Packages only expose active commercially approved effective versions, and no checkout.
+- Onboarding admin: `/admin/legal` (GET/POST; super_admin; publish via POST `/{versionId}/publish` with `confirm_publication: true` and `approval_reference`), `/admin/partner-applications` (GET, POST `/{applicationId}/review`), `/admin/sales-locations` (GET/POST, PATCH `/{locationId}`), `/admin/change-requests` (GET, POST `/{changeId}/review`). Release-approved registry operations are separate.
+- Partner intake: `GET/POST /partner/change-requests`, `GET/POST /partner/support-tickets` are narrowly scoped request submission and tracking only. `GET /partner/profile`, `GET /partner/tariffs-and-commissions?partner_id=...` are scoped projections. Administration reviews tickets with `GET /admin/support-tickets` and `PATCH /admin/support-tickets/{ticketId}` with current revision, permitted status and response. Membership, tenant scope and idempotency are enforced by the server.
+- Settings: `GET/PUT /admin/settings` (super_admin; default_locale only; finance policy read-only), `GET/PUT /admin/display-preferences` (self only, locale and audit page/column preferences); `GET /admin/audit-logs` and `GET /admin/audit-logs/{eventId}` (super_admin, redacted). Audit filters include actor, target, correlation, partner, action and UTC date range. Existing notification rule API is reused for real quota/expiry alerts only.
+- Router operations: `GET /admin/routers/{routerId}/configuration-review` returns separately captured desired revisions, recorded HotSpot evidence and recovery review requests; `POST /admin/routers/{routerId}/configuration-revisions` captures the allowlisted desired registry configuration (identical consecutive values are idempotent); `POST /admin/routers/{routerId}/recovery-reviews` requires UUID `request_id` and `goal=RECONNECT|RESTORE_REVIEW`; `POST /admin/routers/{routerId}/recovery-reviews/{reviewId}` requires `action=REFRESH_EVIDENCE|CANCEL`. Neither endpoint performs a device reconnect/restore. `GET /admin/hotspot/catalog?locale=ar|en` produces escaped HTML from the published catalog as a JSON envelope for administrator download, with `deployment_status=NOT_DEPLOYED`. Physical device qualification is intentionally separate.
+
+See `docs/stitch-source/REMAINING_INTEGRATION_REPORT.md`, the matching OpenAPI paths, controller validation and integration tests for release qualification status.
+
+---
+
+## Customer Portal, Restricted Wallet & Consumption Accounting Endpoints
+
+Synchronized with `docs/openapi.yaml` (`161 paths, 177 operations`):
+
+- **Public**:
+  - `POST /api/v1/auth/customer/register` (`throttle:10,1`) — Self-registration for `customer_account` without mandatory email or phone verification; creates `customer_profiles` + `customer_wallets` atomically.
+- **Customer Portal (`/api/v1/customer/*`, strictly restricted to `CUSTOMER` portal layer)**:
+  - `GET /dashboard`, `GET /profile`, `GET /wallet`, `GET /wallet/transactions`
+  - `GET /wallet/recharge-requests`, `POST /wallet/recharge-requests` (`throttle:15,1`)
+  - `GET /cards`, `GET /cards/{packageId}`
+  - `POST /purchases` (`throttle:30,1`, idempotent atomic wallet deduction + card issuance), `GET /purchases`, `GET /purchases/{purchaseId}`
+  - `GET /modification-requests`, `POST /modification-requests` (`throttle:15,1`)
+  - Account security via `POST /api/v1/auth/password` (revokes other sessions) and `POST /api/v1/auth/recovery/request` + `POST /api/v1/auth/recovery/reset`.
+- **Admin Customer & Financial Accounting (`/api/v1/admin/*`)**:
+  - `GET /customers`, `GET /customers/{customerId}`, `PATCH /customers/{customerId}/status` (revokes tokens on suspension)
+  - `POST /customers/{customerId}/wallet/fund` (controlled idempotent direct funding)
+  - `GET /wallet-recharge-requests`, `POST /wallet-recharge-requests/{requestId}/approve` (supports custom `approved_amount` + `review_notes`), `POST /wallet-recharge-requests/{requestId}/reject`
+  - `GET /customer-modification-requests`, `POST /customer-modification-requests/{requestId}/review`
+  - `GET /customer-purchases`
+  - `GET /finance/accounting-dashboard` (separates non-revenue prepaid liabilities from consumption-only recognized revenue, commissions, settlements, and outstanding obligations)
+- **Network Owner (Partner) Financial Dashboard**:
+  - `GET /api/v1/partner/financial-dashboard` (scoped strictly to authorized partner networks; excludes completed settlements from outstanding balances).

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إضافة وتعديل التسعيرة (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>أسعار الجيجابايت</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:50 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">إضافة وتعديل التسعيرة</h1>
+        <p class="font-body text-body-sm text-text-secondary">إصدار مستقبلي • <span dir="ltr">REV-2026-12-23</span></p>
+      </header>
+
+      <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md" data-stitch-element="form">
+        <div class="flex flex-col gap-1">
+          <label for="m-rule-name" class="font-label text-label-sm text-on-surface">اسم القاعدة</label>
+          <input id="m-rule-name" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-byte" class="font-label text-label-sm text-on-surface">اتفاقية البايت المعتمدة</label>
+          <input id="m-byte" type="text" readonly class="h-11 rounded border border-border-strong bg-surface-canvas text-on-surface font-body text-body-sm px-sm" dir="ltr" disabled>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-1">
+            <label for="m-price" class="font-label text-label-sm text-on-surface">لكل جيجابايت</label>
+            <input id="m-price" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" dir="ltr" disabled>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="m-curr" class="font-label text-label-sm text-on-surface">العملة</label>
+            <input id="m-curr" type="text" readonly class="h-11 rounded border border-border-strong bg-surface-canvas text-on-surface font-body text-body-sm px-sm" dir="ltr" disabled>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-scope" class="font-label text-label-sm text-on-surface">النطاق المؤهل</label>
+          <select id="m-scope" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+            <option selected>شبكة الميناء اللاسلكية (الشبكة أ)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-agr" class="font-label text-label-sm text-on-surface">الاتفاقية المصدرية</label>
+          <select id="m-agr" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+            <option selected>AGR-2026-0142 (سارية)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="m-start" class="font-label text-label-sm text-on-surface">البدء الفعلي (Asia/Aden)</label>
+          <input id="m-start" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" dir="ltr" disabled>
+        </div>
+
+        <div class="bg-surface-canvas border border-border rounded p-sm flex flex-col gap-1 text-body-sm">
+          <div class="flex justify-between"><span class="text-text-secondary">فحص التداخل</span><span class="text-on-status-success font-label">لا يوجد تداخل</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">الاستهلاك التاريخي</span><span class="tabular-nums" dir="ltr">120 GB محفوظ</span></div>
+        </div>
+
+        <div class="flex flex-col gap-sm pt-xs">
+          <button type="button" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" disabled>التحقق ومعاينة الاعتماد</button>
+          <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">إلغاء</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

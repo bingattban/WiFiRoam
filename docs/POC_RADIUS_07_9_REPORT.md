@@ -1,8 +1,8 @@
 # Phase 07.9–07.10 Executable RADIUS Protocol Proof & Resolution Report
 
-**Version:** `1.2.0` (Audited against Roadmap v2.3, `OD-20261220`, `OD-20261220-HOTSPOT` `LP-02`/`LP-07`, and Implementation Guide EN v1.4)  
-**Original Proof Executed:** 2026-12-19 (UTC) | **Audit & Resolution Updated:** 2026-12-20 (UTC)  
-**Harness Location:** `infra/poc-radius-07-9/` (disposable PoC fixture — **retired from runtime**; zero production imports; production AAA & Quota live exclusively in `backend/app/Modules/Radius/` and `backend/app/Modules/Quota/`)  
+**Version:** `1.3.0` (Audited against Roadmap v2.3, `OD-20261220`, `OD-20261220-HOTSPOT` `LP-02`/`LP-07`, Safety Addendum `Ch. 53`, and Implementation Guide EN v1.4)  
+**Original Proof Executed:** 2026-12-19 (UTC) | **Audit & Resolution Updated:** 2026-12-23 (UTC)  
+**Harness Location:** `infra/poc-radius-07-9/` (disposable PoC fixture — **retired from runtime**; zero production imports; production AAA & Quota live exclusively in `backend/app/Modules/RadiusGateway/`, `backend/app/Modules/Roaming/`, and `backend/app/Modules/UsageAccounting/`)  
 
 **Real Services Executed in Phase 07.9:**
 - **FreeRADIUS:** `3.2.1` (`/usr/sbin/freeradius` with `rlm_rest` + `rlm_always`, listening on `127.0.0.1:18120` auth / `127.0.0.1:18130` acct)
@@ -46,10 +46,10 @@ In accordance with binding owner decision **`OD-20261220`**:
 ### 3.2 Qualified vs. Unresolved Auth Paths & HotSpot Requirements
 | Auth Path / Target | Current Evidence Status | What Is Verified Now | What Remains Pending (Physical Hardware Required) |
 | :--- | :--- | :--- | :--- |
-| **Central Unified Guest Modes (`CODE_ONLY`, `SAME_AS_USERNAME`, `DISTINCT_CREDENTIALS`)** | **Software / Protocol Verified** | Real FreeRADIUS `rlm_rest` + MariaDB `10.11.19` PoC (`F1a`–`F5`) + `123/123` PHPUnit tests on MariaDB | End-to-end credential submission from physical RouterOS v6/v7 captive portal (`HTTP-CHAP` vs `PAP`) |
+| **Central Unified Guest Modes (`CODE_ONLY`, `SAME_AS_USERNAME`, `DISTINCT_CREDENTIALS`)** | **Software / Protocol Verified** | Real FreeRADIUS `rlm_rest` + MariaDB `10.11.19` PoC (`F1a`–`F5`) + `46` PHPUnit test files (`158` `test_*` methods, CI-executed on MariaDB `10.11.19`) | End-to-end credential submission from physical RouterOS v6/v7 captive portal (`HTTP-CHAP` vs `PAP`) |
 | **Central Outage Fail-Closed (`A08`, `A09`)** | **Simulated / Software Verified** | Stopping REST bridge yields immediate `Access-Reject` (`F5`) | Physical lab outage test proving local HotSpot logins continue uninterrupted while new unified logins fail closed |
-| **Local HotSpot Users / User Manager / Local FreeRADIUS Coexistence (`A07`, `LP-02`)** | **Unresolved — Pending Hardware** | Configuration templates (`infra/mikrotik/`) and `verify-templates.sh` syntax/static checks | Live RouterOS v6 & v7 coexistence proof showing original local page & local auth untouched |
-| **Router-Hosted Unified Login Page (`LP-02`, `LP-07`)** | **Templates & Service Verified Locally; Device Pending** | Router-local HTML templates, `LoginPageManagementTest`, `LoginPagesAndBackupPanels.spec.ts` | Physical RouterOS v6 & v7 rendering, single unified-card button routing, zero dependency on central web page or account/app, and safe rollback/restore |
+| **Local HotSpot Users / User Manager / Local FreeRADIUS Coexistence (`A07`, `LP-02`)** | **Unresolved — Pending Hardware** | Configuration templates (`infra/network/vpn/mikrotik-*.rsc.template` & `hotspot/v1/`) and `verify-templates.sh` syntax/static checks | Live RouterOS v6 & v7 coexistence proof showing original local page & local auth untouched |
+| **Router-Hosted Unified Login Page (`LP-02`, `LP-07`)** | **Templates & Service Verified Locally; Device Pending** | Router-local HTML templates, `HotspotLoginPageManagementTest`, `LoginPagesAndBackupPanels.spec.ts` | Physical RouterOS v6 & v7 rendering, single unified-card button routing, zero dependency on central web page or account/app, and safe rollback/restore |
 
 ### 3.3 Requirements Carried Forward to Router-Hosted Page & RouterOS v6/v7 Compatibility Matrix
 1. **Router-Local Delivery:** Unified login page files must be hosted locally on the MikroTik router (never redirecting guests to a central web server for login, and never requiring an account or mobile app).
@@ -62,7 +62,7 @@ In accordance with binding owner decision **`OD-20261220`**:
 
 ### 4.1 Retirement of Disposable Spike Logic (Zero Competing Quota Engines)
 - **`infra/poc-radius-07-9/poc_rest_server.php`** and **`infra/poc-radius-07-9/schema.sql`** are retired as non-production historical proof artifacts. They are **not** referenced by `backend/`, `docker-compose.yml`, `docker-compose.prod.yml`, or `release.yml`.
-- **Single Authoritative Engine:** All production authentication, reservation, quota accounting, and handover logic runs exclusively in `backend/app/Modules/Quota/` and `backend/app/Modules/Radius/` backed by the 31 authoritative MariaDB migrations.
+- **Single Authoritative Engine:** All production authentication, reservation, quota accounting, and handover logic runs exclusively in `backend/app/Modules/RadiusGateway/`, `backend/app/Modules/Roaming/`, and `backend/app/Modules/UsageAccounting/` backed by the 33 authoritative MariaDB migrations.
 - **Retained Reusable Fixtures:** Reusable deterministic protocol fixtures live in `backend/tests/Support/SyntheticRoamingFixtures.php` and `infra/freeradius/verify_protocol_slice.sh`.
 
 ### 4.2 PoC Finding-to-Resolution Mapping
@@ -75,6 +75,6 @@ In accordance with binding owner decision **`OD-20261220`**:
 | **Local vs. Unified HotSpot Coexistence & Login Page (`A07`, `LP-02`, `LP-07`)** | Trusted NAS identity + isolated unified `/radius` profile; router-local unified page; immutable pre-change original backup | `docs/MIKROTIK.md`, `docs/COMPATIBILITY_MATRIX.md`, `ADR-014` | **Phase 15:** Service/UI/template checks (`PHPUnit`, `Vitest`, `verify-templates.sh`); **Phases 27–28:** Physical v6 & v7 local coexistence, outage & restore drill |
 
 ### 4.3 Explicit Gate Separation (Honesty Boundary)
-- **Real / Verified Locally (Phase 07.9–07.10 & Phase 15 Software Slice):** FreeRADIUS `3.2.1` `rlm_rest` JSON contract, 64-bit MikroTik attribute splitting, MariaDB `10.11.19` InnoDB `FOR UPDATE` + single-session uniqueness constraint, cumulative delta idempotency, immutable first-use timestamp, fail-closed REST outage behavior, and `123/123` PHPUnit + `34/34` Vitest software suites.
+- **Real / Verified Locally (Phase 07.9–07.10 & Phase 15 Software Slice):** FreeRADIUS `3.2.1` `rlm_rest` JSON contract, 64-bit MikroTik attribute splitting, MariaDB `10.11.19` InnoDB `FOR UPDATE` + single-session uniqueness constraint, cumulative delta idempotency, immutable first-use timestamp, fail-closed REST outage behavior, plus `46` PHPUnit (`158` `test_*` methods) & `12` Vitest (`36` cases) software suites (note: live FreeRADIUS/MariaDB re-execution is `EXTERNAL_BLOCKED` in offline sandboxes without daemons; physical RouterOS v6/v7 hardware qualification per Safety Addendum `Ch. 53` remains independently gated).
 - **Simulated Locally:** NAS packets were sent via `radclient` rather than physical MikroTik RouterOS hardware or CHR instances.
 - **Deferred to Phases 27–28 (Physical Hardware & Pilot Qualification — Not Yet Claimed):** Real MikroTik RouterOS v6 & v7 VPN/CoA responsiveness, real >4 GiB router-side cutoff enforcement, real `/radius` `domain=` coexistence with local Hotspot Users / User Manager / local FreeRADIUS, real HTTP-CHAP vs. PAP login template credential handling, and live router-hosted Login Page deployment/restore drills.
