@@ -11,6 +11,7 @@ use App\Modules\Finance\Services\ChartOfAccountsService;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use App\Modules\Finance\Services\FinancialPostingTemplateService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -163,9 +164,31 @@ final class LedgerIdempotencyCorrectionsAndQueriesTest extends TestCase
             ->assertJsonPath('data.reversal_entry.id', $firstResponse->json('data.reversal_entry.id'));
         $this->postJson("/api/v1/admin/ledger/entries/{$second}/reverse", $payload)
             ->assertStatus(422);
+        $this->postJson("/api/v1/admin/ledger/entries/{$first}/reverse", array_replace($payload, ['reason' => 'Different correction reason']))
+            ->assertStatus(422);
         $this->assertDatabaseCount('journal_entries', 3);
         $this->assertDatabaseCount('journal_lines', 6);
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'finance.journal.reversed')->count());
+        $this->assertSame(0, DB::table('journal_entries')->where('reverses_journal_entry_id', $second)->count());
+    }
+
+    public function test_low_level_reversal_does_not_reuse_key_for_identical_lines_with_a_different_original(): void
+    {
+        $templates = app(FinancialPostingTemplateService::class);
+        $ledger = app(DoubleEntryLedgerService::class);
+        $first = $templates->postVoucherSale('same-ref-first', 'SAME-REF', new MoneyAmount('250.0000', 'YER'));
+        $second = $templates->postVoucherSale('same-ref-second', 'SAME-REF', new MoneyAmount('250.0000', 'YER'));
+        $reversal = $ledger->reverseEntry($first, 'same-ref-reversal', 'Correct first entry');
+
+        try {
+            $ledger->reverseEntry($second, 'same-ref-reversal', 'Correct first entry');
+            $this->fail('A reversal may not be linked to a different original entry.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('IDEMPOTENCY_PAYLOAD_CONFLICT', $e->getMessage());
+        }
+
+        $this->assertDatabaseHas('journal_entries', ['id' => $reversal, 'reverses_journal_entry_id' => $first]);
+        $this->assertDatabaseCount('journal_entries', 3);
         $this->assertSame(0, DB::table('journal_entries')->where('reverses_journal_entry_id', $second)->count());
     }
 
