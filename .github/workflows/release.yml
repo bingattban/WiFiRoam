@@ -97,6 +97,17 @@ jobs:
       - name: npm production security audit (required before packaging)
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
+      - name: npm full dependency security audit (including build and test tools)
+        working-directory: frontend
+        run: npm audit --audit-level=high --json > "$RUNNER_TEMP/npm-audit-full.json"
+      - name: Upload full dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-full-${{ github.sha }}
+          path: ${{ runner.temp }}/npm-audit-full.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Verify Shell Scripts, VIS Gates & Step 25.7 Network Templates
         run: |
           for f in *.sh infra/scripts/*.sh infra/freeradius/*.sh infra/network/*.sh infra/poc-radius-07-9/*.sh; do

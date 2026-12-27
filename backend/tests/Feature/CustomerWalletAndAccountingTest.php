@@ -729,7 +729,10 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $customer = User::query()->findOrFail((int) $reg->json('data.user.id'));
 
         // Existing verified email and remotely active sessions must not survive a sensitive change.
-        $customer->forceFill(['email_verified_at' => now('UTC')])->save();
+        $customer->forceFill([
+            'email_verified_at' => now('UTC'),
+            'remember_token' => 'synthetic-remember-token',
+        ])->save();
         $customer->createToken('second-device', ['customer_account']);
         $this->assertSame(2, $customer->tokens()->count());
         DB::table('sessions')->insert([
@@ -770,6 +773,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
 
         $this->assertSame('updated.modify@example.com', $customer->fresh()->email);
         $this->assertNull($customer->fresh()->email_verified_at);
+        $this->assertNull($customer->fresh()->remember_token);
         $this->assertSame(0, $customer->tokens()->count());
         $this->assertDatabaseMissing('sessions', ['id' => 'customer-identity-change-session']);
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'modify.me@example.com']);

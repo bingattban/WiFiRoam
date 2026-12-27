@@ -1,5 +1,5 @@
-import loginHtml from '../../../hotspot/v1/login.html?raw';
-import statusHtml from '../../../hotspot/v1/status.html?raw';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FinanceSection from '../components/finance/FinanceSection.vue';
@@ -9,10 +9,13 @@ import AgentPortal from '../views/AgentPortal.vue';
 describe('Phase 21 Part 02 (Steps 21.4–21.6)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('21.4: Agent portal loads own stock/sales/commissions, prints customer receipt reference, and denies unauthorized agent access', async () => {
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+    // Happy DOM no longer implements the browser print dialog.
+    const printSpy = vi.fn();
+    vi.stubGlobal('print', printSpy);
 
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
@@ -130,6 +133,9 @@ describe('Phase 21 Part 02 (Steps 21.4–21.6)', () => {
   });
 
   it('21.5: Versioned Hotspot login.html and status.html enforce POST-only credentials, bilingual UI, and local coexistence', () => {
+    // Read the actual router-local templates without broadening Vite's filesystem allowlist.
+    const loginHtml = readFileSync(resolve(process.cwd(), '../hotspot/v1/login.html'), 'utf8');
+    const statusHtml = readFileSync(resolve(process.cwd(), '../hotspot/v1/status.html'), 'utf8');
     expect(loginHtml).toContain('method="post"');
     expect(loginHtml).toContain('$(link-login-only)');
     expect(loginHtml).toContain('تجوال واي فاي');

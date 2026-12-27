@@ -273,7 +273,7 @@ final class CustomerAccountService
                     $user->email_verified_at = null;
                 }
                 if ($identityChanged) {
-                    $user->setRememberToken(null);
+                    $user->forceFill(['remember_token' => null]);
                 }
                 if ($userUpdates !== [] || $identityChanged) {
                     $user->fill($userUpdates)->save();
