@@ -99,17 +99,23 @@ final class ProductionBootstrapService
      * Safely initialize the first super_admin account without static default passwords
      * and strictly refusing to overwrite an existing super_admin or database state (Phase 25.2).
      *
-     * @return array{created: bool, email: string, password_written_to: string|null}
+     * @return array{created: bool, email: string, username: string, password_written_to: string|null}
      */
     public function initializeFirstSuperAdmin(
         string $name,
         string $email,
+        string $username,
         ?string $password = null,
         ?string $writeGeneratedPasswordTo = null,
     ): array {
         $normalizedEmail = strtolower(trim($email));
         if (! filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL)) {
             throw new DomainException('INVALID_ADMIN_EMAIL: A valid administrator email address is required.');
+        }
+
+        $normalizedUsername = strtolower(trim($username));
+        if (preg_match(User::USERNAME_PATTERN, $normalizedUsername) !== 1) {
+            throw new DomainException('INVALID_ADMIN_USERNAME: A valid administrator username is required (3-64 ASCII characters).');
         }
 
         $generated = false;
@@ -127,7 +133,7 @@ final class ProductionBootstrapService
         $writtenPath = null;
         $readyToCommit = false;
         try {
-            DB::transaction(function () use ($name, $normalizedEmail, $password, $generated, $writeGeneratedPasswordTo, &$writtenPath, &$readyToCommit): void {
+            DB::transaction(function () use ($name, $normalizedEmail, $normalizedUsername, $password, $generated, $writeGeneratedPasswordTo, &$writtenPath, &$readyToCommit): void {
                 // Serialize initializers on the existing canonical role row.
                 $role = DB::table('roles')->where('slug', 'super_admin')->lockForUpdate()->first();
                 if ($role === null) {
@@ -175,6 +181,7 @@ final class ProductionBootstrapService
                 $user = User::create([
                     'name' => trim($name) !== '' ? trim($name) : 'Wi-Fi Roam Administrator',
                     'email' => $normalizedEmail,
+                    'username' => $normalizedUsername,
                     'password' => $password,
                     'status' => 'ACTIVE',
                 ]);
@@ -203,6 +210,7 @@ final class ProductionBootstrapService
         return [
             'created' => true,
             'email' => $normalizedEmail,
+            'username' => $normalizedUsername,
             'password_written_to' => $writtenPath,
         ];
     }

@@ -9,19 +9,19 @@
 3. Run the non-mutating preflight, then the protected installer:
    ```bash
    sudo bash install.sh --dry-run
-   sudo bash install.sh --admin-email=admin@your-domain.example
+   sudo bash install.sh --admin-email=admin@your-domain.example --admin-username=owner.admin
    ```
-4. The installer validates protected configuration, generates random application/database/RADIUS credentials when neither environment file exists, builds and starts the actual production containers in order, migrates only a new or explicitly resumed installation, seeds reference records, bootstraps the first administrator and verifies its password hash and role before starting public-facing services. Read the one-time password from the protected file only using a trusted local console. Transfer it securely to the owner, change it promptly and securely remove the file; do not paste it into a chat, CI or logs.
+4. The installer validates protected configuration, generates random application/database/RADIUS credentials when neither environment file exists, builds and starts the actual production containers in order, migrates only a new or explicitly resumed installation, seeds reference records, bootstraps the first administrator and verifies its normalized username, email, password hash and role before starting public-facing services. The username is required for new installations and becomes the sign-in identifier; the email address is retained for account administration. Read the one-time password from the protected file only using a trusted local console. Transfer it securely to the owner, change it promptly and securely remove the file; do not paste it into a chat, CI or logs.
 5. Check readiness with `bash healthcheck.sh`. The final install success requires all seven required services running and the SPA and live/ready endpoints responding. This is not commercial or production authorization.
 
 ## Protected state and retry
 
 The default Compose project is `wifi-roam`. The default secrets directory is `/etc/wifi-roam` (owned by invoking administrator, mode 0700); `app.env`, `mariadb.env`, `install.state`, and `initial_super_admin.pass` are private 0600 files. The installer never overwrites an existing environment file or password, and refuses an existing project without its own installation record. Existing valid database volumes are never removed. Never use `docker compose down -v` on a real deployment.
 
-A repeat after a completed installation checks health without rebuilding, migrating, reseeding or generating credentials. A stopped/failed existing deployment is not a clean install: use the reviewed recovery procedure. An interrupted installation with the same protected inputs, same project/source directory and its own initializing marker may be resumed explicitly after diagnosing the failure:
+A repeat after a completed installation checks health without rebuilding, migrating, reseeding or generating credentials. A stopped/failed existing deployment is not a clean install: use the reviewed recovery procedure. An interrupted installation with the same protected inputs, same username, email, project/source directory and its own initializing marker may be resumed explicitly after diagnosing the failure:
 
 ```bash
-sudo bash install.sh --admin-email=admin@your-domain.example --resume
+sudo bash install.sh --admin-email=admin@your-domain.example --admin-username=owner.admin --resume
 ```
 
 Changing protected configuration or the installer requires reviewed recovery rather than blind resume. Preserve the state directory and all volumes; do not edit the marker or delete the password as a retry shortcut. If a database commit outcome is uncertain or passwords cannot be verified, keep services isolated and inspect with an authorized operator.

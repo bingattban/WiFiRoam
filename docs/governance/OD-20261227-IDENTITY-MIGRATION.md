@@ -36,3 +36,10 @@ Remaining: migrate customer registration, administrative account creation and bo
 Customer registration and super-administrator account creation now accept a normalized unique username (3–64 ASCII letters/digits, dots, hyphens or underscores, beginning with a letter or digit). The web forms require it, and the API requires it when the existing rollout gate is enabled. A supplied username immediately becomes the only supported login identifier for that account. Duplicate usernames are rejected across roles, including database uniqueness conflicts; wallet and role creation remain transactional. The temporary API compatibility for omitted usernames stays in place only while the rollout gate is disabled. Existing email requirements, privileged account authorization and customer wallet behavior are unchanged.
 
 Remaining rollout prerequisites: bootstrap username configuration, optional email with verification, required unique normalized phone, terms consent, password policy, routing and acceptance tests. Do not enable the rollout gate yet.
+
+
+### GAP-002 — protected initial administrator
+
+New installations now require an explicitly selected username through the installer and the CLI-only bootstrap service. It is validated against the same username policy and normalized before account creation; no default identity or legacy email-login exception is created by bootstrap. The installer fingerprint binds the normalized username and email to the protected installation state, and the persisted account's username, email, role and generated password hash must match before service startup. A different identity on repeat/resume fails closed. Existing installations keep their existing accounts, and a changed installer/source requires the established upgrade or reviewed recovery procedure, not a fresh installation.
+
+The normal username sign-in and MFA enrollment flow remains unchanged. The rollout gate remains off pending the remaining identity prerequisites (email verification/optionality, phone uniqueness, terms, password policy and unified routing).
