@@ -2444,11 +2444,38 @@ paths:
       summary: "login (POST /api/v1/auth/login)"
       security: []
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               type: object
+              required: [password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Legacy accounts without a username only.
+                username:
+                  type: string
+                  pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$'
+                new_username:
+                  type: string
+                  pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$'
+                  description: Legacy username assignment; rollout disabled by default.
+                password:
+                  type: string
+                  format: password
+                totp_code:
+                  type: string
+              oneOf:
+                - required: [email]
+                  not:
+                    required: [username]
+                - required: [username]
+                  not:
+                    anyOf:
+                      - required: [email]
+                      - required: [new_username]
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -2456,6 +2483,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '401':
+          description: Invalid credentials or MFA code
         '403':
           description: Forbidden — RBAC or tenant isolation denied
         '422':

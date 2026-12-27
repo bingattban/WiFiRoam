@@ -899,6 +899,7 @@ export interface AuthUserProfile {
   id: number;
   name: string;
   email: string;
+  username?: string | null;
   roles: string[];
   portal_layer?:
     'ADMINISTRATION' | 'PARTNER_READ_ONLY' | 'CUSTOMER' | 'DEFERRED_AGENT' | 'DEFERRED_CUSTOMER';
@@ -909,11 +910,15 @@ export interface AuthUserProfile {
 }
 
 export async function loginWithCredentials(
-  email: string,
+  identifier: string,
   password: string,
   totpCode?: string,
+  newUsername?: string,
 ): Promise<{ token: string; mfa_enrollment_required?: boolean; user: AuthUserProfile }> {
-  const body: Record<string, string> = { email, password };
+  const body: Record<string, string> = identifier.includes('@')
+    ? { email: identifier, password }
+    : { username: identifier, password };
+  if (newUsername) body.new_username = newUsername;
   if (totpCode && totpCode.trim() !== '') {
     body.totp_code = totpCode.trim();
   }
@@ -923,6 +928,11 @@ export async function loginWithCredentials(
     body: JSON.stringify(body),
   });
   if (!res.ok) {
+    const failure = await res.json().catch(() => null);
+    const code = failure?.error?.code;
+    if (code === 'USERNAME_SETUP_REQUIRED' || code === 'USERNAME_ALREADY_IN_USE') {
+      throw new Error(code);
+    }
     throw new Error(`HTTP_${res.status}`);
   }
   const payload = (await res.json()) as {
