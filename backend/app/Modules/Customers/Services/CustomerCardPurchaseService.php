@@ -677,7 +677,8 @@ final class CustomerCardPurchaseService
      *     voucher_id: int,
      *     from_user_id: int,
      *     to_user_id: int,
-     *     recipient_email: string,
+     *     recipient_email: string|null,
+     *     recipient_username: string|null,
      *     voucher_status: string,
      *     activated_at_utc: ?string,
      *     expires_at_utc: ?string,
@@ -688,11 +689,11 @@ final class CustomerCardPurchaseService
     public function giftPurchasedCard(
         int $senderUserId,
         int $purchaseId,
-        string $recipientEmail,
+        string $recipientIdentifier,
         ?string $giftNote = null,
         ?Request $request = null,
     ): array {
-        $normalizedRecipient = strtolower(trim($recipientEmail));
+        $normalizedRecipient = strtolower(trim($recipientIdentifier));
         if ($normalizedRecipient === '') {
             throw new DomainException('GIFT_RECIPIENT_REQUIRED: A valid recipient account identifier is required.');
         }
@@ -712,9 +713,10 @@ final class CustomerCardPurchaseService
                 throw new DomainException('CUSTOMER_NOT_ELIGIBLE: Active customer account required.');
             }
 
+            $recipientByUsername = ! str_contains($normalizedRecipient, '@');
             /** @var User|null $recipient */
             $recipient = User::query()
-                ->whereRaw('LOWER(email) = ?', [$normalizedRecipient])
+                ->whereRaw($recipientByUsername ? 'username = ?' : 'LOWER(email) = ?', [$normalizedRecipient])
                 ->first();
             if (! $recipient || ! $recipient->isActiveAccount() || ! $recipient->hasAnyRole(User::CUSTOMER_ROLES)) {
                 throw new DomainException('GIFT_RECIPIENT_NOT_FOUND: Recipient customer account was not found or is inactive.');
@@ -860,7 +862,8 @@ final class CustomerCardPurchaseService
                 'voucher_id' => (int) $voucher->id,
                 'from_user_id' => $senderUserId,
                 'to_user_id' => (int) $recipient->id,
-                'recipient_email' => (string) $recipient->email,
+                'recipient_email' => $recipientByUsername ? null : $recipient->email,
+                'recipient_username' => $recipientByUsername ? $recipient->username : null,
                 'voucher_status' => (string) $voucher->status,
                 'activated_at_utc' => $voucher->activated_at_utc !== null ? (string) $voucher->activated_at_utc : null,
                 'expires_at_utc' => $voucher->expires_at_utc !== null ? (string) $voucher->expires_at_utc : null,

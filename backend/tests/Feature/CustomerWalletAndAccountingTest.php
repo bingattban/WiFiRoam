@@ -147,6 +147,24 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'password' => 'CustomerPass#2026',
         ])->assertOk()->assertJsonPath('data.user.portal_layer', 'CUSTOMER');
 
+        // Multiple accounts without email are distinct and get normal zero-balance wallets.
+        foreach (['without.mail.one', 'without.mail.two'] as $username) {
+            $created = $this->postJson('/api/v1/auth/customer/register', [
+                'name' => 'Customer Without Email',
+                'username' => $username,
+                'password' => 'CustomerPass#2026',
+                'password_confirmation' => 'CustomerPass#2026',
+            ])->assertCreated()
+                ->assertJsonPath('data.user.email', null)
+                ->assertJsonPath('data.user.username', $username)
+                ->assertJsonPath('data.wallet.balance', '0.0000');
+            $this->assertDatabaseHas('users', ['id' => $created->json('data.user.id'), 'email' => null]);
+            $this->postJson('/api/v1/auth/login', [
+                'username' => $username,
+                'password' => 'CustomerPass#2026',
+            ])->assertOk()->assertJsonPath('data.user.id', $created->json('data.user.id'));
+        }
+
         /** @var User $customer */
         $customer = User::query()->findOrFail($customerId);
         Sanctum::actingAs($customer);

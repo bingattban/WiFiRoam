@@ -61,7 +61,7 @@ final class IdentityAdminController extends Controller
                 return [
                     'id' => (int) $row->id,
                     'name' => (string) $row->name,
-                    'email' => (string) $row->email,
+                    'email' => $row->email,
                     'username' => $row->username,
                     'status' => (string) $row->status,
                     'mfa_enabled' => (bool) $row->mfa_enabled,

@@ -337,7 +337,12 @@ onMounted(() => {
           <UiInput
             id="customermanagementpanel-f-1"
             v-model="searchQuery"
-            :label="t('بحث بالاسم أو البريد أو الهاتف', 'Search by name, email, or phone')"
+            :label="
+              t(
+                'بحث بالاسم أو اسم المستخدم أو البريد أو الهاتف',
+                'Search by name, username, email, or phone',
+              )
+            "
           />
         </div>
         <div class="w-48">
@@ -373,7 +378,9 @@ onMounted(() => {
               <tr v-for="c in customers" :key="c.id">
                 <td class="px-3 py-2.5">
                   <div class="font-medium text-slate-900">{{ c.name }}</div>
-                  <div class="text-xs text-slate-500" dir="ltr">{{ c.email }}</div>
+                  <div class="text-xs text-slate-500" dir="ltr">
+                    {{ c.username || c.email || '—' }}
+                  </div>
                 </td>
                 <td class="wr-num px-3 py-2.5 font-semibold text-wr-primary" dir="ltr">
                   {{ formatMoney(c.wallet_balance, c.currency_code) }}
@@ -401,7 +408,11 @@ onMounted(() => {
             <div class="rounded-lg bg-slate-50 p-3 text-sm">
               <div>
                 <strong>{{ t('البريد:', 'Email:') }}</strong>
-                <span dir="ltr">{{ selectedCustomer.customer.email }}</span>
+                <span dir="ltr">{{ selectedCustomer.customer.email || '—' }}</span>
+              </div>
+              <div>
+                <strong>{{ t('اسم المستخدم:', 'Username:') }}</strong>
+                <span dir="ltr">{{ selectedCustomer.customer.username || '—' }}</span>
               </div>
               <div>
                 <strong>{{ t('الهاتف:', 'Phone:') }}</strong>

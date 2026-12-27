@@ -64,7 +64,8 @@ export interface CustomerProfileSummary {
   email_verification_status?: 'VERIFIED' | 'PENDING' | 'NOT_REQUIRED';
   id: number;
   name: string;
-  email: string;
+  username?: string | null;
+  email: string | null;
   status: string;
   phone: string | null;
   address: string | null;
@@ -78,7 +79,7 @@ export interface CustomerRegistrationResult {
     id: number;
     name: string;
     username?: string | null;
-    email: string;
+    email: string | null;
     roles: string[];
     portal_layer: 'CUSTOMER';
   };
@@ -239,7 +240,8 @@ export interface CustomerModificationRequestItem {
 export interface AdminCustomerListItem {
   id: number;
   name: string;
-  email: string;
+  email: string | null;
+  username?: string | null;
   status: string;
   phone: string | null;
   address: string | null;
@@ -407,7 +409,7 @@ export interface PartnerFinancialDashboardResponse {
 export function registerCustomerAccount(input: {
   name: string;
   username: string;
-  email: string;
+  email?: string | null;
   password: string;
   password_confirmation: string;
   phone?: string;

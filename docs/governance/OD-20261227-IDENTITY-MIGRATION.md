@@ -48,3 +48,8 @@ The normal username sign-in and MFA enrollment flow remains unchanged. The rollo
 ### GAP-002 — email ownership verification foundation
 
 An authenticated account may request and confirm a short-lived single-use verification token via administrator-configured encrypted SMTP. The token is stored only as a SHA-256 hash, scoped to account and current email, and invalidated on sensitive email change. The customer profile has a functional verification form. SMTP failure is not reported as success; no log-mailer or paid service is used. Existing accounts are not blocked by the new verification status while the staged identity rollout remains disabled. Optional email schema and registration, verification enforcement, privileged UI integration and verified-email recovery remain subsequent work. No actual provider delivery or production qualification is claimed.
+
+
+### GAP-002 — optional customer email
+
+Self-registration may omit email when a valid username is provided. The unique email index is retained; absent email uses NULL, and rollback refuses to discard email-less accounts. The customer account and wallet remain transactional, username sign-in remains supported, and existing email-based login is preserved for legacy accounts with no username. Customer profile and staff search expose the username and distinguish absent email from pending verification. Existing non-commercial gift transfer can address a user by username without revealing their email. Privileged account email requirements are unchanged. Verification access enforcement and administrative recovery for accounts without verified email still need implementation, and the rollout gate remains off.

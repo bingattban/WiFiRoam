@@ -692,6 +692,7 @@ PHP;
         $admin = $this->createUserWithRole('super_admin', 's09_admin13');
         $customerA = $this->createUserWithRole('customer_account', 's09_cust13a');
         $customerB = $this->createUserWithRole('customer_account', 's09_cust13b');
+        $customerB->forceFill(['username' => 'gift.recipient', 'email' => null])->save();
         $this->fundCustomerWallet((int) $customerA->id, (int) $admin->id, '2000.0000');
 
         $routerA = $this->seedPartnerNetworkRouter('P13', 'NET-13', 'NAS-13', '10.90.13.1');
@@ -718,12 +719,14 @@ PHP;
         // 1 hour later, Customer A gifts the card to Customer B
         Carbon::setTestNow(Carbon::parse('2026-12-25 11:00:00', 'UTC'));
         $giftResp = $this->actingAs($customerA)->postJson("/api/v1/customer/purchases/{$purchaseId}/gift", [
-            'recipient_email' => $customerB->email,
+            'recipient_username' => 'GIFT.RECIPIENT',
             'gift_note' => 'Personal gift for family',
         ]);
         $this->assertSame(200, $giftResp->getStatusCode(), $giftResp->getContent());
         $giftResp->assertStatus(200)
             ->assertJsonPath('data.gift.to_user_id', $customerB->id)
+            ->assertJsonPath('data.gift.recipient_username', 'gift.recipient')
+            ->assertJsonPath('data.gift.recipient_email', null)
             ->assertJsonPath('data.gift.confirmed_bytes_consumed', 250_000_000);
 
         // Zero financial movement (non-commercial gift)

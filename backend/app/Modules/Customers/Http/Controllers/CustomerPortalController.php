@@ -482,7 +482,8 @@ final class CustomerPortalController extends Controller
         }
 
         $validated = $request->validate([
-            'recipient_email' => ['required', 'string', 'min:3', 'max:191'],
+            'recipient_email' => ['required_without:recipient_username', 'prohibits:recipient_username', 'nullable', 'email', 'max:191'],
+            'recipient_username' => ['required_without:recipient_email', 'prohibits:recipient_email', 'nullable', 'string', 'regex:'.User::USERNAME_PATTERN],
             'gift_note' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -490,7 +491,7 @@ final class CustomerPortalController extends Controller
             $result = $this->purchases->giftPurchasedCard(
                 senderUserId: (int) $user->id,
                 purchaseId: $purchaseId,
-                recipientEmail: (string) $validated['recipient_email'],
+                recipientIdentifier: (string) ($validated['recipient_username'] ?? $validated['recipient_email']),
                 giftNote: isset($validated['gift_note']) ? (string) $validated['gift_note'] : null,
                 request: $request,
             );

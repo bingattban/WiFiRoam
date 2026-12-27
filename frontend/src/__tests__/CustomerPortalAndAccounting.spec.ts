@@ -34,7 +34,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
             user: {
               id: 42,
               name: 'أحمد العميل',
-              email: 'ahmad@example.com',
+              email: null,
               portal_layer: 'CUSTOMER',
               roles: ['customer'],
             },
@@ -68,7 +68,6 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
 
     await wrapper.find('#customer-register-name').setValue('أحمد العميل');
     await wrapper.find('#customer-register-username').setValue('ahmad.customer');
-    await wrapper.find('#customer-register-email').setValue('ahmad@example.com');
     await wrapper.find('#customer-register-password').setValue('StrongPass123!');
     await wrapper.find('#customer-register-confirm').setValue('StrongPass123!');
     await wrapper.find('[data-testid="customer-register-form"]').trigger('submit.prevent');
@@ -79,6 +78,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     expect(session.canAccessCustomerPortal).toBe(true);
     expect(session.canAccessAdminPortal).toBe(false);
     expect(session.canAccessPartnerPortal).toBe(false);
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).not.toHaveProperty('email');
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/v1/auth/customer/register'),
       expect.objectContaining({

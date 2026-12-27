@@ -31,8 +31,8 @@ final class CustomerAuthController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
-            'username' => [config('wifi_roam.require_username_transition', false) ? 'required' : 'nullable', 'string', 'regex:'.User::USERNAME_PATTERN],
-            'email' => ['required', 'email', 'max:191'],
+            'username' => [config('wifi_roam.require_username_transition', false) ? 'required' : 'required_without:email', 'nullable', 'string', 'regex:'.User::USERNAME_PATTERN],
+            'email' => ['nullable', 'email', 'max:191'],
             'password' => ['required', 'string', 'min:8', 'max:128', 'confirmed'],
             'phone' => ['nullable', 'string', 'max:32'],
             'address' => ['nullable', 'string', 'max:255'],
@@ -41,7 +41,7 @@ final class CustomerAuthController extends Controller
         try {
             $result = $this->accounts->registerCustomer(
                 name: (string) $validated['name'],
-                email: (string) $validated['email'],
+                email: isset($validated['email']) ? (string) $validated['email'] : null,
                 password: (string) $validated['password'],
                 phone: isset($validated['phone']) ? (string) $validated['phone'] : null,
                 address: isset($validated['address']) ? (string) $validated['address'] : null,
@@ -56,7 +56,7 @@ final class CustomerAuthController extends Controller
             if (isset($validated['username']) && User::query()->where('username', strtolower((string) $validated['username']))->exists()) {
                 return ApiResponse::error('REGISTRATION_FAILED', 'USERNAME_ALREADY_IN_USE: Choose another username.', 409, [], $request);
             }
-            if (User::query()->where('email', strtolower(trim((string) $validated['email'])))->exists()) {
+            if (isset($validated['email']) && User::query()->where('email', strtolower(trim((string) $validated['email'])))->exists()) {
                 return ApiResponse::error('REGISTRATION_FAILED', 'EMAIL_ALREADY_REGISTERED: An account with this email already exists.', 409, [], $request);
             }
 

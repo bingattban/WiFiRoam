@@ -32,16 +32,16 @@ final class CustomerAccountService
      */
     public function registerCustomer(
         string $name,
-        string $email,
+        ?string $email,
         string $password,
         ?string $phone = null,
         ?string $address = null,
         ?Request $request = null,
         ?string $username = null,
     ): array {
-        $normalizedEmail = strtolower(trim($email));
+        $normalizedEmail = $email !== null && trim($email) !== '' ? strtolower(trim($email)) : null;
         $normalizedUsername = $username !== null ? strtolower(trim($username)) : null;
-        if (($normalizedUsername === null && config('wifi_roam.require_username_transition', false))
+        if (($normalizedUsername === null && ($normalizedEmail === null || config('wifi_roam.require_username_transition', false)))
             || ($normalizedUsername !== null && preg_match(User::USERNAME_PATTERN, $normalizedUsername) !== 1)) {
             throw new DomainException('INVALID_USERNAME: A valid username is required.');
         }
@@ -52,11 +52,14 @@ final class CustomerAccountService
         $trimmedPhone = $phone !== null && trim($phone) !== '' ? trim($phone) : null;
         $trimmedAddress = $address !== null && trim($address) !== '' ? trim($address) : null;
 
-        if ($trimmedName === '' || $normalizedEmail === '') {
-            throw new DomainException('Name and email address are required.');
+        if ($trimmedName === '') {
+            throw new DomainException('Name is required.');
+        }
+        if ($normalizedEmail !== null && ! filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL)) {
+            throw new DomainException('INVALID_EMAIL: A valid email address is required when provided.');
         }
 
-        if (User::query()->where('email', $normalizedEmail)->exists()) {
+        if ($normalizedEmail !== null && User::query()->where('email', $normalizedEmail)->exists()) {
             throw new DomainException('EMAIL_ALREADY_REGISTERED: An account with this email already exists.');
         }
 
@@ -406,7 +409,8 @@ final class CustomerAccountService
             return [
                 'id' => (int) $customer->id,
                 'name' => (string) $customer->name,
-                'email' => (string) $customer->email,
+                'email' => $customer->email,
+                'username' => $customer->username,
                 'status' => (string) $customer->status,
                 'previous_status' => $previousStatus,
                 'reason' => $trimmedReason,
@@ -430,10 +434,11 @@ final class CustomerAccountService
         return [
             'id' => (int) $user->id,
             'name' => (string) $user->name,
-            'email' => (string) $user->email,
+            'email' => $user->email,
+            'username' => $user->username,
             'status' => (string) $user->status,
             'account_status' => (string) $user->status,
-            'email_verification_status' => $user->email_verified_at !== null ? 'VERIFIED' : 'PENDING',
+            'email_verification_status' => $user->email === null ? 'NOT_REQUIRED' : ($user->email_verified_at !== null ? 'VERIFIED' : 'PENDING'),
             'phone' => $profile?->phone,
             'address' => $profile?->address,
             'created_at' => (string) $user->created_at,

@@ -1623,9 +1623,13 @@ onMounted(() => {
           <div>
             <strong>{{ t('الاسم:', 'Name:') }}</strong> {{ dashboard.profile.name }}
           </div>
+          <div v-if="dashboard.profile.username">
+            <strong>{{ t('اسم المستخدم:', 'Username:') }}</strong>
+            <span dir="ltr">{{ dashboard.profile.username }}</span>
+          </div>
           <div>
             <strong>{{ t('البريد:', 'Email:') }}</strong>
-            <span dir="ltr">{{ dashboard.profile.email }}</span>
+            <span dir="ltr">{{ dashboard.profile.email || '—' }}</span>
           </div>
           <div>
             <strong>{{ t('الهاتف:', 'Phone:') }}</strong>
