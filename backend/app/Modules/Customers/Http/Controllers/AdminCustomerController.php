@@ -54,6 +54,7 @@ final class AdminCustomerController extends Controller
                 'u.id',
                 'u.name',
                 'u.email',
+                'u.username',
                 'u.status',
                 'u.created_at',
                 'cp.phone',
@@ -72,6 +73,7 @@ final class AdminCustomerController extends Controller
             $query->where(function ($q) use ($like): void {
                 $q->where('u.name', 'like', $like)
                     ->orWhere('u.email', 'like', $like)
+                    ->orWhere('u.username', 'like', $like)
                     ->orWhere('cp.phone', 'like', $like);
             });
         }
@@ -109,7 +111,8 @@ final class AdminCustomerController extends Controller
             return [
                 'id' => $uid,
                 'name' => (string) $row->name,
-                'email' => (string) $row->email,
+                'email' => $row->email,
+                'username' => $row->username,
                 'status' => (string) $row->status,
                 'phone' => $row->phone,
                 'address' => $row->address,

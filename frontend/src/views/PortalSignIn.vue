@@ -216,7 +216,7 @@ async function submitRegister() {
     const result = await registerCustomerAccount({
       name: fullName.value.trim(),
       username: registrationUsername.value.trim(),
-      email: email.value.trim(),
+      email: email.value.trim() || undefined,
       phone: phone.value.trim() || undefined,
       password: password.value,
       password_confirmation: confirmation.value,
@@ -544,10 +544,14 @@ async function resetPassword() {
           id="customer-register-email"
           v-model="email"
           type="email"
-          :label="ar ? 'البريد الإلكتروني' : 'Email address'"
+          :label="ar ? 'البريد الإلكتروني (اختياري)' : 'Email address (optional)'"
+          :hint="
+            ar
+              ? 'إذا أضفت بريدًا فعليك التحقق من ملكيته.'
+              : 'If you provide an email, verify its ownership.'
+          "
           autocomplete="email"
           dir="ltr"
-          required
           :disabled="busy"
         />
         <UiInput

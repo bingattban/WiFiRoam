@@ -27,7 +27,7 @@ export interface AdminUser {
   id: number;
   name: string;
   username?: string | null;
-  email: string;
+  email: string | null;
   status: 'ACTIVE' | 'SUSPENDED';
   mfa_enabled?: boolean;
   roles: string[];
@@ -906,7 +906,7 @@ export async function reconcileAdminSession(
 export interface AuthUserProfile {
   id: number;
   name: string;
-  email: string;
+  email: string | null;
   username?: string | null;
   roles: string[];
   portal_layer?:
