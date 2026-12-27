@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  *   secondary deterministic unique key `id ASC`, guarded by InnoDB `FOR UPDATE` row locking
  *   and database unique constraints (`customer_card_purchases.voucher_id`, `voucher_customer_links.voucher_id`).
  * - All-or-nothing fulfillment: partial fulfillment is prohibited unless explicitly approved.
- * - Consistent lock acquisition order (customer_wallets -> vouchers ordered by FIFO) minimizes deadlocks,
+ * - Consistent lock acquisition order (users -> customer_wallets -> vouchers ordered by FIFO) minimizes deadlocks,
  *   paired with bounded retries on retryable InnoDB deadlock / lock-wait failures.
  * - Original voucher credentials, package configuration, quota, and lifecycle history are preserved.
  * - Cards are NEVER activated during purchase (`activated_at_utc` and `expires_at_utc` remain NULL
@@ -197,14 +197,10 @@ final class CustomerCardPurchaseService
                     $nowUtc = Carbon::now('UTC');
                     $nowMicros = $nowUtc->format('Y-m-d H:i:s.u');
 
-                    // 1. Authenticate & validate customer account status
-                    /** @var User|null $customer */
-                    $customer = User::query()->where('id', $customerUserId)->first();
-                    if (! $customer || ! $customer->isActiveAccount() || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
-                        throw new DomainException('CUSTOMER_NOT_ELIGIBLE: Active customer account required.');
-                    }
+                    // 1. Hold a current-read customer row lock against concurrent account suspension.
+                    $this->lockEligibleCustomer($customerUserId);
 
-                    // 2. Ensure wallet exists and acquire Lock #1 (customer_wallets row) to prevent concurrent overspending
+                    // 2. Ensure wallet exists and acquire Lock #2 (customer_wallets row) to prevent concurrent overspending
                     $this->accounts->ensureWalletForUser($customerUserId);
                     $wallet = DB::table('customer_wallets')
                         ->where('user_id', $customerUserId)
@@ -270,7 +266,7 @@ final class CustomerCardPurchaseService
                         );
                     }
 
-                    // 6. Acquire Lock #2 (vouchers in strict deterministic FIFO order: available_at_utc ASC, id ASC)
+                    // 6. Acquire Lock #3 (vouchers in strict deterministic FIFO order: available_at_utc ASC, id ASC)
                     $lockedVouchers = $this->eligibleInventoryQuery((int) $version->id, $nowUtc)
                         ->orderBy('v.customer_inventory_available_at_utc', 'asc')
                         ->orderBy('v.id', 'asc')
@@ -511,28 +507,53 @@ final class CustomerCardPurchaseService
                 });
             } catch (UniqueConstraintViolationException|QueryException $e) {
                 if ($this->isUniqueViolation($e)) {
-                    $winner = DB::table('customer_purchase_orders')
-                        ->where('user_id', $customerUserId)
-                        ->where('operation_scope', self::OPERATION_SCOPE)
-                        ->where('idempotency_key', $trimmedKey)
-                        ->first();
+                    return DB::transaction(function () use ($customerUserId, $trimmedKey, $fingerprint, $e): array {
+                        // A rolled-back attempt no longer holds its customer lock.
+                        // Re-acquire it before returning any previously committed card credentials.
+                        $this->lockEligibleCustomer($customerUserId);
+                        $wallet = DB::table('customer_wallets')
+                            ->where('user_id', $customerUserId)
+                            ->lockForUpdate()
+                            ->first();
+                        $winner = DB::table('customer_purchase_orders')
+                            ->where('user_id', $customerUserId)
+                            ->where('operation_scope', self::OPERATION_SCOPE)
+                            ->where('idempotency_key', $trimmedKey)
+                            ->sharedLock()
+                            ->first();
 
-                    if ($winner) {
+                        if (! $winner) {
+                            throw $e;
+                        }
                         if ((string) $winner->request_fingerprint !== $fingerprint) {
                             throw new DomainException(
                                 'IDEMPOTENCY_CONFLICT: Purchase idempotency key was already used with different request parameters.'
                             );
                         }
 
-                        $wallet = DB::table('customer_wallets')->where('id', (int) $winner->wallet_id)->firstOrFail();
+                        if (! $wallet || (int) $wallet->id !== (int) $winner->wallet_id || (string) $wallet->status !== 'ACTIVE') {
+                            throw new DomainException('WALLET_NOT_ACTIVE: Customer wallet is frozen or inactive.');
+                        }
 
                         return $this->formatOrderResult($winner, $wallet, true);
-                    }
+                    });
                 }
 
                 throw $e;
             }
         });
+    }
+
+    private function lockEligibleCustomer(int $customerUserId): void
+    {
+        // A shared row lock is sufficient: purchase does not update the user, and the
+        // administrative status writer requires an exclusive lock on the same row.
+        // It remains compatible with foreign-key reads from other wallet operations.
+        /** @var User|null $customer */
+        $customer = User::query()->where('id', $customerUserId)->sharedLock()->first();
+        if (! $customer || ! $customer->isActiveAccount() || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
+            throw new DomainException('CUSTOMER_NOT_ELIGIBLE: Active customer account required.');
+        }
     }
 
     /**
