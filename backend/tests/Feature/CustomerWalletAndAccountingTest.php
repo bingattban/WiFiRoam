@@ -169,7 +169,6 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'password_confirmation' => 'CustomerPass#2026',
         ])->assertUnprocessable()->assertJsonValidationErrors('phone', 'error.details.fields');
 
-
         // Anonymous auth routes share a per-IP throttle window. Exercise the
         // next legitimate registration window without disabling security middleware.
         $this->travel(61)->seconds();
