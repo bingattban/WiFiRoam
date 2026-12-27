@@ -10,6 +10,7 @@ DB_ENV_FILE="${WIFI_ROAM_DB_ENV_FILE:-$SECRETS_DIR/mariadb.env}"
 BACKUP_KEY_FILE="${WIFI_ROAM_BACKUP_KEY_FILE:-$SECRETS_DIR/backup.key}"
 PROJECT="${WIFI_ROAM_COMPOSE_PROJECT:-wifi-roam}"
 ADMIN_EMAIL=""
+ADMIN_USERNAME=""
 DRY=false
 RESUME=false
 STAGE=preflight
@@ -20,6 +21,7 @@ for arg in "$@"; do
     --dry-run) DRY=true ;;
     --resume) RESUME=true ;;
     --admin-email=*) ADMIN_EMAIL="${arg#*=}" ;;
+    --admin-username=*) ADMIN_USERNAME="${arg#*=}" ;;
     --env-file=*) APP_ENV_FILE="${arg#*=}" ;;
     *) fail 'Unknown argument.' ;;
   esac
@@ -98,6 +100,8 @@ if [[ "$DRY" == true ]]; then
   exit 0
 fi
 [[ "$ADMIN_EMAIL" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ && ${#ADMIN_EMAIL} -le 254 ]] || fail 'Valid initial administrator email required.'
+[[ "$ADMIN_USERNAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$ ]] || fail 'Valid initial administrator username required (3-64 ASCII characters).'
+ADMIN_USERNAME="${ADMIN_USERNAME,,}"
 mkdir -p "$SECRETS_DIR"
 protected_dir "$SECRETS_DIR" || fail 'Secrets directory must be owned and mode 0700.'
 [[ ! -L "$SECRETS_DIR/install.lock" ]] || fail 'Invalid lock path.'
@@ -152,7 +156,7 @@ fi
 verify_files
 # Bind partial installation to its exact project, source files, administrator and secret pair.
 identity="$( {
-  printf '%s\n' "$PROJECT" "$ROOT" "${ADMIN_EMAIL,,}"
+  printf '%s\n' "$PROJECT" "$ROOT" "${ADMIN_EMAIL,,}" "$ADMIN_USERNAME"
   sha256sum "$APP_ENV_FILE" "$DB_ENV_FILE" compose.yaml Dockerfile infra/scripts/install-ubuntu.sh infra/scripts/migrate-with-binlog.sh backend/composer.lock frontend/package-lock.json
   find backend/app backend/config backend/database backend/routes frontend/src infra/docker infra/freeradius/prod -type f -print0 | sort -z | xargs -0 sha256sum
 } | sha256sum | cut -d' ' -f1)"
@@ -216,7 +220,7 @@ STAGE=administrator
 # Never ignore bootstrap errors. Recover only the credential from our own incomplete installation.
 if [[ ! -e "$host_pass" ]]; then
   if ! dc exec -T app test -f "$container_pass"; then
-    dc exec -T app php artisan wifi-roam:bootstrap-admin --email="$ADMIN_EMAIL" --password-file="$container_pass" >/dev/null || fail 'Protected administrator bootstrap failed; inspect installation before resume.'
+    dc exec -T app php artisan wifi-roam:bootstrap-admin --email="$ADMIN_EMAIL" --username="$ADMIN_USERNAME" --password-file="$container_pass" >/dev/null || fail 'Protected administrator bootstrap failed; inspect installation before resume.'
   fi
   tmp="$(mktemp "$SECRETS_DIR/.wr-admin-XXXXXX")"
   dc cp "app:$container_pass" "$tmp"
@@ -230,11 +234,11 @@ dc exec -T app php -r '
 require "vendor/autoload.php";
 $app = require "bootstrap/app.php";
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-$user = App\Models\User::where("email", strtolower($argv[1]))->first();
+$user = App\Models\User::where("username", $argv[2])->where("email", strtolower($argv[1]))->first();
 $valid = $user && $user->status === "ACTIVE" && in_array("super_admin", $user->roleSlugs(), true)
     && Illuminate\Support\Facades\Hash::check(rtrim(stream_get_contents(STDIN), "\r\n"), $user->password);
 exit($valid ? 0 : 1);
-' "$ADMIN_EMAIL" < "$host_pass" >/dev/null || fail 'Administrator credential could not be verified; recovery required.'
+' "$ADMIN_EMAIL" "$ADMIN_USERNAME" < "$host_pass" >/dev/null || fail 'Administrator credential could not be verified; recovery required.'
 dc exec -T app rm -f "$container_pass"
 STAGE=services
 dc up -d --no-build --no-recreate --wait --wait-timeout 180 || fail 'Service startup failed; preserve state, inspect the Compose failure, then resume.'

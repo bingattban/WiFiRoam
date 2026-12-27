@@ -45,7 +45,7 @@ p=pathlib.Path(sys.argv[1])
 (p/"config.json").write_text(json.dumps(dict(state_dir=str(p/"state"),inbox=str(p/"inbox"),app_env=str(p/"secrets/app.env"),db_env=str(p/"secrets/mariadb.env"),backup_key=str(p/"backup.key"),trust_key=str(p/"trust.pub"),installed_root=str(p/"initial"),compose_project=sys.argv[2])))
 PY
 chmod 600 "$lab/config.json" "$lab/trust.pub" "$lab/backup.key"
-bash "$lab/initial/install.sh" --admin-email=updater@wifi-roam.test > "$lab/install.log" 2>&1 || { grep '^INSTALLER_FAILED' "$lab/install.log" || true; exit 1; }
+bash "$lab/initial/install.sh" --admin-email=updater@wifi-roam.test --admin-username=updater.admin > "$lab/install.log" 2>&1 || { grep '^INSTALLER_FAILED' "$lab/install.log" || true; exit 1; }
 dc() { docker compose -p "$project" --env-file "$WIFI_ROAM_APP_ENV_FILE" -f "$lab/initial/compose.yaml" "$@"; }
 php_app() { dc exec -T app php -r 'require "vendor/autoload.php"; $app=require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); '"$1"; }
 # Isolated operator-issued token; normal HTTP authorization middleware still executes.

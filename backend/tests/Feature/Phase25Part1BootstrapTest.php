@@ -70,15 +70,26 @@ final class Phase25Part1BootstrapTest extends TestCase
         $passFile = storage_path('app/test_initial_admin_p25.pass');
         @unlink($passFile);
 
+        // Invalid identity must fail before any protected credential is written.
+        $this->assertSame(1, Artisan::call('wifi-roam:bootstrap-admin', [
+            '--email' => 'owner@wifi-roam.test',
+            '--username' => 'invalid@name',
+            '--password-file' => $passFile,
+        ]));
+        $this->assertStringContainsString('INVALID_ADMIN_USERNAME', Artisan::output());
+        $this->assertFileDoesNotExist($passFile);
+        $this->assertDatabaseCount('users', 0);
+
         $exit = Artisan::call('wifi-roam:bootstrap-admin', [
             '--email' => 'owner@wifi-roam.test',
+            '--username' => 'Owner.Admin',
             '--password-file' => $passFile,
         ]);
 
         $this->assertSame(0, $exit);
         $this->assertFileExists($passFile);
         $this->assertSame(0600, fileperms($passFile) & 0777);
-        $this->assertDatabaseHas('users', ['email' => 'owner@wifi-roam.test']);
+        $this->assertDatabaseHas('users', ['email' => 'owner@wifi-roam.test', 'username' => 'owner.admin']);
 
         $generatedPass = trim((string) file_get_contents($passFile));
         $this->assertGreaterThanOrEqual(24, strlen($generatedPass));
@@ -86,6 +97,19 @@ final class Phase25Part1BootstrapTest extends TestCase
 
         // Generated password must NEVER appear in command output
         $this->assertStringNotContainsString($generatedPass, Artisan::output());
+
+        // Verify actual login and mandatory MFA enrollment for the first administrator.
+        config(['wifi_roam.enforce_privileged_mfa' => true]);
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'owner@wifi-roam.test',
+            'password' => $generatedPass,
+        ])->assertUnauthorized();
+        $this->postJson('/api/v1/auth/login', [
+            'username' => 'OWNER.ADMIN',
+            'password' => $generatedPass,
+        ])->assertOk()
+            ->assertJsonPath('data.user.username', 'owner.admin')
+            ->assertJsonPath('data.mfa_enrollment_required', true);
 
         // Second run MUST refuse to overwrite existing super_admin
         $this->expectException(DomainException::class);
@@ -95,6 +119,7 @@ final class Phase25Part1BootstrapTest extends TestCase
             app(ProductionBootstrapService::class)->initializeFirstSuperAdmin(
                 'Duplicate Admin',
                 'second@wifi-roam.test',
+                'second.admin',
                 null,
                 $passFile,
             );
@@ -109,7 +134,7 @@ final class Phase25Part1BootstrapTest extends TestCase
         $this->assertNotFalse($file);
         file_put_contents($file, 'preserve-original');
         try {
-            app(ProductionBootstrapService::class)->initializeFirstSuperAdmin('Owner', 'owner@wifi-roam.test', null, $file);
+            app(ProductionBootstrapService::class)->initializeFirstSuperAdmin('Owner', 'owner@wifi-roam.test', 'owner.admin', null, $file);
             $this->fail('Existing password output must be refused.');
         } catch (DomainException $exception) {
             $this->assertStringContainsString('PASSWORD_OUTPUT_CREATE_FAILED', $exception->getMessage());
@@ -125,7 +150,7 @@ final class Phase25Part1BootstrapTest extends TestCase
     {
         $file = sys_get_temp_dir().'/wr-bootstrap-missing-'.bin2hex(random_bytes(12)).'/password';
         try {
-            app(ProductionBootstrapService::class)->initializeFirstSuperAdmin('Owner', 'owner@wifi-roam.test', null, $file);
+            app(ProductionBootstrapService::class)->initializeFirstSuperAdmin('Owner', 'owner@wifi-roam.test', 'owner.admin', null, $file);
             $this->fail('Missing password output directory must be refused.');
         } catch (DomainException $exception) {
             $this->assertStringContainsString('PASSWORD_OUTPUT_PATH_INVALID', $exception->getMessage());
@@ -143,7 +168,7 @@ final class Phase25Part1BootstrapTest extends TestCase
         });
 
         try {
-            app(ProductionBootstrapService::class)->initializeFirstSuperAdmin('Owner', 'owner@wifi-roam.test', null, $file);
+            app(ProductionBootstrapService::class)->initializeFirstSuperAdmin('Owner', 'owner@wifi-roam.test', 'owner.admin', null, $file);
             $this->fail('Account creation failure must roll back bootstrap.');
         } catch (DomainException $exception) {
             $this->assertSame('TEST_ACCOUNT_CREATION_FAILED', $exception->getMessage());

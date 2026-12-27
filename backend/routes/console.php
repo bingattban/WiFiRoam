@@ -118,7 +118,7 @@ Artisan::command('wifi-roam:verify-recovery-state {--lock-open-sessions : Lock A
     return 0;
 })->purpose('Verify quota, double-entry ledger, and immutable archive integrity after database restore (Step 24.8)');
 
-Artisan::command('wifi-roam:bootstrap-admin {--email= : Super admin email} {--name=Wi-Fi Roam Super Admin : Display name} {--password-file= : Path to write generated 0600 password file (never printed to stdout)}', function (ProductionBootstrapService $bootstrap): int {
+Artisan::command('wifi-roam:bootstrap-admin {--email= : Super admin email} {--username= : Unique super admin username} {--name=Wi-Fi Roam Super Admin : Display name} {--password-file= : Path to write generated 0600 password file (never printed to stdout)}', function (ProductionBootstrapService $bootstrap): int {
     $errors = $bootstrap->validateEnvironmentConfig();
     if ($errors !== []) {
         foreach ($errors as $err) {
@@ -129,19 +129,20 @@ Artisan::command('wifi-roam:bootstrap-admin {--email= : Super admin email} {--na
     }
 
     $email = (string) ($this->option('email') ?? '');
+    $username = (string) ($this->option('username') ?? '');
     $name = (string) ($this->option('name') ?? 'Wi-Fi Roam Super Admin');
     $passwordFile = $this->option('password-file');
     $passwordFileStr = is_string($passwordFile) && $passwordFile !== '' ? $passwordFile : null;
 
     try {
-        $res = $bootstrap->initializeFirstSuperAdmin($name, $email, null, $passwordFileStr);
+        $res = $bootstrap->initializeFirstSuperAdmin($name, $email, $username, null, $passwordFileStr);
     } catch (DomainException $e) {
         $this->error($e->getMessage());
 
         return 1;
     }
 
-    $this->info("BOOTSTRAP_ADMIN_OK email={$res['email']} password_file={$res['password_written_to']}");
+    $this->info("BOOTSTRAP_ADMIN_OK username={$res['username']} email={$res['email']} password_file={$res['password_written_to']}");
 
     return 0;
 })->purpose('Validate production config and initialize first super_admin without static passwords or overwriting existing state (Step 25.2)');

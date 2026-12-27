@@ -61,6 +61,7 @@ final class Phase25Part3UpgradeAndRecoveryQualificationTest extends TestCase
             $boot = $bootstrap->initializeFirstSuperAdmin(
                 'Qualification Super Admin',
                 'qual-admin-25-8@wifi-roam.test',
+                'qual-admin-25-8',
                 null,
                 $pwFile,
             );

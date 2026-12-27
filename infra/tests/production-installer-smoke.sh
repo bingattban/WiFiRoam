@@ -19,6 +19,7 @@ cleanup() { rc=$?; cleanup_project; rm -rf "$lab"; exit "$rc"; }
 trap cleanup EXIT
 trap 'printf "INSTALLER_TEST_FAILED line=%s\n" "$LINENO" >&2' ERR
 email=installer@wifi-roam.test
+username=Installer.Admin
 dc() { docker compose -p "$project" --env-file "$WIFI_ROAM_APP_ENV_FILE" -f compose.yaml "$@"; }
 setup_project() {
   project="wrinst_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}_$(openssl rand -hex 4)"
@@ -29,7 +30,7 @@ setup_project() {
   export WIFI_ROAM_DB_ENV_FILE="$WIFI_ROAM_SECRETS_DIR/mariadb.env"
   pass="$WIFI_ROAM_SECRETS_DIR/initial_super_admin.pass"
 }
-run_install() { bash install.sh --admin-email="$email" "$@"; }
+run_install() { bash install.sh --admin-email="$email" --admin-username="$username" "$@"; }
 assert_no_leak() {
   [[ -f "$pass" && "$(stat -c '%a' "$pass")" == 600 ]] || { echo "Expected protected credential file missing or invalid."; exit 1; }
   if grep -Fq -f "$pass" "$1"; then echo 'Credential printed by installer.' >&2; exit 1; fi
@@ -45,8 +46,18 @@ docker volume inspect "$existing" >/dev/null
 docker volume rm "$existing" >/dev/null
 run_install > "$lab/clean.log" 2>&1 || { echo 'Clean installation failed:'; grep -E "^INSTALLER_FAILED" "$lab/clean.log" || true; exit 1; }
 grep -q '^INSTALLER_OK' "$lab/clean.log"
+# The installer must bind the normalized username to the same existing account.
+dc exec -T app php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$user = App\Models\User::where("username", "installer.admin")->where("email", "installer@wifi-roam.test")->first();
+exit($user && in_array("super_admin", $user->roleSlugs(), true) ? 0 : 1);
+'
 assert_no_leak "$lab/clean.log"
 before="$(sha256sum "$WIFI_ROAM_APP_ENV_FILE" "$WIFI_ROAM_DB_ENV_FILE" "$pass")"
+if run_install --admin-username=changed.admin > "$lab/refuse-identity.log" 2>&1; then echo 'Changed administrator identity unexpectedly accepted.' >&2; exit 1; fi
+grep -q 'Existing installation identity differs' "$lab/refuse-identity.log"
 run_install > "$lab/repeat.log" 2>&1
 grep -q '^INSTALLER_ALREADY_RUNNING' "$lab/repeat.log"
 [[ "$before" == "$(sha256sum "$WIFI_ROAM_APP_ENV_FILE" "$WIFI_ROAM_DB_ENV_FILE" "$pass")" ]]
