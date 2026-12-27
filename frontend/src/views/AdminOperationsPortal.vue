@@ -372,6 +372,7 @@ const roles = ref<AdminRole[]>([
 ]);
 const users = ref<AdminUser[]>([]);
 const name = ref('');
+const accountUsername = ref('');
 const email = ref('');
 const password = ref('');
 const roleSlug = ref('support_agent');
@@ -413,6 +414,7 @@ const entitlementColumns = computed<TableColumn[]>(() => [
 
 const accountColumns = computed<TableColumn[]>(() => [
   { key: 'name', label: props.messages.nameLabel },
+  { key: 'username', label: t('اسم المستخدم', 'Username') },
   { key: 'email', label: props.messages.emailLabel, hideOnMobile: true },
   { key: 'status', label: props.common.status, align: 'end' },
 ]);
@@ -618,12 +620,17 @@ async function submitCreateAccount() {
     error.value = props.messages.unauthorizedNotice;
     return;
   }
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/.test(accountUsername.value.trim())) {
+    error.value = t('أدخل اسم مستخدم صالحًا.', 'Enter a valid username.');
+    return;
+  }
   busy.value = true;
   error.value = null;
   feedback.value = null;
   try {
     const created = await createAdminUser(props.authToken, {
       name: name.value.trim(),
+      username: accountUsername.value.trim(),
       email: email.value.trim(),
       password: password.value,
       role_slug: roleSlug.value,
@@ -631,6 +638,7 @@ async function submitCreateAccount() {
     });
     users.value = [...users.value, created];
     name.value = '';
+    accountUsername.value = '';
     email.value = '';
     password.value = '';
     accountPartnerId.value = '';
@@ -1380,6 +1388,15 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
                   v-model="name"
                   :label="messages.nameLabel"
                   :placeholder="messages.nameLabel"
+                  required
+                />
+                <UiInput
+                  id="admin-account-username"
+                  v-model="accountUsername"
+                  :label="t('اسم المستخدم', 'Username')"
+                  :hint="t('3–64 حرفًا إنجليزيًا أو رقمًا.', '3–64 English letters or digits.')"
+                  :minlength="3"
+                  dir="ltr"
                   required
                 />
                 <UiInput

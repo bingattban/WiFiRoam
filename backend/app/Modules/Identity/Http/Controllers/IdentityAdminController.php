@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,7 @@ final class IdentityAdminController extends Controller
         }
 
         $users = DB::table('users')
-            ->select('id', 'name', 'email', 'status', 'mfa_enabled', 'created_at')
+            ->select('id', 'name', 'email', 'username', 'status', 'mfa_enabled', 'created_at')
             ->orderBy('id')
             ->limit(100)
             ->get()
@@ -61,6 +62,7 @@ final class IdentityAdminController extends Controller
                     'id' => (int) $row->id,
                     'name' => (string) $row->name,
                     'email' => (string) $row->email,
+                    'username' => $row->username,
                     'status' => (string) $row->status,
                     'mfa_enabled' => (bool) $row->mfa_enabled,
                     'roles' => $roles,
@@ -81,6 +83,7 @@ final class IdentityAdminController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:160'],
+            'username' => [config('wifi_roam.require_username_transition', false) ? 'required' : 'nullable', 'string', 'regex:'.User::USERNAME_PATTERN],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'password' => ['required', 'string', 'min:10', 'max:128'],
             'role_slug' => ['required', 'string', 'exists:roles,slug', 'in:'.implode(',', User::availablePortalRoles())],
@@ -94,32 +97,49 @@ final class IdentityAdminController extends Controller
             return ApiResponse::error('VALIDATION_ERROR', 'A partner account requires a partner ID; administration accounts must not specify one.', 422, [], $request);
         }
 
-        $created = DB::transaction(function () use ($validated, $role): User {
-            $user = User::query()->create([
-                'name' => $validated['name'],
-                'email' => strtolower(trim((string) $validated['email'])),
-                'password' => Hash::make($validated['password']),
-                'status' => $validated['status'] ?? 'ACTIVE',
-            ]);
+        $username = isset($validated['username']) ? strtolower((string) $validated['username']) : null;
+        if ($username !== null && User::query()->where('username', $username)->exists()) {
+            return ApiResponse::error('USERNAME_ALREADY_IN_USE', 'Choose another username.', 409, [], $request);
+        }
 
-            DB::table('role_user')->insert([
-                'user_id' => $user->id,
-                'role_id' => $role->id,
-            ]);
-
-            if (isset($validated['partner_id'])) {
-                DB::table('tenant_memberships')->insert([
-                    'user_id' => $user->id,
-                    'partner_id' => $validated['partner_id'],
-                    'role_id' => $role->id,
-                    'status' => 'ACTIVE',
-                    'created_at' => now('UTC'),
-                    'updated_at' => now('UTC'),
+        try {
+            $created = DB::transaction(function () use ($validated, $role, $username): User {
+                $user = User::query()->create([
+                    'name' => $validated['name'],
+                    'email' => strtolower(trim((string) $validated['email'])),
+                    'username' => $username,
+                    'password' => Hash::make($validated['password']),
+                    'status' => $validated['status'] ?? 'ACTIVE',
                 ]);
+
+                DB::table('role_user')->insert([
+                    'user_id' => $user->id,
+                    'role_id' => $role->id,
+                ]);
+
+                if (isset($validated['partner_id'])) {
+                    DB::table('tenant_memberships')->insert([
+                        'user_id' => $user->id,
+                        'partner_id' => $validated['partner_id'],
+                        'role_id' => $role->id,
+                        'status' => 'ACTIVE',
+                        'created_at' => now('UTC'),
+                        'updated_at' => now('UTC'),
+                    ]);
+                }
+
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            if ($username !== null && User::query()->where('username', $username)->exists()) {
+                return ApiResponse::error('USERNAME_ALREADY_IN_USE', 'Choose another username.', 409, [], $request);
+            }
+            if (User::query()->where('email', strtolower(trim((string) $validated['email'])))->exists()) {
+                return ApiResponse::error('EMAIL_ALREADY_REGISTERED', 'Choose another email address.', 409, [], $request);
             }
 
-            return $user;
-        });
+            throw $e;
+        }
 
         $this->audit->record(
             action: 'identity.user_created',
@@ -142,6 +162,7 @@ final class IdentityAdminController extends Controller
             'id' => $created->id,
             'name' => $created->name,
             'email' => $created->email,
+            'username' => $created->username,
             'status' => $created->status,
             'roles' => [$validated['role_slug']],
         ], 201, $request);
@@ -251,6 +272,7 @@ final class IdentityAdminController extends Controller
             'id' => $target->id,
             'name' => $target->name,
             'email' => $target->email,
+            'username' => $target->username,
             'status' => $target->status,
             'roles' => $target->roleSlugs(),
         ], 200, $request);

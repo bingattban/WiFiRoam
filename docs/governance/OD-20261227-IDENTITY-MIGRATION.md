@@ -29,3 +29,10 @@ These decisions resolve the migration and recovery-channel questions, not produc
 The first slice adds a nullable unique username, username sign-in, and a legacy sign-in assignment flow. The transition gate (`wifi_roam.require_username_transition`) is deliberately disabled in source configuration: existing accounts retain their current email login until all account-creation paths are migrated, mandatory MFA and legacy transition compatibility are verified in CI, and the complete rollout is approved. With the gate enabled, legacy users must satisfy authentication (including privileged MFA enrollment/verification) and select an available username before receiving a normal API token. Previous sessions and password reset tokens are revoked; account identity and relations are retained.
 
 Remaining: migrate customer registration, administrative account creation and bootstrap; email/phone rules and verification; unified sign-in routing and full rollout checks. GAP-001 recovery delivery and administrative review remain open. No production activation or completion claim.
+
+
+### GAP-002 — account creation integration
+
+Customer registration and super-administrator account creation now accept a normalized unique username (3–64 ASCII letters/digits, dots, hyphens or underscores, beginning with a letter or digit). The web forms require it, and the API requires it when the existing rollout gate is enabled. A supplied username immediately becomes the only supported login identifier for that account. Duplicate usernames are rejected across roles, including database uniqueness conflicts; wallet and role creation remain transactional. The temporary API compatibility for omitted usernames stays in place only while the rollout gate is disabled. Existing email requirements, privileged account authorization and customer wallet behavior are unchanged.
+
+Remaining rollout prerequisites: bootstrap username configuration, optional email with verification, required unique normalized phone, terms consent, password policy, routing and acceptance tests. Do not enable the rollout gate yet.

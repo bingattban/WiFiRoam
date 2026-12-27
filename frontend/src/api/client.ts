@@ -26,6 +26,7 @@ export interface AdminRole {
 export interface AdminUser {
   id: number;
   name: string;
+  username?: string | null;
   email: string;
   status: 'ACTIVE' | 'SUSPENDED';
   mfa_enabled?: boolean;
@@ -211,7 +212,14 @@ export async function fetchAdminUsers(token: string): Promise<AdminUser[]> {
 
 export async function createAdminUser(
   token: string,
-  input: { name: string; email: string; password: string; role_slug: string; partner_id?: number },
+  input: {
+    name: string;
+    username: string;
+    email: string;
+    password: string;
+    role_slug: string;
+    partner_id?: number;
+  },
 ): Promise<AdminUser> {
   const res = await fetch('/api/v1/admin/users', {
     method: 'POST',

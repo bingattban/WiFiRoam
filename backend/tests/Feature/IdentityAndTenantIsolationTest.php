@@ -394,15 +394,27 @@ class IdentityAndTenantIsolationTest extends TestCase
         ], array_column($roles->json('data.roles'), 'slug'));
 
         // Super admin creates a new finance account (password redacted in audit log)
+        config(['wifi_roam.require_username_transition' => true]);
         $created = $this->actingAs($superAdmin, 'sanctum')
             ->postJson('/api/v1/admin/users', [
                 'name' => 'New Finance Officer',
+                'username' => 'Finance.Officer',
                 'email' => 'new-finance@wifi-roam.test',
                 'password' => 'SecretFinance#2026',
                 'role_slug' => 'finance_admin',
             ])
             ->assertStatus(201)
+            ->assertJsonPath('data.username', 'finance.officer')
             ->assertJsonPath('data.roles.0', 'finance_admin');
+
+        $this->actingAs($superAdmin, 'sanctum')
+            ->postJson('/api/v1/admin/users', [
+                'name' => 'Duplicate Username',
+                'username' => 'FINANCE.OFFICER',
+                'email' => 'duplicate-finance@wifi-roam.test',
+                'password' => 'SecretFinance#2026',
+                'role_slug' => 'finance_admin',
+            ])->assertStatus(409);
 
         $newUserId = (int) $created->json('data.id');
         $auditMeta = (string) DB::table('audit_logs')

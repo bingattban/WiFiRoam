@@ -2260,13 +2260,34 @@ paths:
       security:
         - bearerAuth: []
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               type: object
+              required: [name, email, password, role_slug]
+              properties:
+                name:
+                  type: string
+                username:
+                  type: string
+                  pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$'
+                  description: Required by the web form and when the username rollout gate is enabled.
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                role_slug:
+                  type: string
+                partner_id:
+                  type: integer
+                status:
+                  type: string
+                  enum: [ACTIVE, SUSPENDED]
       responses:
-        '200':
+        '201':
           description: Success envelope (ApiResponse::ok)
           content:
             application/json:
@@ -2274,6 +2295,8 @@ paths:
                 $ref: '#/components/schemas/ApiSuccessEnvelope'
         '403':
           description: Forbidden — RBAC or tenant isolation denied
+        '409':
+          description: Duplicate username or email conflict
         '422':
           description: Validation or domain rule violation
   /api/v1/admin/users/{userId}:

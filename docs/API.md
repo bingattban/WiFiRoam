@@ -182,7 +182,7 @@ See `docs/stitch-source/REMAINING_INTEGRATION_REPORT.md`, the matching OpenAPI p
 Synchronized with the current OpenAPI route register:
 
 - **Public**:
-  - `POST /api/v1/auth/customer/register` (`throttle:10,1`) — Self-registration for `customer_account` without mandatory email or phone verification; creates `customer_profiles` + `customer_wallets` atomically.
+  - `POST /api/v1/auth/customer/register` (`throttle:10,1`) — Self-registration for `customer_account` without mandatory email or phone verification; creates `customer_profiles` + `customer_wallets` atomically. The web form supplies `username`; the API requires it once `wifi_roam.require_username_transition` is enabled. Username values are normalized to lowercase, must match the 3–64 character identity rule, and must be unique across all user roles. A username account signs in with `username`, not `email`. Duplicate email/username registration returns 409. The administrative creation endpoint `POST /api/v1/admin/users` accepts the same username field; existing authorization and partner membership rules remain unchanged.
 - **Customer Portal (`/api/v1/customer/*`, strictly restricted to `CUSTOMER` portal layer)**:
   - `GET /dashboard`, `GET /profile`, `GET /wallet`, `GET /wallet/transactions`
   - `GET /wallet/recharge-requests`, `POST /wallet/recharge-requests` (`throttle:15,1`)

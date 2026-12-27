@@ -91,10 +91,12 @@ final class CustomerWalletAndAccountingTest extends TestCase
     public function test_public_customer_registration_without_verification_and_strict_backend_rbac_isolation(): void
     {
         $this->seed(RoleAndPermissionSeeder::class);
+        config(['wifi_roam.require_username_transition' => true]);
 
         // Public self-registration succeeds without email/phone verification; ignores any escalated role field.
         $regResponse = $this->postJson('/api/v1/auth/customer/register', [
             'name' => 'Ali Customer',
+            'username' => 'Ali.Customer',
             'email' => 'ali.customer@example.com',
             'password' => 'CustomerPass#2026',
             'password_confirmation' => 'CustomerPass#2026',
@@ -103,6 +105,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         ])->assertCreated();
 
         $regResponse
+            ->assertJsonPath('data.user.username', 'ali.customer')
             ->assertJsonPath('data.user.portal_layer', 'CUSTOMER')
             ->assertJsonPath('data.user.roles.0', 'customer_account')
             ->assertJsonPath('data.wallet.balance', '0.0000')
@@ -113,14 +116,34 @@ final class CustomerWalletAndAccountingTest extends TestCase
         // Duplicate email registration rejected
         $this->postJson('/api/v1/auth/customer/register', [
             'name' => 'Ali Clone',
+            'username' => 'ali.clone',
             'email' => 'ali.customer@example.com',
             'password' => 'CustomerPass#2026',
             'password_confirmation' => 'CustomerPass#2026',
         ])->assertStatus(409);
 
-        // Ordinary login works immediately without email or phone verification
+        // The unique username is case-insensitive across all accounts.
+        $this->postJson('/api/v1/auth/customer/register', [
+            'name' => 'Another Customer',
+            'username' => 'ALI.CUSTOMER',
+            'email' => 'another.customer@example.com',
+            'password' => 'CustomerPass#2026',
+            'password_confirmation' => 'CustomerPass#2026',
+        ])->assertStatus(409);
+        $this->postJson('/api/v1/auth/customer/register', [
+            'name' => 'Missing Username',
+            'email' => 'missing@example.com',
+            'password' => 'CustomerPass#2026',
+            'password_confirmation' => 'CustomerPass#2026',
+        ])->assertUnprocessable();
+
+        // A newly registered username account must not use legacy email login.
         $this->postJson('/api/v1/auth/login', [
             'email' => 'ali.customer@example.com',
+            'password' => 'CustomerPass#2026',
+        ])->assertUnauthorized();
+        $this->postJson('/api/v1/auth/login', [
+            'username' => 'ALI.CUSTOMER',
             'password' => 'CustomerPass#2026',
         ])->assertOk()->assertJsonPath('data.user.portal_layer', 'CUSTOMER');
 

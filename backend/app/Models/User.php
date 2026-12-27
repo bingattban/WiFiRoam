@@ -95,10 +95,13 @@ class User extends Authenticatable
         return null;
     }
 
+    public const USERNAME_PATTERN = '/\A[A-Za-z0-9][A-Za-z0-9._-]{2,63}\z/';
+
     /** @var list<string> */
     protected $fillable = [
         'name',
         'email',
+        'username',
         'password',
         'status',
         'mfa_enabled',
