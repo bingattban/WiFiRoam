@@ -53,6 +53,7 @@ final class CustomerMultiCardRollbackTest extends TestCase
     private function createFundedCustomer(User $admin, string $email, string $amount): User
     {
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Buyer '.$email,
             'email' => $email,
             'password' => 'CustomerPass#2026',

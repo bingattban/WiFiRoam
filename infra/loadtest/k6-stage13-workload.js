@@ -123,6 +123,7 @@ export function scenarioRegister() {
       name: `Load User ${uniq}`,
       username: uniq,
       email: `${uniq}@example.test`,
+      phone: `+9677${String((__VU * 100000 + __ITER) % 100000000).padStart(8, '0')}`,
       password: 'Stage13!StrongPassword',
       password_confirmation: 'Stage13!StrongPassword',
     }),

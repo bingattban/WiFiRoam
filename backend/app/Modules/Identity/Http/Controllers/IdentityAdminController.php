@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Identity\Services\AccountPhoneIdentity;
+use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -86,6 +88,7 @@ final class IdentityAdminController extends Controller
             'name' => ['required', 'string', 'max:160'],
             'username' => [config('wifi_roam.require_username_transition', false) ? 'required' : 'nullable', 'string', 'regex:'.User::USERNAME_PATTERN],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
+            'phone' => ['required_if:role_slug,customer_account', 'nullable', 'string', 'max:32'],
             'password' => ['required', 'string', 'max:128', Password::min(10)->numbers()->symbols(), 'regex:/[\p{P}\p{S}]/u'],
             'role_slug' => ['required', 'string', 'exists:roles,slug', 'in:'.implode(',', User::availablePortalRoles())],
             'status' => ['sometimes', 'in:ACTIVE,SUSPENDED'],
@@ -104,7 +107,8 @@ final class IdentityAdminController extends Controller
         }
 
         try {
-            $created = DB::transaction(function () use ($validated, $role, $username): User {
+            $phone = isset($validated['phone']) ? AccountPhoneIdentity::requireValid((string) $validated['phone']) : null;
+            $created = DB::transaction(function () use ($validated, $role, $username, $phone): User {
                 $user = User::query()->create([
                     'name' => $validated['name'],
                     'email' => strtolower(trim((string) $validated['email'])),
@@ -117,6 +121,17 @@ final class IdentityAdminController extends Controller
                     'user_id' => $user->id,
                     'role_id' => $role->id,
                 ]);
+                if ($phone !== null) {
+                    AccountPhoneIdentity::assign((int) $user->id, $phone);
+                    if (in_array($validated['role_slug'], User::CUSTOMER_ROLES, true)) {
+                        DB::table('customer_profiles')->insert([
+                            'user_id' => $user->id,
+                            'phone' => $phone,
+                            'created_at' => now('UTC'),
+                            'updated_at' => now('UTC'),
+                        ]);
+                    }
+                }
 
                 if (isset($validated['partner_id'])) {
                     DB::table('tenant_memberships')->insert([
@@ -131,6 +146,8 @@ final class IdentityAdminController extends Controller
 
                 return $user;
             });
+        } catch (DomainException $e) {
+            return ApiResponse::error('PHONE_INVALID_OR_UNAVAILABLE', $e->getMessage(), str_contains($e->getMessage(), 'PHONE_UNAVAILABLE') ? 409 : 422, [], $request);
         } catch (UniqueConstraintViolationException $e) {
             if ($username !== null && User::query()->where('username', $username)->exists()) {
                 return ApiResponse::error('USERNAME_ALREADY_IN_USE', 'Choose another username.', 409, [], $request);

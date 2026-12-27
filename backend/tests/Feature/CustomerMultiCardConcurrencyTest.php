@@ -153,8 +153,8 @@ PHP;
         $accounts = app(CustomerAccountService::class);
         $wallets = app(CustomerWalletService::class);
 
-        $c1 = $accounts->registerCustomer('Multi Buyer 1', 'mconc.b1@example.com', 'CustomerPass#2026');
-        $c2 = $accounts->registerCustomer('Multi Buyer 2', 'mconc.b2@example.com', 'CustomerPass#2026');
+        $c1 = $accounts->registerCustomer('Multi Buyer 1', 'mconc.b1@example.com', 'CustomerPass#2026', phone: sprintf('770%06d', User::query()->count() + 1000));
+        $c2 = $accounts->registerCustomer('Multi Buyer 2', 'mconc.b2@example.com', 'CustomerPass#2026', phone: sprintf('770%06d', User::query()->count() + 1000));
         $c1Id = (int) $c1['user']->id;
         $c2Id = (int) $c2['user']->id;
 
@@ -218,7 +218,7 @@ PHP;
         $accounts = app(CustomerAccountService::class);
         $wallets = app(CustomerWalletService::class);
 
-        $c = $accounts->registerCustomer('Single Wallet Racer', 'over.buyer@example.com', 'CustomerPass#2026');
+        $c = $accounts->registerCustomer('Single Wallet Racer', 'over.buyer@example.com', 'CustomerPass#2026', phone: sprintf('770%06d', User::query()->count() + 1000));
         $cid = (int) $c['user']->id;
         // Balance = 3000.0000 YER; two concurrent orders of 2 cards (2000 YER each) race against 6 available cards
         $wallets->fundWalletByAdmin($cid, '3000.0000', 'OVER-1', 'over-f1', (int) $admin->id, 'test');

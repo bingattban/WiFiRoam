@@ -7,6 +7,7 @@ namespace App\Modules\Customers\Services;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
+use App\Modules\Identity\Services\AccountPhoneIdentity;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -49,7 +50,7 @@ final class CustomerAccountService
             throw new DomainException('USERNAME_ALREADY_IN_USE: Choose another username.');
         }
         $trimmedName = trim($name);
-        $trimmedPhone = $phone !== null && trim($phone) !== '' ? trim($phone) : null;
+        $trimmedPhone = AccountPhoneIdentity::requireValid($phone);
         $trimmedAddress = $address !== null && trim($address) !== '' ? trim($address) : null;
 
         if ($trimmedName === '') {
@@ -91,6 +92,8 @@ final class CustomerAccountService
                 'user_id' => $user->id,
                 'role_id' => $roleId,
             ]);
+
+            AccountPhoneIdentity::assign((int) $user->id, $trimmedPhone);
 
             DB::table('customer_profiles')->insert([
                 'user_id' => $user->id,
@@ -180,7 +183,7 @@ final class CustomerAccountService
     ): array {
         $name = $requestedName !== null && trim($requestedName) !== '' ? trim($requestedName) : null;
         $email = $requestedEmail !== null && trim($requestedEmail) !== '' ? strtolower(trim($requestedEmail)) : null;
-        $phone = $requestedPhone !== null && trim($requestedPhone) !== '' ? trim($requestedPhone) : null;
+        $phone = $requestedPhone !== null && trim($requestedPhone) !== '' ? AccountPhoneIdentity::requireValid($requestedPhone) : null;
         $address = $requestedAddress !== null && trim($requestedAddress) !== '' ? trim($requestedAddress) : null;
         $trimmedReason = trim($reason);
 
@@ -264,8 +267,9 @@ final class CustomerAccountService
                 $profile = DB::table('customer_profiles')->where('user_id', $user->id)->lockForUpdate()->first();
                 $emailChanged = $modReq->requested_email !== null
                     && strtolower(trim((string) $modReq->requested_email)) !== strtolower($oldEmail);
-                $phoneChanged = $modReq->requested_phone !== null
-                    && trim((string) $modReq->requested_phone) !== trim((string) ($profile->phone ?? ''));
+                $newPhone = $modReq->requested_phone !== null ? AccountPhoneIdentity::requireValid((string) $modReq->requested_phone) : null;
+                // A request to keep a conflicted number also requires reviewed ownership.
+                $phoneChanged = $newPhone !== null;
                 $identityChanged = $emailChanged || $phoneChanged;
                 if ($identityChanged && trim((string) $reviewNotes) === '') {
                     throw new DomainException('IDENTITY_REVIEW_REQUIRED: Record the result of the ownership review before approving changes to email or phone.');
@@ -296,8 +300,9 @@ final class CustomerAccountService
 
                 $profileExists = $profile !== null;
                 $profileUpdates = ['updated_at' => $nowUtc];
-                if ($modReq->requested_phone !== null) {
-                    $profileUpdates['phone'] = (string) $modReq->requested_phone;
+                if ($newPhone !== null) {
+                    AccountPhoneIdentity::assign((int) $user->id, $newPhone, reviewed: true);
+                    $profileUpdates['phone'] = $newPhone;
                 }
                 if ($modReq->requested_address !== null) {
                     $profileUpdates['address'] = (string) $modReq->requested_address;
@@ -428,7 +433,11 @@ final class CustomerAccountService
             throw new DomainException('Customer account not found.');
         }
 
-        $profile = DB::table('customer_profiles')->where('user_id', $customerUserId)->first();
+        $profile = DB::table('users AS u')
+            ->leftJoin('customer_profiles AS cp', 'cp.user_id', '=', 'u.id')
+            ->leftJoin('account_phone_claims AS pc', 'pc.phone', '=', 'u.phone_normalized')
+            ->where('u.id', $customerUserId)
+            ->first(['cp.phone', 'cp.address', 'u.phone_normalized', 'pc.user_id AS phone_owner']);
         $wallet = $this->ensureWalletForUser($customerUserId);
 
         return [
@@ -439,7 +448,8 @@ final class CustomerAccountService
             'status' => (string) $user->status,
             'account_status' => (string) $user->status,
             'email_verification_status' => $user->email === null ? 'NOT_REQUIRED' : ($user->email_verified_at !== null ? 'VERIFIED' : 'PENDING'),
-            'phone' => $profile?->phone,
+            'phone' => $profile?->phone_normalized ?? $profile?->phone,
+            'phone_status' => AccountPhoneIdentity::status($profile?->phone, $profile?->phone_normalized, isset($profile->phone_owner) ? (int) $profile->phone_owner : null, $customerUserId),
             'address' => $profile?->address,
             'created_at' => (string) $user->created_at,
             'wallet' => $this->formatWallet($wallet),

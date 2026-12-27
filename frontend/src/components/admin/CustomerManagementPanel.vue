@@ -381,6 +381,12 @@ onMounted(() => {
                   <div class="text-xs text-slate-500" dir="ltr">
                     {{ c.username || c.email || '—' }}
                   </div>
+                  <div
+                    v-if="c.phone_status && c.phone_status !== 'RECORDED'"
+                    class="text-xs text-amber-700"
+                  >
+                    {{ t('الهاتف يحتاج مراجعة', 'Phone needs review') }}
+                  </div>
                 </td>
                 <td class="wr-num px-3 py-2.5 font-semibold text-wr-primary" dir="ltr">
                   {{ formatMoney(c.wallet_balance, c.currency_code) }}
@@ -417,6 +423,20 @@ onMounted(() => {
               <div>
                 <strong>{{ t('الهاتف:', 'Phone:') }}</strong>
                 <span dir="ltr">{{ selectedCustomer.customer.phone || '—' }}</span>
+                <p
+                  v-if="
+                    selectedCustomer.customer.phone_status &&
+                    selectedCustomer.customer.phone_status !== 'RECORDED'
+                  "
+                  class="text-sm text-amber-700"
+                >
+                  {{
+                    t(
+                      'الهاتف يحتاج مراجعة ملكية أو تصحيحًا.',
+                      'Phone requires ownership review or correction.',
+                    )
+                  }}
+                </p>
               </div>
               <div>
                 <strong>{{ t('الرصيد المتاح:', 'Wallet Balance:') }}</strong>

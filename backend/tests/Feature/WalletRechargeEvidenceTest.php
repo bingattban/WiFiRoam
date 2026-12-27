@@ -46,6 +46,7 @@ final class WalletRechargeEvidenceTest extends TestCase
     private function createCustomer(string $email): User
     {
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Customer '.$email,
             'email' => $email,
             'password' => 'CustomerPass#2026',

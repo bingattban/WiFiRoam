@@ -218,6 +218,7 @@ export async function createAdminUser(
     email: string;
     password: string;
     role_slug: string;
+    phone?: string;
     partner_id?: number;
   },
 ): Promise<AdminUser> {

@@ -53,6 +53,7 @@ class ReleasePortalAccessTest extends TestCase
         $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.portal_layer', 'CUSTOMER');
         $this->getJson('/api/v1/customer/dashboard')->assertOk();
         $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Approved Customer',
             'email' => 'approved.customer@example.com',
             'password' => 'CustomerPass#2026',

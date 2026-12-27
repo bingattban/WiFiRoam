@@ -35,7 +35,7 @@ final class CustomerAuthController extends Controller
             'username' => [config('wifi_roam.require_username_transition', false) ? 'required' : 'required_without:email', 'nullable', 'string', 'regex:'.User::USERNAME_PATTERN],
             'email' => ['nullable', 'email', 'max:191'],
             'password' => ['required', 'string', 'max:128', Password::min(8)->numbers()->symbols(), 'regex:/[\p{P}\p{S}]/u', 'confirmed'],
-            'phone' => ['nullable', 'string', 'max:32'],
+            'phone' => ['required', 'string', 'max:32'],
             'address' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -50,7 +50,7 @@ final class CustomerAuthController extends Controller
                 username: isset($validated['username']) ? (string) $validated['username'] : null,
             );
         } catch (DomainException $e) {
-            $status = str_contains($e->getMessage(), 'EMAIL_ALREADY_REGISTERED') || str_contains($e->getMessage(), 'USERNAME_ALREADY_IN_USE') ? 409 : 422;
+            $status = str_contains($e->getMessage(), 'EMAIL_ALREADY_REGISTERED') || str_contains($e->getMessage(), 'USERNAME_ALREADY_IN_USE') || str_contains($e->getMessage(), 'PHONE_UNAVAILABLE') ? 409 : 422;
 
             return ApiResponse::error('REGISTRATION_FAILED', $e->getMessage(), $status, [], $request);
         } catch (UniqueConstraintViolationException $e) {

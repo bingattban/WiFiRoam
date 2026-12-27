@@ -9,6 +9,7 @@ use App\Modules\Billing\Services\TariffManagerService;
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Customers\Services\CustomerAccountService;
 use App\Modules\Customers\Services\CustomerWalletService;
+use App\Modules\Identity\Services\AccountPhoneIdentity;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Settlement\Services\MonthlySettlementService;
 use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
@@ -115,6 +116,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
 
         // Duplicate email registration rejected
         $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Ali Clone',
             'username' => 'ali.clone',
             'email' => 'ali.customer@example.com',
@@ -124,6 +126,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
 
         // The unique username is case-insensitive across all accounts.
         $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Another Customer',
             'username' => 'ALI.CUSTOMER',
             'email' => 'another.customer@example.com',
@@ -131,6 +134,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'password_confirmation' => 'CustomerPass#2026',
         ])->assertStatus(409);
         $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Missing Username',
             'email' => 'missing@example.com',
             'password' => 'CustomerPass#2026',
@@ -150,6 +154,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         // New passwords must contain a number and a real symbol.
         foreach (['WeakPassword2026', 'WeakPassword!'] as $weakPassword) {
             $this->postJson('/api/v1/auth/customer/register', [
+                'phone' => sprintf('770%06d', User::query()->count() + 1000),
                 'name' => 'Invalid Password',
                 'username' => 'weak.password',
                 'password' => $weakPassword,
@@ -157,6 +162,13 @@ final class CustomerWalletAndAccountingTest extends TestCase
             ])->assertUnprocessable()->assertJsonValidationErrors('password', 'error.details.fields');
         }
         $this->assertDatabaseMissing('users', ['username' => 'weak.password']);
+        $this->postJson('/api/v1/auth/customer/register', [
+            'name' => 'Missing Phone',
+            'username' => 'missing.phone',
+            'password' => 'CustomerPass#2026',
+            'password_confirmation' => 'CustomerPass#2026',
+        ])->assertUnprocessable()->assertJsonValidationErrors('phone', 'error.details.fields');
+
 
         // Anonymous auth routes share a per-IP throttle window. Exercise the
         // next legitimate registration window without disabling security middleware.
@@ -165,6 +177,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         // Multiple accounts without email are distinct and get normal zero-balance wallets.
         foreach (['without.mail.one', 'without.mail.two'] as $username) {
             $created = $this->postJson('/api/v1/auth/customer/register', [
+                'phone' => sprintf('770%06d', User::query()->count() + 1000),
                 'name' => 'Customer Without Email',
                 'username' => $username,
                 'password' => 'CustomerPass#2026',
@@ -179,6 +192,15 @@ final class CustomerWalletAndAccountingTest extends TestCase
                 'password' => 'CustomerPass#2026',
             ])->assertOk()->assertJsonPath('data.user.id', $created->json('data.user.id'));
         }
+        // The local, country-code and international spellings reserve the same number.
+        $this->postJson('/api/v1/auth/customer/register', [
+            'name' => 'Duplicate Phone',
+            'username' => 'duplicate.phone',
+            'phone' => '967777123456',
+            'password' => 'CustomerPass#2026',
+            'password_confirmation' => 'CustomerPass#2026',
+        ])->assertStatus(409);
+        $this->assertDatabaseMissing('users', ['username' => 'duplicate.phone']);
         $this->travelBack();
 
         /** @var User $customer */
@@ -187,7 +209,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
 
         // Permitted customer endpoints work
         $this->getJson('/api/v1/customer/dashboard')->assertOk();
-        $this->getJson('/api/v1/customer/profile')->assertOk()->assertJsonPath('data.profile.phone', '777123456');
+        $this->getJson('/api/v1/customer/profile')->assertOk()->assertJsonPath('data.profile.phone', '+967777123456');
         $this->getJson('/api/v1/customer/wallet')->assertOk()->assertJsonPath('data.wallet.balance', '0.0000');
 
         // All privileged / partner / agent / export endpoints are strictly forbidden on backend
@@ -217,6 +239,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $partner = $this->createUserWithRole('partner@example.com', 'partner_owner');
 
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Salim Wallet',
             'email' => 'salim@example.com',
             'password' => 'CustomerPass#2026',
@@ -573,6 +596,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
 
         // Register two customers (Customer 1 and Customer 2 for cross-customer isolation)
         $reg1 = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Nadia Buyer',
             'email' => 'nadia@example.com',
             'password' => 'CustomerPass#2026',
@@ -581,6 +605,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $customer1 = User::query()->findOrFail((int) $reg1->json('data.user.id'));
 
         $reg2 = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Omar Other',
             'email' => 'omar@example.com',
             'password' => 'CustomerPass#2026',
@@ -773,6 +798,82 @@ final class CustomerWalletAndAccountingTest extends TestCase
             ->assertJsonPath('data.summary.outstanding_amount', $newNet);
     }
 
+    public function test_legacy_phone_conflict_is_reserved_without_changing_accounts_or_wallets(): void
+    {
+        $a = $this->createUserWithRole('phone-a@example.test', 'customer_account');
+        $b = $this->createUserWithRole('phone-b@example.test', 'customer_account');
+        $admin = $this->createUserWithRole('phone-admin@example.test', 'super_admin');
+        DB::table('customer_profiles')->insert([
+            ['user_id' => $a->id, 'phone' => '777123456', 'created_at' => now(), 'updated_at' => now()],
+            ['user_id' => $b->id, 'phone' => '+967777123456', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        $accounts = app(CustomerAccountService::class);
+        $funding = app(CustomerWalletService::class);
+        $funding->fundWalletByAdmin((int) $a->id, '25.0000', 'PHONE-A', 'phone-fund-a', (int) $admin->id);
+        $funding->fundWalletByAdmin((int) $b->id, '50.0000', 'PHONE-B', 'phone-fund-b', (int) $admin->id);
+        $walletA = $accounts->ensureWalletForUser((int) $a->id);
+        $walletB = $accounts->ensureWalletForUser((int) $b->id);
+        $journalCount = DB::table('journal_entries')->count();
+
+        AccountPhoneIdentity::backfillLegacy();
+        $this->assertDatabaseHas('account_phone_claims', ['phone' => '+967777123456', 'user_id' => null]);
+        $this->assertDatabaseHas('customer_profiles', ['user_id' => $a->id, 'phone' => '777123456']);
+        $this->assertSame('REVIEW_REQUIRED', $accounts->getCustomerProfile((int) $a->id)['phone_status']);
+        $this->assertSame('REVIEW_REQUIRED', $accounts->getCustomerProfile((int) $b->id)['phone_status']);
+
+        $this->postJson('/api/v1/auth/customer/register', [
+            'name' => 'Conflicting Customer',
+            'username' => 'phone.conflict',
+            'phone' => '967777123456',
+            'password' => 'CustomerPass#2026',
+            'password_confirmation' => 'CustomerPass#2026',
+        ])->assertStatus(409);
+        $this->assertDatabaseMissing('users', ['username' => 'phone.conflict']);
+
+        // A reviewed correction moves only that account, leaving the old number
+        // reserved until its remaining owner is reviewed explicitly.
+        Sanctum::actingAs($a);
+        $change = $this->postJson('/api/v1/customer/modification-requests', [
+            'requested_phone' => '777123457',
+            'reason' => 'Correct legacy phone',
+        ])->assertCreated();
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/v1/admin/customer-modification-requests/'.$change->json('data.modification_request.id').'/review', [
+            'decision' => 'APPROVED',
+            'review_notes' => 'Ownership review completed',
+        ])->assertOk();
+        $this->assertDatabaseHas('account_phone_claims', ['phone' => '+967777123457', 'user_id' => $a->id]);
+        $this->assertDatabaseHas('account_phone_claims', ['phone' => '+967777123456', 'user_id' => null]);
+
+        // The reservation also rejects a privileged account using this number.
+        $this->postJson('/api/v1/admin/users', [
+            'name' => 'Duplicate Staff Phone',
+            'username' => 'duplicate.staff',
+            'email' => 'duplicate-staff@example.test',
+            'phone' => '+967777123456',
+            'password' => 'CustomerPass#2026',
+            'role_slug' => 'support_agent',
+        ])->assertStatus(409);
+
+        Sanctum::actingAs($b);
+        $claim = $this->postJson('/api/v1/customer/modification-requests', [
+            'requested_phone' => '777123456',
+            'reason' => 'Confirm remaining legacy phone',
+        ])->assertCreated();
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/v1/admin/customer-modification-requests/'.$claim->json('data.modification_request.id').'/review', [
+            'decision' => 'APPROVED',
+            'review_notes' => 'Ownership review completed',
+        ])->assertOk();
+        $this->assertDatabaseHas('account_phone_claims', ['phone' => '+967777123456', 'user_id' => $b->id]);
+        $this->assertSame('RECORDED', $accounts->getCustomerProfile((int) $b->id)['phone_status']);
+        $this->assertSame($journalCount, DB::table('journal_entries')->count());
+        $this->assertDatabaseHas('customer_wallets', ['id' => $walletA->id, 'user_id' => $a->id, 'balance' => $walletA->balance]);
+        $this->assertDatabaseHas('customer_wallets', ['id' => $walletB->id, 'user_id' => $b->id, 'balance' => $walletB->balance]);
+        $this->assertSame('ACTIVE', $a->fresh()->status);
+        $this->assertSame('ACTIVE', $b->fresh()->status);
+    }
+
     public function test_account_modification_requests_and_admin_suspension_lifecycle(): void
     {
         $admin = $this->createUserWithRole('ops@example.com', 'super_admin');
@@ -826,7 +927,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         ])->assertOk()->assertJsonPath('data.modification_request.status', 'APPROVED');
 
         $this->assertSame('Updated Official Name', DB::table('users')->where('id', $customer->id)->value('name'));
-        $this->assertSame('777999888', DB::table('customer_profiles')->where('user_id', $customer->id)->value('phone'));
+        $this->assertSame('+967777999888', DB::table('customer_profiles')->where('user_id', $customer->id)->value('phone'));
 
         $this->assertSame('updated.modify@example.com', $customer->fresh()->email);
         $this->assertNull($customer->fresh()->email_verified_at);
@@ -876,6 +977,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         );
 
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Rollback Customer',
             'email' => 'rollback.cust@example.com',
             'password' => 'CustomerPass#2026',
@@ -893,6 +995,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         // Force a real mid-transaction DB failure AFTER voucher generation, customer linking,
         // ledger posting, and wallet balance update by planting a conflicting wallet tx key on another wallet.
         $otherReg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Collision Holder',
             'email' => 'collision.holder@example.com',
             'password' => 'CustomerPass#2026',
@@ -979,6 +1082,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
 
         // Register customer, fund wallet, purchase card
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'MultiNet Customer',
             'email' => 'multinet.cust@example.com',
             'password' => 'CustomerPass#2026',
@@ -1107,6 +1211,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
     public function test_customer_password_change_and_recovery_revoke_sessions_without_enumeration(): void
     {
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Security Customer',
             'email' => 'security.cust@example.com',
             'password' => 'InitialPass#2026',
@@ -1176,6 +1281,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         );
 
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Partial & Freeze Customer',
             'email' => 'partial.freeze@example.com',
             'password' => 'CustomerPass#2026',
@@ -1268,6 +1374,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         ]);
 
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Compound Customer',
             'email' => 'compound.cust@example.com',
             'password' => 'CustomerPass#2026',
