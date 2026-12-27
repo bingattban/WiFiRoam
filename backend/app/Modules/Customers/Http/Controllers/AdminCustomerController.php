@@ -15,6 +15,7 @@ use App\Modules\Customers\Services\FundingReconciliationService;
 use App\Modules\Customers\Services\RechargeEvidenceService;
 use App\Modules\Finance\Services\FinancialAccountingDashboardService;
 use DomainException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -633,6 +634,8 @@ final class AdminCustomerController extends Controller
             );
         } catch (DomainException $e) {
             return ApiResponse::error('MODIFICATION_REVIEW_FAILED', $e->getMessage(), 422, [], $request);
+        } catch (UniqueConstraintViolationException) {
+            return ApiResponse::error('MODIFICATION_REVIEW_FAILED', 'Requested identity conflicts with an existing record.', 422, [], $request);
         }
 
         return ApiResponse::ok(['modification_request' => $result], 200, $request);
