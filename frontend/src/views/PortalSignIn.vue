@@ -11,6 +11,7 @@ import {
 } from '../api/client';
 import { registerCustomerAccount } from '../api/customerPortal';
 import { UiAlert, UiButton, UiInput } from '../components/ui';
+import AdministrativeRecoveryForm from '../components/identity/AdministrativeRecoveryForm.vue';
 import type { Locale } from '../i18n/messages';
 import { useThemeMode } from '../composables/useThemeMode';
 import { BRANDING_ASSETS } from '../config/brandingAssets';
@@ -26,7 +27,9 @@ const session = useSessionStore();
 const { isNightMode, themeBackgroundUrl } = useThemeMode();
 const ar = computed(() => props.locale === 'ar');
 const isCustomerLayer = computed(() => props.layer === 'CUSTOMER');
-const mode = ref<'signIn' | 'register' | 'requestRecovery' | 'resetPassword'>('signIn');
+const mode = ref<'signIn' | 'register' | 'requestRecovery' | 'resetPassword' | 'reviewRecovery'>(
+  'signIn',
+);
 const fullName = ref('');
 const registrationUsername = ref('');
 const email = ref('');
@@ -50,6 +53,8 @@ const heading = computed(() => {
   if (mode.value === 'register') return ar.value ? 'إنشاء حساب عميل' : 'Create customer account';
   if (mode.value === 'requestRecovery')
     return ar.value ? 'استعادة كلمة المرور' : 'Password recovery';
+  if (mode.value === 'reviewRecovery')
+    return ar.value ? 'الاسترداد بالمراجعة' : 'Reviewed account recovery';
   if (mode.value === 'resetPassword') return ar.value ? 'تعيين كلمة مرور جديدة' : 'Reset password';
   return ar.value ? 'تسجيل الدخول' : 'Sign in';
 });
@@ -602,6 +607,12 @@ async function resetPassword() {
         </UiButton>
       </form>
 
+      <AdministrativeRecoveryForm
+        v-else-if="mode === 'reviewRecovery'"
+        :locale="locale"
+        @close="changeMode('signIn')"
+      />
+
       <form
         v-else-if="mode === 'requestRecovery'"
         data-testid="portal-recovery-request"
@@ -631,6 +642,9 @@ async function resetPassword() {
         </UiButton>
         <UiButton variant="secondary" :disabled="busy" block @click="changeMode('resetPassword')">
           {{ ar ? 'لدي رمز استعادة' : 'I have a recovery token' }}
+        </UiButton>
+        <UiButton variant="secondary" :disabled="busy" block @click="changeMode('reviewRecovery')">
+          {{ ar ? 'لا أمتلك بريدًا موثقًا' : 'I do not have a verified email' }}
         </UiButton>
         <UiButton variant="ghost" :disabled="busy" block @click="changeMode('signIn')">
           {{ ar ? 'العودة إلى تسجيل الدخول' : 'Back to sign in' }}
