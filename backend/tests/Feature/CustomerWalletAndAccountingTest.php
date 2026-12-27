@@ -9,6 +9,7 @@ use App\Modules\Billing\Services\TariffManagerService;
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Customers\Services\CustomerAccountService;
 use App\Modules\Customers\Services\CustomerWalletService;
+use App\Modules\Identity\Mail\RecoverAccountPassword;
 use App\Modules\Identity\Services\AccountPhoneIdentity;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Settlement\Services\MonthlySettlementService;
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use PDOException;
@@ -898,6 +900,14 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'payload' => base64_encode('test-session'),
             'last_activity' => now()->timestamp,
         ]);
+        Mail::fake();
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.scheme' => 'smtps',
+            'mail.mailers.smtp.host' => 'smtp.example.test',
+            'mail.mailers.smtp.url' => null,
+            'mail.from.address' => 'noreply@example.test',
+        ]);
         $this->postJson('/api/v1/auth/recovery/request', ['email' => $customer->email])->assertStatus(202);
         $this->assertDatabaseHas('password_reset_tokens', ['email' => 'modify.me@example.com']);
 
@@ -1237,6 +1247,16 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $customerId = (int) $reg->json('data.user.id');
         $this->assertSame(1, DB::table('personal_access_tokens')->where('tokenable_id', $customerId)->count());
 
+        Mail::fake();
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.scheme' => 'smtps',
+            'mail.mailers.smtp.host' => 'smtp.example.test',
+            'mail.mailers.smtp.url' => null,
+            'mail.from.address' => 'noreply@example.test',
+        ]);
+        User::query()->findOrFail($customerId)->forceFill(['email_verified_at' => now('UTC')])->save();
+
         // Anti-enumeration recovery request: identical 202 for existing and nonexistent emails
         $this->postJson('/api/v1/auth/recovery/request', [
             'email' => 'security.cust@example.com',
@@ -1246,12 +1266,12 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'email' => 'does.not.exist@example.com',
         ])->assertStatus(202)->assertJsonPath('data.accepted', true);
 
-        // Plant known token hash to verify recovery reset revokes all tokens
-        $knownToken = str_repeat('a', 64);
-        DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => 'security.cust@example.com'],
-            ['token' => hash('sha256', $knownToken), 'created_at' => now('UTC')]
-        );
+        $knownToken = '';
+        Mail::assertSent(RecoverAccountPassword::class, function (RecoverAccountPassword $mail) use (&$knownToken): bool {
+            $knownToken = $mail->recoveryToken;
+
+            return $mail->hasTo('security.cust@example.com');
+        });
 
         $this->postJson('/api/v1/auth/recovery/reset', [
             'email' => 'security.cust@example.com',

@@ -7,6 +7,8 @@ namespace App\Modules\Identity\Http\Controllers;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Identity\Mail\RecoverAccountPassword;
+use App\Modules\Identity\Services\SecureAccountMail;
 use App\Modules\Identity\Services\TotpMfaService;
 use Carbon\Carbon;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -14,7 +16,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules\Password;
+use Throwable;
 
 final class AuthController
 {
@@ -190,58 +194,61 @@ final class AuthController
         ]);
 
         $email = strtolower(trim((string) $validated['email']));
-        DB::transaction(function () use ($email, $request): void {
-            /** @var User|null $user */
+        $ttlMinutes = max(5, (int) config('wifi_roam.password_recovery_ttl_minutes', 60));
+        $plainToken = bin2hex(random_bytes(32));
+        $delivery = DB::transaction(function () use ($email, $plainToken, $request): ?array {
             $user = User::query()->where('email', $email)->lockForUpdate()->first();
 
-            if ($user && $user->isActiveAccount() && $user->portalLayer() !== null) {
-                $plainToken = bin2hex(random_bytes(32));
-                $hashedToken = hash('sha256', $plainToken);
+            if (! $user || ! $user->isActiveAccount() || $user->portalLayer() === null
+                || $user->email_verified_at === null || ! SecureAccountMail::configured()) {
+                $this->audit->record('auth.recovery_requested_ignored', actorUserId: $user?->id, request: $request);
 
-                DB::table('password_reset_tokens')->updateOrInsert(
-                    ['email' => $email],
-                    [
-                        'token' => $hashedToken,
-                        'created_at' => now('UTC'),
-                    ],
-                );
-
-                $this->audit->record(
-                    action: 'auth.recovery_requested',
-                    actorUserId: $user->id,
-                    actorRole: $user->roleSlugs()[0] ?? null,
-                    metadata: [
-                        'email' => $email,
-                        'recovery_token' => $plainToken, // Automatically redacted by SecretRedactor
-                    ],
-                    request: $request,
-                );
-            } else {
-                $this->audit->record(
-                    action: 'auth.recovery_requested_ignored',
-                    actorUserId: $user?->id,
-                    reasonCode: $user ? 'ACCOUNT_INACTIVE' : 'ACCOUNT_NOT_FOUND',
-                    metadata: ['email' => $email],
-                    request: $request,
-                );
+                return null;
             }
+
+            // A new request must not continuously invalidate a recently issued code.
+            $record = DB::table('password_reset_tokens')->where('email', $email)->lockForUpdate()->first();
+            if ($record && $record->created_at && Carbon::parse((string) $record->created_at, 'UTC')->addMinute()->isFuture()) {
+                return null;
+            }
+
+            // Bind the digest to the account and channel. Pre-upgrade (undelivered)
+            // digests are intentionally incompatible with this recovery protocol.
+            $hash = $this->recoveryHash($user, $plainToken);
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $email],
+                ['token' => $hash, 'created_at' => now('UTC')],
+            );
+            $this->audit->record('auth.recovery_requested', actorUserId: $user->id, request: $request);
+
+            return ['user_id' => $user->id, 'hash' => $hash];
         }, 3);
+
+        if ($delivery !== null) {
+            try {
+                Mail::mailer('smtp')->to($email)->send(new RecoverAccountPassword($plainToken, $ttlMinutes));
+            } catch (Throwable) {
+                // Never expose provider exceptions or secrets, and never delete a newer request.
+                DB::table('password_reset_tokens')->where('email', $email)->where('token', $delivery['hash'])->delete();
+                $this->audit->record('auth.recovery_delivery_failed', actorUserId: $delivery['user_id'], request: $request);
+            }
+        }
 
         // Anti-enumeration response: identical regardless of whether email exists or is active.
         return ApiResponse::ok([
             'accepted' => true,
-            'ttl_minutes' => (int) config('wifi_roam.password_recovery_ttl_minutes', 60),
+            'ttl_minutes' => $ttlMinutes,
         ], 202, $request);
     }
 
     /**
-     * Step 09.2: Complete web account password recovery and revoke all active API tokens.
+     * Step 09.2: Complete verified email recovery and revoke active sessions.
      */
     public function resetPassword(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'email' => ['required', 'email'],
-            'token' => ['required', 'string', 'min:32', 'max:256'],
+            'token' => ['required', 'string', 'regex:/\A[0-9a-f]{64}\z/'],
             'new_password' => ['required', 'string', 'max:128', Password::min(12)->numbers()->symbols(), 'regex:/[\p{P}\p{S}]/u'],
         ]);
 
@@ -251,7 +258,7 @@ final class AuthController
         $user = DB::transaction(function () use ($email, $validated): ?User {
             /** @var User|null $target */
             $target = User::query()->where('email', $email)->lockForUpdate()->first();
-            if (! $target || ! $target->isActiveAccount() || $target->portalLayer() === null) {
+            if (! $target || ! $target->isActiveAccount() || $target->portalLayer() === null || $target->email_verified_at === null) {
                 return null;
             }
 
@@ -268,14 +275,16 @@ final class AuthController
                 return null;
             }
 
-            $expectedHash = hash('sha256', (string) $validated['token']);
+            $expectedHash = $this->recoveryHash($target, (string) $validated['token']);
             if (! hash_equals($record->token, $expectedHash)) {
                 return null;
             }
 
             $target->password = (string) $validated['new_password'];
+            $target->remember_token = null;
             $target->save();
             $target->tokens()->delete();
+            DB::table('sessions')->where('user_id', $target->id)->delete();
             DB::table('password_reset_tokens')->where('email', $email)->delete();
 
             return $target;
@@ -300,6 +309,11 @@ final class AuthController
             'password_reset' => true,
             'sessions_revoked' => true,
         ], 200, $request);
+    }
+
+    private function recoveryHash(User $user, string $token): string
+    {
+        return hash('sha256', 'verified-email-v1:'.$user->id.':'.$user->email.':'.$token);
     }
 
     /**

@@ -256,8 +256,8 @@ async function requestRecovery() {
     if (!disposed) {
       // The API deliberately does not disclose account existence or prove token delivery.
       notice.value = ar.value
-        ? 'تم قبول طلب الاستعادة دون الكشف عن حالة الحساب. استخدم رمز استعادة صالحًا من القناة المعتمدة إن توفر.'
-        : 'The recovery request was accepted without revealing account status. Use a valid recovery token from the approved channel if available.';
+        ? 'تم قبول الطلب دون الكشف عن حالة الحساب. إذا كان البريد موثقًا وخدمة البريد متاحة، فتحقق من صندوق الوارد للحصول على الرمز. إن لم يكن لديك بريد موثق، تواصل مع الإدارة لإثبات الملكية.'
+        : 'Request accepted without revealing account status. If the address is verified and email delivery is available, check your inbox for the token. Without a verified email, contact administration for proof-of-ownership review.';
     }
   } catch {
     if (!disposed) {
