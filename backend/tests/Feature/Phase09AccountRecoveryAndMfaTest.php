@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Identity\Mail\RecoverAccountPassword;
 use App\Modules\Identity\Mail\VerifyAccountEmail;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Tests\TestCase;
 
 class Phase09AccountRecoveryAndMfaTest extends TestCase
@@ -102,6 +104,14 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
 
     public function test_account_recovery_is_anti_enumerating_redacts_tokens_and_revokes_active_sessions(): void
     {
+        Mail::fake();
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.scheme' => 'smtps',
+            'mail.mailers.smtp.host' => 'smtp.example.test',
+            'mail.mailers.smtp.url' => null,
+            'mail.from.address' => 'noreply@example.test',
+        ]);
         $user = User::query()->create([
             'name' => 'Ops User',
             'email' => 'ops@wifi-roam.test',
@@ -110,6 +120,18 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
         ]);
 
         DB::table('role_user')->insert(['user_id' => $user->id, 'role_id' => DB::table('roles')->where('slug', 'network_ops')->value('id')]);
+
+        // An unverified address receives no recovery secret.
+        $this->postJson('/api/v1/auth/recovery/request', ['email' => $user->email])->assertStatus(202);
+        Mail::assertNothingSent();
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
+        $user->forceFill(['email_verified_at' => now('UTC'), 'remember_token' => 'old-remember'])->save();
+        DB::table('sessions')->insert([
+            'id' => 'recovery-existing-session',
+            'user_id' => $user->id,
+            'payload' => base64_encode('test-session'),
+            'last_activity' => now()->timestamp,
+        ]);
 
         // Issue an active session token first
         $activeToken = $user->createToken('existing-session', ['network_ops'])->plainTextToken;
@@ -127,17 +149,18 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
         ]);
         $known->assertStatus(202)->assertJsonPath('data.accepted', true);
 
-        $auditMeta = (string) DB::table('audit_logs')
-            ->where('action', 'auth.recovery_requested')
-            ->value('metadata_redacted_json');
-        $this->assertStringContainsString('[REDACTED]', $auditMeta);
+        $plainToken = '';
+        Mail::assertSent(RecoverAccountPassword::class, function (RecoverAccountPassword $mail) use (&$plainToken): bool {
+            $plainToken = $mail->recoveryToken;
 
-        // Inject a known test token hash to exercise reset end-to-end
-        $plainToken = str_repeat('a', 64);
-        DB::table('password_reset_tokens')->where('email', 'ops@wifi-roam.test')->update([
-            'token' => hash('sha256', $plainToken),
-            'created_at' => now('UTC'),
-        ]);
+            return $mail->hasTo('ops@wifi-roam.test');
+        });
+        $this->assertSame($unknown->json('data'), $known->json('data'));
+        $this->assertSame(64, strlen($plainToken));
+        $storedHash = (string) DB::table('password_reset_tokens')->where('email', $user->email)->value('token');
+        $this->assertSame(hash('sha256', 'verified-email-v1:'.$user->id.':'.$user->email.':'.$plainToken), $storedHash);
+        $auditMeta = (string) DB::table('audit_logs')->where('action', 'auth.recovery_requested')->value('metadata_redacted_json');
+        $this->assertStringNotContainsString($plainToken, $auditMeta);
 
         // Wrong token must be rejected 422
         $badReset = $this->postJson('/api/v1/auth/recovery/reset', [
@@ -160,6 +183,9 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
         $this->assertSame(0, $user->fresh()->tokens()->count());
         $this->assertTrue(Hash::check('RotatedSecret#2027', (string) $user->fresh()->password));
         $this->assertNotEmpty($activeToken);
+        $this->assertNull($user->fresh()->remember_token);
+        $this->assertDatabaseMissing('sessions', ['id' => 'recovery-existing-session']);
+        $this->travel(61)->seconds();
 
         $this->postJson('/api/v1/auth/recovery/reset', [
             'email' => 'ops@wifi-roam.test',
@@ -167,6 +193,46 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
             'new_password' => 'SecondAttempt#2027',
         ])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_RECOVERY_TOKEN');
         $this->assertTrue(Hash::check('RotatedSecret#2027', (string) $user->fresh()->password));
+    }
+
+    public function test_recovery_rejects_legacy_tokens_and_cleans_up_failed_delivery(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Recovery Customer',
+            'email' => 'recovery-failure@example.test',
+            'password' => Hash::make('InitialSecret#2026'),
+            'status' => 'ACTIVE',
+        ]);
+        $user->forceFill(['email_verified_at' => now('UTC')])->save();
+        DB::table('role_user')->insert(['user_id' => $user->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
+        $legacyToken = str_repeat('a', 64);
+        DB::table('password_reset_tokens')->insert([
+            'email' => $user->email,
+            'token' => hash('sha256', $legacyToken),
+            'created_at' => now('UTC')->subMinutes(2),
+        ]);
+        $this->postJson('/api/v1/auth/recovery/reset', [
+            'email' => $user->email,
+            'token' => $legacyToken,
+            'new_password' => 'ChangedSecret#2027',
+        ])->assertUnprocessable()->assertJsonPath('error.code', 'INVALID_RECOVERY_TOKEN');
+
+        config([
+            'mail.default' => 'log',
+            'mail.mailers.smtp.scheme' => 'smtps',
+            'mail.mailers.smtp.host' => 'smtp.example.test',
+            'mail.mailers.smtp.url' => null,
+            'mail.from.address' => 'noreply@example.test',
+        ]);
+        Mail::fake();
+        $unavailable = $this->postJson('/api/v1/auth/recovery/request', ['email' => $user->email])->assertStatus(202);
+        Mail::assertNothingSent();
+        config(['mail.default' => 'smtp']);
+        Mail::shouldReceive('mailer')->with('smtp')->once()->andThrow(new RuntimeException('SMTP unavailable'));
+        $failed = $this->postJson('/api/v1/auth/recovery/request', ['email' => $user->email])->assertStatus(202);
+        $this->assertSame($unavailable->json('data'), $failed->json('data'));
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $user->email]);
+        $this->assertTrue(Hash::check('InitialSecret#2026', (string) $user->fresh()->password));
     }
 
     public function test_authenticated_password_change_rotates_secret_and_revokes_other_tokens(): void

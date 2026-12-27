@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Identity\Mail\VerifyAccountEmail;
+use App\Modules\Identity\Services\SecureAccountMail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,9 +24,7 @@ final class EmailVerificationController
         /** @var User $actor */
         $actor = $request->user();
         // Never deliver a verification secret using the default log/array mailer or an unencrypted SMTP connection.
-        if (config('mail.default') !== 'smtp' || config('mail.mailers.smtp.scheme') !== 'smtps'
-            || config('mail.mailers.smtp.url') || ! config('mail.mailers.smtp.host')
-            || ! filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL)) {
+        if (! SecureAccountMail::configured()) {
             return ApiResponse::error('EMAIL_DELIVERY_UNAVAILABLE', 'Secure email delivery is not configured.', 503, [], $request);
         }
 

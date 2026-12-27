@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Security;
 
 use App\Models\User;
+use App\Modules\Identity\Mail\RecoverAccountPassword;
 use App\Modules\Identity\Services\TotpMfaService;
 use App\Modules\Vouchers\Services\CustomerInventoryApprovalService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\SyntheticRoamingFixtures;
@@ -541,8 +543,18 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
      */
     public function test_11_password_recovery_security_invariants(): void
     {
+        Mail::fake();
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.scheme' => 'smtps',
+            'mail.mailers.smtp.host' => 'smtp.example.test',
+            'mail.mailers.smtp.url' => null,
+            'mail.from.address' => 'noreply@example.test',
+        ]);
         [$customer] = $this->registerCustomer('recover.sec@wifiroam.test', 'RecoverOld#2026');
         $this->assertSame(1, $customer->tokens()->count());
+
+        $customer->forceFill(['email_verified_at' => now('UTC')])->save();
 
         $unknownRes = $this->postJson('/api/v1/auth/recovery/request', ['email' => 'nobody@wifiroam.test']);
         $knownRes = $this->postJson('/api/v1/auth/recovery/request', ['email' => $customer->email]);
@@ -553,12 +565,13 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
         $storedHash = (string) DB::table('password_reset_tokens')->where('email', $customer->email)->value('token');
         $this->assertSame(64, strlen($storedHash));
 
-        // Replace with deterministic SHA-256 hash to verify single-use reset & session revocation
-        $plainToken = str_repeat('c', 64);
-        DB::table('password_reset_tokens')->where('email', $customer->email)->update([
-            'token' => hash('sha256', $plainToken),
-            'created_at' => now('UTC'),
-        ]);
+        $plainToken = '';
+        Mail::assertSent(RecoverAccountPassword::class, function (RecoverAccountPassword $mail) use (&$plainToken, $customer): bool {
+            $plainToken = $mail->recoveryToken;
+
+            return $mail->hasTo($customer->email);
+        });
+        $this->assertNotSame($plainToken, $storedHash);
 
         $this->postJson('/api/v1/auth/recovery/reset', [
             'email' => $customer->email,
