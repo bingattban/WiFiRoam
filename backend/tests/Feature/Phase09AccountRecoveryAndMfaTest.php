@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Identity\Mail\VerifyAccountEmail;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class Phase09AccountRecoveryAndMfaTest extends TestCase
@@ -54,6 +57,47 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
         $this->postJson('/api/v1/auth/login', $credentials)->assertUnauthorized();
         $this->postJson('/api/v1/auth/login', ['username' => 'LEGACY.NAME', 'password' => 'InitialSecret#2026'])
             ->assertOk()->assertJsonPath('data.user.id', $user->id);
+    }
+
+    public function test_email_verification_sends_only_to_owned_address_and_consumes_token_once(): void
+    {
+        Mail::fake();
+        config([
+            'mail.default' => 'log',
+            'mail.mailers.smtp.scheme' => 'smtps',
+            'mail.mailers.smtp.host' => 'smtp.example.test',
+            'mail.mailers.smtp.url' => null,
+            'mail.from.address' => 'noreply@example.test',
+        ]);
+        $user = User::query()->create([
+            'name' => 'Customer',
+            'email' => 'verify@example.test',
+            'password' => Hash::make('InitialSecret#2026'),
+            'status' => 'ACTIVE',
+        ]);
+        DB::table('role_user')->insert(['user_id' => $user->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/v1/auth/email/verification/request')->assertStatus(503);
+        Mail::assertNothingSent();
+        config(['mail.default' => 'smtp']);
+        $this->postJson('/api/v1/auth/email/verification/request', ['email' => 'other@example.test'])
+            ->assertStatus(202)->assertJsonPath('data.sent', true);
+        $token = '';
+        Mail::assertSent(VerifyAccountEmail::class, function (VerifyAccountEmail $mail) use (&$token): bool {
+            $token = $mail->verificationToken;
+
+            return $mail->hasTo('verify@example.test');
+        });
+        $this->assertDatabaseHas('email_verification_tokens', ['user_id' => $user->id, 'token_hash' => hash('sha256', $token)]);
+        $this->postJson('/api/v1/auth/email/verification/confirm', ['token' => str_repeat('0', 64)])->assertUnprocessable();
+        $this->travel(31)->minutes();
+        $this->postJson('/api/v1/auth/email/verification/confirm', ['token' => $token])->assertUnprocessable();
+        $this->travelBack();
+        $this->postJson('/api/v1/auth/email/verification/confirm', ['token' => $token])->assertOk()->assertJsonPath('data.verified', true);
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        $this->assertDatabaseMissing('email_verification_tokens', ['user_id' => $user->id]);
+        $this->postJson('/api/v1/auth/email/verification/confirm', ['token' => $token])->assertUnprocessable();
     }
 
     public function test_account_recovery_is_anti_enumerating_redacts_tokens_and_revokes_active_sessions(): void

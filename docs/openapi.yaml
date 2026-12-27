@@ -2535,6 +2535,41 @@ paths:
           description: Forbidden — RBAC or tenant isolation denied
         '422':
           description: Validation or domain rule violation
+  /api/v1/auth/email/verification/request:
+    post:
+      tags: ["Auth & Identity"]
+      summary: Request verification of the authenticated account email
+      security:
+        - bearerAuth: []
+      responses:
+        '202':
+          description: SMTP accepted the verification message
+        '422':
+          description: Email already verified or absent
+        '503':
+          description: Secure email delivery unavailable
+  /api/v1/auth/email/verification/confirm:
+    post:
+      tags: ["Auth & Identity"]
+      summary: Confirm ownership of the authenticated account email
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  pattern: '^[0-9a-f]{64}$'
+      responses:
+        '200':
+          description: Email verified
+        '422':
+          description: Invalid, expired or consumed token
   /api/v1/auth/me:
     get:
       tags:

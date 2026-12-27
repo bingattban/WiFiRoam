@@ -282,6 +282,7 @@ final class CustomerAccountService
                 if ($emailChanged) {
                     // Verification belongs to the previous address, not the user record alone.
                     $user->email_verified_at = null;
+                    DB::table('email_verification_tokens')->where('user_id', $user->id)->delete();
                 }
                 if ($identityChanged) {
                     $user->forceFill(['remember_token' => null]);
@@ -432,7 +433,7 @@ final class CustomerAccountService
             'email' => (string) $user->email,
             'status' => (string) $user->status,
             'account_status' => (string) $user->status,
-            'email_verification_status' => $user->email_verified_at !== null ? 'VERIFIED' : 'NOT_REQUIRED',
+            'email_verification_status' => $user->email_verified_at !== null ? 'VERIFIED' : 'PENDING',
             'phone' => $profile?->phone,
             'address' => $profile?->address,
             'created_at' => (string) $user->created_at,

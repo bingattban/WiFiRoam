@@ -200,3 +200,10 @@ Synchronized with the current OpenAPI route register:
   - `GET /finance/accounting-dashboard` (separates non-revenue prepaid liabilities from consumption-only recognized revenue, commissions, settlements, and outstanding obligations)
 - **Network Owner (Partner) Financial Dashboard**:
   - `GET /api/v1/partner/financial-dashboard` (scoped strictly to authorized partner networks; excludes completed settlements from outstanding balances).
+
+
+### Authenticated email ownership verification (GAP-002)
+
+- POST /api/v1/auth/email/verification/request (3/min): sends a 30-minute single-use token to the authenticated account's existing email using administrator-configured SMTPS. No recipient override. Returns 202 only when SMTP accepts the message, 503 if unavailable or failed.
+- POST /api/v1/auth/email/verification/confirm (5/min): accepts the token in the JSON body; checks authenticated account, address, expiry and token hash inside a transaction. Returns 200 on verification, 422 for invalid/expired/replayed tokens.
+- Customer profile exposes PENDING/VERIFIED; verification is not yet an access gate. Admin/partner MFA enrollment restrictions still apply. Configure MAIL_MAILER=smtp, MAIL_SCHEME=smtps, MAIL_HOST, MAIL_PORT (typically 465), MAIL_USERNAME, MAIL_PASSWORD and MAIL_FROM_ADDRESS in the protected application environment, not Git. No SMTP URL overrides or log mail delivery allowed. Actual provider delivery must be qualified separately.
