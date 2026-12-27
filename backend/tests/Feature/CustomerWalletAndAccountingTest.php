@@ -728,10 +728,24 @@ final class CustomerWalletAndAccountingTest extends TestCase
         ])->assertCreated();
         $customer = User::query()->findOrFail((int) $reg->json('data.user.id'));
 
+        // Existing verified email and remotely active sessions must not survive a sensitive change.
+        $customer->forceFill(['email_verified_at' => now('UTC')])->save();
+        $customer->createToken('second-device', ['customer_account']);
+        $this->assertSame(2, $customer->tokens()->count());
+        DB::table('sessions')->insert([
+            'id' => 'customer-identity-change-session',
+            'user_id' => $customer->id,
+            'payload' => base64_encode('test-session'),
+            'last_activity' => now()->timestamp,
+        ]);
+        $this->postJson('/api/v1/auth/recovery/request', ['email' => $customer->email])->assertStatus(202);
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => 'modify.me@example.com']);
+
         // Customer submits modification request
         Sanctum::actingAs($customer);
         $modRes = $this->postJson('/api/v1/customer/modification-requests', [
             'requested_name' => 'Updated Official Name',
+            'requested_email' => 'updated.modify@example.com',
             'requested_phone' => '777999888',
             'requested_address' => 'Mukalla, Hadramout',
             'reason' => 'Updated phone number and address',
@@ -742,11 +756,29 @@ final class CustomerWalletAndAccountingTest extends TestCase
         Sanctum::actingAs($admin);
         $this->postJson('/api/v1/admin/customer-modification-requests/'.$modId.'/review', [
             'decision' => 'APPROVED',
+        ])->assertStatus(422);
+        $this->assertSame('modify.me@example.com', $customer->fresh()->email);
+        $this->assertSame(2, $customer->tokens()->count());
+
+        $this->postJson('/api/v1/admin/customer-modification-requests/'.$modId.'/review', [
+            'decision' => 'APPROVED',
             'review_notes' => 'Verified customer identity',
         ])->assertOk()->assertJsonPath('data.modification_request.status', 'APPROVED');
 
         $this->assertSame('Updated Official Name', DB::table('users')->where('id', $customer->id)->value('name'));
         $this->assertSame('777999888', DB::table('customer_profiles')->where('user_id', $customer->id)->value('phone'));
+
+        $this->assertSame('updated.modify@example.com', $customer->fresh()->email);
+        $this->assertNull($customer->fresh()->email_verified_at);
+        $this->assertSame(0, $customer->tokens()->count());
+        $this->assertDatabaseMissing('sessions', ['id' => 'customer-identity-change-session']);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'modify.me@example.com']);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'updated.modify@example.com']);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'modify.me@example.com',
+            'password' => 'CustomerPass#2026',
+        ])->assertUnauthorized();
 
         // Admin suspends customer with reason -> customer login blocked
         $this->patchJson('/api/v1/admin/customers/'.$customer->id.'/status', [
@@ -755,7 +787,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         ])->assertOk()->assertJsonPath('data.customer.status', 'SUSPENDED');
 
         $this->postJson('/api/v1/auth/login', [
-            'email' => 'modify.me@example.com',
+            'email' => 'updated.modify@example.com',
             'password' => 'CustomerPass#2026',
         ])->assertForbidden()->assertJsonPath('error.code', 'ACCOUNT_INACTIVE');
 
@@ -766,7 +798,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         ])->assertOk()->assertJsonPath('data.customer.status', 'ACTIVE');
 
         $this->postJson('/api/v1/auth/login', [
-            'email' => 'modify.me@example.com',
+            'email' => 'updated.modify@example.com',
             'password' => 'CustomerPass#2026',
         ])->assertOk();
     }
