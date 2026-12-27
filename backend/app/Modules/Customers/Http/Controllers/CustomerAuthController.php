@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Customers\Services\CustomerAccountService;
+use App\Modules\Identity\Services\IdentityReadiness;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -22,7 +23,7 @@ final class CustomerAuthController extends Controller
 
     /**
      * Public self-registration for ordinary customer accounts.
-     * Mandatory email verification and mandatory phone verification are NOT required.
+     * Phone verification is not required; supplied email is gated during staged identity rollout.
      */
     public function register(Request $request): JsonResponse
     {
@@ -37,6 +38,8 @@ final class CustomerAuthController extends Controller
             'password' => ['required', 'string', 'max:128', Password::min(8)->numbers()->symbols(), 'regex:/[\p{P}\p{S}]/u', 'confirmed'],
             'phone' => ['required', 'string', 'max:32'],
             'address' => ['nullable', 'string', 'max:255'],
+            'terms_version_id' => [IdentityReadiness::enforced() ? 'required' : 'nullable', 'integer', 'min:1'],
+            'accepted_terms' => [IdentityReadiness::enforced() || $request->filled('terms_version_id') ? 'required' : 'sometimes', 'accepted'],
         ]);
 
         try {
@@ -48,6 +51,7 @@ final class CustomerAuthController extends Controller
                 address: isset($validated['address']) ? (string) $validated['address'] : null,
                 request: $request,
                 username: isset($validated['username']) ? (string) $validated['username'] : null,
+                termsVersionId: isset($validated['terms_version_id']) ? (int) $validated['terms_version_id'] : null,
             );
         } catch (DomainException $e) {
             $status = str_contains($e->getMessage(), 'EMAIL_ALREADY_REGISTERED') || str_contains($e->getMessage(), 'USERNAME_ALREADY_IN_USE') || str_contains($e->getMessage(), 'PHONE_UNAVAILABLE') ? 409 : 422;
@@ -80,6 +84,7 @@ final class CustomerAuthController extends Controller
                 'partner_ids' => [],
                 'mfa_enabled' => false,
                 'requires_mfa' => false,
+                'identity_readiness' => IdentityReadiness::state($user),
             ],
             'wallet' => $result['wallet'],
         ], 201, $request);

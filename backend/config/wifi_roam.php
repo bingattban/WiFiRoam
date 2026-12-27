@@ -13,6 +13,7 @@ return [
     'require_ledger_backed_funding' => (bool) env('WIFI_ROAM_REQUIRE_LEDGER_BACKED_FUNDING', false),
     // Staged identity rollout: do not activate until all account-creation paths are migrated.
     'require_username_transition' => false,
+    'require_identity_readiness' => (bool) env('WIFI_ROAM_REQUIRE_IDENTITY_READINESS', false),
     'password_recovery_ttl_minutes' => (int) env('WIFI_ROAM_PASSWORD_RECOVERY_TTL_MINUTES', 60),
     'radius' => [
         'interim_update_seconds' => (int) env('WIFI_ROAM_INTERIM_UPDATE_SECONDS', 300), // OD-20261220 [N]: 300s (5 minutes)

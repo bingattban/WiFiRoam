@@ -6,6 +6,7 @@ namespace App\Modules\Onboarding\Http\Controllers;
 
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Identity\Services\IdentityReadiness;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class PublicOnboardingController
             ->orderByDesc('published_at')->orderByDesc('id')
             ->first(['id', 'version', 'terms_ar', 'terms_en', 'privacy_ar', 'privacy_en', 'published_at']);
 
-        return ApiResponse::ok(['version' => $version], request: $request)->header('Cache-Control', 'no-store');
+        return ApiResponse::ok(['version' => $version, 'identity_gate_enabled' => IdentityReadiness::enforced()], request: $request)->header('Cache-Control', 'no-store');
     }
 
     public function apply(Request $request, AuditLogger $audit): JsonResponse

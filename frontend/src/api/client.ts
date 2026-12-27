@@ -904,6 +904,13 @@ export async function reconcileAdminSession(
   return payload.data;
 }
 
+export interface IdentityReadiness {
+  enforced: boolean;
+  email_required: boolean;
+  terms_required: boolean;
+  terms_version_id: number | null;
+}
+
 export interface AuthUserProfile {
   id: number;
   name: string;
@@ -916,6 +923,7 @@ export interface AuthUserProfile {
   mfa_enabled?: boolean;
   requires_mfa?: boolean;
   mfa_enrollment_required?: boolean;
+  identity_readiness?: IdentityReadiness;
 }
 
 export async function loginWithCredentials(
@@ -948,6 +956,23 @@ export async function loginWithCredentials(
     data: { token: string; mfa_enrollment_required?: boolean; user: AuthUserProfile };
   };
   return payload.data;
+}
+
+export async function fetchIdentityReadiness(token: string): Promise<IdentityReadiness> {
+  const res = await fetch('/api/v1/auth/me', { headers: authHeaders(token) });
+  if (!res.ok) throw new Error('HTTP_' + res.status);
+  const payload = (await res.json()) as { data: AuthUserProfile };
+  if (!payload.data.identity_readiness) throw new Error('IDENTITY_STATUS_UNAVAILABLE');
+  return payload.data.identity_readiness;
+}
+
+export async function acceptAccountTerms(token: string, versionId: number): Promise<void> {
+  const res = await fetch('/api/v1/auth/legal/accept', {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ terms_version_id: versionId, accepted_terms: true }),
+  });
+  if (!res.ok) throw new Error('HTTP_' + res.status);
 }
 
 export async function logoutPortal(token: string): Promise<void> {

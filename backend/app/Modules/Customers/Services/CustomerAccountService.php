@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use App\Modules\Identity\Services\AccountPhoneIdentity;
+use App\Modules\Identity\Services\IdentityReadiness;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -26,7 +27,7 @@ final class CustomerAccountService
 
     /**
      * Public self-registration for ordinary customer accounts.
-     * Does NOT require mandatory email or phone verification.
+     * Phone ownership is not required; staged account readiness is enforced on the server.
      * Always assigns ONLY the restricted `customer_account` role and initializes a zero-balance internal wallet.
      *
      * @return array{user: User, token: string, expires_at_utc: string, wallet: array<string, mixed>}
@@ -39,6 +40,7 @@ final class CustomerAccountService
         ?string $address = null,
         ?Request $request = null,
         ?string $username = null,
+        ?int $termsVersionId = null,
     ): array {
         $normalizedEmail = $email !== null && trim($email) !== '' ? strtolower(trim($email)) : null;
         $normalizedUsername = $username !== null ? strtolower(trim($username)) : null;
@@ -74,7 +76,8 @@ final class CustomerAccountService
             $trimmedPhone,
             $trimmedAddress,
             $currency,
-            $request
+            $request,
+            $termsVersionId
         ): array {
             $roleId = $this->ensureCustomerRoleId();
             $nowUtc = Carbon::now('UTC');
@@ -92,6 +95,11 @@ final class CustomerAccountService
                 'user_id' => $user->id,
                 'role_id' => $roleId,
             ]);
+
+            if (($termsVersionId !== null || IdentityReadiness::enforced())
+                && ($termsVersionId === null || ! IdentityReadiness::acceptCurrent($user, $termsVersionId))) {
+                throw new DomainException('LEGAL_VERSION_UNAVAILABLE: Accept the current published terms.');
+            }
 
             AccountPhoneIdentity::assign((int) $user->id, $trimmedPhone);
 
@@ -115,6 +123,7 @@ final class CustomerAccountService
                     'email' => $normalizedEmail,
                     'wallet_id' => (int) $wallet->id,
                     'currency_code' => $currency,
+                    'terms_version_id' => $termsVersionId,
                 ],
                 request: $request,
             );

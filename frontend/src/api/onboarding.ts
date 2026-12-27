@@ -89,7 +89,8 @@ async function call<T>(path: string, token?: string, method = 'GET', body?: obje
   return ((await response.json()) as { data: T }).data;
 }
 
-export const legalPublic = () => call<{ version: LegalVersion | null }>('/public/legal');
+export const legalPublic = () =>
+  call<{ version: LegalVersion | null; identity_gate_enabled?: boolean }>('/public/legal');
 export const submitApplication = (body: ApplicationInput) =>
   call<Receipt & { receipt_expires_at: string; status: ApplicationStatus }>(
     '/public/partner-applications',
