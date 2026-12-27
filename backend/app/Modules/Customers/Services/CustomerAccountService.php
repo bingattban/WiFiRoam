@@ -37,8 +37,17 @@ final class CustomerAccountService
         ?string $phone = null,
         ?string $address = null,
         ?Request $request = null,
+        ?string $username = null,
     ): array {
         $normalizedEmail = strtolower(trim($email));
+        $normalizedUsername = $username !== null ? strtolower(trim($username)) : null;
+        if (($normalizedUsername === null && config('wifi_roam.require_username_transition', false))
+            || ($normalizedUsername !== null && preg_match(User::USERNAME_PATTERN, $normalizedUsername) !== 1)) {
+            throw new DomainException('INVALID_USERNAME: A valid username is required.');
+        }
+        if ($normalizedUsername !== null && User::query()->where('username', $normalizedUsername)->exists()) {
+            throw new DomainException('USERNAME_ALREADY_IN_USE: Choose another username.');
+        }
         $trimmedName = trim($name);
         $trimmedPhone = $phone !== null && trim($phone) !== '' ? trim($phone) : null;
         $trimmedAddress = $address !== null && trim($address) !== '' ? trim($address) : null;
@@ -56,6 +65,7 @@ final class CustomerAccountService
         [$user, $wallet] = DB::transaction(function () use (
             $trimmedName,
             $normalizedEmail,
+            $normalizedUsername,
             $password,
             $trimmedPhone,
             $trimmedAddress,
@@ -68,6 +78,7 @@ final class CustomerAccountService
             $user = User::query()->create([
                 'name' => $trimmedName,
                 'email' => $normalizedEmail,
+                'username' => $normalizedUsername,
                 'password' => $password,
                 'status' => 'ACTIVE',
                 'mfa_enabled' => false,

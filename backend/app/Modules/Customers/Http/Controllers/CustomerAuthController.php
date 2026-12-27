@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Customers\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Customers\Services\CustomerAccountService;
 use DomainException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,6 +31,7 @@ final class CustomerAuthController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],
+            'username' => [config('wifi_roam.require_username_transition', false) ? 'required' : 'nullable', 'string', 'regex:'.User::USERNAME_PATTERN],
             'email' => ['required', 'email', 'max:191'],
             'password' => ['required', 'string', 'min:8', 'max:128', 'confirmed'],
             'phone' => ['nullable', 'string', 'max:32'],
@@ -43,11 +46,21 @@ final class CustomerAuthController extends Controller
                 phone: isset($validated['phone']) ? (string) $validated['phone'] : null,
                 address: isset($validated['address']) ? (string) $validated['address'] : null,
                 request: $request,
+                username: isset($validated['username']) ? (string) $validated['username'] : null,
             );
         } catch (DomainException $e) {
-            $status = str_contains($e->getMessage(), 'EMAIL_ALREADY_REGISTERED') ? 409 : 422;
+            $status = str_contains($e->getMessage(), 'EMAIL_ALREADY_REGISTERED') || str_contains($e->getMessage(), 'USERNAME_ALREADY_IN_USE') ? 409 : 422;
 
             return ApiResponse::error('REGISTRATION_FAILED', $e->getMessage(), $status, [], $request);
+        } catch (UniqueConstraintViolationException $e) {
+            if (isset($validated['username']) && User::query()->where('username', strtolower((string) $validated['username']))->exists()) {
+                return ApiResponse::error('REGISTRATION_FAILED', 'USERNAME_ALREADY_IN_USE: Choose another username.', 409, [], $request);
+            }
+            if (User::query()->where('email', strtolower(trim((string) $validated['email'])))->exists()) {
+                return ApiResponse::error('REGISTRATION_FAILED', 'EMAIL_ALREADY_REGISTERED: An account with this email already exists.', 409, [], $request);
+            }
+
+            throw $e;
         }
 
         $user = $result['user'];
@@ -60,6 +73,7 @@ final class CustomerAuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'username' => $user->username,
                 'roles' => $user->roleSlugs(),
                 'portal_layer' => $user->portalLayer(),
                 'partner_ids' => [],

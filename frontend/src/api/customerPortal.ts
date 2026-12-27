@@ -76,6 +76,7 @@ export interface CustomerRegistrationResult {
   user: {
     id: number;
     name: string;
+    username?: string | null;
     email: string;
     roles: string[];
     portal_layer: 'CUSTOMER';
@@ -404,6 +405,7 @@ export interface PartnerFinancialDashboardResponse {
 // Public Customer Registration
 export function registerCustomerAccount(input: {
   name: string;
+  username: string;
   email: string;
   password: string;
   password_confirmation: string;

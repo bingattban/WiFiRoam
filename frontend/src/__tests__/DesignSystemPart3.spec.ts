@@ -129,6 +129,7 @@ describe('Phase 20 Part 03 (Steps 20.7–20.8)', () => {
     });
 
     await admin.find('#admin-account-name').setValue('Tariq Admin');
+    await admin.find('#admin-account-username').setValue('tariq.admin');
     await admin.find('#admin-account-email').setValue('tariq@wifiroam.test');
     await admin.find('#admin-account-password').setValue('StrongPass123!');
 
@@ -144,6 +145,10 @@ describe('Phase 20 Part 03 (Steps 20.7–20.8)', () => {
     await admin.find('[data-testid="identity-admin-card"] form').trigger('submit');
     await flushPromises();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/v1/admin/users',
+      expect.objectContaining({ body: expect.stringContaining('"username":"tariq.admin"') }),
+    );
     expect(
       admin.find('[data-testid="identity-admin-card"] [data-responsive-table="true"]').text(),
     ).toContain('Tariq Admin');

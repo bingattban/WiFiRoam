@@ -27,6 +27,7 @@ const ar = computed(() => props.locale === 'ar');
 const isCustomerLayer = computed(() => props.layer === 'CUSTOMER');
 const mode = ref<'signIn' | 'register' | 'requestRecovery' | 'resetPassword'>('signIn');
 const fullName = ref('');
+const registrationUsername = ref('');
 const email = ref('');
 const newUsername = ref('');
 const usernameSetup = ref(false);
@@ -198,6 +199,12 @@ async function submitRegister() {
   if (busy.value) return;
   error.value = '';
   notice.value = '';
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/.test(registrationUsername.value.trim())) {
+    error.value = ar.value
+      ? 'أدخل اسم مستخدم صالحًا من 3 إلى 64 حرفًا أو رقمًا.'
+      : 'Enter a valid username of 3–64 characters.';
+    return;
+  }
   if (password.value.length < 8 || password.value !== confirmation.value) {
     error.value = ar.value
       ? 'يجب أن تكون كلمة المرور 8 أحرف على الأقل ومطابقة للتأكيد.'
@@ -208,6 +215,7 @@ async function submitRegister() {
   try {
     const result = await registerCustomerAccount({
       name: fullName.value.trim(),
+      username: registrationUsername.value.trim(),
       email: email.value.trim(),
       phone: phone.value.trim() || undefined,
       password: password.value,
@@ -215,6 +223,7 @@ async function submitRegister() {
     });
     if (!disposed) {
       session.setAuthenticatedSession(result.token, result.user.roles, null);
+      registrationUsername.value = '';
       clearCredentials();
     }
   } catch (err) {
@@ -513,6 +522,21 @@ async function resetPassword() {
           type="text"
           :label="ar ? 'الاسم الكامل' : 'Full name'"
           autocomplete="name"
+          required
+          :disabled="busy"
+        />
+        <UiInput
+          id="customer-register-username"
+          v-model="registrationUsername"
+          :label="ar ? 'اسم المستخدم' : 'Username'"
+          :hint="
+            ar
+              ? 'استخدم الحروف الإنجليزية والأرقام والنقطة والشرطة والشرطة السفلية.'
+              : 'Use English letters, digits, dots, hyphens and underscores.'
+          "
+          :minlength="3"
+          autocomplete="username"
+          dir="ltr"
           required
           :disabled="busy"
         />

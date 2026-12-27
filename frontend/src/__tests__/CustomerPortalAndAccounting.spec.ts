@@ -67,6 +67,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     expect(wrapper.find('[data-testid="customer-register-form"]').exists()).toBe(true);
 
     await wrapper.find('#customer-register-name').setValue('أحمد العميل');
+    await wrapper.find('#customer-register-username').setValue('ahmad.customer');
     await wrapper.find('#customer-register-email').setValue('ahmad@example.com');
     await wrapper.find('#customer-register-password').setValue('StrongPass123!');
     await wrapper.find('#customer-register-confirm').setValue('StrongPass123!');
@@ -80,7 +81,10 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     expect(session.canAccessPartnerPortal).toBe(false);
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/v1/auth/customer/register'),
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('"username":"ahmad.customer"'),
+      }),
     );
   });
 
