@@ -28,7 +28,7 @@ export interface AdminUser {
   name: string;
   username?: string | null;
   email: string | null;
-  status: 'ACTIVE' | 'SUSPENDED';
+  status: 'ACTIVE' | 'SUSPENDED' | 'SECURITY_SUSPENDED';
   mfa_enabled?: boolean;
   roles: string[];
 }

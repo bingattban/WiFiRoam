@@ -95,6 +95,10 @@ final class IdentityAdminController extends Controller
             'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
         ]);
 
+        if (in_array($validated['role_slug'], User::CUSTOMER_ROLES, true) && ($validated['status'] ?? 'ACTIVE') !== 'ACTIVE') {
+            return ApiResponse::error('CUSTOMER_STATUS_WORKFLOW_REQUIRED', 'Use the reviewed customer status workflow after creating the account.', 422, [], $request);
+        }
+
         $role = DB::table('roles')->where('slug', $validated['role_slug'])->first();
         $isPartner = in_array($validated['role_slug'], User::PARTNER_ROLES, true);
         if ($isPartner !== isset($validated['partner_id'])) {
@@ -244,7 +248,14 @@ final class IdentityAdminController extends Controller
             }
         }
 
-        DB::transaction(function () use ($target, $validated): void {
+        $updated = DB::transaction(function () use ($target, $validated): bool {
+            $target = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            // No alternate administrative path may reactivate a held customer or convert roles.
+            if ($target->hasAnyRole(User::CUSTOMER_ROLES)
+                || (isset($validated['role_slug']) && in_array($validated['role_slug'], User::CUSTOMER_ROLES, true))) {
+                return false;
+            }
+
             if (isset($validated['status'])) {
                 $target->status = $validated['status'];
                 $target->save();
@@ -272,7 +283,14 @@ final class IdentityAdminController extends Controller
                 }
             }
             $target->tokens()->delete();
-        });
+
+            return true;
+        }, 3);
+
+        if (! $updated) {
+            return ApiResponse::error('CUSTOMER_STATUS_WORKFLOW_REQUIRED', 'Customer accounts use a separate lifecycle and cannot be converted.', 422, [], $request);
+        }
+        $target->refresh();
 
         $this->audit->record(
             action: 'identity.user_updated',

@@ -191,7 +191,7 @@ Synchronized with the current OpenAPI route register:
   - `GET /modification-requests`, `POST /modification-requests` (`throttle:15,1`)
   - Account security via `POST /api/v1/auth/password` (revokes other sessions) and `POST /api/v1/auth/recovery/request` + `POST /api/v1/auth/recovery/reset`.
 - **Admin Customer & Financial Accounting (`/api/v1/admin/*`)**:
-  - `GET /customers`, `GET /customers/{customerId}`, `PATCH /customers/{customerId}/status` (revokes tokens on suspension)
+  - `GET /customers`, `GET /customers/{customerId}`, `PATCH /customers/{customerId}/status` (reviewed customer lifecycle: `SUSPENDED` = administrative hold, `SECURITY_SUSPENDED` = security hold, `ACTIVE` = explicitly reviewed reactivation. Requires a reason; optional future `review_at_utc` in UTC `YYYY-MM-DDTHH:mm:ssZ` is a review deadline, not automatic reactivation. All sessions and outstanding recovery credentials are revoked on a status change. In-app notice is recorded; external delivery is not asserted.)
   - `POST /customers/{customerId}/wallet/fund` (controlled idempotent direct funding)
   - `GET /wallet-recharge-requests`, `POST /wallet-recharge-requests/{requestId}/approve` (supports custom `approved_amount` + `review_notes`), `POST /wallet-recharge-requests/{requestId}/reject`
   - `GET /customer-modification-requests`, `POST /customer-modification-requests/{requestId}/review`

@@ -83,7 +83,7 @@ final class AdminCustomerController extends Controller
             });
         }
 
-        if (in_array($status, ['ACTIVE', 'SUSPENDED'], true)) {
+        if (in_array($status, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED'], true)) {
             $query->where('u.status', $status);
         }
 
@@ -231,8 +231,9 @@ final class AdminCustomerController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => ['required', 'in:ACTIVE,SUSPENDED'],
+            'status' => ['required', 'in:ACTIVE,SUSPENDED,SECURITY_SUSPENDED'],
             'reason' => ['required', 'string', 'min:3', 'max:500'],
+            'review_at_utc' => ['nullable', 'date_format:Y-m-d\TH:i:s\Z', 'after:now', 'prohibited_if:status,ACTIVE'],
         ]);
 
         try {
@@ -242,6 +243,7 @@ final class AdminCustomerController extends Controller
                 reason: (string) $validated['reason'],
                 actorUserId: (int) $actor->id,
                 request: $request,
+                reviewAtUtc: $validated['review_at_utc'] ?? null,
             );
         } catch (DomainException $e) {
             return ApiResponse::error('STATUS_UPDATE_FAILED', $e->getMessage(), 422, [], $request);

@@ -974,6 +974,57 @@ final class CustomerWalletAndAccountingTest extends TestCase
         ])->assertOk();
     }
 
+    public function test_security_suspension_revokes_sessions_and_requires_reviewed_reactivation(): void
+    {
+        $admin = $this->createUserWithRole('status.admin@example.test', 'super_admin');
+        $customer = $this->createUserWithRole('status.customer@example.test', 'customer_account');
+        $customer->forceFill(['remember_token' => 'old-remember-token'])->save();
+        $customer->createToken('existing-customer-session');
+        DB::table('sessions')->insert([
+            'id' => 'status-customer-session',
+            'user_id' => $customer->id,
+            'payload' => '',
+            'last_activity' => time(),
+        ]);
+        $reviewAt = Carbon::now('UTC')->addDay()->format('Y-m-d\TH:i:s\Z');
+
+        Sanctum::actingAs($admin);
+        $path = '/api/v1/admin/customers/'.$customer->id.'/status';
+        $this->patchJson($path, [
+            'status' => 'SECURITY_SUSPENDED',
+            'reason' => 'Investigate suspicious sign-in',
+            'review_at_utc' => Carbon::now('UTC')->subDay()->format('Y-m-d\TH:i:s\Z'),
+        ])->assertUnprocessable();
+        $this->assertSame('ACTIVE', $customer->fresh()->status);
+
+        $this->patchJson($path, [
+            'status' => 'SECURITY_SUSPENDED',
+            'reason' => 'Investigate suspicious sign-in',
+            'review_at_utc' => $reviewAt,
+        ])->assertOk()
+            ->assertJsonPath('data.customer.status', 'SECURITY_SUSPENDED')
+            ->assertJsonPath('data.customer.review_at_utc', $reviewAt);
+        $this->assertSame(0, $customer->tokens()->count());
+        $this->assertNull($customer->fresh()->remember_token);
+        $this->assertDatabaseMissing('sessions', ['id' => 'status-customer-session']);
+        $this->assertDatabaseHas('notifications', ['user_id' => $customer->id, 'event_type' => 'CUSTOMER_ACCOUNT_STATUS_CHANGED']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'customer.account_suspended', 'target_id' => (string) $customer->id]);
+
+        $this->patchJson('/api/v1/admin/users/'.$customer->id, ['status' => 'ACTIVE'])
+            ->assertUnprocessable()->assertJsonPath('error.code', 'CUSTOMER_STATUS_WORKFLOW_REQUIRED');
+        $this->patchJson('/api/v1/admin/users/'.$customer->id, ['role_slug' => 'support_agent'])
+            ->assertUnprocessable()->assertJsonPath('error.code', 'CUSTOMER_STATUS_WORKFLOW_REQUIRED');
+        $this->postJson('/api/v1/auth/login', [
+            'email' => $customer->email,
+            'password' => 'StrongPass#2026',
+        ])->assertForbidden()->assertJsonPath('error.code', 'ACCOUNT_INACTIVE');
+
+        $this->patchJson($path, ['status' => 'ACTIVE', 'reason' => 'Security review cleared'])
+            ->assertOk()->assertJsonPath('data.customer.status', 'ACTIVE')->assertJsonPath('data.customer.review_at_utc', null);
+        $this->assertNull($customer->fresh()->customer_status_review_at_utc);
+        $this->assertSame(0, $customer->tokens()->count());
+    }
+
     public function test_failed_card_allocation_rolls_back_atomically_without_deducting_wallet_balance(): void
     {
         $admin = $this->createUserWithRole('admin.rollback@example.com', 'super_admin');
