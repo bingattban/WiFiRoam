@@ -61,6 +61,7 @@ export interface CustomerWalletSummary {
 }
 
 export interface CustomerProfileSummary {
+  email_verification_status?: 'VERIFIED' | 'PENDING' | 'NOT_REQUIRED';
   id: number;
   name: string;
   email: string;
@@ -415,6 +416,23 @@ export function registerCustomerAccount(input: {
   return apiRequest<CustomerRegistrationResult>('/auth/customer/register', {
     method: 'POST',
     body: input,
+  });
+}
+
+export function requestCustomerEmailVerification(
+  token: string,
+): Promise<{ sent: boolean; ttl_minutes: number }> {
+  return apiRequest('/auth/email/verification/request', { method: 'POST', token });
+}
+
+export function confirmCustomerEmailVerification(
+  token: string,
+  verificationToken: string,
+): Promise<{ verified: boolean }> {
+  return apiRequest('/auth/email/verification/confirm', {
+    method: 'POST',
+    token,
+    body: { token: verificationToken },
   });
 }
 

@@ -8,6 +8,7 @@ use App\Modules\Branding\Http\Controllers\BrandingController;
 use App\Modules\Exports\Http\Controllers\ExportsPrintController;
 use App\Modules\Finance\Http\Controllers\LedgerAdminController;
 use App\Modules\Identity\Http\Controllers\AuthController;
+use App\Modules\Identity\Http\Controllers\EmailVerificationController;
 use App\Modules\Identity\Http\Controllers\GuestVoucherContractController;
 use App\Modules\Identity\Http\Controllers\IdentityAdminController;
 use App\Modules\Identity\Http\Middleware\EnsureMfaNotPending;
@@ -70,6 +71,10 @@ Route::prefix('v1')->group(function (): void {
         require __DIR__.'/stitch_partner_auth.php';
         require __DIR__.'/customer_portal_auth.php';
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
+        Route::post('/auth/email/verification/request', [EmailVerificationController::class, 'requestVerification'])
+            ->middleware('throttle:3,1,email-verification-request')->name('api.v1.auth.email.verification.request');
+        Route::post('/auth/email/verification/confirm', [EmailVerificationController::class, 'confirm'])
+            ->middleware('throttle:5,1,email-verification-confirm')->name('api.v1.auth.email.verification.confirm');
 
         // Phase 24.1 & 24.3: Protected Service Health & Operations Metrics
         Route::get('/admin/monitoring/health', [MonitoringHealthController::class, 'deepHealth'])->name('api.v1.admin.monitoring.health');

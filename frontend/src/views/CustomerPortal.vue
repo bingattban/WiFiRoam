@@ -24,6 +24,8 @@ import {
 import {
   ApiRequestError,
   changeCustomerPassword,
+  confirmCustomerEmailVerification,
+  requestCustomerEmailVerification,
   fetchCustomerCardDetail,
   fetchCustomerCardsCatalog,
   fetchCustomerDashboard,
@@ -155,6 +157,7 @@ const modEmail = ref('');
 const modPhone = ref('');
 const modAddress = ref('');
 const modReason = ref('');
+const emailVerificationToken = ref('');
 
 // Security / password state
 const currentPassword = ref('');
@@ -489,6 +492,53 @@ async function handleSubmitRecharge() {
     await syncAll();
   } catch (err) {
     handleApiError(err, 'تعذر إرسال طلب الشحن.', 'Failed to submit recharge request.');
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function sendEmailVerification() {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = null;
+  notice.value = null;
+  try {
+    const result = await requestCustomerEmailVerification(props.authToken);
+    if (!result.sent) throw new Error('EMAIL_DELIVERY_FAILED');
+    emailVerificationToken.value = '';
+    notice.value = t(
+      'تم إرسال رمز التحقق إلى بريدك. صالح لمدة 30 دقيقة.',
+      'Verification token sent to your email. It expires in 30 minutes.',
+    );
+  } catch {
+    error.value = t(
+      'تعذر إرسال رمز البريد. تحقق من إعدادات الإرسال مع الإدارة.',
+      'Unable to send the token. Contact administration about email delivery.',
+    );
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function verifyEmail() {
+  if (busy.value) return;
+  busy.value = true;
+  notice.value = null;
+  error.value = null;
+  try {
+    const result = await confirmCustomerEmailVerification(
+      props.authToken,
+      emailVerificationToken.value.trim(),
+    );
+    if (!result.verified) throw new Error('EMAIL_VERIFICATION_FAILED');
+    emailVerificationToken.value = '';
+    await syncAll();
+    notice.value = t('تم التحقق من بريدك الإلكتروني.', 'Your email address has been verified.');
+  } catch {
+    error.value = t(
+      'رمز التحقق غير صالح أو منتهي الصلاحية.',
+      'Verification failed. The token may be invalid or expired.',
+    );
   } finally {
     busy.value = false;
   }
@@ -1584,6 +1634,48 @@ onMounted(() => {
           <div>
             <strong>{{ t('العنوان:', 'Address:') }}</strong> {{ dashboard.profile.address || '—' }}
           </div>
+        </div>
+        <div
+          v-if="dashboard?.profile.email && dashboard.profile.email_verification_status"
+          class="mb-4 space-y-3"
+        >
+          <StatusBadge
+            :tone="
+              dashboard.profile.email_verification_status === 'VERIFIED' ? 'success' : 'warning'
+            "
+            :label="
+              dashboard.profile.email_verification_status === 'VERIFIED'
+                ? t('البريد موثق', 'Email verified')
+                : t('البريد غير موثق', 'Email unverified')
+            "
+          />
+          <form
+            v-if="dashboard.profile.email_verification_status !== 'VERIFIED'"
+            data-testid="email-verification-form"
+            class="space-y-2"
+            @submit.prevent="verifyEmail"
+          >
+            <UiButton
+              type="button"
+              variant="secondary"
+              :disabled="busy"
+              data-testid="send-email-verification"
+              @click="sendEmailVerification"
+            >
+              {{ t('إرسال رمز التحقق', 'Send verification token') }}
+            </UiButton>
+            <UiInput
+              id="customer-email-verification-token"
+              v-model="emailVerificationToken"
+              dir="ltr"
+              :label="t('رمز التحقق من البريد', 'Email verification token')"
+              required
+              :disabled="busy"
+            />
+            <UiButton type="submit" :loading="busy">{{
+              t('تحقق من البريد', 'Verify email')
+            }}</UiButton>
+          </form>
         </div>
         <form class="space-y-3" @submit.prevent="handleSubmitModification">
           <UiInput

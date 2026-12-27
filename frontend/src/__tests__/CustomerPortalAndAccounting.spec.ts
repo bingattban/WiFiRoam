@@ -89,8 +89,17 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
   });
 
   it('renders CustomerPortal wallet balance, available cards, and atomic card purchase flow', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    let verified = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url.endsWith('/auth/email/verification/request')) {
+        return jsonResponse({ data: { sent: true, ttl_minutes: 30 } }, 202);
+      }
+      if (url.endsWith('/auth/email/verification/confirm')) {
+        expect(JSON.parse(String(init?.body))).toEqual({ token: 'a'.repeat(64) });
+        verified = true;
+        return jsonResponse({ data: { verified: true } });
+      }
       if (url.includes('/api/v1/customer/dashboard')) {
         return jsonResponse({
           data: {
@@ -98,6 +107,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
               id: 42,
               name: 'Sara Customer',
               email: 'sara@example.com',
+              email_verification_status: verified ? 'VERIFIED' : 'PENDING',
               phone: null,
               address: null,
               status: 'ACTIVE',
@@ -155,6 +165,15 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
 
     expect(wrapper.text()).toContain('5,000.00 YER');
     expect(wrapper.text()).toContain('1');
+
+    await wrapper.get('[data-testid="customer-tab-profile"]').trigger('click');
+    await wrapper.get('[data-testid="send-email-verification"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Verification token sent to your email');
+    await wrapper.get('#customer-email-verification-token').setValue('a'.repeat(64));
+    await wrapper.get('[data-testid="email-verification-form"]').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Email verified');
   });
 
   it('renders ConsumptionAccountingDashboard separating non-revenue prepaid liabilities from consumption-only revenue', async () => {
