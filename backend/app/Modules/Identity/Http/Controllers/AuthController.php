@@ -40,10 +40,10 @@ final class AuthController
         // Serialize token issuance against suspension, password reset and identity changes.
         try {
             return DB::transaction(function () use ($email, $username, $newUsername, $requiresUsername, $validated, $request): JsonResponse {
-                /** @var User|null $user */
                 $query = $username !== null
                     ? User::query()->where('username', $username)
                     : User::query()->where('email', $email)->whereNull('username');
+                /** @var User|null $user */
                 $user = $newUsername !== null ? $query->lockForUpdate()->first() : $query->sharedLock()->first();
 
                 if (! $user || ! Hash::check($validated['password'], $user->password)) {
