@@ -7,6 +7,7 @@ namespace App\Modules\Settlement\Services;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use DomainException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -425,126 +426,162 @@ final class MonthlySettlementService
         string $deltaAmount,
         string $reasonCode,
         int $actorUserId,
-        ?string $idempotencyKey = null,
+        string $idempotencyKey,
         string $sourceEventType = 'FINANCIAL_DISCREPANCY',
         ?string $sourceEventId = null,
         ?string $explanationText = null,
     ): int {
-        $resolvedKey = ($idempotencyKey !== null && trim($idempotencyKey) !== '')
-            ? trim($idempotencyKey)
-            : 'adj:'.Str::uuid()->toString();
+        $resolvedKey = trim($idempotencyKey);
+        if ($resolvedKey === '' || mb_strlen($resolvedKey) > 128) {
+            throw new DomainException('A stable adjustment idempotency key of at most 128 characters is required.');
+        }
+        if (! preg_match('/^-?\d{1,14}(\.\d{1,4})?$/D', $deltaAmount)) {
+            throw new DomainException('Adjustment delta must fit DECIMAL(18,4).');
+        }
+        $delta = bcadd($deltaAmount, '0', 4);
+        if (bccomp($delta, '0.0000', 4) === 0) {
+            throw new DomainException('Adjustment delta must be non-zero.');
+        }
+        $reasonCode = trim($reasonCode);
+        $sourceEventType = strtoupper(trim($sourceEventType));
+        $sourceEventId = $sourceEventId !== null ? trim($sourceEventId) : null;
+        $explanationText = $explanationText !== null ? trim($explanationText) : null;
 
-        return DB::transaction(function () use (
-            $originStatementId,
-            $targetOpenPeriodId,
-            $deltaAmount,
-            $reasonCode,
-            $actorUserId,
-            $resolvedKey,
-            $sourceEventType,
-            $sourceEventId,
-            $explanationText
-        ): int {
-            $existing = DB::table('statement_adjustments')->where('idempotency_key', $resolvedKey)->first();
-            if ($existing) {
-                return (int) $existing->id;
+        $assertReplay = static function (object $existing) use ($resolvedKey, $originStatementId, $targetOpenPeriodId, $delta, $reasonCode, $sourceEventType, $sourceEventId, $explanationText): int {
+            if (
+                (string) $existing->idempotency_key !== $resolvedKey
+                || (int) $existing->origin_statement_id !== $originStatementId
+                || (int) $existing->target_open_period_id !== $targetOpenPeriodId
+                || bccomp((string) $existing->delta_amount, $delta, 4) !== 0
+                || (string) $existing->reason_code !== $reasonCode
+                || (string) $existing->source_event_type !== $sourceEventType
+                || $existing->source_event_id !== $sourceEventId
+                || $existing->explanation_text !== $explanationText
+            ) {
+                throw new DomainException('Adjustment idempotency key has already been used with a different payload.');
             }
 
-            $origin = DB::table('monthly_statements')->where('id', $originStatementId)->first();
-            if (! $origin || ! in_array($origin->lifecycle_status, ['RECONCILED', 'ARCHIVED'], true)) {
-                throw new DomainException('Late adjustments must reference a RECONCILED or ARCHIVED origin statement.');
-            }
+            return (int) $existing->id;
+        };
 
-            $targetPeriod = DB::table('accounting_periods')->where('id', $targetOpenPeriodId)->first();
-            if (! $targetPeriod || $targetPeriod->status !== 'OPEN') {
-                throw new DomainException('Target accounting period for adjustment must be OPEN.');
-            }
+        try {
+            return DB::transaction(function () use (
+                $originStatementId,
+                $targetOpenPeriodId,
+                $delta,
+                $reasonCode,
+                $actorUserId,
+                $resolvedKey,
+                $sourceEventType,
+                $sourceEventId,
+                $explanationText,
+                $assertReplay
+            ): int {
+                $origin = DB::table('monthly_statements')->where('id', $originStatementId)->lockForUpdate()->first();
+                $existing = DB::table('statement_adjustments')->where('idempotency_key', $resolvedKey)->lockForUpdate()->first();
+                if ($existing) {
+                    return $assertReplay($existing);
+                }
 
-            $delta = bcadd($deltaAmount, '0', 4);
-            if (bccomp($delta, '0.0000', 4) === 0) {
-                throw new DomainException('Adjustment delta must be non-zero.');
-            }
+                if (! $origin || ! in_array($origin->lifecycle_status, ['RECONCILED', 'ARCHIVED'], true)) {
+                    throw new DomainException('Late adjustments must reference a RECONCILED or ARCHIVED origin statement.');
+                }
 
-            $currency = (string) $origin->currency_code;
-            $absAmount = bccomp($delta, '0.0000', 4) > 0 ? $delta : bcmul($delta, '-1', 4);
+                $targetPeriod = DB::table('accounting_periods')->where('id', $targetOpenPeriodId)->sharedLock()->first();
+                if (! $targetPeriod || $targetPeriod->status !== 'OPEN') {
+                    throw new DomainException('Target accounting period for adjustment must be OPEN.');
+                }
 
-            $partnerPayableId = $this->ledger->ensureAccount(
-                code: "LIABILITY:PARTNER_PAYABLE:{$origin->partner_id}:{$currency}",
-                name: "Partner #{$origin->partner_id} Settlement Payable ({$currency})",
-                accountType: 'LIABILITY',
-                ownerType: 'PARTNER',
-                ownerId: (int) $origin->partner_id,
-                currencyCode: $currency,
-            );
-            $adjClearingId = $this->ledger->ensureAccount(
-                code: "EXPENSE:SETTLEMENT_ADJUSTMENTS:{$currency}",
-                name: "Prior-Period Settlement Adjustments ({$currency})",
-                accountType: 'EXPENSE',
-                ownerType: 'PLATFORM',
-                ownerId: null,
-                currencyCode: $currency,
-            );
+                $currency = (string) $origin->currency_code;
+                $absAmount = bccomp($delta, '0.0000', 4) > 0 ? $delta : bcmul($delta, '-1', 4);
 
-            $lines = bccomp($delta, '0.0000', 4) > 0
-                ? [
-                    ['account_id' => $adjClearingId, 'debit' => $absAmount],
-                    ['account_id' => $partnerPayableId, 'credit' => $absAmount],
-                ]
-                : [
-                    ['account_id' => $partnerPayableId, 'debit' => $absAmount],
-                    ['account_id' => $adjClearingId, 'credit' => $absAmount],
-                ];
+                $partnerPayableId = $this->ledger->ensureAccount(
+                    code: "LIABILITY:PARTNER_PAYABLE:{$origin->partner_id}:{$currency}",
+                    name: "Partner #{$origin->partner_id} Settlement Payable ({$currency})",
+                    accountType: 'LIABILITY',
+                    ownerType: 'PARTNER',
+                    ownerId: (int) $origin->partner_id,
+                    currencyCode: $currency,
+                );
+                $adjClearingId = $this->ledger->ensureAccount(
+                    code: "EXPENSE:SETTLEMENT_ADJUSTMENTS:{$currency}",
+                    name: "Prior-Period Settlement Adjustments ({$currency})",
+                    accountType: 'EXPENSE',
+                    ownerType: 'PLATFORM',
+                    ownerId: null,
+                    currencyCode: $currency,
+                );
 
-            $nowUtc = Carbon::now('UTC');
-            $journalEntryId = $this->ledger->postEntry(
-                idempotencyKey: 'je:adj:'.$resolvedKey,
-                eventType: 'PRIOR_PERIOD_STATEMENT_ADJUSTMENT',
-                referenceType: 'monthly_statement',
-                referenceId: (string) $originStatementId,
-                description: "Linked adjustment for archived statement #{$originStatementId}: {$reasonCode}",
-                lines: $lines,
-                accountingPeriodId: $targetOpenPeriodId,
-                currencyCode: $currency,
-                createdByUserId: $actorUserId,
-                postedAtUtc: $nowUtc,
-            );
+                $lines = bccomp($delta, '0.0000', 4) > 0
+                    ? [
+                        ['account_id' => $adjClearingId, 'debit' => $absAmount],
+                        ['account_id' => $partnerPayableId, 'credit' => $absAmount],
+                    ]
+                    : [
+                        ['account_id' => $partnerPayableId, 'debit' => $absAmount],
+                        ['account_id' => $adjClearingId, 'credit' => $absAmount],
+                    ];
 
-            $adjId = DB::table('statement_adjustments')->insertGetId([
-                'idempotency_key' => $resolvedKey,
-                'origin_statement_id' => $originStatementId,
-                'origin_accounting_period_id' => (int) $origin->accounting_period_id,
-                'target_open_period_id' => $targetOpenPeriodId,
-                'reason_code' => $reasonCode,
-                'source_event_type' => strtoupper(trim($sourceEventType)),
-                'source_event_id' => $sourceEventId !== null ? trim($sourceEventId) : null,
-                'explanation_text' => $explanationText !== null ? trim($explanationText) : null,
-                'delta_amount' => $delta,
-                'currency_code' => $currency,
-                'journal_entry_id' => $journalEntryId,
-                'created_by_user_id' => $actorUserId,
-                'created_at_utc' => $nowUtc->format('Y-m-d H:i:s.u'),
-            ]);
+                $nowUtc = Carbon::now('UTC');
+                $journalEntryId = $this->ledger->postEntry(
+                    idempotencyKey: mb_strlen($resolvedKey) <= 121 ? 'je:adj:'.$resolvedKey : 'je:adj-hash:'.hash('sha256', $resolvedKey),
+                    eventType: 'PRIOR_PERIOD_STATEMENT_ADJUSTMENT',
+                    referenceType: 'monthly_statement',
+                    referenceId: (string) $originStatementId,
+                    description: "Linked adjustment for archived statement #{$originStatementId}: {$reasonCode}",
+                    lines: $lines,
+                    accountingPeriodId: $targetOpenPeriodId,
+                    currencyCode: $currency,
+                    createdByUserId: $actorUserId,
+                    postedAtUtc: $nowUtc,
+                );
 
-            $this->audit->record(
-                action: 'settlement.late_adjustment_posted',
-                actorUserId: $actorUserId,
-                partnerId: (int) $origin->partner_id,
-                targetType: 'statement_adjustment',
-                targetId: (string) $adjId,
-                reasonCode: $reasonCode,
-                metadata: [
+                $adjId = DB::table('statement_adjustments')->insertGetId([
                     'idempotency_key' => $resolvedKey,
                     'origin_statement_id' => $originStatementId,
                     'origin_accounting_period_id' => (int) $origin->accounting_period_id,
                     'target_open_period_id' => $targetOpenPeriodId,
-                    'source_event_type' => strtoupper(trim($sourceEventType)),
+                    'reason_code' => $reasonCode,
+                    'source_event_type' => $sourceEventType,
                     'source_event_id' => $sourceEventId,
+                    'explanation_text' => $explanationText,
                     'delta_amount' => $delta,
-                ],
-            );
+                    'currency_code' => $currency,
+                    'journal_entry_id' => $journalEntryId,
+                    'created_by_user_id' => $actorUserId,
+                    'created_at_utc' => $nowUtc->format('Y-m-d H:i:s.u'),
+                ]);
 
-            return $adjId;
-        });
+                $this->audit->record(
+                    action: 'settlement.late_adjustment_posted',
+                    actorUserId: $actorUserId,
+                    partnerId: (int) $origin->partner_id,
+                    targetType: 'statement_adjustment',
+                    targetId: (string) $adjId,
+                    reasonCode: $reasonCode,
+                    metadata: [
+                        'idempotency_key' => $resolvedKey,
+                        'origin_statement_id' => $originStatementId,
+                        'origin_accounting_period_id' => (int) $origin->accounting_period_id,
+                        'target_open_period_id' => $targetOpenPeriodId,
+                        'source_event_type' => $sourceEventType,
+                        'source_event_id' => $sourceEventId,
+                        'delta_amount' => $delta,
+                    ],
+                );
+
+                return $adjId;
+            }, 3);
+        } catch (UniqueConstraintViolationException $e) {
+            // The unique constraint arbitrates cross-origin requests that race on the same key.
+            // The losing transaction has rolled back all journal/audit writes before this read.
+            $winner = DB::table('statement_adjustments')->where('idempotency_key', $resolvedKey)->first();
+            if ($winner) {
+                return $assertReplay($winner);
+            }
+
+            throw $e;
+        }
     }
 
     /**

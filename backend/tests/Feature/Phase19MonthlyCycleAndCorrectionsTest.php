@@ -17,6 +17,7 @@ use App\Modules\Settlement\Services\SettlementEngineService;
 use App\Modules\Settlement\Services\StatementArchiveManagerService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -328,6 +329,16 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             ->assertJsonCount(1, 'data.applied_in_period');
 
         $this->assertTrue(app(LedgerQueryService::class)->trialBalance(null, 'YER')['is_balanced']);
+
+        $longKeyPayload = array_replace($payload, ['idempotency_key' => str_repeat('k', 128)]);
+        $longKeyId = $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", $longKeyPayload)
+            ->assertStatus(201)->json('data.adjustment.id');
+        $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", $longKeyPayload)
+            ->assertStatus(201)->assertJsonPath('data.adjustment.id', $longKeyId);
+        $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", array_replace($payload, ['idempotency_key' => '']))
+            ->assertStatus(422);
+        $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", array_replace($payload, ['idempotency_key' => 'overflow', 'delta_amount' => '100000000000000.0000']))
+            ->assertStatus(422);
     }
 
     public function test_cross_month_sessions_preserve_measured_split_vs_unsplit_and_route_late_archived_usage_via_adjustment(): void
@@ -405,6 +416,14 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $replayReconcile = $crossMonth->reconcileLateAcceptedUsageAfterArchival($lateUsageId, (int) $novPeriod->id, (int) $this->financeAdmin->id);
         $this->assertTrue($replayReconcile['duplicate_prevented']);
         $this->assertSame($firstReconcile['adjustment_id'], $replayReconcile['adjustment_id']);
+
+        $decPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2026-12-05 12:00:00', 'UTC'));
+        try {
+            $crossMonth->reconcileLateAcceptedUsageAfterArchival($lateUsageId, (int) $decPeriod->id, (int) $this->financeAdmin->id);
+            $this->fail('Expected conflicting late usage replay to be rejected.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('different payload', $e->getMessage());
+        }
 
         // October archive untouched
         $this->assertSame($octArchiveSha, (string) DB::table('statement_archives')->where('monthly_statement_id', $octStmtId)->value('snapshot_sha256'));

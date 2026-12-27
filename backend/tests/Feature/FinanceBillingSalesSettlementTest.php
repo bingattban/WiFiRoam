@@ -455,7 +455,7 @@ final class FinanceBillingSalesSettlementTest extends TestCase
         // 8. Linked late adjustment into next OPEN period (A35) — archive snapshot remains untouched
         $nextMonthCode = $now->copy()->setTimezone('Asia/Aden')->addMonth()->format('Y-m');
         $nextPeriod = $periods->resolveOrCreateByCode($nextMonthCode);
-        $settlement->postLateAdjustment($stmtAId, (int) $nextPeriod->id, '25.0000', 'LATE_STOP_CDR', $this->financeAdmin->id);
+        $settlement->postLateAdjustment($stmtAId, (int) $nextPeriod->id, '25.0000', 'LATE_STOP_CDR', $this->financeAdmin->id, 'finance-late-stop-cdr');
 
         $nextStmtAId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $nextPeriod->id);
         $this->assertSame('25.0000', (string) DB::table('monthly_statements')->where('id', $nextStmtAId)->value('adjustments_amount'));

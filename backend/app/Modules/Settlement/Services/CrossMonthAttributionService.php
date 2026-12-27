@@ -175,17 +175,6 @@ final class CrossMonthAttributionService
 
         $idempotencyKey = 'late-usage:'.$acceptedUsageId;
         $existing = DB::table('statement_adjustments')->where('idempotency_key', $idempotencyKey)->first();
-        if ($existing) {
-            return [
-                'adjustment_id' => (int) $existing->id,
-                'origin_statement_id' => (int) $existing->origin_statement_id,
-                'target_open_period_id' => (int) $existing->target_open_period_id,
-                'delta_amount' => (string) $existing->delta_amount,
-                'currency_code' => (string) $existing->currency_code,
-                'duplicate_prevented' => true,
-            ];
-        }
-
         $voucher = DB::table('vouchers')
             ->join('package_versions', 'package_versions.id', '=', 'vouchers.package_version_id')
             ->where('vouchers.id', $usage->voucher_id)
@@ -230,7 +219,7 @@ final class CrossMonthAttributionService
             'target_open_period_id' => $targetOpenPeriodId,
             'delta_amount' => $deltaAmount,
             'currency_code' => (string) $originStatement->currency_code,
-            'duplicate_prevented' => false,
+            'duplicate_prevented' => $existing !== null,
         ];
     }
 }
