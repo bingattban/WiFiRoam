@@ -195,6 +195,7 @@ Synchronized with the current OpenAPI route register:
   - `POST /customers/{customerId}/wallet/fund` (controlled idempotent direct funding)
   - `GET /wallet-recharge-requests`, `POST /wallet-recharge-requests/{requestId}/approve` (supports custom `approved_amount` + `review_notes`), `POST /wallet-recharge-requests/{requestId}/reject`
   - `GET /customer-modification-requests`, `POST /customer-modification-requests/{requestId}/review`
+    - An approval that changes the actual email or phone requires a non-empty administrative ownership-review outcome in `review_notes` (no sensitive documents or secret codes). The change and revocation of existing bearer tokens, database sessions, remember token and prior/current email recovery tokens are atomic. A changed email loses its previous verification state. This note records the review outcome; it is not an automated proof-of-ownership mechanism.
   - `GET /customer-purchases` — administrative audit rows include non-secret `voucher_uuid` and `voucher_id`, never voucher credentials. In `GET /customers/{customerId}`, card `username` and `password` are null; only customer-owned portal endpoints return usable credentials.
   - `GET /finance/accounting-dashboard` (separates non-revenue prepaid liabilities from consumption-only recognized revenue, commissions, settlements, and outstanding obligations)
 - **Network Owner (Partner) Financial Dashboard**:

@@ -239,10 +239,22 @@ final class CustomerAccountService
 
             $nowUtc = Carbon::now('UTC');
 
+            $identityChanged = false;
             if ($normalizedDecision === 'APPROVED') {
                 $user = User::query()->where('id', (int) $modReq->user_id)->lockForUpdate()->first();
-                if (! $user) {
-                    throw new DomainException('Customer account not found.');
+                if (! $user || $user->portalLayer() !== 'CUSTOMER') {
+                    throw new DomainException('Customer account not found or no longer eligible for customer account modification.');
+                }
+
+                $oldEmail = (string) $user->email;
+                $profile = DB::table('customer_profiles')->where('user_id', $user->id)->lockForUpdate()->first();
+                $emailChanged = $modReq->requested_email !== null
+                    && strtolower(trim((string) $modReq->requested_email)) !== strtolower($oldEmail);
+                $phoneChanged = $modReq->requested_phone !== null
+                    && trim((string) $modReq->requested_phone) !== trim((string) ($profile->phone ?? ''));
+                $identityChanged = $emailChanged || $phoneChanged;
+                if ($identityChanged && trim((string) $reviewNotes) === '') {
+                    throw new DomainException('IDENTITY_REVIEW_REQUIRED: Record the result of the ownership review before approving changes to email or phone.');
                 }
 
                 $userUpdates = [];
@@ -256,11 +268,18 @@ final class CustomerAccountService
                     }
                     $userUpdates['email'] = $newEmail;
                 }
-                if ($userUpdates !== []) {
+                if ($emailChanged) {
+                    // Verification belongs to the previous address, not the user record alone.
+                    $user->email_verified_at = null;
+                }
+                if ($identityChanged) {
+                    $user->forceFill(['remember_token' => null]);
+                }
+                if ($userUpdates !== [] || $identityChanged) {
                     $user->fill($userUpdates)->save();
                 }
 
-                $profileExists = DB::table('customer_profiles')->where('user_id', $user->id)->exists();
+                $profileExists = $profile !== null;
                 $profileUpdates = ['updated_at' => $nowUtc];
                 if ($modReq->requested_phone !== null) {
                     $profileUpdates['phone'] = (string) $modReq->requested_phone;
@@ -279,6 +298,14 @@ final class CustomerAccountService
                         'created_at' => $nowUtc,
                         'updated_at' => $nowUtc,
                     ], $profileUpdates));
+                }
+
+                if ($identityChanged) {
+                    // Invalidate active API sessions and any recovery credentials bound to
+                    // the prior (or newly assigned) identity in the same transaction.
+                    $user->tokens()->delete();
+                    DB::table('sessions')->where('user_id', $user->id)->delete();
+                    DB::table('password_reset_tokens')->whereIn('email', [$oldEmail, (string) $user->email])->delete();
                 }
             }
 
@@ -300,13 +327,14 @@ final class CustomerAccountService
                 metadata: [
                     'customer_user_id' => (int) $modReq->user_id,
                     'decision' => $normalizedDecision,
-                    'review_notes' => $reviewNotes,
+                    'sessions_revoked' => $identityChanged,
+                    'review_notes_recorded' => trim((string) $reviewNotes) !== '',
                 ],
                 request: $request,
             );
 
             return (array) DB::table('customer_account_modification_requests')->where('id', $requestId)->firstOrFail();
-        });
+        }, 3);
     }
 
     /**

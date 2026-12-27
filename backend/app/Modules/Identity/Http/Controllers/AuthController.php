@@ -31,102 +31,105 @@ final class AuthController
 
         $email = strtolower(trim((string) $validated['email']));
 
-        /** @var User|null $user */
-        $user = User::query()->where('email', $email)->first();
+        // Serialize token issuance against suspension, password reset and identity changes.
+        return DB::transaction(function () use ($email, $validated, $request): JsonResponse {
+            /** @var User|null $user */
+            $user = User::query()->where('email', $email)->sharedLock()->first();
 
-        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            if (! $user || ! Hash::check($validated['password'], $user->password)) {
+                $this->audit->record(
+                    action: 'auth.login_failed',
+                    actorUserId: $user?->id,
+                    reasonCode: 'INVALID_CREDENTIALS',
+                    metadata: [
+                        'email' => $validated['email'],
+                        'password' => $validated['password'], // Automatically redacted by SecretRedactor
+                    ],
+                    request: $request,
+                );
+
+                return ApiResponse::error('INVALID_CREDENTIALS', 'Invalid email or password.', 401, [], $request);
+            }
+
+            if (! $user->isActiveAccount()) {
+                $this->audit->record(
+                    action: 'auth.login_blocked_inactive',
+                    actorUserId: $user->id,
+                    reasonCode: 'ACCOUNT_INACTIVE',
+                    metadata: ['status' => $user->status],
+                    request: $request,
+                );
+
+                return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
+            }
+
+            if ($user->portalLayer() === null) {
+                return ApiResponse::error('PORTAL_ACCESS_DISABLED', 'Account access is disabled in this release.', 403, [], $request);
+            }
+
+            if ($user->mfa_enabled && is_string($user->mfa_secret_encrypted) && $user->mfa_secret_encrypted !== '') {
+                $code = (string) ($validated['totp_code'] ?? '');
+                if ($code === '') {
+                    return ApiResponse::error('MFA_REQUIRED', 'A 6-digit TOTP verification code is required.', 403, [], $request);
+                }
+
+                $plainSecret = $this->totp->decryptSecret($user->mfa_secret_encrypted);
+                if (! $this->totp->verify($plainSecret, $code)) {
+                    $this->audit->record(
+                        action: 'auth.mfa_failed',
+                        actorUserId: $user->id,
+                        actorRole: $user->roleSlugs()[0] ?? null,
+                        reasonCode: 'INVALID_MFA_CODE',
+                        metadata: ['mfa_secret' => $plainSecret], // Automatically redacted by SecretRedactor
+                        request: $request,
+                    );
+
+                    return ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 401, [], $request);
+                }
+            }
+
+            $requiresMfa = $user->requiresMfa();
+            $mfaEnrollmentRequired = $requiresMfa && ! $user->mfa_enabled;
+            $enforcePrivilegedMfa = (bool) config('wifi_roam.enforce_privileged_mfa', false);
+
+            if ($enforcePrivilegedMfa && $mfaEnrollmentRequired) {
+                $abilities = ['mfa:enroll'];
+                $expiresAt = now('UTC')->addMinutes(30);
+            } else {
+                $abilities = $user->roleSlugs() !== [] ? $user->roleSlugs() : ['basic'];
+                $expiresAt = now('UTC')->addHours(12);
+            }
+
+            $token = $user->createToken('wifi-roam-api', $abilities, $expiresAt)->plainTextToken;
+
             $this->audit->record(
-                action: 'auth.login_failed',
-                actorUserId: $user?->id,
-                reasonCode: 'INVALID_CREDENTIALS',
+                action: 'auth.login_succeeded',
+                actorUserId: $user->id,
+                actorRole: $user->roleSlugs()[0] ?? null,
                 metadata: [
-                    'email' => $validated['email'],
-                    'password' => $validated['password'], // Automatically redacted by SecretRedactor
+                    'email' => $user->email,
+                    'mfa_verified' => $user->mfa_enabled,
+                    'mfa_enrollment_required' => $mfaEnrollmentRequired,
                 ],
                 request: $request,
             );
 
-            return ApiResponse::error('INVALID_CREDENTIALS', 'Invalid email or password.', 401, [], $request);
-        }
-
-        if (! $user->isActiveAccount()) {
-            $this->audit->record(
-                action: 'auth.login_blocked_inactive',
-                actorUserId: $user->id,
-                reasonCode: 'ACCOUNT_INACTIVE',
-                metadata: ['status' => $user->status],
-                request: $request,
-            );
-
-            return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
-        }
-
-        if ($user->portalLayer() === null) {
-            return ApiResponse::error('PORTAL_ACCESS_DISABLED', 'Account access is disabled in this release.', 403, [], $request);
-        }
-
-        if ($user->mfa_enabled && is_string($user->mfa_secret_encrypted) && $user->mfa_secret_encrypted !== '') {
-            $code = (string) ($validated['totp_code'] ?? '');
-            if ($code === '') {
-                return ApiResponse::error('MFA_REQUIRED', 'A 6-digit TOTP verification code is required.', 403, [], $request);
-            }
-
-            $plainSecret = $this->totp->decryptSecret($user->mfa_secret_encrypted);
-            if (! $this->totp->verify($plainSecret, $code)) {
-                $this->audit->record(
-                    action: 'auth.mfa_failed',
-                    actorUserId: $user->id,
-                    actorRole: $user->roleSlugs()[0] ?? null,
-                    reasonCode: 'INVALID_MFA_CODE',
-                    metadata: ['mfa_secret' => $plainSecret], // Automatically redacted by SecretRedactor
-                    request: $request,
-                );
-
-                return ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 401, [], $request);
-            }
-        }
-
-        $requiresMfa = $user->requiresMfa();
-        $mfaEnrollmentRequired = $requiresMfa && ! $user->mfa_enabled;
-        $enforcePrivilegedMfa = (bool) config('wifi_roam.enforce_privileged_mfa', false);
-
-        if ($enforcePrivilegedMfa && $mfaEnrollmentRequired) {
-            $abilities = ['mfa:enroll'];
-            $expiresAt = now('UTC')->addMinutes(30);
-        } else {
-            $abilities = $user->roleSlugs() !== [] ? $user->roleSlugs() : ['basic'];
-            $expiresAt = now('UTC')->addHours(12);
-        }
-
-        $token = $user->createToken('wifi-roam-api', $abilities, $expiresAt)->plainTextToken;
-
-        $this->audit->record(
-            action: 'auth.login_succeeded',
-            actorUserId: $user->id,
-            actorRole: $user->roleSlugs()[0] ?? null,
-            metadata: [
-                'email' => $user->email,
-                'mfa_verified' => $user->mfa_enabled,
+            return ApiResponse::ok([
+                'token' => $token,
+                'expires_at_utc' => $expiresAt->toIso8601String(),
                 'mfa_enrollment_required' => $mfaEnrollmentRequired,
-            ],
-            request: $request,
-        );
-
-        return ApiResponse::ok([
-            'token' => $token,
-            'expires_at_utc' => $expiresAt->toIso8601String(),
-            'mfa_enrollment_required' => $mfaEnrollmentRequired,
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'roles' => $user->roleSlugs(),
-                'portal_layer' => $user->portalLayer(),
-                'partner_ids' => $user->authorizedPartnerIds(),
-                'mfa_enabled' => $user->mfa_enabled,
-                'requires_mfa' => $requiresMfa,
-            ],
-        ], 200, $request);
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'roles' => $user->roleSlugs(),
+                    'portal_layer' => $user->portalLayer(),
+                    'partner_ids' => $user->authorizedPartnerIds(),
+                    'mfa_enabled' => $user->mfa_enabled,
+                    'requires_mfa' => $requiresMfa,
+                ],
+            ], 200, $request);
+        }, 3);
     }
 
     /**
@@ -139,40 +142,42 @@ final class AuthController
         ]);
 
         $email = strtolower(trim((string) $validated['email']));
-        /** @var User|null $user */
-        $user = User::query()->where('email', $email)->first();
+        DB::transaction(function () use ($email, $request): void {
+            /** @var User|null $user */
+            $user = User::query()->where('email', $email)->lockForUpdate()->first();
 
-        if ($user && $user->isActiveAccount() && $user->portalLayer() !== null) {
-            $plainToken = bin2hex(random_bytes(32));
-            $hashedToken = hash('sha256', $plainToken);
+            if ($user && $user->isActiveAccount() && $user->portalLayer() !== null) {
+                $plainToken = bin2hex(random_bytes(32));
+                $hashedToken = hash('sha256', $plainToken);
 
-            DB::table('password_reset_tokens')->updateOrInsert(
-                ['email' => $email],
-                [
-                    'token' => $hashedToken,
-                    'created_at' => now('UTC'),
-                ],
-            );
+                DB::table('password_reset_tokens')->updateOrInsert(
+                    ['email' => $email],
+                    [
+                        'token' => $hashedToken,
+                        'created_at' => now('UTC'),
+                    ],
+                );
 
-            $this->audit->record(
-                action: 'auth.recovery_requested',
-                actorUserId: $user->id,
-                actorRole: $user->roleSlugs()[0] ?? null,
-                metadata: [
-                    'email' => $email,
-                    'recovery_token' => $plainToken, // Automatically redacted by SecretRedactor
-                ],
-                request: $request,
-            );
-        } else {
-            $this->audit->record(
-                action: 'auth.recovery_requested_ignored',
-                actorUserId: $user?->id,
-                reasonCode: $user ? 'ACCOUNT_INACTIVE' : 'ACCOUNT_NOT_FOUND',
-                metadata: ['email' => $email],
-                request: $request,
-            );
-        }
+                $this->audit->record(
+                    action: 'auth.recovery_requested',
+                    actorUserId: $user->id,
+                    actorRole: $user->roleSlugs()[0] ?? null,
+                    metadata: [
+                        'email' => $email,
+                        'recovery_token' => $plainToken, // Automatically redacted by SecretRedactor
+                    ],
+                    request: $request,
+                );
+            } else {
+                $this->audit->record(
+                    action: 'auth.recovery_requested_ignored',
+                    actorUserId: $user?->id,
+                    reasonCode: $user ? 'ACCOUNT_INACTIVE' : 'ACCOUNT_NOT_FOUND',
+                    metadata: ['email' => $email],
+                    request: $request,
+                );
+            }
+        }, 3);
 
         // Anti-enumeration response: identical regardless of whether email exists or is active.
         return ApiResponse::ok([
@@ -196,6 +201,12 @@ final class AuthController
         // Lock the token from validation through consumption. A concurrent
         // recovery cannot reuse an already consumed token or delete a newer token.
         $user = DB::transaction(function () use ($email, $validated): ?User {
+            /** @var User|null $target */
+            $target = User::query()->where('email', $email)->lockForUpdate()->first();
+            if (! $target || ! $target->isActiveAccount() || $target->portalLayer() === null) {
+                return null;
+            }
+
             $record = DB::table('password_reset_tokens')->where('email', $email)->lockForUpdate()->first();
             if (! $record || ! is_string($record->token)) {
                 return null;
@@ -211,12 +222,6 @@ final class AuthController
 
             $expectedHash = hash('sha256', (string) $validated['token']);
             if (! hash_equals($record->token, $expectedHash)) {
-                return null;
-            }
-
-            /** @var User|null $target */
-            $target = User::query()->where('email', $email)->lockForUpdate()->first();
-            if (! $target || ! $target->isActiveAccount() || $target->portalLayer() === null) {
                 return null;
             }
 

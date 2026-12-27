@@ -1,6 +1,7 @@
 # AGENTS.md — Wi-Fi Roam (تجوال واي فاي) Repository Engineering Rules
 
 ## Authoritative Governance (Precedence Order)
+- Latest identity decision: `docs/governance/OD-20261227-IDENTITY-MIGRATION.md` defines the legacy username transition and approved recovery channels. It does not change financial or other role boundaries.
 - Latest owner decision: `docs/governance/OD-20261225-CUSTOMER-ACCESS.md` reopens the existing customer portal and supersedes only the customer restrictions in earlier decisions; agent-sales prohibitions and unrelated controls remain in force.
 - `docs/governance/OD-20261221-STOCK-FUNDING.md` defines administrative funded stock approval without a sale.
 - `docs/governance/OD-20261221-RELEASE-ACCESS.md` continues to govern partner/agent boundaries and applies to customer access only where not superseded by OD-20261225.

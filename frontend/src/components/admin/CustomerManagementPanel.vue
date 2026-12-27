@@ -248,6 +248,13 @@ async function handleReviewModification(
   notice.value = null;
   try {
     const notes = (modReviewNotes.value[req.id] ?? '').trim();
+    if (decision === 'APPROVED' && (req.requested_email || req.requested_phone) && !notes) {
+      error.value = t(
+        'وثّق نتيجة التحقق من ملكية الحساب قبل اعتماد تعديل البريد أو الهاتف، دون تسجيل وثائق أو رموز سرية.',
+        'Record the ownership review outcome before approving email or phone changes. Do not enter documents or secret codes.',
+      );
+      return;
+    }
     await reviewAdminModificationRequest(props.authToken, req.id, {
       decision,
       review_notes: notes || undefined,
