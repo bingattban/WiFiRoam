@@ -121,6 +121,17 @@ jobs:
       - name: npm production security audit
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
+      - name: npm full dependency security audit (including build and test tools)
+        working-directory: frontend
+        run: npm audit --audit-level=high --json > "$RUNNER_TEMP/npm-audit-full.json"
+      - name: Upload full dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-full-${{ github.sha }}
+          path: ${{ runner.temp }}/npm-audit-full.json
+          if-no-files-found: ignore
+          retention-days: 14
 
   infra-scripts-check:
     name: Linux Scripts, Network Templates & Secret Hygiene Check
