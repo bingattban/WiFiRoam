@@ -467,6 +467,13 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
         $this->assertSame(2, $customer->fresh()->tokens()->count());
         $this->withToken($token1)->postJson('/api/v1/auth/password', [
             'current_password' => 'RevokeInit#2026',
+            'new_password' => 'RevokeNext2027',
+        ])->assertUnprocessable()->assertJsonValidationErrors('new_password', 'error.details.fields');
+        $this->assertSame(2, $customer->fresh()->tokens()->count());
+        $this->assertTrue(Hash::check('RevokeInit#2026', (string) $customer->fresh()->password));
+
+        $this->withToken($token1)->postJson('/api/v1/auth/password', [
+            'current_password' => 'RevokeInit#2026',
             'new_password' => 'RevokeNext#2027',
         ])->assertOk()->assertJsonPath('data.other_sessions_revoked', true);
         $this->assertSame(1, $customer->fresh()->tokens()->count());
@@ -555,6 +562,13 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
         $this->postJson('/api/v1/auth/recovery/reset', [
             'email' => $customer->email,
             'token' => $plainToken,
+            'new_password' => 'RecoverNew2027',
+        ])->assertUnprocessable()->assertJsonValidationErrors('new_password', 'error.details.fields');
+        $this->assertSame(1, $customer->fresh()->tokens()->count());
+
+        $this->postJson('/api/v1/auth/recovery/reset', [
+            'email' => $customer->email,
+            'token' => $plainToken,
             'new_password' => 'RecoverNew#2027',
         ])->assertOk()
             ->assertJsonPath('data.password_reset', true)
@@ -563,12 +577,17 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
         $this->assertSame(0, $customer->fresh()->tokens()->count());
         $this->assertTrue(Hash::check('RecoverNew#2027', (string) $customer->fresh()->password));
 
+        // The anonymous auth rate limit has been exhausted by the preceding
+        // requests. Advance beyond its window to test token consumption, not throttling.
+        $this->travel(61)->seconds();
+
         // Replay of used token must fail
         $this->postJson('/api/v1/auth/recovery/reset', [
             'email' => $customer->email,
             'token' => $plainToken,
             'new_password' => 'RecoverReplay#2027',
         ])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_RECOVERY_TOKEN');
+        $this->travelBack();
     }
 
     /**

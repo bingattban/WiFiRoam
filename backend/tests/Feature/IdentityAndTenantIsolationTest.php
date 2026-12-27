@@ -395,6 +395,15 @@ class IdentityAndTenantIsolationTest extends TestCase
 
         // Super admin creates a new finance account (password redacted in audit log)
         config(['wifi_roam.require_username_transition' => true]);
+        $this->actingAs($superAdmin, 'sanctum')
+            ->postJson('/api/v1/admin/users', [
+                'name' => 'Invalid Password',
+                'username' => 'weak.finance',
+                'email' => 'weak-finance@wifi-roam.test',
+                'password' => 'SecretFinance2026',
+                'role_slug' => 'finance_admin',
+            ])->assertUnprocessable()->assertJsonValidationErrors('password', 'error.details.fields');
+
         $created = $this->actingAs($superAdmin, 'sanctum')
             ->postJson('/api/v1/admin/users', [
                 'name' => 'New Finance Officer',

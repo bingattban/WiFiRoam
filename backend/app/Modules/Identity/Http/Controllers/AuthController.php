@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 
 final class AuthController
 {
@@ -241,7 +242,7 @@ final class AuthController
         $validated = $request->validate([
             'email' => ['required', 'email'],
             'token' => ['required', 'string', 'min:32', 'max:256'],
-            'new_password' => ['required', 'string', 'min:12', 'max:128'],
+            'new_password' => ['required', 'string', 'max:128', Password::min(12)->numbers()->symbols(), 'regex:/[\p{P}\p{S}]/u'],
         ]);
 
         $email = strtolower(trim((string) $validated['email']));
@@ -310,7 +311,7 @@ final class AuthController
         $user = $request->user();
         $validated = $request->validate([
             'current_password' => ['required', 'string'],
-            'new_password' => ['required', 'string', 'min:12', 'max:128', 'different:current_password'],
+            'new_password' => ['required', 'string', 'max:128', Password::min(12)->numbers()->symbols(), 'regex:/[\p{P}\p{S}]/u', 'different:current_password'],
         ]);
 
         if (! Hash::check((string) $validated['current_password'], $user->password)) {

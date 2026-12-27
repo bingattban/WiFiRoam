@@ -12,6 +12,7 @@ use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
 
 final class CustomerAuthController extends Controller
 {
@@ -33,7 +34,7 @@ final class CustomerAuthController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:120'],
             'username' => [config('wifi_roam.require_username_transition', false) ? 'required' : 'required_without:email', 'nullable', 'string', 'regex:'.User::USERNAME_PATTERN],
             'email' => ['nullable', 'email', 'max:191'],
-            'password' => ['required', 'string', 'min:8', 'max:128', 'confirmed'],
+            'password' => ['required', 'string', 'max:128', Password::min(8)->numbers()->symbols(), 'regex:/[\p{P}\p{S}]/u', 'confirmed'],
             'phone' => ['nullable', 'string', 'max:32'],
             'address' => ['nullable', 'string', 'max:255'],
         ]);

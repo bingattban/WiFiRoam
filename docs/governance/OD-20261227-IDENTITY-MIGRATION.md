@@ -53,3 +53,8 @@ An authenticated account may request and confirm a short-lived single-use verifi
 ### GAP-002 — optional customer email
 
 Self-registration may omit email when a valid username is provided. The unique email index is retained; absent email uses NULL, and rollback refuses to discard email-less accounts. The customer account and wallet remain transactional, username sign-in remains supported, and existing email-based login is preserved for legacy accounts with no username. Customer profile and staff search expose the username and distinguish absent email from pending verification. Existing non-commercial gift transfer can address a user by username without revealing their email. Privileged account email requirements are unchanged. Verification access enforcement and administrative recovery for accounts without verified email still need implementation, and the rollout gate remains off.
+
+
+### GAP-002 — interactive password policy
+
+New customer registrations require 8–128 characters, a number and a punctuation/symbol character (whitespace alone does not qualify). The existing stricter minimums of 10 for administrator-created accounts and 12 for password change/reset remain intact; all three interactive credential-writing paths apply the same number and symbol requirements. Existing valid credentials are not invalidated, and sign-in does not retroactively enforce the new password creation policy. UI checks and prompts match the API; the server is authoritative. CLI bootstrap and actual email recovery delivery are separate paths. Reference: Laravel 12 validation documentation (https://laravel.com/docs/12.x/validation#validating-passwords). Phone normalization and conflict migration decisions remain pending; the rollout gate remains disabled.

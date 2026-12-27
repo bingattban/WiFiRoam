@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { meetsAccountPasswordPolicy } from '../../utils/accountPassword';
 import { computed, ref, watch } from 'vue';
 import { Bell, CircleHelp, Contact, ReceiptText, RefreshCw } from 'lucide-vue-next';
 import { UiAlert, UiButton, UiPagination, UiSelect, UiTable, type TableColumn } from '../ui';
@@ -320,7 +321,13 @@ async function sendTicket() {
   }
 }
 async function changePassword() {
-  if (!props.token || passwordBusy.value || nextPassword.value !== confirmPassword.value) return;
+  if (
+    !props.token ||
+    passwordBusy.value ||
+    nextPassword.value !== confirmPassword.value ||
+    !meetsAccountPasswordPolicy(nextPassword.value, 12)
+  )
+    return;
   const gen = generation;
   passwordBusy.value = true;
   passwordState.value = 'idle';
@@ -858,7 +865,11 @@ const commissionColumns = computed<TableColumn[]>(() => [
               required
           /></label>
           <label class="service-label"
-            >{{ t('كلمة المرور الجديدة', 'New password')
+            >{{
+              t(
+                'كلمة المرور الجديدة (12 حرفًا ورقم ورمز خاص على الأقل)',
+                'New password (min 12, number and symbol)',
+              )
             }}<input
               v-model="nextPassword"
               class="service-input"
@@ -883,7 +894,7 @@ const commissionColumns = computed<TableColumn[]>(() => [
             :loading="passwordBusy"
             :disabled="
               !password ||
-              nextPassword.length < 12 ||
+              !meetsAccountPasswordPolicy(nextPassword, 12) ||
               nextPassword !== confirmPassword ||
               nextPassword === password
             "

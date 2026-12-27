@@ -212,3 +212,8 @@ Synchronized with the current OpenAPI route register:
 ### Optional customer email (GAP-002)
 
 Customer self-registration accepts absent or null email when a valid username is provided. Legacy client registration without username remains temporarily supported only with an email and while the rollout gate is disabled. Non-empty email remains globally unique; accounts with no email are represented as SQL NULL, not a synthetic address. Customer profile exposes NOT_REQUIRED for absent email and PENDING or VERIFIED for supplied email. Admin-created staff/partner and bootstrap email requirements are unchanged. The existing non-commercial card gift API accepts either recipient_email or recipient_username (not both); username lookup does not disclose an email address. Existing card restrictions remain unchanged. Verification enforcement and administrative recovery without email remain pending.
+
+
+### Interactive password policy (GAP-002)
+
+Customer registration requires 8–128 characters, admin user creation 10–128, and password change/reset 12–128; each requires a number and a punctuation or symbol character. Existing credentials remain usable. Invalid passwords return 422 before changing credentials or consuming recovery tokens.

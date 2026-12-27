@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 
 final class IdentityAdminController extends Controller
 {
@@ -85,7 +86,7 @@ final class IdentityAdminController extends Controller
             'name' => ['required', 'string', 'max:160'],
             'username' => [config('wifi_roam.require_username_transition', false) ? 'required' : 'nullable', 'string', 'regex:'.User::USERNAME_PATTERN],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:10', 'max:128'],
+            'password' => ['required', 'string', 'max:128', Password::min(10)->numbers()->symbols(), 'regex:/[\p{P}\p{S}]/u'],
             'role_slug' => ['required', 'string', 'exists:roles,slug', 'in:'.implode(',', User::availablePortalRoles())],
             'status' => ['sometimes', 'in:ACTIVE,SUSPENDED'],
             'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
