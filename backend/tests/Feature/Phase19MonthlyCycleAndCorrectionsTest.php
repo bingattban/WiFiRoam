@@ -284,6 +284,30 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $this->assertSame($adjId, (int) $second->json('data.adjustment.id'));
         $this->assertSame(1, DB::table('statement_adjustments')->where('origin_statement_id', $octStmtId)->count());
 
+        $decPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2026-12-05 12:00:00', 'UTC'));
+        $otherStatementId = $settlement->generateOrRefreshStatement($this->partnerBId, (int) $octPeriod->id, 'YER');
+        $settlement->transitionLifecycle($otherStatementId, 'UNDER_REVIEW', (int) $this->financeAdmin->id);
+        $settlement->transitionLifecycle($otherStatementId, 'RECONCILED', (int) $this->financeAdmin->id);
+
+        $this->postJson("/api/v1/admin/statements/{$otherStatementId}/adjustments", $payload)->assertStatus(422);
+        foreach ([
+            ['target_open_period_id' => (int) $decPeriod->id],
+            ['delta_amount' => 76.5],
+            ['reason_code' => 'DIFFERENT_REASON'],
+            ['source_event_type' => 'FINANCIAL_DISCREPANCY'],
+            ['source_event_id' => '992'],
+            ['explanation_text' => 'Different explanation.'],
+        ] as $conflict) {
+            $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", array_replace($payload, $conflict))
+                ->assertStatus(422);
+        }
+        $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", array_replace($payload, ['delta_amount' => '75.5000']))
+            ->assertStatus(201)
+            ->assertJsonPath('data.adjustment.id', $adjId);
+        $this->assertSame(1, DB::table('statement_adjustments')->where('idempotency_key', $payload['idempotency_key'])->count());
+        $this->assertSame(1, DB::table('journal_entries')->where('event_type', 'PRIOR_PERIOD_STATEMENT_ADJUSTMENT')->count());
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'settlement.late_adjustment_posted')->count());
+
         // Original archived statement and snapshot remain completely untouched
         $archiveAfter = DB::table('statement_archives')->where('monthly_statement_id', $octStmtId)->first();
         $this->assertSame($archiveBefore->snapshot_sha256, $archiveAfter->snapshot_sha256);
