@@ -7,6 +7,7 @@ use App\Modules\Billing\Http\Controllers\BillingController;
 use App\Modules\Branding\Http\Controllers\BrandingController;
 use App\Modules\Exports\Http\Controllers\ExportsPrintController;
 use App\Modules\Finance\Http\Controllers\LedgerAdminController;
+use App\Modules\Identity\Http\Controllers\AdministrativeRecoveryController;
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\EmailVerificationController;
 use App\Modules\Identity\Http\Controllers\GuestVoucherContractController;
@@ -47,6 +48,11 @@ Route::prefix('v1')->group(function (): void {
         ->middleware('throttle:5,1')
         ->name('api.v1.auth.recovery.reset');
 
+    Route::post('/auth/recovery/review/request', [AdministrativeRecoveryController::class, 'requestReview'])
+        ->middleware('throttle:5,1,administrative-recovery-request');
+    Route::post('/auth/recovery/review/reset', [AdministrativeRecoveryController::class, 'reset'])
+        ->middleware('throttle:5,1,administrative-recovery-reset');
+
     Route::post('/public/vouchers/status', [GuestVoucherContractController::class, 'status'])
         ->middleware('throttle:30,1')
         ->name('api.v1.public.vouchers.status');
@@ -85,6 +91,10 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/auth/mfa/confirm', [AuthController::class, 'confirmMfa'])->middleware('throttle:10,1,auth-mfa-confirm')->name('api.v1.auth.mfa.confirm');
 
         // Phase 09.7: Identity Administration (Super Admin only)
+        Route::get('/admin/recovery-reviews/{reference}', [AdministrativeRecoveryController::class, 'show'])
+            ->whereUuid('reference')->middleware('throttle:20,1,administrative-recovery-show');
+        Route::post('/admin/recovery-reviews/{reference}', [AdministrativeRecoveryController::class, 'review'])
+            ->whereUuid('reference')->middleware('throttle:5,1,administrative-recovery-review');
         Route::get('/admin/roles', [IdentityAdminController::class, 'indexRoles']);
         Route::get('/admin/users', [IdentityAdminController::class, 'indexUsers']);
         Route::post('/admin/users', [IdentityAdminController::class, 'storeUser']);

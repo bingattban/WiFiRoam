@@ -56,6 +56,7 @@ import LoginPageManagementPanel from '../components/admin/LoginPageManagementPan
 import BackupAndRecoveryPanel from '../components/admin/BackupAndRecoveryPanel.vue';
 import Phase22ServicesPanel from '../components/operations/Phase22ServicesPanel.vue';
 import CustomerManagementPanel from '../components/admin/CustomerManagementPanel.vue';
+import AdministrativeRecoveryPanel from '../components/admin/AdministrativeRecoveryPanel.vue';
 import FinanceSection from '../components/finance/FinanceSection.vue';
 import PackageVisualTierManagerPanel from '../components/admin/PackageVisualTierManagerPanel.vue';
 import MonitorSection from '../components/monitor/MonitorSection.vue';
@@ -1515,6 +1516,11 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
                 </template>
               </UiTable>
             </div>
+            <AdministrativeRecoveryPanel
+              v-if="authToken"
+              :auth-token="authToken"
+              :locale="locale"
+            />
           </template>
         </BaseCard>
 
