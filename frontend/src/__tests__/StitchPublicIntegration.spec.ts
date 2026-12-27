@@ -122,6 +122,44 @@ describe('Stitch live public views', () => {
     expect(useSessionStore(pinia).isAuthenticated).toBe(false);
   });
 
+  it('completes legacy username setup before storing a customer session', async () => {
+    const pinia = createPinia();
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: { code: 'USERNAME_SETUP_REQUIRED' },
+          }),
+          { status: 422 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        reply({
+          token: 'customer-token',
+          user: { portal_layer: 'CUSTOMER', roles: ['customer_account'], username: 'legacy.name' },
+        }),
+      );
+    const wrapper = mount(PortalSignIn, {
+      props: { layer: 'CUSTOMER', locale: 'en', title: 'Customer' },
+      global: { plugins: [pinia] },
+    });
+    await wrapper.get('#portal-email').setValue('legacy@example.test');
+    await wrapper.get('#portal-password').setValue('Strong-Test-Passphrase');
+    await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+    await flushPromises();
+    expect(useSessionStore(pinia).isAuthenticated).toBe(false);
+    await wrapper.get('#portal-new-username').setValue('legacy.name');
+    await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+    await flushPromises();
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
+      email: 'legacy@example.test',
+      password: 'Strong-Test-Passphrase',
+      new_username: 'legacy.name',
+    });
+    expect(useSessionStore(pinia).authToken).toBe('customer-token');
+  });
+
   it('never authenticates an enrollment token before successful MFA verification', async () => {
     const pinia = createPinia();
     const fetchMock = vi

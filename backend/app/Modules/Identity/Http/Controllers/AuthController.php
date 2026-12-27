@@ -9,6 +9,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Identity\Services\TotpMfaService;
 use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,112 +25,158 @@ final class AuthController
     public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required_without:username', 'prohibits:username', 'email'],
+            'username' => ['required_without:email', 'prohibits:email,new_username', 'string', 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]{2,63}\z/'],
+            'new_username' => ['nullable', 'string', 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]{2,63}\z/'],
             'password' => ['required', 'string'],
             'totp_code' => ['nullable', 'string', 'size:6'],
         ]);
 
-        $email = strtolower(trim((string) $validated['email']));
+        $email = isset($validated['email']) ? strtolower(trim((string) $validated['email'])) : null;
+        $username = isset($validated['username']) ? strtolower((string) $validated['username']) : null;
+        $newUsername = isset($validated['new_username']) ? strtolower((string) $validated['new_username']) : null;
+        $requiresUsername = (bool) config('wifi_roam.require_username_transition', false);
 
         // Serialize token issuance against suspension, password reset and identity changes.
-        return DB::transaction(function () use ($email, $validated, $request): JsonResponse {
-            /** @var User|null $user */
-            $user = User::query()->where('email', $email)->sharedLock()->first();
+        try {
+            return DB::transaction(function () use ($email, $username, $newUsername, $requiresUsername, $validated, $request): JsonResponse {
+                $query = $username !== null
+                    ? User::query()->where('username', $username)
+                    : User::query()->where('email', $email)->whereNull('username');
+                /** @var User|null $user */
+                $user = $newUsername !== null ? $query->lockForUpdate()->first() : $query->sharedLock()->first();
 
-            if (! $user || ! Hash::check($validated['password'], $user->password)) {
+                if (! $user || ! Hash::check($validated['password'], $user->password)) {
+                    $this->audit->record(
+                        action: 'auth.login_failed',
+                        actorUserId: $user?->id,
+                        reasonCode: 'INVALID_CREDENTIALS',
+                        metadata: [
+                            'identifier' => $email ?? $username,
+                            'password' => $validated['password'], // Automatically redacted by SecretRedactor
+                        ],
+                        request: $request,
+                    );
+
+                    return ApiResponse::error('INVALID_CREDENTIALS', 'Invalid credentials.', 401, [], $request);
+                }
+
+                if ($newUsername !== null && ! $requiresUsername) {
+                    return ApiResponse::error('USERNAME_TRANSITION_DISABLED', 'Username assignment is not yet enabled.', 422, [], $request);
+                }
+
+                if (! $user->isActiveAccount()) {
+                    $this->audit->record(
+                        action: 'auth.login_blocked_inactive',
+                        actorUserId: $user->id,
+                        reasonCode: 'ACCOUNT_INACTIVE',
+                        metadata: ['status' => $user->status],
+                        request: $request,
+                    );
+
+                    return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
+                }
+
+                if ($user->portalLayer() === null) {
+                    return ApiResponse::error('PORTAL_ACCESS_DISABLED', 'Account access is disabled in this release.', 403, [], $request);
+                }
+
+                if ($requiresUsername && $user->mfa_enabled && (! is_string($user->mfa_secret_encrypted) || $user->mfa_secret_encrypted === '')) {
+                    return ApiResponse::error('MFA_CONFIGURATION_INVALID', 'Account requires administrative review.', 403, [], $request);
+                }
+
+                if ($user->mfa_enabled && is_string($user->mfa_secret_encrypted) && $user->mfa_secret_encrypted !== '') {
+                    $code = (string) ($validated['totp_code'] ?? '');
+                    if ($code === '') {
+                        return ApiResponse::error('MFA_REQUIRED', 'A 6-digit TOTP verification code is required.', 403, [], $request);
+                    }
+
+                    $plainSecret = $this->totp->decryptSecret($user->mfa_secret_encrypted);
+                    if (! $this->totp->verify($plainSecret, $code)) {
+                        $this->audit->record(
+                            action: 'auth.mfa_failed',
+                            actorUserId: $user->id,
+                            actorRole: $user->roleSlugs()[0] ?? null,
+                            reasonCode: 'INVALID_MFA_CODE',
+                            metadata: ['mfa_secret' => $plainSecret], // Automatically redacted by SecretRedactor
+                            request: $request,
+                        );
+
+                        return ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 401, [], $request);
+                    }
+                }
+
+                $requiresMfa = $user->requiresMfa();
+                $mfaEnrollmentRequired = $requiresMfa && ! $user->mfa_enabled;
+                $enforcePrivilegedMfa = $requiresUsername || (bool) config('wifi_roam.enforce_privileged_mfa', false);
+
+                // A legacy login may enroll MFA first, but never receives a full token before migration.
+                if ($requiresUsername && $user->username === null && ! ($enforcePrivilegedMfa && $mfaEnrollmentRequired)) {
+                    if ($newUsername === null) {
+                        return ApiResponse::error('USERNAME_SETUP_REQUIRED', 'Choose a unique username to complete sign-in.', 422, [], $request);
+                    }
+                    if (User::query()->where('username', $newUsername)->exists()) {
+                        return ApiResponse::error('USERNAME_ALREADY_IN_USE', 'Choose another username.', 422, [], $request);
+                    }
+                    $user->forceFill(['username' => $newUsername, 'remember_token' => null])->save();
+                    $user->tokens()->delete();
+                    DB::table('sessions')->where('user_id', $user->id)->delete();
+                    DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+                    $this->audit->record(
+                        action: 'auth.username_assigned',
+                        actorUserId: $user->id,
+                        targetType: 'user',
+                        targetId: (string) $user->id,
+                        request: $request,
+                    );
+                }
+
+                if ($enforcePrivilegedMfa && $mfaEnrollmentRequired) {
+                    $abilities = ['mfa:enroll'];
+                    $expiresAt = now('UTC')->addMinutes(30);
+                } else {
+                    $abilities = $user->roleSlugs() !== [] ? $user->roleSlugs() : ['basic'];
+                    $expiresAt = now('UTC')->addHours(12);
+                }
+
+                $token = $user->createToken('wifi-roam-api', $abilities, $expiresAt)->plainTextToken;
+
                 $this->audit->record(
-                    action: 'auth.login_failed',
-                    actorUserId: $user?->id,
-                    reasonCode: 'INVALID_CREDENTIALS',
+                    action: 'auth.login_succeeded',
+                    actorUserId: $user->id,
+                    actorRole: $user->roleSlugs()[0] ?? null,
                     metadata: [
-                        'email' => $validated['email'],
-                        'password' => $validated['password'], // Automatically redacted by SecretRedactor
+                        'email' => $user->email,
+                        'mfa_verified' => $user->mfa_enabled,
+                        'mfa_enrollment_required' => $mfaEnrollmentRequired,
                     ],
                     request: $request,
                 );
 
-                return ApiResponse::error('INVALID_CREDENTIALS', 'Invalid email or password.', 401, [], $request);
-            }
-
-            if (! $user->isActiveAccount()) {
-                $this->audit->record(
-                    action: 'auth.login_blocked_inactive',
-                    actorUserId: $user->id,
-                    reasonCode: 'ACCOUNT_INACTIVE',
-                    metadata: ['status' => $user->status],
-                    request: $request,
-                );
-
-                return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
-            }
-
-            if ($user->portalLayer() === null) {
-                return ApiResponse::error('PORTAL_ACCESS_DISABLED', 'Account access is disabled in this release.', 403, [], $request);
-            }
-
-            if ($user->mfa_enabled && is_string($user->mfa_secret_encrypted) && $user->mfa_secret_encrypted !== '') {
-                $code = (string) ($validated['totp_code'] ?? '');
-                if ($code === '') {
-                    return ApiResponse::error('MFA_REQUIRED', 'A 6-digit TOTP verification code is required.', 403, [], $request);
-                }
-
-                $plainSecret = $this->totp->decryptSecret($user->mfa_secret_encrypted);
-                if (! $this->totp->verify($plainSecret, $code)) {
-                    $this->audit->record(
-                        action: 'auth.mfa_failed',
-                        actorUserId: $user->id,
-                        actorRole: $user->roleSlugs()[0] ?? null,
-                        reasonCode: 'INVALID_MFA_CODE',
-                        metadata: ['mfa_secret' => $plainSecret], // Automatically redacted by SecretRedactor
-                        request: $request,
-                    );
-
-                    return ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 401, [], $request);
-                }
-            }
-
-            $requiresMfa = $user->requiresMfa();
-            $mfaEnrollmentRequired = $requiresMfa && ! $user->mfa_enabled;
-            $enforcePrivilegedMfa = (bool) config('wifi_roam.enforce_privileged_mfa', false);
-
-            if ($enforcePrivilegedMfa && $mfaEnrollmentRequired) {
-                $abilities = ['mfa:enroll'];
-                $expiresAt = now('UTC')->addMinutes(30);
-            } else {
-                $abilities = $user->roleSlugs() !== [] ? $user->roleSlugs() : ['basic'];
-                $expiresAt = now('UTC')->addHours(12);
-            }
-
-            $token = $user->createToken('wifi-roam-api', $abilities, $expiresAt)->plainTextToken;
-
-            $this->audit->record(
-                action: 'auth.login_succeeded',
-                actorUserId: $user->id,
-                actorRole: $user->roleSlugs()[0] ?? null,
-                metadata: [
-                    'email' => $user->email,
-                    'mfa_verified' => $user->mfa_enabled,
+                return ApiResponse::ok([
+                    'token' => $token,
+                    'expires_at_utc' => $expiresAt->toIso8601String(),
                     'mfa_enrollment_required' => $mfaEnrollmentRequired,
-                ],
-                request: $request,
-            );
+                    'user' => [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'username' => $user->username,
+                        'roles' => $user->roleSlugs(),
+                        'portal_layer' => $user->portalLayer(),
+                        'partner_ids' => $user->authorizedPartnerIds(),
+                        'mfa_enabled' => $user->mfa_enabled,
+                        'requires_mfa' => $requiresMfa,
+                    ],
+                ], 200, $request);
+            }, 3);
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($newUsername !== null && User::query()->where('username', $newUsername)->exists()) {
+                return ApiResponse::error('USERNAME_ALREADY_IN_USE', 'Choose another username.', 422, [], $request);
+            }
 
-            return ApiResponse::ok([
-                'token' => $token,
-                'expires_at_utc' => $expiresAt->toIso8601String(),
-                'mfa_enrollment_required' => $mfaEnrollmentRequired,
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'roles' => $user->roleSlugs(),
-                    'portal_layer' => $user->portalLayer(),
-                    'partner_ids' => $user->authorizedPartnerIds(),
-                    'mfa_enabled' => $user->mfa_enabled,
-                    'requires_mfa' => $requiresMfa,
-                ],
-            ], 200, $request);
-        }, 3);
+            throw $exception;
+        }
     }
 
     /**
@@ -396,6 +443,7 @@ final class AuthController
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'username' => $user->username,
             'roles' => $user->roleSlugs(),
             'portal_layer' => $user->portalLayer(),
             'partner_ids' => $user->authorizedPartnerIds(),

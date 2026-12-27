@@ -23,3 +23,9 @@ Recovery through email is permitted only for a previously verified email address
 ## Scope and delivery status
 
 These decisions resolve the migration and recovery-channel questions, not production acceptance. They do not supersede the existing customer access authorization or permit additional financial, agent, or network capabilities. Implementation requires a staged schema/API/UI migration, explicit tests of legacy and new accounts, an actual configured mail delivery path and a controlled administrative recovery workflow. Field delivery and production qualification remain separately gated.
+
+## GAP-002 — staged implementation
+
+The first slice adds a nullable unique username, username sign-in, and a legacy sign-in assignment flow. The transition gate (`wifi_roam.require_username_transition`) is deliberately disabled in source configuration: existing accounts retain their current email login until all account-creation paths are migrated, mandatory MFA and legacy transition compatibility are verified in CI, and the complete rollout is approved. With the gate enabled, legacy users must satisfy authentication (including privileged MFA enrollment/verification) and select an available username before receiving a normal API token. Previous sessions and password reset tokens are revoked; account identity and relations are retained.
+
+Remaining: migrate customer registration, administrative account creation and bootstrap; email/phone rules and verification; unified sign-in routing and full rollout checks. GAP-001 recovery delivery and administrative review remain open. No production activation or completion claim.

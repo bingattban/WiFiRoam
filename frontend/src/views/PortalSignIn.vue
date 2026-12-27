@@ -28,6 +28,8 @@ const isCustomerLayer = computed(() => props.layer === 'CUSTOMER');
 const mode = ref<'signIn' | 'register' | 'requestRecovery' | 'resetPassword'>('signIn');
 const fullName = ref('');
 const email = ref('');
+const newUsername = ref('');
+const usernameSetup = ref(false);
 const phone = ref('');
 const password = ref('');
 const code = ref('');
@@ -81,6 +83,8 @@ async function discardPending() {
 }
 
 function clearCredentials() {
+  newUsername.value = '';
+  usernameSetup.value = false;
   password.value = '';
   code.value = '';
   recoveryToken.value = '';
@@ -126,6 +130,7 @@ async function submit() {
       email.value.trim(),
       password.value,
       code.value || undefined,
+      usernameSetup.value ? newUsername.value.trim() : undefined,
     );
     if (disposed || result.user.portal_layer !== props.layer) {
       await logoutPortal(result.token).catch(() => undefined);
@@ -163,8 +168,23 @@ async function submit() {
       props.layer === 'CUSTOMER' ? null : (result.user.partner_ids?.[0]?.toString() ?? null),
     );
     clearCredentials();
-  } catch {
+  } catch (err) {
     if (!disposed) {
+      if (
+        err instanceof Error &&
+        ['USERNAME_SETUP_REQUIRED', 'USERNAME_ALREADY_IN_USE'].includes(err.message)
+      ) {
+        usernameSetup.value = true;
+        error.value =
+          err.message === 'USERNAME_ALREADY_IN_USE'
+            ? ar.value
+              ? 'اسم المستخدم مستخدم بالفعل. اختر اسمًا آخر.'
+              : 'Username already in use. Choose another.'
+            : ar.value
+              ? 'اختر اسم مستخدم فريدًا لإكمال تسجيل الدخول.'
+              : 'Choose a unique username to complete sign-in.';
+        return;
+      }
       error.value = ar.value
         ? 'تعذر تسجيل الدخول. تحقق من البيانات ورمز التحقق إن كان مطلوبًا.'
         : 'Sign-in failed. Check credentials and the verification code if required.';
@@ -379,17 +399,25 @@ async function resetPassword() {
           <UiInput
             id="portal-email"
             v-model="email"
-            type="email"
-            :label="
-              isCustomerLayer
-                ? ar
-                  ? 'البريد الإلكتروني'
-                  : 'Email address'
-                : ar
-                  ? 'البريد الإلكتروني المعتمد'
-                  : 'Approved email address'
-            "
+            type="text"
+            :label="ar ? 'اسم المستخدم أو البريد الإلكتروني' : 'Username or email address'"
             autocomplete="username"
+            dir="ltr"
+            required
+            :disabled="busy"
+          />
+          <UiInput
+            v-if="usernameSetup"
+            id="portal-new-username"
+            v-model="newUsername"
+            :label="ar ? 'اسم المستخدم الجديد' : 'New username'"
+            :hint="
+              ar
+                ? 'من 3 إلى 64 حرفًا إنجليزيًا أو رقمًا، مع النقطة والشرطة والشرطة السفلية.'
+                : '3–64 English letters or digits; dots, hyphens and underscores allowed.'
+            "
+            :minlength="3"
+            autocomplete="off"
             dir="ltr"
             required
             :disabled="busy"
@@ -417,7 +445,7 @@ async function resetPassword() {
             {{ ar ? 'لا تشارك هذا المفتاح.' : 'Do not share this key.' }}
           </p>
         </div>
-        <label v-if="!isCustomerLayer || secret" class="block space-y-1 text-sm">
+        <label class="block space-y-1 text-sm">
           <span class="text-xs font-semibold text-slate-700">{{
             ar ? 'رمز التحقق (إن كان مطلوبًا)' : 'Verification code (if required)'
           }}</span>

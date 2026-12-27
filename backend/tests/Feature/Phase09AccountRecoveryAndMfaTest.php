@@ -21,6 +21,41 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
         $this->seed(RoleAndPermissionSeeder::class);
     }
 
+    public function test_legacy_username_transition_preserves_account_and_revokes_previous_tokens(): void
+    {
+        config(['wifi_roam.require_username_transition' => true]);
+        $user = User::query()->create([
+            'name' => 'Legacy Customer',
+            'email' => 'legacy@wifi-roam.test',
+            'password' => Hash::make('InitialSecret#2026'),
+            'status' => 'ACTIVE',
+        ]);
+        DB::table('role_user')->insert(['user_id' => $user->id, 'role_id' => DB::table('roles')->where('slug', 'customer_account')->value('id')]);
+        $other = User::query()->create([
+            'name' => 'Other Customer',
+            'email' => 'other@wifi-roam.test',
+            'password' => Hash::make('OtherSecret#2026'),
+            'status' => 'ACTIVE',
+        ]);
+        $other->forceFill(['username' => 'taken.name'])->save();
+        $previousToken = $user->createToken('existing-session', ['customer_account'])->accessToken;
+
+        $credentials = ['email' => $user->email, 'password' => 'InitialSecret#2026'];
+        $this->postJson('/api/v1/auth/login', array_merge($credentials, ['password' => 'wrong', 'new_username' => 'legacy.name']))->assertUnauthorized();
+        $this->postJson('/api/v1/auth/login', $credentials)->assertStatus(422)->assertJsonPath('error.code', 'USERNAME_SETUP_REQUIRED');
+        $this->postJson('/api/v1/auth/login', $credentials + ['new_username' => 'TAKEN.NAME'])->assertStatus(422)->assertJsonPath('error.code', 'USERNAME_ALREADY_IN_USE');
+        $this->assertNull($user->fresh()->username);
+        $this->assertSame(1, $user->tokens()->count());
+
+        $this->postJson('/api/v1/auth/login', $credentials + ['new_username' => 'Legacy.Name'])
+            ->assertOk()->assertJsonPath('data.user.id', $user->id)->assertJsonPath('data.user.username', 'legacy.name');
+        $this->assertNull($previousToken->fresh());
+        $this->assertSame(1, $user->tokens()->count());
+        $this->postJson('/api/v1/auth/login', $credentials)->assertUnauthorized();
+        $this->postJson('/api/v1/auth/login', ['username' => 'LEGACY.NAME', 'password' => 'InitialSecret#2026'])
+            ->assertOk()->assertJsonPath('data.user.id', $user->id);
+    }
+
     public function test_account_recovery_is_anti_enumerating_redacts_tokens_and_revokes_active_sessions(): void
     {
         $user = User::query()->create([
