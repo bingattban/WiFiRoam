@@ -197,6 +197,7 @@ def main() -> int:
                     "name": f"Stage13 Load Customer {i}",
                     "username": f"stage13_load_{int(time.time())}_{i}",
                     "email": f"stage13_load_{int(time.time())}_{i}@example.test",
+                    "phone": f"+9677{(int(time.time()) % 1000000) * 100 + i:08d}",
                     "password": "Stage13!StrongPassword",
                     "password_confirmation": "Stage13!StrongPassword",
                 },

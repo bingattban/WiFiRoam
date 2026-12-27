@@ -1635,6 +1635,17 @@ onMounted(() => {
           <div>
             <strong>{{ t('الهاتف:', 'Phone:') }}</strong>
             <span dir="ltr">{{ dashboard.profile.phone || '—' }}</span>
+            <p
+              v-if="dashboard.profile.phone_status && dashboard.profile.phone_status !== 'RECORDED'"
+              class="text-sm text-amber-700"
+            >
+              {{
+                t(
+                  'رقم الهاتف يحتاج مراجعة؛ أرسل طلب تعديل البيانات. لا يؤثر ذلك على رصيدك.',
+                  'Phone needs review; submit an account modification request. Your balance is unaffected.',
+                )
+              }}
+            </p>
           </div>
           <div>
             <strong>{{ t('العنوان:', 'Address:') }}</strong> {{ dashboard.profile.address || '—' }}

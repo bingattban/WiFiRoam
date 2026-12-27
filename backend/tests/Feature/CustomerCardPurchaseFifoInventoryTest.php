@@ -58,6 +58,7 @@ final class CustomerCardPurchaseFifoInventoryTest extends TestCase
     private function createFundedCustomer(User $admin, string $email, string $amount = '10000.00'): User
     {
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Customer '.$email,
             'email' => $email,
             'password' => 'CustomerPass#2026',

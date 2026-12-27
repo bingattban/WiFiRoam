@@ -68,6 +68,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
 
     await wrapper.find('#customer-register-name').setValue('أحمد العميل');
     await wrapper.find('#customer-register-username').setValue('ahmad.customer');
+    await wrapper.find('#customer-register-phone').setValue('777123456');
     await wrapper.find('#customer-register-password').setValue('WeakPass123');
     await wrapper.find('#customer-register-confirm').setValue('WeakPass123');
     await wrapper.find('[data-testid="customer-register-form"]').trigger('submit.prevent');

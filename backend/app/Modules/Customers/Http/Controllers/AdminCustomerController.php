@@ -14,6 +14,7 @@ use App\Modules\Customers\Services\FundingEvidenceRegistryService;
 use App\Modules\Customers\Services\FundingReconciliationService;
 use App\Modules\Customers\Services\RechargeEvidenceService;
 use App\Modules\Finance\Services\FinancialAccountingDashboardService;
+use App\Modules\Identity\Services\AccountPhoneIdentity;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +49,7 @@ final class AdminCustomerController extends Controller
             ->join('role_user AS ru', 'ru.user_id', '=', 'u.id')
             ->join('roles AS r', 'r.id', '=', 'ru.role_id')
             ->leftJoin('customer_profiles AS cp', 'cp.user_id', '=', 'u.id')
+            ->leftJoin('account_phone_claims AS pc', 'pc.phone', '=', 'u.phone_normalized')
             ->leftJoin('customer_wallets AS cw', 'cw.user_id', '=', 'u.id')
             ->whereIn('r.slug', User::CUSTOMER_ROLES)
             ->select([
@@ -58,6 +60,8 @@ final class AdminCustomerController extends Controller
                 'u.status',
                 'u.created_at',
                 'cp.phone',
+                'u.phone_normalized',
+                'pc.user_id AS phone_owner',
                 'cp.address',
                 'cw.id AS wallet_id',
                 'cw.balance AS wallet_balance',
@@ -74,7 +78,8 @@ final class AdminCustomerController extends Controller
                 $q->where('u.name', 'like', $like)
                     ->orWhere('u.email', 'like', $like)
                     ->orWhere('u.username', 'like', $like)
-                    ->orWhere('cp.phone', 'like', $like);
+                    ->orWhere('cp.phone', 'like', $like)
+                    ->orWhere('u.phone_normalized', 'like', $like);
             });
         }
 
@@ -114,7 +119,8 @@ final class AdminCustomerController extends Controller
                 'email' => $row->email,
                 'username' => $row->username,
                 'status' => (string) $row->status,
-                'phone' => $row->phone,
+                'phone' => $row->phone_normalized ?? $row->phone,
+                'phone_status' => AccountPhoneIdentity::status($row->phone, $row->phone_normalized, isset($row->phone_owner) ? (int) $row->phone_owner : null, $uid),
                 'address' => $row->address,
                 'wallet_id' => $row->wallet_id !== null ? (int) $row->wallet_id : null,
                 'wallet_balance' => bcadd((string) ($row->wallet_balance ?? '0'), '0', 4),

@@ -68,6 +68,7 @@ export interface CustomerProfileSummary {
   email: string | null;
   status: string;
   phone: string | null;
+  phone_status?: 'MISSING' | 'INVALID' | 'RECORDED' | 'REVIEW_REQUIRED';
   address: string | null;
   created_at_utc?: string | null;
 }
@@ -244,6 +245,7 @@ export interface AdminCustomerListItem {
   username?: string | null;
   status: string;
   phone: string | null;
+  phone_status?: 'MISSING' | 'INVALID' | 'RECORDED' | 'REVIEW_REQUIRED';
   address: string | null;
   wallet_balance: string;
   currency_code: string;
@@ -412,7 +414,7 @@ export function registerCustomerAccount(input: {
   email?: string | null;
   password: string;
   password_confirmation: string;
-  phone?: string;
+  phone: string;
   address?: string;
 }): Promise<CustomerRegistrationResult> {
   return apiRequest<CustomerRegistrationResult>('/auth/customer/register', {

@@ -50,11 +50,13 @@ final class CustomerCardPurchaseConcurrencyTest extends TestCase
             name: 'Concurrent Buyer 1',
             email: 'conc.buyer1@example.com',
             password: 'CustomerPass#2026',
+            phone: sprintf('770%06d', User::query()->count() + 1000),
         );
         $c2 = $accounts->registerCustomer(
             name: 'Concurrent Buyer 2',
             email: 'conc.buyer2@example.com',
             password: 'CustomerPass#2026',
+            phone: sprintf('770%06d', User::query()->count() + 1000),
         );
 
         $c1Id = (int) $c1['user']->id;

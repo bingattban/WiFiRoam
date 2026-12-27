@@ -217,6 +217,7 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
     {
         // Self-registration attempting to inject privileged roles, status, balance, and MFA bypass
         $reg = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Attacker Customer',
             'email' => 'attacker@wifiroam.test',
             'password' => 'StrongPass#2026',
@@ -692,6 +693,7 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
     private function registerCustomer(string $email, string $password): array
     {
         $res = $this->postJson('/api/v1/auth/customer/register', [
+            'phone' => sprintf('770%06d', User::query()->count() + 1000),
             'name' => 'Test Customer',
             'email' => $email,
             'password' => $password,

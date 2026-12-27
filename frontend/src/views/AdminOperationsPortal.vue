@@ -374,6 +374,7 @@ const roles = ref<AdminRole[]>([
 const users = ref<AdminUser[]>([]);
 const name = ref('');
 const accountUsername = ref('');
+const accountPhone = ref('');
 const email = ref('');
 const password = ref('');
 const roleSlug = ref('support_agent');
@@ -642,11 +643,13 @@ async function submitCreateAccount() {
       email: email.value.trim(),
       password: password.value,
       role_slug: roleSlug.value,
+      ...(accountPhone.value.trim() ? { phone: accountPhone.value.trim() } : {}),
       ...(isPartnerAccount.value ? { partner_id: Number(accountPartnerId.value) } : {}),
     });
     users.value = [...users.value, created];
     name.value = '';
     accountUsername.value = '';
+    accountPhone.value = '';
     email.value = '';
     password.value = '';
     accountPartnerId.value = '';
@@ -1431,6 +1434,21 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
                   v-model="roleSlug"
                   :label="messages.roleLabel"
                   :options="roleOptions"
+                />
+                <UiInput
+                  id="admin-account-phone"
+                  v-model="accountPhone"
+                  type="tel"
+                  autocomplete="tel"
+                  :label="t('رقم الهاتف', 'Phone number')"
+                  :hint="
+                    t(
+                      'رقم يمني محلي أو دولي مع رمز الدولة',
+                      'Yemeni mobile or international country code',
+                    )
+                  "
+                  dir="ltr"
+                  :required="roleSlug === 'customer_account'"
                 />
                 <UiInput
                   v-if="isPartnerAccount"

@@ -212,13 +212,17 @@ async function submitRegister() {
       : 'Use 8–128 characters, including a number and a symbol, and match confirmation.';
     return;
   }
+  if (!phone.value.trim()) {
+    error.value = ar.value ? 'أدخل رقم الهاتف.' : 'Enter a phone number.';
+    return;
+  }
   busy.value = true;
   try {
     const result = await registerCustomerAccount({
       name: fullName.value.trim(),
       username: registrationUsername.value.trim(),
       email: email.value.trim() || undefined,
-      phone: phone.value.trim() || undefined,
+      phone: phone.value.trim(),
       password: password.value,
       password_confirmation: confirmation.value,
     });
@@ -557,8 +561,14 @@ async function resetPassword() {
         <UiInput
           id="customer-register-phone"
           v-model="phone"
-          type="text"
-          :label="ar ? 'رقم الهاتف (اختياري)' : 'Phone number (optional)'"
+          type="tel"
+          :label="ar ? 'رقم الهاتف' : 'Phone number'"
+          :hint="
+            ar
+              ? 'رقم يمني محلي أو دولي مع رمز الدولة'
+              : 'Yemeni mobile or international country code'
+          "
+          required
           autocomplete="tel"
           dir="ltr"
           :disabled="busy"

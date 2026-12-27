@@ -217,3 +217,8 @@ Customer self-registration accepts absent or null email when a valid username is
 ### Interactive password policy (GAP-002)
 
 Customer registration requires 8–128 characters, admin user creation 10–128, and password change/reset 12–128; each requires a number and a punctuation or symbol character. Existing credentials remain usable. Invalid passwords return 422 before changing credentials or consuming recovery tokens.
+
+
+### Phone identity (GAP-002)
+
+Customer registration requires a phone; the admin user-creation endpoint requires a phone for customer accounts and accepts one for other roles. The server normalizes Yemeni mobile and country-code formats and international numbers. A platform-wide unique reservation rejects duplicate identities (409) without exposing the other account. Customer profile and staff directory expose phone_status: RECORDED (not verified), MISSING, INVALID, or REVIEW_REQUIRED. Existing approved modification requests normalize/recheck ownership claims inside the account transaction and revoke sessions; unresolved legacy conflicts remain reserved. No phone OTP or recovery-by-phone.

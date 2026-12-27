@@ -115,6 +115,7 @@ final class CustomerPurchaseSuspensionConcurrencyTest extends TestCase
             name: 'Suspension Concurrency Customer',
             email: 'suspend.customer@example.com',
             password: 'CustomerPass#2026',
+            phone: sprintf('770%06d', User::query()->count() + 1000),
         );
         $customerId = (int) $customer['user']->id;
         $adminId = (int) $admin->id;
