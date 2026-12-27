@@ -448,7 +448,7 @@ final class CustomerAccountService
             'status' => (string) $user->status,
             'account_status' => (string) $user->status,
             'email_verification_status' => $user->email === null ? 'NOT_REQUIRED' : ($user->email_verified_at !== null ? 'VERIFIED' : 'PENDING'),
-            'phone' => $profile?->phone_normalized ?? $profile?->phone,
+            'phone' => $profile->phone_normalized ?? $profile?->phone,
             'phone_status' => AccountPhoneIdentity::status($profile?->phone, $profile?->phone_normalized, isset($profile->phone_owner) ? (int) $profile->phone_owner : null, $customerUserId),
             'address' => $profile?->address,
             'created_at' => (string) $user->created_at,
