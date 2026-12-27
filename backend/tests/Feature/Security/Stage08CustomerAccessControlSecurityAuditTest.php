@@ -577,12 +577,17 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
         $this->assertSame(0, $customer->fresh()->tokens()->count());
         $this->assertTrue(Hash::check('RecoverNew#2027', (string) $customer->fresh()->password));
 
+        // The anonymous auth rate limit has been exhausted by the preceding
+        // requests. Advance beyond its window to test token consumption, not throttling.
+        $this->travel(61)->seconds();
+
         // Replay of used token must fail
         $this->postJson('/api/v1/auth/recovery/reset', [
             'email' => $customer->email,
             'token' => $plainToken,
             'new_password' => 'RecoverReplay#2027',
         ])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_RECOVERY_TOKEN');
+        $this->travelBack();
     }
 
     /**

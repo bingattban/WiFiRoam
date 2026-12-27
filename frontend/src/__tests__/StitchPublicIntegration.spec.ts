@@ -82,6 +82,7 @@ describe('Stitch live public views', () => {
   });
 
   it('uses neutral recovery and confirms reset only after the authorized API response', async () => {
+    const replacement = 'TestPass123!';
     const pinia = createPinia();
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
       if (String(url).endsWith('/recovery/request')) {
@@ -92,7 +93,7 @@ describe('Stitch live public views', () => {
         expect(JSON.parse(String(init?.body))).toEqual({
           email: 'owner@example.test',
           token: 'a'.repeat(64),
-          new_password: 'Strong-Test-Passphrase1',
+          new_password: replacement,
         });
         return reply({ password_reset: true, sessions_revoked: true });
       }
@@ -110,11 +111,11 @@ describe('Stitch live public views', () => {
     expect(wrapper.text()).not.toContain('email has been sent');
     await byText(wrapper, 'I have a recovery token').trigger('click');
     await wrapper.get('#portal-recovery-token').setValue('a'.repeat(64));
-    await wrapper.get('#portal-new-password').setValue('Strong-Test-Passphrase1');
+    await wrapper.get('#portal-new-password').setValue(replacement);
     await wrapper.get('#portal-confirm-password').setValue('not matching');
     await wrapper.get('[data-testid="portal-password-reset"]').trigger('submit');
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    await wrapper.get('#portal-confirm-password').setValue('Strong-Test-Passphrase1');
+    await wrapper.get('#portal-confirm-password').setValue(replacement);
     await wrapper.get('[data-testid="portal-password-reset"]').trigger('submit');
     await flushPromises();
     expect(wrapper.text()).toContain('prior sessions revoked');

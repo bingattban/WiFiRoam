@@ -12,3 +12,4 @@
 25f255cff0599911e6737abee877dfc3063afea6:docs/governance/execution-v4/WiFiRoam-Complete-Screen-Implementation-Prompt-EN-v4.0.txt:generic-api-key:384
 25f255cff0599911e6737abee877dfc3063afea6:infra/scripts/audit-v4-traceability.py:generic-api-key:65
 25f255cff0599911e6737abee877dfc3063afea6:infra/freeradius/verify_stage12_customer_roaming.sh:generic-api-key:25
+05fdc9fa700cff11cddbafdccece3f5cf16fc3f3:frontend/src/__tests__/StitchPublicIntegration.spec.ts:generic-api-key:95
