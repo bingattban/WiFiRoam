@@ -147,6 +147,17 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'password' => 'CustomerPass#2026',
         ])->assertOk()->assertJsonPath('data.user.portal_layer', 'CUSTOMER');
 
+        // New passwords must contain a number and a real symbol.
+        foreach (['WeakPassword2026', 'WeakPassword!'] as $weakPassword) {
+            $this->postJson('/api/v1/auth/customer/register', [
+                'name' => 'Invalid Password',
+                'username' => 'weak.password',
+                'password' => $weakPassword,
+                'password_confirmation' => $weakPassword,
+            ])->assertUnprocessable()->assertJsonValidationErrors('password', 'error.details.fields');
+        }
+        $this->assertDatabaseMissing('users', ['username' => 'weak.password']);
+
         // Multiple accounts without email are distinct and get normal zero-balance wallets.
         foreach (['without.mail.one', 'without.mail.two'] as $username) {
             $created = $this->postJson('/api/v1/auth/customer/register', [

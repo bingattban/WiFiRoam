@@ -467,6 +467,13 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
         $this->assertSame(2, $customer->fresh()->tokens()->count());
         $this->withToken($token1)->postJson('/api/v1/auth/password', [
             'current_password' => 'RevokeInit#2026',
+            'new_password' => 'RevokeNext2027',
+        ])->assertUnprocessable()->assertJsonValidationErrors('new_password', 'error.details.fields');
+        $this->assertSame(2, $customer->fresh()->tokens()->count());
+        $this->assertTrue(Hash::check('RevokeInit#2026', (string) $customer->fresh()->password));
+
+        $this->withToken($token1)->postJson('/api/v1/auth/password', [
+            'current_password' => 'RevokeInit#2026',
             'new_password' => 'RevokeNext#2027',
         ])->assertOk()->assertJsonPath('data.other_sessions_revoked', true);
         $this->assertSame(1, $customer->fresh()->tokens()->count());
@@ -551,6 +558,13 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
             'token' => hash('sha256', $plainToken),
             'created_at' => now('UTC'),
         ]);
+
+        $this->postJson('/api/v1/auth/recovery/reset', [
+            'email' => $customer->email,
+            'token' => $plainToken,
+            'new_password' => 'RecoverNew2027',
+        ])->assertUnprocessable()->assertJsonValidationErrors('new_password', 'error.details.fields');
+        $this->assertSame(1, $customer->fresh()->tokens()->count());
 
         $this->postJson('/api/v1/auth/recovery/reset', [
             'email' => $customer->email,

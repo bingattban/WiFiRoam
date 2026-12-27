@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { meetsAccountPasswordPolicy } from '../utils/accountPassword';
 import { computed, onMounted, ref } from 'vue';
 import {
   Clock,
@@ -576,10 +577,10 @@ async function handleSubmitModification() {
 
 async function handleChangePassword() {
   if (busy.value) return;
-  if (newPassword.value.length < 12) {
+  if (!meetsAccountPasswordPolicy(newPassword.value, 12)) {
     error.value = t(
-      'يجب أن تتكون كلمة المرور الجديدة من 12 حرفًا على الأقل.',
-      'New password must be at least 12 characters long.',
+      'يجب أن تكون كلمة المرور الجديدة من 12 إلى 128 حرفًا وتتضمن رقمًا ورمزًا خاصًا.',
+      'Use 12–128 characters, including a number and a symbol.',
     );
     return;
   }
@@ -1744,7 +1745,7 @@ onMounted(() => {
           {{
             t(
               'يجب أن تتكون كلمة المرور الجديدة من 12 حرفًا على الأقل، وسيتم تسجيل الخروج من الجلسات الأخرى تلقائيًا.',
-              'New password must be at least 12 characters long. Other active sessions will be revoked automatically.',
+              'Use 12–128 characters, including a number and a symbol. Other active sessions will be revoked automatically.',
             )
           }}
         </p>

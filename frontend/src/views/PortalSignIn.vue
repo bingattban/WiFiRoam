@@ -14,6 +14,7 @@ import { UiAlert, UiButton, UiInput } from '../components/ui';
 import type { Locale } from '../i18n/messages';
 import { useThemeMode } from '../composables/useThemeMode';
 import { BRANDING_ASSETS } from '../config/brandingAssets';
+import { meetsAccountPasswordPolicy } from '../utils/accountPassword';
 import { useSessionStore } from '../stores/sessionStore';
 
 const props = defineProps<{
@@ -205,10 +206,10 @@ async function submitRegister() {
       : 'Enter a valid username of 3–64 characters.';
     return;
   }
-  if (password.value.length < 8 || password.value !== confirmation.value) {
+  if (!meetsAccountPasswordPolicy(password.value, 8) || password.value !== confirmation.value) {
     error.value = ar.value
-      ? 'يجب أن تكون كلمة المرور 8 أحرف على الأقل ومطابقة للتأكيد.'
-      : 'Password must be at least 8 characters and match confirmation.';
+      ? 'يجب أن تكون كلمة المرور من 8 إلى 128 حرفًا وتحتوي على رقم ورمز خاص وتطابق التأكيد.'
+      : 'Use 8–128 characters, including a number and a symbol, and match confirmation.';
     return;
   }
   busy.value = true;
@@ -270,13 +271,12 @@ async function resetPassword() {
   error.value = '';
   notice.value = '';
   if (
-    newPassword.value.length < 12 ||
-    newPassword.value.length > 128 ||
+    !meetsAccountPasswordPolicy(newPassword.value, 12) ||
     newPassword.value !== confirmation.value
   ) {
     error.value = ar.value
-      ? 'أدخل كلمة مرور من 12 إلى 128 حرفًا وأكدها بصورة مطابقة.'
-      : 'Enter a 12–128 character password and a matching confirmation.';
+      ? 'أدخل كلمة مرور من 12 إلى 128 حرفًا تتضمن رقمًا ورمزًا خاصًا وأكدها بصورة مطابقة.'
+      : 'Enter 12–128 characters, including a number and a symbol, and match confirmation.';
     return;
   }
   busy.value = true;
@@ -568,6 +568,7 @@ async function resetPassword() {
           v-model="password"
           type="password"
           :label="ar ? 'كلمة المرور (8 أحرف على الأقل)' : 'Password (min 8 characters)'"
+          :hint="ar ? 'رقم ورمز خاص على الأقل' : 'At least one number and symbol'"
           autocomplete="new-password"
           :minlength="8"
           required

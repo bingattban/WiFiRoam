@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { meetsAccountPasswordPolicy } from '../utils/accountPassword';
 import { computed, ref } from 'vue';
 import {
   Activity,
@@ -622,6 +623,13 @@ async function submitCreateAccount() {
   }
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$/.test(accountUsername.value.trim())) {
     error.value = t('أدخل اسم مستخدم صالحًا.', 'Enter a valid username.');
+    return;
+  }
+  if (!meetsAccountPasswordPolicy(password.value, 10)) {
+    error.value = t(
+      'كلمة المرور من 10 إلى 128 حرفًا وتشمل رقمًا ورمزًا خاصًا.',
+      'Use 10–128 characters, including a number and a symbol.',
+    );
     return;
   }
   busy.value = true;
