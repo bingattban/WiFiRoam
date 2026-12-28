@@ -41,6 +41,7 @@ class User extends Authenticatable
         'branding.manage' => ['super_admin', 'general_manager'],
         'branding.publish' => ['super_admin', 'general_manager'],
         'customers.view' => ['super_admin', 'finance_admin', 'support_agent'],
+        'customers.close' => ['super_admin'],
         'customers.status.manage' => ['super_admin', 'support_agent'],
         'customers.modifications.review' => ['super_admin', 'support_agent'],
         'customers.wallet.fund' => ['super_admin', 'finance_admin'],
@@ -234,6 +235,11 @@ class User extends Authenticatable
     public function canManageCustomers(): bool
     {
         return $this->hasScopedPermission('customers.view');
+    }
+
+    public function canCloseCustomerAccount(): bool
+    {
+        return $this->hasScopedPermission('customers.close');
     }
 
     public function canChangeCustomerStatus(): bool

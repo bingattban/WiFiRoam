@@ -450,7 +450,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     expect(wrapper.get('[data-testid="purchased-card-detail-panel"]').text()).toContain('TX #901');
   });
 
-  it('submits a security suspension with a review date and renders the server status', async () => {
+  it('submits security suspension and confirmed permanent closure and renders the server status', async () => {
     const customer = {
       id: 9,
       name: 'Customer',
@@ -476,13 +476,17 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
       const url = String(input);
       if (url.endsWith('/admin/customers/9/status') && init?.method === 'PATCH') {
         const body = JSON.parse(String(init.body));
-        expect(body).toEqual({
-          status: 'SECURITY_SUSPENDED',
-          reason: 'Review suspicious sign-in',
-          review_at_utc: '2027-01-10T00:00:00Z',
-        });
+        expect(body).toEqual(
+          body.status === 'CLOSED'
+            ? { status: 'CLOSED', reason: 'Customer requested closure' }
+            : {
+                status: 'SECURITY_SUSPENDED',
+                reason: 'Review suspicious sign-in',
+                review_at_utc: '2027-01-10T00:00:00Z',
+              },
+        );
         customer.status = body.status;
-        customer.review_at_utc = body.review_at_utc;
+        customer.review_at_utc = body.review_at_utc ?? null;
         return jsonResponse({ data: { customer } });
       }
       if (url.endsWith('/admin/customers/9')) {
@@ -494,7 +498,12 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
         return jsonResponse({
           data: {
             customers: [customer],
-            capabilities: { change_status: true, review_modifications: true, fund_wallets: false },
+            capabilities: {
+              change_status: true,
+              close_account: true,
+              review_modifications: true,
+              fund_wallets: false,
+            },
           },
         });
       return jsonResponse({ data: empty });
@@ -502,6 +511,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     vi.stubGlobal('fetch', fetchMock);
     const wrapper = mount(CustomerManagementPanel, {
       props: { authToken: 'admin-token', locale: 'en' },
+      global: { stubs: { teleport: true } },
     });
     await flushPromises();
     await wrapper
@@ -520,6 +530,20 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     );
     expect(wrapper.text()).toContain('Security suspended');
     expect(wrapper.text()).toContain('Reactivate Account');
+    await wrapper.get('#admin-cust-input-2').setValue('Customer requested closure');
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Close account permanently')!
+      .trigger('click');
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Confirm closure')!
+      .trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Closed');
+    expect(wrapper.text()).not.toContain('Reactivate Account');
+    wrapper.unmount();
   });
 
   it('allows admin to submit custom approved_amount and review_notes when approving a recharge request', async () => {
@@ -532,6 +556,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
               customers: [],
               capabilities: {
                 change_status: false,
+                close_account: false,
                 review_modifications: false,
                 fund_wallets: true,
               },
