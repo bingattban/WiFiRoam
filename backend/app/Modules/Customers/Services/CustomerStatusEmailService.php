@@ -7,6 +7,7 @@ namespace App\Modules\Customers\Services;
 use App\Models\User;
 use App\Modules\Customers\Mail\CustomerAccountStatusMail;
 use App\Modules\Identity\Services\SecureAccountMail;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -25,7 +26,7 @@ final class CustomerStatusEmailService
             return null;
         }
 
-        return hash_hmac('sha256', $user->email.'|'.$user->email_verified_at->format('Y-m-d H:i:s'), (string) config('app.key'));
+        return hash_hmac('sha256', $user->email.'|'.Carbon::parse($user->email_verified_at)->format('Y-m-d H:i:s'), (string) config('app.key'));
     }
 
     /**
@@ -102,7 +103,7 @@ final class CustomerStatusEmailService
             $fingerprint = $customer ? $this->recipientFingerprint($customer) : null;
             $attempt = (int) $row->attempt_count + 1;
             $update = DB::table('notifications')->where('id', $id)->where('attempt_count', $attempt);
-            if ($fingerprint === null || ! is_array($payload) || ! is_string($payload['recipient_fingerprint'] ?? null)
+            if ($customer === null || $fingerprint === null || ! is_array($payload) || ! is_string($payload['recipient_fingerprint'] ?? null)
                 || ! hash_equals($fingerprint, $payload['recipient_fingerprint'])) {
                 $update->update(['attempt_count' => self::MAX_ATTEMPTS, 'last_error' => 'VERIFIED_RECIPIENT_CHANGED', 'updated_at' => now('UTC')]);
 
@@ -110,7 +111,7 @@ final class CustomerStatusEmailService
             }
 
             try {
-                $delivery = Mail::mailer('smtp')->to((string) $customer?->email)->send(new CustomerAccountStatusMail(
+                $delivery = Mail::mailer('smtp')->to((string) $customer->email)->send(new CustomerAccountStatusMail(
                     (string) $row->body_ar,
                     (string) $row->body_en,
                     (string) $row->created_at,
