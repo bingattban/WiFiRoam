@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Services;
 
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * RFC 6238 TOTP Multi-Factor Authentication service with encrypted-at-rest secrets (Step 09.3, A42).
@@ -17,6 +19,8 @@ final class TotpMfaService
     private const PERIOD_SECONDS = 30;
 
     private const DIGITS = 6;
+
+    private const PENDING_ENVELOPE_VERSION = 2;
 
     public function generateSecret(int $length = 32): string
     {
@@ -39,6 +43,121 @@ final class TotpMfaService
         return Crypt::decryptString($encryptedSecret);
     }
 
+    /**
+     * Fail-closed decryption and Base32 validation for an active MFA secret.
+     */
+    public function tryDecryptValidSecret(?string $encryptedSecret): ?string
+    {
+        if (! is_string($encryptedSecret) || trim($encryptedSecret) === '') {
+            return null;
+        }
+
+        try {
+            $plain = $this->decryptSecret($encryptedSecret);
+            if ($plain === '' || str_starts_with(ltrim($plain), '{')) {
+                return null;
+            }
+            $this->base32Decode($plain);
+
+            return $plain;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Encrypt a pending MFA enrollment challenge bound to a secret version, expiry, and token context.
+     */
+    public function encryptEnrollmentChallenge(
+        string $plainBase32Secret,
+        string $challengeId,
+        Carbon $expiresAtUtc,
+        ?int $tokenId,
+        bool $restrictedToken,
+    ): string {
+        $payload = json_encode([
+            'v' => self::PENDING_ENVELOPE_VERSION,
+            'secret' => $plainBase32Secret,
+            'challenge_id' => $challengeId,
+            'expires_at_utc' => $expiresAtUtc->copy()->setTimezone('UTC')->toIso8601String(),
+            'token_id' => $tokenId,
+            'restricted' => $restrictedToken,
+        ], JSON_THROW_ON_ERROR);
+
+        return Crypt::encryptString($payload);
+    }
+
+    /**
+     * Decrypt a pending MFA enrollment payload (v2 bound envelope or legacy encrypted Base32 secret).
+     *
+     * @return array{
+     *     secret: string,
+     *     challenge_id: ?string,
+     *     expires_at_utc: ?Carbon,
+     *     token_id: ?int,
+     *     restricted: bool
+     * }|null
+     */
+    public function decryptPendingEnrollment(?string $encryptedPayload): ?array
+    {
+        if (! is_string($encryptedPayload) || trim($encryptedPayload) === '') {
+            return null;
+        }
+
+        try {
+            $plain = $this->decryptSecret($encryptedPayload);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (str_starts_with(ltrim($plain), '{')) {
+            try {
+                $decoded = json_decode($plain, true, 8, JSON_THROW_ON_ERROR);
+            } catch (Throwable) {
+                return null;
+            }
+
+            if (! is_array($decoded)
+                || ($decoded['v'] ?? null) !== self::PENDING_ENVELOPE_VERSION
+                || ! is_string($decoded['secret'] ?? null)
+                || ! is_string($decoded['challenge_id'] ?? null)
+                || ! is_string($decoded['expires_at_utc'] ?? null)) {
+                return null;
+            }
+
+            try {
+                $this->base32Decode($decoded['secret']);
+                $expiresAt = Carbon::parse($decoded['expires_at_utc'], 'UTC');
+            } catch (Throwable) {
+                return null;
+            }
+
+            $tokenId = isset($decoded['token_id']) && is_int($decoded['token_id']) ? $decoded['token_id'] : null;
+
+            return [
+                'secret' => $decoded['secret'],
+                'challenge_id' => $decoded['challenge_id'],
+                'expires_at_utc' => $expiresAt,
+                'token_id' => $tokenId,
+                'restricted' => (bool) ($decoded['restricted'] ?? false),
+            ];
+        }
+
+        try {
+            $this->base32Decode($plain);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return [
+            'secret' => $plain,
+            'challenge_id' => null,
+            'expires_at_utc' => null,
+            'token_id' => null,
+            'restricted' => false,
+        ];
+    }
+
     public function computeCode(string $base32Secret, ?int $timestamp = null): string
     {
         $ts = $timestamp ?? time();
@@ -51,7 +170,7 @@ final class TotpMfaService
             ((ord($hash[$offset]) & 0x7F) << 24)
             | ((ord($hash[$offset + 1]) & 0xFF) << 16)
             | ((ord($hash[$offset + 2]) & 0xFF) << 8)
-            | (ord($hash[$offset + 3]) & 0xFF)
+            | ((ord($hash[$offset + 3]) & 0xFF))
         );
         $code = $truncated % (10 ** self::DIGITS);
 

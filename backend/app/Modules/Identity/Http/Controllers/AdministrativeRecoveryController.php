@@ -7,6 +7,7 @@ namespace App\Modules\Identity\Http\Controllers;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Identity\Services\AccountCredentialMutationService;
 use App\Modules\Identity\Services\TotpMfaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ final class AdministrativeRecoveryController
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly TotpMfaService $totp,
+        private readonly AccountCredentialMutationService $credentialMutation,
     ) {}
 
     public function requestReview(Request $request): JsonResponse
@@ -96,10 +98,11 @@ final class AdministrativeRecoveryController
         ]);
         $success = DB::transaction(function () use ($actor, $reference, $input, $request): bool {
             $reviewer = User::query()->whereKey($actor->id)->lockForUpdate()->first();
+            $reviewerSecret = $reviewer ? $this->totp->tryDecryptValidSecret($reviewer->mfa_secret_encrypted) : null;
             if (! $reviewer || ! $reviewer->isActiveAccount() || ! $reviewer->hasRole('super_admin')
-                || ! $reviewer->mfa_enabled || ! is_string($reviewer->mfa_secret_encrypted)
+                || ! $reviewer->mfa_enabled || $reviewerSecret === null
                 || ! Hash::check((string) $input['current_password'], $reviewer->password)
-                || ! $this->totp->verify($this->totp->decryptSecret($reviewer->mfa_secret_encrypted), (string) $input['totp_code'])) {
+                || ! $this->totp->verify($reviewerSecret, (string) $input['totp_code'])) {
                 return false;
             }
             $row = DB::table('account_recovery_reviews')->where('id', $reference)->first();
@@ -151,12 +154,12 @@ final class AdministrativeRecoveryController
                 || ! hash_equals((string) $row->identity_digest, $this->identityDigest($target))) {
                 return false;
             }
-            $target->forceFill(['password' => (string) $input['new_password'], 'remember_token' => null])->save();
-            $target->tokens()->delete();
-            DB::table('sessions')->where('user_id', $target->id)->delete();
-            if ($target->email !== null) {
-                DB::table('password_reset_tokens')->where('email', $target->email)->delete();
-            }
+            $this->credentialMutation->applyPasswordMutation(
+                target: $target,
+                newPassword: (string) $input['new_password'],
+                preserveTokenId: null,
+                consumedReviewId: $reference,
+            );
             DB::table('account_recovery_reviews')->where('id', $reference)->update([
                 'status' => 'CONSUMED', 'consumed_at' => now('UTC'), 'updated_at' => now('UTC'),
             ]);
