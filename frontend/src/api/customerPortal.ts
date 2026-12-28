@@ -238,6 +238,7 @@ export interface CustomerModificationRequestItem {
   reviewed_by_user_id: number | null;
   reviewed_at_utc: string | null;
   review_notes: string | null;
+  evidence_reference?: string | null;
   created_at: string;
 }
 
@@ -664,7 +665,13 @@ export function fetchAdminModificationRequests(
 export function reviewAdminModificationRequest(
   token: string,
   requestId: number,
-  input: { decision: 'APPROVED' | 'REJECTED'; review_notes?: string },
+  input: {
+    decision: 'APPROVED' | 'REJECTED';
+    review_notes?: string;
+    evidence_reference?: string;
+    current_password?: string;
+    totp_code?: string;
+  },
 ): Promise<{ modification_request: CustomerModificationRequestItem }> {
   return apiRequest(`/admin/customer-modification-requests/${requestId}/review`, {
     method: 'POST',
