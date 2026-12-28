@@ -2,6 +2,7 @@
 
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Core\Services\ProductionBootstrapService;
+use App\Modules\Customers\Services\CustomerStatusEmailService;
 use App\Modules\Exports\Services\BackgroundReportSchedulerService;
 use App\Modules\Finance\Services\AccountingPeriodService;
 use App\Modules\Operations\Services\BackupAndRecoveryService;
@@ -58,6 +59,18 @@ Artisan::command('wifi-roam:open-monthly-period', function (AccountingPeriodServ
 
     return 0;
 })->purpose('Idempotently open the current monthly accounting period at month boundaries without closing earlier periods (Step 19.1)');
+
+Artisan::command('wifi-roam:deliver-customer-status-emails', function (CustomerStatusEmailService $emails): int {
+    $sent = $emails->deliverPending();
+    $this->info("Customer status emails sent: {$sent}.");
+
+    return 0;
+})->purpose('Deliver committed customer status notifications through secure SMTP');
+
+Schedule::command('wifi-roam:deliver-customer-status-emails')
+    ->everyMinute()
+    ->withoutOverlapping(10)
+    ->runInBackground();
 
 Schedule::command('wifi-roam:outbox-relay')
     ->everyMinute()

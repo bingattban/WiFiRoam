@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Billing\Services\TariffManagerService;
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Customers\Services\CustomerAccountService;
+use App\Modules\Customers\Services\CustomerStatusEmailService;
 use App\Modules\Customers\Services\CustomerWalletService;
 use App\Modules\Identity\Mail\RecoverAccountPassword;
 use App\Modules\Identity\Services\AccountPhoneIdentity;
@@ -21,6 +22,7 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -1121,7 +1123,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
     {
         $admin = $this->createUserWithRole('status.admin@example.test', 'super_admin');
         $customer = $this->createUserWithRole('status.customer@example.test', 'customer_account');
-        $customer->forceFill(['remember_token' => 'old-remember-token'])->save();
+        $customer->forceFill(['remember_token' => 'old-remember-token', 'email_verified_at' => now('UTC')])->save();
         $customer->createToken('existing-customer-session');
         DB::table('sessions')->insert([
             'id' => 'status-customer-session',
@@ -1151,6 +1153,22 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $this->assertNull($customer->fresh()->remember_token);
         $this->assertDatabaseMissing('sessions', ['id' => 'status-customer-session']);
         $this->assertDatabaseHas('notifications', ['user_id' => $customer->id, 'event_type' => 'CUSTOMER_ACCOUNT_STATUS_CHANGED']);
+        $emailId = (int) DB::table('notifications')->where('user_id', $customer->id)->where('event_type', CustomerStatusEmailService::EVENT)->value('id');
+        $this->assertDatabaseHas('notifications', ['id' => $emailId, 'delivery_status' => 'PENDING', 'attempt_count' => 0]);
+        config(['mail.default' => 'log']);
+        $this->artisan('wifi-roam:deliver-customer-status-emails')->assertSuccessful();
+        $this->assertDatabaseHas('notifications', ['id' => $emailId, 'delivery_status' => 'PENDING', 'attempt_count' => 0]);
+        $this->postJson("/api/v1/admin/notifications/{$emailId}/retry")->assertNotFound();
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.scheme' => 'smtps', 'mail.mailers.smtp.url' => null, 'mail.mailers.smtp.host' => 'smtp.example.test', 'mail.from.address' => 'noreply@example.test']);
+        // Use the actual Laravel mail rendering/transport pipeline, without an external SMTP server.
+        $transport = new ArrayTransport;
+        Mail::mailer('smtp')->setSymfonyTransport($transport);
+        $this->artisan('wifi-roam:deliver-customer-status-emails')->assertSuccessful();
+        $this->assertCount(1, $transport->messages());
+        $this->assertSame($customer->email, $transport->messages()->first()->getOriginalMessage()->getTo()[0]->getAddress());
+        $this->artisan('wifi-roam:deliver-customer-status-emails')->assertSuccessful();
+        $this->assertCount(1, $transport->messages());
+        $this->assertDatabaseHas('notifications', ['id' => $emailId, 'delivery_status' => 'SENT', 'attempt_count' => 1]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'customer.account_suspended', 'target_id' => (string) $customer->id]);
 
         $this->patchJson('/api/v1/admin/users/'.$customer->id, ['status' => 'ACTIVE'])
@@ -1164,6 +1182,10 @@ final class CustomerWalletAndAccountingTest extends TestCase
 
         $this->patchJson($path, ['status' => 'ACTIVE', 'reason' => 'Security review cleared'])
             ->assertOk()->assertJsonPath('data.customer.status', 'ACTIVE')->assertJsonPath('data.customer.review_at_utc', null);
+        $customer->fresh()->forceFill(['email' => 'status.changed@example.test', 'email_verified_at' => null])->save();
+        $this->artisan('wifi-roam:deliver-customer-status-emails')->assertSuccessful();
+        $this->assertCount(1, $transport->messages());
+        $this->assertDatabaseHas('notifications', ['user_id' => $customer->id, 'event_type' => CustomerStatusEmailService::EVENT, 'delivery_status' => 'FAILED', 'last_error' => 'VERIFIED_RECIPIENT_CHANGED']);
         $this->assertNull($customer->fresh()->customer_status_review_at_utc);
         $this->assertSame(0, $customer->tokens()->count());
     }
