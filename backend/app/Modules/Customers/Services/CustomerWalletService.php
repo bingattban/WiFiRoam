@@ -479,6 +479,15 @@ final class CustomerWalletService
             $attachments,
             $request
         ): array {
+            $customer = User::query()->where('id', $customerUserId)->sharedLock()->first();
+            if (! $customer || ! $customer->isActiveAccount() || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
+                throw new DomainException('CUSTOMER_NOT_ELIGIBLE: Active customer account required.');
+            }
+            $wallet = DB::table('customer_wallets')->where('id', $wallet->id)->sharedLock()->firstOrFail();
+            if ((string) $wallet->status !== 'ACTIVE') {
+                throw new DomainException('WALLET_NOT_ACTIVE: Wallet is not active.');
+            }
+
             $nowUtc = Carbon::now('UTC');
             $id = DB::table('customer_wallet_recharge_requests')->insertGetId([
                 'user_id' => $customerUserId,

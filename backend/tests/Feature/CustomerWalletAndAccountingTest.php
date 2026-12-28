@@ -562,6 +562,13 @@ final class CustomerWalletAndAccountingTest extends TestCase
                 ->assertDontSee($voucherCode, false);
         }
 
+        Sanctum::actingAs($admin);
+        $this->patchJson('/api/v1/admin/customers/'.$customer->id.'/status', [
+            'status' => 'CLOSED', 'reason' => 'Unresolved purchased card',
+        ])->assertUnprocessable()->assertJsonPath('error.code', 'STATUS_UPDATE_FAILED');
+        $this->assertSame('ACTIVE', $customer->fresh()->status);
+        $this->assertDatabaseHas('customer_card_purchases', ['id' => $purchaseId, 'user_id' => $customer->id, 'voucher_id' => $voucherId]);
+
         Sanctum::actingAs($otherCustomer);
         $this->getJson('/api/v1/customer/purchases/'.$purchaseId)->assertNotFound();
         $this->getJson('/api/v1/admin/customer-purchases')->assertForbidden();
@@ -996,6 +1003,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         Sanctum::actingAs($finance);
         $this->getJson('/api/v1/admin/customers')->assertOk()->assertJsonPath('data.capabilities', [
             'change_status' => false,
+            'close_account' => false,
             'review_modifications' => false,
             'fund_wallets' => true,
         ]);
@@ -1007,6 +1015,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         Sanctum::actingAs($support);
         $this->getJson('/api/v1/admin/customers')->assertOk()->assertJsonPath('data.capabilities', [
             'change_status' => true,
+            'close_account' => false,
             'review_modifications' => true,
             'fund_wallets' => false,
         ]);
@@ -1022,10 +1031,58 @@ final class CustomerWalletAndAccountingTest extends TestCase
         Sanctum::actingAs($admin);
         $this->getJson('/api/v1/admin/customers')->assertOk()->assertJsonPath('data.capabilities', [
             'change_status' => true,
+            'close_account' => true,
             'review_modifications' => true,
             'fund_wallets' => true,
         ]);
         $this->patchJson($statusPath, ['status' => 'ACTIVE', 'reason' => 'Review cleared'])->assertOk();
+    }
+
+    public function test_account_closure_requires_settled_obligations_and_permanently_revokes_access(): void
+    {
+        $admin = $this->createUserWithRole('closure.admin@example.test', 'super_admin');
+        $support = $this->createUserWithRole('closure.support@example.test', 'support_agent');
+        $customer = $this->createUserWithRole('closure.customer@example.test', 'customer_account');
+        $funded = $this->createUserWithRole('closure.funded@example.test', 'customer_account');
+        $path = '/api/v1/admin/customers/'.$customer->id.'/status';
+        $closure = ['status' => 'CLOSED', 'reason' => 'Customer requested permanent closure'];
+        $customer->createToken('old-session');
+
+        Sanctum::actingAs($customer);
+        $modificationId = $this->postJson('/api/v1/customer/modification-requests', [
+            'requested_name' => 'Updated name',
+            'reason' => 'Name correction',
+        ])->assertCreated()->json('data.modification_request.id');
+
+        Sanctum::actingAs($support);
+        $this->patchJson($path, $closure)->assertForbidden();
+        Sanctum::actingAs($admin);
+        $this->patchJson($path, $closure)->assertUnprocessable();
+        $this->postJson('/api/v1/admin/customer-modification-requests/'.$modificationId.'/review', [
+            'decision' => 'APPROVED',
+            'review_notes' => 'Ownership reviewed',
+        ])->assertOk();
+
+        $funding = ['amount' => '100.0000', 'reference' => 'CLOSURE-FUND', 'idempotency_key' => 'closure-fund'];
+        $this->postJson('/api/v1/admin/customers/'.$funded->id.'/wallet/fund', $funding)->assertCreated();
+        $this->patchJson('/api/v1/admin/customers/'.$funded->id.'/status', $closure)->assertUnprocessable();
+        $this->assertSame('ACTIVE', $funded->fresh()->status);
+        $this->assertSame('100.0000', bcadd((string) DB::table('customer_wallets')->where('user_id', $funded->id)->value('balance'), '0', 4));
+
+        $customer->createToken('closure-session');
+        $this->patchJson($path, $closure)->assertOk()->assertJsonPath('data.customer.status', 'CLOSED');
+        $this->assertSame(0, $customer->tokens()->count());
+        $this->assertDatabaseHas('customer_wallets', ['user_id' => $customer->id, 'status' => 'FROZEN']);
+        $this->assertDatabaseHas('customer_account_modification_requests', ['id' => $modificationId, 'status' => 'APPROVED']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'customer.account_closed', 'target_id' => (string) $customer->id]);
+        $this->patchJson($path, ['status' => 'ACTIVE', 'reason' => 'Attempt to reopen'])->assertUnprocessable();
+        $this->postJson('/api/v1/admin/customers/'.$customer->id.'/wallet/fund', [
+            'amount' => '100.0000', 'reference' => 'CLOSED-FUND', 'idempotency_key' => 'closed-fund',
+        ])->assertUnprocessable();
+        $this->postJson('/api/v1/auth/login', [
+            'email' => $customer->email,
+            'password' => 'StrongPass#2026',
+        ])->assertForbidden()->assertJsonPath('error.code', 'ACCOUNT_INACTIVE');
     }
 
     public function test_security_suspension_revokes_sessions_and_requires_reviewed_reactivation(): void

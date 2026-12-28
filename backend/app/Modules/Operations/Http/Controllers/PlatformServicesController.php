@@ -59,31 +59,38 @@ final class PlatformServicesController extends Controller
             }
         }
 
-        $purchasedOwner = DB::table('customer_card_purchases')
-            ->where('voucher_id', $voucher->id)
-            ->value('user_id');
-        if ($purchasedOwner !== null && (int) $purchasedOwner !== (int) $user->id) {
-            return ApiResponse::error('VOUCHER_ALREADY_LINKED', 'Voucher is already linked to another account.', 409, [], $request);
-        }
+        return DB::transaction(function () use ($user, $voucher, $request): JsonResponse {
+            $customer = User::query()->where('id', $user->id)->sharedLock()->first();
+            if (! $customer || ! $customer->isActiveAccount()) {
+                return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is inactive.', 403, [], $request);
+            }
 
-        $existing = DB::table('voucher_customer_links')->where('voucher_id', $voucher->id)->first();
-        if ($existing && (int) $existing->customer_user_id !== (int) $user->id) {
-            return ApiResponse::error('VOUCHER_ALREADY_LINKED', 'Voucher is already linked to another account.', 409, [], $request);
-        }
+            $purchasedOwner = DB::table('customer_card_purchases')
+                ->where('voucher_id', $voucher->id)
+                ->value('user_id');
+            if ($purchasedOwner !== null && (int) $purchasedOwner !== (int) $user->id) {
+                return ApiResponse::error('VOUCHER_ALREADY_LINKED', 'Voucher is already linked to another account.', 409, [], $request);
+            }
 
-        if (! $existing) {
-            DB::table('voucher_customer_links')->insert([
-                'voucher_id' => $voucher->id,
-                'customer_user_id' => $user->id,
-                'linked_at_utc' => Carbon::now('UTC')->format('Y-m-d H:i:s.u'),
-            ]);
-        }
+            $existing = DB::table('voucher_customer_links')->where('voucher_id', $voucher->id)->first();
+            if ($existing && (int) $existing->customer_user_id !== (int) $user->id) {
+                return ApiResponse::error('VOUCHER_ALREADY_LINKED', 'Voucher is already linked to another account.', 409, [], $request);
+            }
 
-        return ApiResponse::ok([
-            'voucher_uuid' => $voucher->uuid,
-            'status' => $voucher->status,
-            'linked' => true,
-        ], 200, $request);
+            if (! $existing) {
+                DB::table('voucher_customer_links')->insert([
+                    'voucher_id' => $voucher->id,
+                    'customer_user_id' => $user->id,
+                    'linked_at_utc' => Carbon::now('UTC')->format('Y-m-d H:i:s.u'),
+                ]);
+            }
+
+            return ApiResponse::ok([
+                'voucher_uuid' => $voucher->uuid,
+                'status' => $voucher->status,
+                'linked' => true,
+            ], 200, $request);
+        }, 3);
     }
 
     public function listBoundVouchers(Request $request): JsonResponse

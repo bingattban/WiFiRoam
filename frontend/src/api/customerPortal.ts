@@ -560,6 +560,7 @@ export function changeCustomerPassword(
 // Admin Customer Management APIs
 export interface AdminCustomerCapabilities {
   change_status: boolean;
+  close_account: boolean;
   review_modifications: boolean;
   fund_wallets: boolean;
 }
@@ -586,7 +587,7 @@ export function updateAdminCustomerStatus(
   token: string,
   customerId: number,
   input: {
-    status: 'ACTIVE' | 'SUSPENDED' | 'SECURITY_SUSPENDED';
+    status: 'ACTIVE' | 'SUSPENDED' | 'SECURITY_SUSPENDED' | 'CLOSED';
     reason: string;
     review_at_utc?: string;
   },

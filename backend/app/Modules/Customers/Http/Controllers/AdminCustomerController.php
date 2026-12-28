@@ -83,7 +83,7 @@ final class AdminCustomerController extends Controller
             });
         }
 
-        if (in_array($status, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED'], true)) {
+        if (in_array($status, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED', 'CLOSED'], true)) {
             $query->where('u.status', $status);
         }
 
@@ -137,6 +137,7 @@ final class AdminCustomerController extends Controller
             'customers' => $customers,
             'capabilities' => [
                 'change_status' => $actor->canChangeCustomerStatus(),
+                'close_account' => $actor->canCloseCustomerAccount(),
                 'review_modifications' => $actor->canReviewCustomerModifications(),
                 'fund_wallets' => $actor->canFundCustomerWallets(),
             ],
@@ -238,10 +239,14 @@ final class AdminCustomerController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => ['required', 'in:ACTIVE,SUSPENDED,SECURITY_SUSPENDED'],
+            'status' => ['required', 'in:ACTIVE,SUSPENDED,SECURITY_SUSPENDED,CLOSED'],
             'reason' => ['required', 'string', 'min:3', 'max:500'],
-            'review_at_utc' => ['nullable', 'date_format:Y-m-d\TH:i:s\Z', 'after:now', 'prohibited_if:status,ACTIVE'],
+            'review_at_utc' => ['nullable', 'date_format:Y-m-d\TH:i:s\Z', 'after:now', 'prohibited_if:status,ACTIVE,CLOSED'],
         ]);
+
+        if ($validated['status'] === 'CLOSED' && ! $actor->canCloseCustomerAccount()) {
+            return ApiResponse::error('FORBIDDEN', 'Customer account closure permission required.', 403, [], $request);
+        }
 
         try {
             $result = $this->accounts->updateCustomerStatus(

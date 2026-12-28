@@ -209,30 +209,37 @@ final class CustomerAccountService
             throw new DomainException('EMAIL_ALREADY_IN_USE: Requested email address is already registered to another account.');
         }
 
-        $nowUtc = Carbon::now('UTC');
-        $id = DB::table('customer_account_modification_requests')->insertGetId([
-            'user_id' => $customerUserId,
-            'requested_name' => $name,
-            'requested_email' => $email,
-            'requested_phone' => $phone,
-            'requested_address' => $address,
-            'reason' => $trimmedReason,
-            'status' => 'PENDING',
-            'created_at' => $nowUtc,
-            'updated_at' => $nowUtc,
-        ]);
+        return DB::transaction(function () use ($customerUserId, $name, $email, $phone, $address, $trimmedReason, $request): array {
+            $customer = User::query()->where('id', $customerUserId)->sharedLock()->first();
+            if (! $customer || ! $customer->isActiveAccount() || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
+                throw new DomainException('CUSTOMER_NOT_ELIGIBLE: Active customer account required.');
+            }
 
-        $this->audit->record(
-            action: 'customer.modification_request_submitted',
-            actorUserId: $customerUserId,
-            actorRole: 'customer_account',
-            targetType: 'customer_account_modification_request',
-            targetId: (string) $id,
-            metadata: ['reason' => $trimmedReason],
-            request: $request,
-        );
+            $nowUtc = Carbon::now('UTC');
+            $id = DB::table('customer_account_modification_requests')->insertGetId([
+                'user_id' => $customerUserId,
+                'requested_name' => $name,
+                'requested_email' => $email,
+                'requested_phone' => $phone,
+                'requested_address' => $address,
+                'reason' => $trimmedReason,
+                'status' => 'PENDING',
+                'created_at' => $nowUtc,
+                'updated_at' => $nowUtc,
+            ]);
 
-        return (array) DB::table('customer_account_modification_requests')->where('id', $id)->firstOrFail();
+            $this->audit->record(
+                action: 'customer.modification_request_submitted',
+                actorUserId: $customerUserId,
+                actorRole: 'customer_account',
+                targetType: 'customer_account_modification_request',
+                targetId: (string) $id,
+                metadata: ['reason' => $trimmedReason],
+                request: $request,
+            );
+
+            return (array) DB::table('customer_account_modification_requests')->where('id', $id)->firstOrFail();
+        }, 3);
     }
 
     /**
@@ -253,8 +260,16 @@ final class CustomerAccountService
         }
 
         return DB::transaction(function () use ($requestId, $normalizedDecision, $actorUserId, $reviewNotes, $request): array {
+            $customerId = DB::table('customer_account_modification_requests')->where('id', $requestId)->value('user_id');
+            if ($customerId === null) {
+                throw new DomainException('Account modification request not found.');
+            }
+
+            // Match lifecycle lock order: customer before modification request.
+            $user = User::query()->where('id', (int) $customerId)->lockForUpdate()->first();
             $modReq = DB::table('customer_account_modification_requests')
                 ->where('id', $requestId)
+                ->where('user_id', $customerId)
                 ->lockForUpdate()
                 ->first();
 
@@ -269,8 +284,7 @@ final class CustomerAccountService
 
             $identityChanged = false;
             if ($normalizedDecision === 'APPROVED') {
-                $user = User::query()->where('id', (int) $modReq->user_id)->lockForUpdate()->first();
-                if (! $user || $user->portalLayer() !== 'CUSTOMER') {
+                if (! $user || $user->portalLayer() !== 'CUSTOMER' || $user->status === 'CLOSED') {
                     throw new DomainException('Customer account not found or no longer eligible for customer account modification.');
                 }
 
@@ -382,7 +396,7 @@ final class CustomerAccountService
         ?string $reviewAtUtc = null,
     ): array {
         $normalizedStatus = strtoupper(trim($status));
-        if (! in_array($normalizedStatus, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED'], true)) {
+        if (! in_array($normalizedStatus, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED', 'CLOSED'], true)) {
             throw new DomainException('Invalid customer account status.');
         }
 
@@ -397,7 +411,7 @@ final class CustomerAccountService
                 throw new DomainException('Invalid UTC review date.');
             }
             $reviewAt = Carbon::createFromFormat('Y-m-d\TH:i:s\Z', $reviewAtUtc, 'UTC');
-            if (! $reviewAt || $reviewAt->format('Y-m-d\TH:i:s\Z') !== $reviewAtUtc || $reviewAt->lte(Carbon::now('UTC')) || $normalizedStatus === 'ACTIVE') {
+            if (! $reviewAt || $reviewAt->format('Y-m-d\TH:i:s\Z') !== $reviewAtUtc || $reviewAt->lte(Carbon::now('UTC')) || in_array($normalizedStatus, ['ACTIVE', 'CLOSED'], true)) {
                 throw new DomainException('A future UTC review date is only valid for suspension.');
             }
         }
@@ -415,6 +429,10 @@ final class CustomerAccountService
             $previousStatus = (string) $customer->status;
             if (! in_array($previousStatus, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED'], true)) {
                 throw new DomainException('This account state requires a separate authorized workflow.');
+            }
+
+            if ($normalizedStatus === 'CLOSED') {
+                $this->assertClosureEligible($customerUserId);
             }
 
             $customer->forceFill([
@@ -436,7 +454,11 @@ final class CustomerAccountService
                 ->update(['status' => 'REVOKED', 'updated_at' => now('UTC')]);
 
             $this->audit->record(
-                action: $normalizedStatus === 'ACTIVE' ? 'customer.account_reactivated' : 'customer.account_suspended',
+                action: match ($normalizedStatus) {
+                    'ACTIVE' => 'customer.account_reactivated',
+                    'CLOSED' => 'customer.account_closed',
+                    default => 'customer.account_suspended',
+                },
                 actorUserId: $actorUserId,
                 targetType: 'user',
                 targetId: (string) $customer->id,
@@ -457,8 +479,16 @@ final class CustomerAccountService
                     eventType: 'CUSTOMER_ACCOUNT_STATUS_CHANGED',
                     titleAr: 'تحديث حالة الحساب',
                     titleEn: 'Account status changed',
-                    bodyAr: $normalizedStatus === 'ACTIVE' ? 'تم تفعيل حسابك.' : 'تم تعليق حسابك. تواصل مع الدعم للمراجعة.',
-                    bodyEn: $normalizedStatus === 'ACTIVE' ? 'Your account has been reactivated.' : 'Your account is suspended. Contact support for review.',
+                    bodyAr: match ($normalizedStatus) {
+                        'ACTIVE' => 'تم تفعيل حسابك.',
+                        'CLOSED' => 'تم إغلاق حسابك. احتفظنا بسجلاتك.',
+                        default => 'تم تعليق حسابك. تواصل مع الدعم للمراجعة.',
+                    },
+                    bodyEn: match ($normalizedStatus) {
+                        'ACTIVE' => 'Your account has been reactivated.',
+                        'CLOSED' => 'Your account has been closed. Records have been retained.',
+                        default => 'Your account is suspended. Contact support for review.',
+                    },
                 );
             }
 
@@ -473,6 +503,45 @@ final class CustomerAccountService
                 'reason' => $trimmedReason,
             ];
         }, 3);
+    }
+
+    /**
+     * Fail closed while financial or ownership obligations remain unresolved.
+     * Called only with the customer row locked inside the status transaction.
+     */
+    private function assertClosureEligible(int $customerUserId): void
+    {
+        if (DB::table('customer_account_modification_requests')->where('user_id', $customerUserId)
+            ->where('status', 'PENDING')->sharedLock()->exists()
+            || DB::table('customer_wallet_recharge_requests')->where('user_id', $customerUserId)
+                ->whereIn('status', ['PENDING', 'UNDER_REVIEW'])->sharedLock()->exists()) {
+            throw new DomainException('ACCOUNT_CLOSURE_PENDING_REQUESTS: Resolve outstanding account and recharge requests first.');
+        }
+
+        $this->ensureWalletForUser($customerUserId);
+        $wallet = DB::table('customer_wallets')->where('user_id', $customerUserId)->lockForUpdate()->firstOrFail();
+        if (bccomp((string) $wallet->balance, '0.0000', 4) !== 0) {
+            throw new DomainException('ACCOUNT_CLOSURE_NONZERO_BALANCE: Wallet balance must be settled before closure.');
+        }
+
+        // Do not infer financial settlement from expiry, cancellation or quota exhaustion.
+        // Until a per-card settlement proof is available, retain all linked cards and block closure.
+        if (DB::table('customer_card_purchases')->where('user_id', $customerUserId)->sharedLock()->exists()
+            || DB::table('voucher_customer_links')->where('customer_user_id', $customerUserId)->sharedLock()->exists()) {
+            throw new DomainException('ACCOUNT_CLOSURE_CARD_REVIEW_REQUIRED: Linked cards require verified obligation clearance.');
+        }
+
+        if (DB::table('wallet_funding_duplicate_flags')->where('status', 'OPEN')
+            ->where(function ($query) use ($customerUserId): void {
+                $query->where('customer_user_id', $customerUserId)->orWhere('conflicting_customer_user_id', $customerUserId);
+            })->sharedLock()->exists()) {
+            throw new DomainException('ACCOUNT_CLOSURE_FUNDING_REVIEW_REQUIRED: Resolve open funding flags first.');
+        }
+
+        DB::table('customer_wallets')->where('id', $wallet->id)->update([
+            'status' => 'FROZEN',
+            'updated_at' => Carbon::now('UTC'),
+        ]);
     }
 
     /**

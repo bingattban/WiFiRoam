@@ -726,6 +726,17 @@ final class CustomerCardPurchaseService
                 throw new DomainException('GIFT_SELF_NOT_ALLOWED: You cannot gift a card to your own account.');
             }
 
+            // Serialize both parties with lifecycle changes in deterministic user-id order.
+            $parties = User::query()->whereIn('id', [$senderUserId, $recipient->id])
+                ->orderBy('id')->sharedLock()->get()->keyBy('id');
+            $sender = $parties->get($senderUserId);
+            $recipient = $parties->get($recipient->id);
+            if (! $sender || ! $sender->isActiveAccount() || ! $sender->hasAnyRole(User::CUSTOMER_ROLES)
+                || ! $recipient || ! $recipient->isActiveAccount() || ! $recipient->hasAnyRole(User::CUSTOMER_ROLES)
+                || ($recipientByUsername ? $recipient->username : strtolower((string) $recipient->email)) !== $normalizedRecipient) {
+                throw new DomainException('CUSTOMER_NOT_ELIGIBLE: Both gift parties must be active customer accounts.');
+            }
+
             $purchase = DB::table('customer_card_purchases')
                 ->where('id', $purchaseId)
                 ->where('user_id', $senderUserId)

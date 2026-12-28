@@ -22,7 +22,7 @@ import {
 } from '../../api/customerPortal';
 import BaseCard from '../BaseCard.vue';
 import StatusBadge from '../StatusBadge.vue';
-import { UiAlert, UiButton, UiInput, UiSelect, type SelectOption } from '../ui';
+import { UiAlert, UiButton, UiConfirmDialog, UiInput, UiSelect, type SelectOption } from '../ui';
 import type { Locale } from '../../i18n/messages';
 import { formatDateTime, formatMoney } from '../../utils/formatters';
 
@@ -48,6 +48,8 @@ const searchQuery = ref('');
 const statusFilter = ref('');
 const customers = ref<AdminCustomerListItem[]>([]);
 const capabilities = ref<AdminCustomerCapabilities | null>(null);
+const canCloseAccount = computed(() => capabilities.value?.close_account === true);
+const closeConfirmation = ref(false);
 const canChangeStatus = computed(() => capabilities.value?.change_status === true);
 const canReviewModifications = computed(() => capabilities.value?.review_modifications === true);
 const canFundWallets = computed(() => capabilities.value?.fund_wallets === true);
@@ -71,6 +73,7 @@ const statusOptions = computed<SelectOption[]>(() => [
   { value: 'ACTIVE', label: t('نشط', 'Active') },
   { value: 'SUSPENDED', label: t('معلق إدارياً', 'Administratively suspended') },
   { value: 'SECURITY_SUSPENDED', label: t('موقوف أمنياً', 'Security suspended') },
+  { value: 'CLOSED', label: t('مغلق', 'Closed') },
 ]);
 
 function customerStatusLabel(status: string): string {
@@ -80,7 +83,9 @@ function customerStatusLabel(status: string): string {
       ? t('معلق إدارياً', 'Administratively suspended')
       : status === 'SECURITY_SUSPENDED'
         ? t('موقوف أمنياً', 'Security suspended')
-        : status;
+        : status === 'CLOSED'
+          ? t('مغلق', 'Closed')
+          : status;
 }
 
 function makeKey(prefix: string): string {
@@ -172,8 +177,11 @@ async function handleFundWallet() {
   }
 }
 
-async function handleToggleStatus(targetStatus: 'ACTIVE' | 'SUSPENDED' | 'SECURITY_SUSPENDED') {
+async function handleToggleStatus(
+  targetStatus: 'ACTIVE' | 'SUSPENDED' | 'SECURITY_SUSPENDED' | 'CLOSED',
+) {
   if (!canChangeStatus.value || !props.authToken || !selectedCustomer.value || busy.value) return;
+  if (targetStatus === 'CLOSED' && !canCloseAccount.value) return;
   if (!statusReason.value.trim()) {
     error.value = t(
       'يرجى إدخال سبب تغيير حالة الحساب.',
@@ -188,10 +196,11 @@ async function handleToggleStatus(targetStatus: 'ACTIVE' | 'SUSPENDED' | 'SECURI
     await updateAdminCustomerStatus(props.authToken, selectedCustomer.value.customer.id, {
       status: targetStatus,
       reason: statusReason.value.trim(),
-      ...(targetStatus !== 'ACTIVE' && statusReviewDate.value
+      ...(['SUSPENDED', 'SECURITY_SUSPENDED'].includes(targetStatus) && statusReviewDate.value
         ? { review_at_utc: statusReviewDate.value + 'T00:00:00Z' }
         : {}),
     });
+    closeConfirmation.value = false;
     statusReason.value = '';
     statusReviewDate.value = '';
     notice.value = t('تم تحديث حالة حساب العميل بنجاح.', 'Customer account status updated.');
@@ -485,14 +494,12 @@ onMounted(() => {
               </div>
             </div>
 
-            <div v-if="canChangeStatus" class="space-y-2 rounded-lg border border-slate-200 p-3">
+            <div
+              v-if="canChangeStatus && selectedCustomer.customer.status !== 'CLOSED'"
+              class="space-y-2 rounded-lg border border-slate-200 p-3"
+            >
               <div class="text-xs font-semibold text-slate-700">
-                {{
-                  t(
-                    'تغيير حالة حساب العميل (إيقاف / تفعيل)',
-                    'Account Status Control (Suspend / Reactivate)',
-                  )
-                }}
+                {{ t('تغيير حالة حساب العميل', 'Account Status Control') }}
               </div>
               <UiInput
                 id="admin-cust-input-2"
@@ -546,11 +553,23 @@ onMounted(() => {
                   <UserCheck class="h-4 w-4" aria-hidden="true" />
                   {{ t('إعادة التفعيل', 'Reactivate Account') }}
                 </UiButton>
+                <UiButton
+                  v-if="canCloseAccount"
+                  variant="danger"
+                  size="sm"
+                  :disabled="busy || !statusReason.trim()"
+                  @click="closeConfirmation = true"
+                >
+                  {{ t('إغلاق الحساب نهائياً', 'Close account permanently') }}
+                </UiButton>
               </div>
             </div>
           </div>
 
-          <div v-if="canFundWallets" class="rounded-lg border border-teal-200 bg-teal-50/40 p-4">
+          <div
+            v-if="canFundWallets && selectedCustomer.customer.status !== 'CLOSED'"
+            class="rounded-lg border border-teal-200 bg-teal-50/40 p-4"
+          >
             <h4 class="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
               <Wallet class="h-4 w-4 text-wr-primary" aria-hidden="true" />
               {{ t('شحن محفظة العميل (عملية مالية محكومة)', 'Controlled Direct Wallet Funding') }}
@@ -841,5 +860,22 @@ onMounted(() => {
         </table>
       </div>
     </BaseCard>
+    <UiConfirmDialog
+      :open="closeConfirmation"
+      :title="t('إغلاق الحساب', 'Close account')"
+      :message="
+        t(
+          'الإغلاق نهائي. سيتحقق الخادم من الرصيد والالتزامات، ولن يحذف السجلات أو الكروت.',
+          'Closure is permanent. The server checks the balance and obligations and retains all records and cards.',
+        )
+      "
+      :confirm-label="t('تأكيد الإغلاق', 'Confirm closure')"
+      :cancel-label="t('إلغاء', 'Cancel')"
+      tone="danger"
+      :loading="busy"
+      :error="error"
+      @confirm="handleToggleStatus('CLOSED')"
+      @cancel="closeConfirmation = false"
+    />
   </div>
 </template>
