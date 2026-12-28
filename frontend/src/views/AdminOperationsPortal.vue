@@ -1495,6 +1495,12 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
                       :label="`${Array.isArray(row.roles) ? row.roles.join(', ') : ''} (${String(row.status)})`"
                     />
                     <UiButton
+                      v-if="
+                        !Array.isArray(row.roles) ||
+                        !row.roles.some((role) =>
+                          ['customer', 'customer_account'].includes(String(role)),
+                        )
+                      "
                       type="button"
                       size="sm"
                       variant="secondary"

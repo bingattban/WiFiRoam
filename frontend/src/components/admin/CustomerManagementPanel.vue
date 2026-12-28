@@ -58,6 +58,7 @@ const fundAmount = ref('');
 const fundReference = ref('');
 const fundNotes = ref('');
 const statusReason = ref('');
+const statusReviewDate = ref('');
 const rechargeApprovedAmounts = ref<Record<number, string>>({});
 const rechargeReviewNotes = ref<Record<number, string>>({});
 const modReviewNotes = ref<Record<number, string>>({});
@@ -65,8 +66,19 @@ const modReviewNotes = ref<Record<number, string>>({});
 const statusOptions = computed<SelectOption[]>(() => [
   { value: '', label: t('جميع الحالات', 'All statuses') },
   { value: 'ACTIVE', label: t('نشط', 'Active') },
-  { value: 'SUSPENDED', label: t('موقوف', 'Suspended') },
+  { value: 'SUSPENDED', label: t('معلق إدارياً', 'Administratively suspended') },
+  { value: 'SECURITY_SUSPENDED', label: t('موقوف أمنياً', 'Security suspended') },
 ]);
+
+function customerStatusLabel(status: string): string {
+  return status === 'ACTIVE'
+    ? t('نشط', 'Active')
+    : status === 'SUSPENDED'
+      ? t('معلق إدارياً', 'Administratively suspended')
+      : status === 'SECURITY_SUSPENDED'
+        ? t('موقوف أمنياً', 'Security suspended')
+        : status;
+}
 
 function makeKey(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -110,6 +122,10 @@ async function inspectCustomer(customerId: number) {
   busy.value = true;
   error.value = null;
   try {
+    if (selectedCustomer.value?.customer.id !== customerId) {
+      statusReason.value = '';
+      statusReviewDate.value = '';
+    }
     selectedCustomer.value = await fetchAdminCustomerDetail(props.authToken, customerId);
   } catch (err) {
     error.value =
@@ -151,7 +167,7 @@ async function handleFundWallet() {
   }
 }
 
-async function handleToggleStatus(targetStatus: 'ACTIVE' | 'SUSPENDED') {
+async function handleToggleStatus(targetStatus: 'ACTIVE' | 'SUSPENDED' | 'SECURITY_SUSPENDED') {
   if (!props.authToken || !selectedCustomer.value || busy.value) return;
   if (!statusReason.value.trim()) {
     error.value = t(
@@ -167,8 +183,12 @@ async function handleToggleStatus(targetStatus: 'ACTIVE' | 'SUSPENDED') {
     await updateAdminCustomerStatus(props.authToken, selectedCustomer.value.customer.id, {
       status: targetStatus,
       reason: statusReason.value.trim(),
+      ...(targetStatus !== 'ACTIVE' && statusReviewDate.value
+        ? { review_at_utc: statusReviewDate.value + 'T00:00:00Z' }
+        : {}),
     });
     statusReason.value = '';
+    statusReviewDate.value = '';
     notice.value = t('تم تحديث حالة حساب العميل بنجاح.', 'Customer account status updated.');
     await Promise.all([loadAll(), inspectCustomer(selectedCustomer.value.customer.id)]);
   } catch (err) {
@@ -392,7 +412,12 @@ onMounted(() => {
                   {{ formatMoney(c.wallet_balance, c.currency_code) }}
                 </td>
                 <td class="wr-num px-3 py-2.5 text-slate-700" dir="ltr">{{ c.purchases_count }}</td>
-                <td class="px-3 py-2.5"><StatusBadge :status="c.status" /></td>
+                <td class="px-3 py-2.5">
+                  <StatusBadge
+                    :label="customerStatusLabel(c.status)"
+                    :tone="c.status === 'ACTIVE' ? 'success' : 'warning'"
+                  />
+                </td>
                 <td class="px-3 py-2.5">
                   <UiButton variant="secondary" size="sm" @click="inspectCustomer(c.id)">
                     {{ t('عرض وإدارة', 'Inspect') }}
@@ -439,6 +464,10 @@ onMounted(() => {
                 </p>
               </div>
               <div>
+                <strong>{{ t('حالة الحساب:', 'Account status:') }}</strong>
+                {{ customerStatusLabel(selectedCustomer.customer.status) }}
+              </div>
+              <div>
                 <strong>{{ t('الرصيد المتاح:', 'Wallet Balance:') }}</strong>
                 <span class="wr-num ms-1 font-bold text-wr-primary" dir="ltr">
                   {{
@@ -465,6 +494,20 @@ onMounted(() => {
                 v-model="statusReason"
                 :label="t('السبب (إلزامي للتدقيق)', 'Audit Reason (Required)')"
               />
+              <p v-if="selectedCustomer.customer.review_at_utc" class="text-xs text-slate-600">
+                {{ t('موعد المراجعة:', 'Review date:') }}
+                {{ formatDateTime(selectedCustomer.customer.review_at_utc, props.locale) }}
+              </p>
+              <UiInput
+                v-if="selectedCustomer.customer.status === 'ACTIVE'"
+                id="admin-customer-review-date"
+                v-model="statusReviewDate"
+                type="date"
+                :label="t('موعد المراجعة (UTC، اختياري)', 'Review date (UTC, optional)')"
+                :hint="
+                  t('إعادة التفعيل تتطلب مراجعة صريحة.', 'Reactivation requires explicit review.')
+                "
+              />
               <div class="flex flex-wrap gap-2">
                 <UiButton
                   v-if="selectedCustomer.customer.status === 'ACTIVE'"
@@ -474,10 +517,22 @@ onMounted(() => {
                   @click="handleToggleStatus('SUSPENDED')"
                 >
                   <ShieldAlert class="h-4 w-4" aria-hidden="true" />
-                  {{ t('إيقاف الحساب', 'Suspend Account') }}
+                  {{ t('تعليق إداري', 'Administrative suspension') }}
                 </UiButton>
                 <UiButton
-                  v-else
+                  v-if="selectedCustomer.customer.status === 'ACTIVE'"
+                  variant="danger"
+                  size="sm"
+                  :disabled="busy"
+                  data-testid="admin-customer-security-suspend"
+                  @click="handleToggleStatus('SECURITY_SUSPENDED')"
+                >
+                  {{ t('إيقاف أمني', 'Security suspension') }}
+                </UiButton>
+                <UiButton
+                  v-if="
+                    ['SUSPENDED', 'SECURITY_SUSPENDED'].includes(selectedCustomer.customer.status)
+                  "
                   variant="primary"
                   size="sm"
                   :disabled="busy"

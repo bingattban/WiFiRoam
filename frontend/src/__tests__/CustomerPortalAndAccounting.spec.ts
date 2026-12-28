@@ -450,6 +450,72 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     expect(wrapper.get('[data-testid="purchased-card-detail-panel"]').text()).toContain('TX #901');
   });
 
+  it('submits a security suspension with a review date and renders the server status', async () => {
+    const customer = {
+      id: 9,
+      name: 'Customer',
+      email: null,
+      status: 'ACTIVE',
+      phone: null,
+      address: null,
+      wallet_balance: '0.0000',
+      currency_code: 'YER',
+      purchases_count: 0,
+      pending_recharge_requests_count: 0,
+      created_at: '2026-12-27T00:00:00Z',
+      review_at_utc: null as string | null,
+    };
+    const empty = {
+      recharge_requests: [],
+      modification_requests: [],
+      purchases: [],
+      audit_events: [],
+      transactions: [],
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/admin/customers/9/status') && init?.method === 'PATCH') {
+        const body = JSON.parse(String(init.body));
+        expect(body).toEqual({
+          status: 'SECURITY_SUSPENDED',
+          reason: 'Review suspicious sign-in',
+          review_at_utc: '2027-01-10T00:00:00Z',
+        });
+        customer.status = body.status;
+        customer.review_at_utc = body.review_at_utc;
+        return jsonResponse({ data: { customer } });
+      }
+      if (url.endsWith('/admin/customers/9')) {
+        return jsonResponse({
+          data: { customer, wallet: { balance: '0.0000', currency_code: 'YER' }, ...empty },
+        });
+      }
+      if (url.includes('/admin/customers'))
+        return jsonResponse({ data: { customers: [customer] } });
+      return jsonResponse({ data: empty });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const wrapper = mount(CustomerManagementPanel, {
+      props: { authToken: 'admin-token', locale: 'en', canFundWallets: false },
+    });
+    await flushPromises();
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Inspect')!
+      .trigger('click');
+    await flushPromises();
+    await wrapper.get('#admin-cust-input-2').setValue('Review suspicious sign-in');
+    await wrapper.get('#admin-customer-review-date').setValue('2027-01-10');
+    await wrapper.get('[data-testid="admin-customer-security-suspend"]').trigger('click');
+    await flushPromises();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/admin/customers/9/status'),
+      expect.objectContaining({ method: 'PATCH' }),
+    );
+    expect(wrapper.text()).toContain('Security suspended');
+    expect(wrapper.text()).toContain('Reactivate Account');
+  });
+
   it('allows admin to submit custom approved_amount and review_notes when approving a recharge request', async () => {
     const captured: { body: Record<string, unknown> | null } = { body: null };
     const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {

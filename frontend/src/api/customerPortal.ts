@@ -68,6 +68,7 @@ export interface CustomerProfileSummary {
   username?: string | null;
   email: string | null;
   status: string;
+  review_at_utc?: string | null;
   phone: string | null;
   phone_status?: 'MISSING' | 'INVALID' | 'RECORDED' | 'REVIEW_REQUIRED';
   address: string | null;
@@ -578,7 +579,11 @@ export function fetchAdminCustomerDetail(
 export function updateAdminCustomerStatus(
   token: string,
   customerId: number,
-  input: { status: 'ACTIVE' | 'SUSPENDED'; reason: string },
+  input: {
+    status: 'ACTIVE' | 'SUSPENDED' | 'SECURITY_SUSPENDED';
+    reason: string;
+    review_at_utc?: string;
+  },
 ): Promise<{ customer: CustomerProfileSummary }> {
   return apiRequest(`/admin/customers/${customerId}/status`, {
     method: 'PATCH',

@@ -9,6 +9,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use App\Modules\Identity\Services\AccountPhoneIdentity;
 use App\Modules\Identity\Services\IdentityReadiness;
+use App\Modules\Notifications\Services\NotificationService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -23,6 +24,7 @@ final class CustomerAccountService
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly DoubleEntryLedgerService $ledger,
+        private readonly NotificationService $notifications,
     ) {}
 
     /**
@@ -377,10 +379,11 @@ final class CustomerAccountService
         string $reason,
         int $actorUserId,
         ?Request $request = null,
+        ?string $reviewAtUtc = null,
     ): array {
         $normalizedStatus = strtoupper(trim($status));
-        if (! in_array($normalizedStatus, ['ACTIVE', 'SUSPENDED'], true)) {
-            throw new DomainException('Customer status must be ACTIVE or SUSPENDED.');
+        if (! in_array($normalizedStatus, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED'], true)) {
+            throw new DomainException('Invalid customer account status.');
         }
 
         $trimmedReason = trim($reason);
@@ -388,7 +391,18 @@ final class CustomerAccountService
             throw new DomainException('A reason is required for administrative account status changes.');
         }
 
-        return DB::transaction(function () use ($customerUserId, $normalizedStatus, $trimmedReason, $actorUserId, $request): array {
+        $reviewAt = null;
+        if ($reviewAtUtc !== null) {
+            if (! Carbon::canBeCreatedFromFormat($reviewAtUtc, 'Y-m-d\TH:i:s\Z')) {
+                throw new DomainException('Invalid UTC review date.');
+            }
+            $reviewAt = Carbon::createFromFormat('Y-m-d\TH:i:s\Z', $reviewAtUtc, 'UTC');
+            if (! $reviewAt || $reviewAt->format('Y-m-d\TH:i:s\Z') !== $reviewAtUtc || $reviewAt->lte(Carbon::now('UTC')) || $normalizedStatus === 'ACTIVE') {
+                throw new DomainException('A future UTC review date is only valid for suspension.');
+            }
+        }
+
+        return DB::transaction(function () use ($customerUserId, $normalizedStatus, $trimmedReason, $actorUserId, $request, $reviewAt): array {
             /** @var User|null $customer */
             $customer = User::query()->where('id', $customerUserId)->lockForUpdate()->first();
             if (! $customer || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
@@ -399,15 +413,30 @@ final class CustomerAccountService
             }
 
             $previousStatus = (string) $customer->status;
-            $customer->status = $normalizedStatus;
-            $customer->save();
-
-            if ($normalizedStatus === 'SUSPENDED') {
-                $customer->tokens()->delete();
+            if (! in_array($previousStatus, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED'], true)) {
+                throw new DomainException('This account state requires a separate authorized workflow.');
             }
 
+            $customer->forceFill([
+                'status' => $normalizedStatus,
+                'customer_status_review_at_utc' => $reviewAt?->format('Y-m-d H:i:s'),
+                'remember_token' => null,
+            ])->save();
+
+            // The customer row is locked before revocation, matching purchase lock order.
+            // Never restore previously issued sessions or touch purchased vouchers.
+            $customer->tokens()->delete();
+            DB::table('sessions')->where('user_id', $customer->id)->delete();
+            if ($customer->email !== null) {
+                DB::table('password_reset_tokens')->where('email', $customer->email)->delete();
+            }
+            DB::table('email_verification_tokens')->where('user_id', $customer->id)->delete();
+            DB::table('account_recovery_reviews')->where('user_id', $customer->id)
+                ->whereIn('status', ['PENDING', 'APPROVED'])
+                ->update(['status' => 'REVOKED', 'updated_at' => now('UTC')]);
+
             $this->audit->record(
-                action: $normalizedStatus === 'SUSPENDED' ? 'customer.account_suspended' : 'customer.account_reactivated',
+                action: $normalizedStatus === 'ACTIVE' ? 'customer.account_reactivated' : 'customer.account_suspended',
                 actorUserId: $actorUserId,
                 targetType: 'user',
                 targetId: (string) $customer->id,
@@ -416,9 +445,22 @@ final class CustomerAccountService
                     'previous_status' => $previousStatus,
                     'new_status' => $normalizedStatus,
                     'reason' => $trimmedReason,
+                    'review_at_utc' => $reviewAt?->toIso8601ZuluString(),
                 ],
                 request: $request,
             );
+
+            // Durable in-app notification, not a claim of external delivery.
+            if ($previousStatus !== $normalizedStatus) {
+                $this->notifications->send(
+                    userId: (int) $customer->id,
+                    eventType: 'CUSTOMER_ACCOUNT_STATUS_CHANGED',
+                    titleAr: 'تحديث حالة الحساب',
+                    titleEn: 'Account status changed',
+                    bodyAr: $normalizedStatus === 'ACTIVE' ? 'تم تفعيل حسابك.' : 'تم تعليق حسابك. تواصل مع الدعم للمراجعة.',
+                    bodyEn: $normalizedStatus === 'ACTIVE' ? 'Your account has been reactivated.' : 'Your account is suspended. Contact support for review.',
+                );
+            }
 
             return [
                 'id' => (int) $customer->id,
@@ -427,9 +469,10 @@ final class CustomerAccountService
                 'username' => $customer->username,
                 'status' => (string) $customer->status,
                 'previous_status' => $previousStatus,
+                'review_at_utc' => $reviewAt?->toIso8601ZuluString(),
                 'reason' => $trimmedReason,
             ];
-        });
+        }, 3);
     }
 
     /**
@@ -455,7 +498,8 @@ final class CustomerAccountService
             'email' => $user->email,
             'username' => $user->username,
             'status' => (string) $user->status,
-            'account_status' => (string) $user->status,
+            'account_status' => $user->status === 'SUSPENDED' ? 'ADMIN_SUSPENDED' : (string) $user->status,
+            'review_at_utc' => $user->customer_status_review_at_utc === null ? null : Carbon::parse($user->customer_status_review_at_utc, 'UTC')->toIso8601ZuluString(),
             'email_verification_status' => $user->email === null ? 'NOT_REQUIRED' : ($user->email_verified_at !== null ? 'VERIFIED' : 'PENDING'),
             'phone' => $profile->phone_normalized ?? $profile?->phone,
             'phone_status' => AccountPhoneIdentity::status($profile?->phone, $profile?->phone_normalized, isset($profile->phone_owner) ? (int) $profile->phone_owner : null, $customerUserId),
