@@ -99,9 +99,9 @@ Both staged identity rollout switches are explicitly wired to environment config
 3. **Legacy Account & Phone Conflict Readiness**: Verify `IdentityReadiness::rolloutChecklist()`, ensure privileged accounts can complete mandatory MFA before username transition, and review any reserved legacy phone conflicts without automatic transfer or account merge.
 4. **Owner Rollout Sign-Off**: Enable `WIFI_ROAM_REQUIRE_USERNAME_TRANSITION=true` and `WIFI_ROAM_REQUIRE_IDENTITY_READINESS=true` only in the authorized External Qualification / Pilot phase.
 
-### Step 02 (R-006) — Owner Temporary Password Reconciliation (`OWNER_DECISION_REQUIRED`)
+### Step 02 (R-006) — Owner Temporary Password Reconciliation (`CLOSED_NOT_REQUIRED`)
 
-- **Status**: `OWNER_DECISION_REQUIRED` (BLOCKED on owner confirmation; no unapproved schema/API mutation introduced).
-- **Forensic Finding**: Inspection of `docs/governance/Wi-Fi-Roam-Approved-Owner-Decisions-EN-v1.2.txt`, `OD-20261221-RELEASE-ACCESS.md`, `OD-20261227-IDENTITY-MIGRATION.md`, and `backend/app/Modules/Identity/Http/Controllers/IdentityAdminController.php` confirms no recorded "Owner Decision 015" exists in the repository authorizing a `must_change_password` temporary-password issuance flow for new `partner_owner` accounts.
-- **Current Protection Preserved**: `partner_owner` accounts enforce strong administrative password creation (`min:10` + numbers + symbols) and mandatory privileged MFA enrollment (`['mfa:enroll']` restricted token when `WIFI_ROAM_ENFORCE_PRIVILEGED_MFA=true`). Legacy accounts remain unaffected.
-- **Required Action**: Owner must explicitly confirm in repository governance whether to enact a `must_change_password` temporary-password gate for newly created `partner_owner` accounts or close R-006 as not required.
+- **Status**: `CLOSED_NOT_REQUIRED` (Owner decision recorded on 2026-12-28 Asia/Aden).
+- **Owner Decision**: The owner explicitly closed `R-006` as not required — no `must_change_password` temporary-password gate is added for `partner_owner` accounts.
+- **Forensic Finding**: Inspection of `docs/governance/Wi-Fi-Roam-Approved-Owner-Decisions-EN-v1.2.txt`, `OD-20261221-RELEASE-ACCESS.md`, `OD-20261227-IDENTITY-MIGRATION.md`, and `backend/app/Modules/Identity/Http/Controllers/IdentityAdminController.php` confirmed no prior "Owner Decision 015" existed in the repository.
+- **Preserved Protection**: `partner_owner` accounts remain protected by strong administrative password creation (`min:10` + numbers + symbols), mandatory privileged `TOTP MFA` enrollment (`['mfa:enroll']` restricted token when `WIFI_ROAM_ENFORCE_PRIVILEGED_MFA=true`), and self-service password rotation via `POST /api/v1/auth/password`. Legacy accounts remain unaffected.
