@@ -3,7 +3,7 @@
 # - Persistent volumes preserved across upgrades (never run `docker compose down -v` in production)
 # - Database and cache isolated on internal-only network (`wifi_roam_internal`)
 # - Secrets supplied exclusively via host-protected env_file (chmod 0600) outside Git
-# - Email OTP (MAIL_*) & Landing Theme vars are loaded from WIFI_ROAM_APP_ENV_FILE
+# - Email OTP (MAIL_*), Staged Identity Rollout (WIFI_ROAM_REQUIRE_USERNAME_TRANSITION / WIFI_ROAM_REQUIRE_IDENTITY_READINESS), & Landing Theme vars are loaded from WIFI_ROAM_APP_ENV_FILE
 
 services:
   mariadb:

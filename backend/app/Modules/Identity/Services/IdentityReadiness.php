@@ -14,6 +14,42 @@ final class IdentityReadiness
         return config('wifi_roam.require_identity_readiness', false) === true;
     }
 
+    public static function usernameTransitionEnforced(): bool
+    {
+        return config('wifi_roam.require_username_transition', false) === true;
+    }
+
+    /**
+     * Read-only staged rollout checklist (R-004 / GAP-002).
+     * Does not activate production gates automatically; External Qualification remains mandatory.
+     *
+     * @return array{
+     *   username_transition_enabled: bool,
+     *   identity_readiness_enabled: bool,
+     *   smtp_encrypted_configured: bool,
+     *   published_legal_version_id: ?int,
+     *   legacy_users_without_username_count: int,
+     *   ready_for_production_activation: bool
+     * }
+     */
+    public static function rolloutChecklist(): array
+    {
+        $smtpConfigured = SecureAccountMail::configured();
+        $legalVersionId = self::currentLegalVersionId();
+        $legacyWithoutUsername = (int) DB::table('users')
+            ->whereNull('username')
+            ->count();
+
+        return [
+            'username_transition_enabled' => self::usernameTransitionEnforced(),
+            'identity_readiness_enabled' => self::enforced(),
+            'smtp_encrypted_configured' => $smtpConfigured,
+            'published_legal_version_id' => $legalVersionId,
+            'legacy_users_without_username_count' => $legacyWithoutUsername,
+            'ready_for_production_activation' => $smtpConfigured && $legalVersionId !== null,
+        ];
+    }
+
     public static function currentLegalVersionId(): ?int
     {
         $id = DB::table('public_legal_versions')->whereNotNull('published_at')

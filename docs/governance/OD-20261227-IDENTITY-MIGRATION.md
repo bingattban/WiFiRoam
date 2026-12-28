@@ -89,3 +89,19 @@ Three linked functions: (1) server-side middleware blocks protected APIs for an 
 Activation is staged, off by default through WIFI_ROAM_REQUIRE_IDENTITY_READINESS. Before enabling, publish approved terms/privacy content, configure and qualify secure SMTP, and ensure legacy/privileged accounts can complete verification. No historic consent is fabricated, and rollback refuses to discard recorded consent. Field qualification, final username migration activation, and live mail delivery remain pending. This work applies to authenticated account APIs, not guest roaming-card access.
 
 Customer registration contract: POST /api/v1/auth/customer/register takes terms_version_id and accepted_terms when enabled; the server rejects absent, stale or unpublished consent without creating an account or wallet. Login and registration return user.identity_readiness; GET /api/v1/auth/me returns identity_readiness. POST /api/v1/auth/legal/accept records current published version. The public legal endpoint also returns identity_gate_enabled.
+
+### Step 02 (R-004) — Migration & Readiness Rollout Checklist (Staged Off Until External Qualification)
+
+Both staged identity rollout switches are explicitly wired to environment configuration (`WIFI_ROAM_REQUIRE_USERNAME_TRANSITION` and `WIFI_ROAM_REQUIRE_IDENTITY_READINESS` in `.env.example`, `backend/config/wifi_roam.php`, `compose.yaml`/`docker-compose.prod.yml`, and `infra/scripts/validate-env.sh`) and remain `false` by default until External Qualification completes:
+
+1. **Live Encrypted SMTP Qualification**: Configure and verify `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtps`, `MAIL_HOST`, and `MAIL_FROM_ADDRESS` against a real authorized mail server (`infra/scripts/validate-env.sh` fails closed if `WIFI_ROAM_REQUIRE_IDENTITY_READINESS=true` without encrypted SMTP).
+2. **Published Legal Terms & Privacy Version**: An authorized administrator publishes the approved initial terms/privacy version in `public_legal_versions` (administration is never gated by customer/partner terms so it can always publish v1; customer and partner accounts fail closed until published and accepted).
+3. **Legacy Account & Phone Conflict Readiness**: Verify `IdentityReadiness::rolloutChecklist()`, ensure privileged accounts can complete mandatory MFA before username transition, and review any reserved legacy phone conflicts without automatic transfer or account merge.
+4. **Owner Rollout Sign-Off**: Enable `WIFI_ROAM_REQUIRE_USERNAME_TRANSITION=true` and `WIFI_ROAM_REQUIRE_IDENTITY_READINESS=true` only in the authorized External Qualification / Pilot phase.
+
+### Step 02 (R-006) — Owner Temporary Password Reconciliation (`OWNER_DECISION_REQUIRED`)
+
+- **Status**: `OWNER_DECISION_REQUIRED` (BLOCKED on owner confirmation; no unapproved schema/API mutation introduced).
+- **Forensic Finding**: Inspection of `docs/governance/Wi-Fi-Roam-Approved-Owner-Decisions-EN-v1.2.txt`, `OD-20261221-RELEASE-ACCESS.md`, `OD-20261227-IDENTITY-MIGRATION.md`, and `backend/app/Modules/Identity/Http/Controllers/IdentityAdminController.php` confirms no recorded "Owner Decision 015" exists in the repository authorizing a `must_change_password` temporary-password issuance flow for new `partner_owner` accounts.
+- **Current Protection Preserved**: `partner_owner` accounts enforce strong administrative password creation (`min:10` + numbers + symbols) and mandatory privileged MFA enrollment (`['mfa:enroll']` restricted token when `WIFI_ROAM_ENFORCE_PRIVILEGED_MFA=true`). Legacy accounts remain unaffected.
+- **Required Action**: Owner must explicitly confirm in repository governance whether to enact a `must_change_password` temporary-password gate for newly created `partner_owner` accounts or close R-006 as not required.

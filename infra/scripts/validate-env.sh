@@ -81,6 +81,34 @@ check_exact WIFI_ROAM_INTERIM_UPDATE_SECONDS 300
 check_exact WIFI_ROAM_UPDATER_REQUIRE_DISK_ARTIFACT true
 check_exact BACKUP_REQUIRE_BINLOG_COORDINATES true
 
+check_bool() {
+  local key="$1"
+  local val
+  val="$(get_val "${key}")"
+  if [[ "${val}" != "true" && "${val}" != "false" ]]; then
+    echo "ENV_INVALID: ${key} must be explicitly set to true or false." >&2
+    ERRORS=$((ERRORS + 1))
+  fi
+}
+
+# R-004 / GAP-002: Staged identity rollout flags must be explicitly declared.
+# Enabling identity readiness in production fails closed unless encrypted SMTP is configured.
+check_bool WIFI_ROAM_REQUIRE_USERNAME_TRANSITION
+check_bool WIFI_ROAM_REQUIRE_IDENTITY_READINESS
+
+if [[ "$(get_val WIFI_ROAM_REQUIRE_IDENTITY_READINESS)" == "true" ]]; then
+  if [[ "$(get_val MAIL_MAILER)" != "smtp" ]]; then
+    echo "ENV_INVALID: WIFI_ROAM_REQUIRE_IDENTITY_READINESS=true requires MAIL_MAILER=smtp." >&2
+    ERRORS=$((ERRORS + 1))
+  fi
+  if [[ "$(get_val MAIL_SCHEME)" != "smtps" ]]; then
+    echo "ENV_INVALID: WIFI_ROAM_REQUIRE_IDENTITY_READINESS=true requires MAIL_SCHEME=smtps." >&2
+    ERRORS=$((ERRORS + 1))
+  fi
+  check_required "MAIL_HOST" 3
+  check_required "MAIL_FROM_ADDRESS" 5
+fi
+
 if (( ERRORS > 0 )); then
   echo "ENV_VALIDATION_FAILED errors=${ERRORS}" >&2
   exit 1
