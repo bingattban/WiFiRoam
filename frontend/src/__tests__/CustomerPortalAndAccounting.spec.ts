@@ -491,12 +491,17 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
         });
       }
       if (url.includes('/admin/customers'))
-        return jsonResponse({ data: { customers: [customer] } });
+        return jsonResponse({
+          data: {
+            customers: [customer],
+            capabilities: { change_status: true, review_modifications: true, fund_wallets: false },
+          },
+        });
       return jsonResponse({ data: empty });
     });
     vi.stubGlobal('fetch', fetchMock);
     const wrapper = mount(CustomerManagementPanel, {
-      props: { authToken: 'admin-token', locale: 'en', canFundWallets: false },
+      props: { authToken: 'admin-token', locale: 'en' },
     });
     await flushPromises();
     await wrapper
@@ -504,6 +509,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
       .find((b) => b.text() === 'Inspect')!
       .trigger('click');
     await flushPromises();
+    expect(wrapper.find('[data-testid="admin-fund-wallet-btn"]').exists()).toBe(false);
     await wrapper.get('#admin-cust-input-2').setValue('Review suspicious sign-in');
     await wrapper.get('#admin-customer-review-date').setValue('2027-01-10');
     await wrapper.get('[data-testid="admin-customer-security-suspend"]').trigger('click');
@@ -520,7 +526,18 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     const captured: { body: Record<string, unknown> | null } = { body: null };
     const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
       if (url.includes('/admin/customers'))
-        return Promise.resolve(jsonResponse({ data: { customers: [] } }));
+        return Promise.resolve(
+          jsonResponse({
+            data: {
+              customers: [],
+              capabilities: {
+                change_status: false,
+                review_modifications: false,
+                fund_wallets: true,
+              },
+            },
+          }),
+        );
       if (url.endsWith('/admin/wallet-recharge-requests')) {
         return Promise.resolve(
           jsonResponse({
@@ -563,7 +580,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     vi.stubGlobal('fetch', fetchMock);
 
     const wrapper = mount(CustomerManagementPanel, {
-      props: { authToken: 'admin-tok', locale: 'en', canFundWallets: true },
+      props: { authToken: 'admin-tok', locale: 'en' },
     });
     await flushPromises();
 

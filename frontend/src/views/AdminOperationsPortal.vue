@@ -97,6 +97,7 @@ const props = withDefaults(
     canManageIdentity?: boolean;
     canManageNetworks?: boolean;
     canAccessFinance?: boolean;
+    canAccessCustomerAdministration?: boolean;
     canManageBranding?: boolean;
     canManagePackageTiers?: boolean;
     canAccessSupport?: boolean;
@@ -112,6 +113,7 @@ const props = withDefaults(
     canManageIdentity: undefined,
     canManageNetworks: true,
     canAccessFinance: true,
+    canAccessCustomerAdministration: false,
     canManageBranding: false,
     canManagePackageTiers: false,
     canAccessSupport: true,
@@ -162,8 +164,7 @@ const adminSections = computed<Array<{ id: AdminSectionId; label: string }>>(() 
       id === 'settings' ||
       ((id === 'requests' || id === 'router-reviews') && props.canManageNetworks) ||
       (id === 'finance' && props.canAccessFinance) ||
-      (id === 'customers' &&
-        (props.canAccessFinance || props.canAccessSupport || props.canManageIdentity !== false)) ||
+      (id === 'customers' && props.canAccessCustomerAdministration) ||
       (id === 'support' && props.canAccessSupport) ||
       (id === 'monitor' && props.canAccessMonitor) ||
       (id === 'identity' && props.canManageIdentity !== false) ||
@@ -1324,10 +1325,9 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
         />
 
         <CustomerManagementPanel
-          v-if="authToken && activeSection === 'customers'"
+          v-if="authToken && activeSection === 'customers' && canAccessCustomerAdministration"
           :auth-token="authToken"
           :locale="locale"
-          :can-fund="canAccessFinance || canManageIdentity !== false"
         />
 
         <SupportSection

@@ -133,7 +133,14 @@ final class AdminCustomerController extends Controller
             ];
         })->all();
 
-        return ApiResponse::ok(['customers' => $customers], 200, $request);
+        return ApiResponse::ok([
+            'customers' => $customers,
+            'capabilities' => [
+                'change_status' => $actor->canChangeCustomerStatus(),
+                'review_modifications' => $actor->canReviewCustomerModifications(),
+                'fund_wallets' => $actor->canFundCustomerWallets(),
+            ],
+        ], 200, $request);
     }
 
     public function showCustomer(Request $request, int $customerId): JsonResponse
@@ -226,8 +233,8 @@ final class AdminCustomerController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        if (! $actor->canManageCustomers()) {
-            return ApiResponse::error('FORBIDDEN', 'Customer management permission required.', 403, [], $request);
+        if (! $actor->canChangeCustomerStatus()) {
+            return ApiResponse::error('FORBIDDEN', 'Customer status management permission required.', 403, [], $request);
         }
 
         $validated = $request->validate([
@@ -626,8 +633,8 @@ final class AdminCustomerController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        if (! $actor->canManageCustomers()) {
-            return ApiResponse::error('FORBIDDEN', 'Customer management permission required.', 403, [], $request);
+        if (! $actor->canReviewCustomerModifications()) {
+            return ApiResponse::error('FORBIDDEN', 'Customer identity review permission required.', 403, [], $request);
         }
 
         $validated = $request->validate([

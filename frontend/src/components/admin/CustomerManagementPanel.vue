@@ -13,6 +13,7 @@ import {
   rejectAdminRechargeRequest,
   reviewAdminModificationRequest,
   updateAdminCustomerStatus,
+  type AdminCustomerCapabilities,
   type AdminCustomerDetailResponse,
   type AdminCustomerListItem,
   type AdminCustomerPurchaseAuditItem,
@@ -29,12 +30,10 @@ const props = withDefaults(
   defineProps<{
     authToken?: string;
     locale?: Locale;
-    canFundWallets?: boolean;
   }>(),
   {
     authToken: '',
     locale: 'ar',
-    canFundWallets: true,
   },
 );
 
@@ -48,6 +47,10 @@ const notice = ref<string | null>(null);
 const searchQuery = ref('');
 const statusFilter = ref('');
 const customers = ref<AdminCustomerListItem[]>([]);
+const capabilities = ref<AdminCustomerCapabilities | null>(null);
+const canChangeStatus = computed(() => capabilities.value?.change_status === true);
+const canReviewModifications = computed(() => capabilities.value?.review_modifications === true);
+const canFundWallets = computed(() => capabilities.value?.fund_wallets === true);
 const selectedCustomer = ref<AdminCustomerDetailResponse | null>(null);
 const rechargeRequests = ref<CustomerRechargeRequestItem[]>([]);
 const modificationRequests = ref<CustomerModificationRequestItem[]>([]);
@@ -87,6 +90,7 @@ function makeKey(prefix: string): string {
 async function loadAll() {
   if (!props.authToken) return;
   loading.value = true;
+  capabilities.value = null;
   error.value = null;
   try {
     const [custRes, rechRes, modRes, purchRes] = await Promise.all([
@@ -99,6 +103,7 @@ async function loadAll() {
       fetchAdminCustomerPurchases(props.authToken),
     ]);
     customers.value = custRes.customers;
+    capabilities.value = custRes.capabilities ?? null;
     rechargeRequests.value = rechRes.recharge_requests;
     for (const r of rechRes.recharge_requests) {
       if (r.status === 'PENDING' && rechargeApprovedAmounts.value[r.id] === undefined) {
@@ -138,7 +143,7 @@ async function inspectCustomer(customerId: number) {
 }
 
 async function handleFundWallet() {
-  if (!props.authToken || !selectedCustomer.value || busy.value) return;
+  if (!canFundWallets.value || !props.authToken || !selectedCustomer.value || busy.value) return;
   busy.value = true;
   error.value = null;
   notice.value = null;
@@ -168,7 +173,7 @@ async function handleFundWallet() {
 }
 
 async function handleToggleStatus(targetStatus: 'ACTIVE' | 'SUSPENDED' | 'SECURITY_SUSPENDED') {
-  if (!props.authToken || !selectedCustomer.value || busy.value) return;
+  if (!canChangeStatus.value || !props.authToken || !selectedCustomer.value || busy.value) return;
   if (!statusReason.value.trim()) {
     error.value = t(
       'يرجى إدخال سبب تغيير حالة الحساب.',
@@ -202,7 +207,7 @@ async function handleToggleStatus(targetStatus: 'ACTIVE' | 'SUSPENDED' | 'SECURI
 }
 
 async function handleApproveRecharge(req: CustomerRechargeRequestItem) {
-  if (!props.authToken || busy.value) return;
+  if (!canFundWallets.value || !props.authToken || busy.value) return;
   busy.value = true;
   error.value = null;
   notice.value = null;
@@ -230,7 +235,7 @@ async function handleApproveRecharge(req: CustomerRechargeRequestItem) {
 }
 
 async function handleRejectRecharge(req: CustomerRechargeRequestItem) {
-  if (!props.authToken || busy.value) return;
+  if (!canFundWallets.value || !props.authToken || busy.value) return;
   const notes = (rechargeReviewNotes.value[req.id] ?? '').trim();
   if (!notes) {
     error.value = t(
@@ -262,7 +267,7 @@ async function handleReviewModification(
   req: CustomerModificationRequestItem,
   decision: 'APPROVED' | 'REJECTED',
 ) {
-  if (!props.authToken || busy.value) return;
+  if (!canReviewModifications.value || !props.authToken || busy.value) return;
   busy.value = true;
   error.value = null;
   notice.value = null;
@@ -480,7 +485,7 @@ onMounted(() => {
               </div>
             </div>
 
-            <div class="space-y-2 rounded-lg border border-slate-200 p-3">
+            <div v-if="canChangeStatus" class="space-y-2 rounded-lg border border-slate-200 p-3">
               <div class="text-xs font-semibold text-slate-700">
                 {{
                   t(
@@ -545,10 +550,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div
-            v-if="props.canFundWallets"
-            class="rounded-lg border border-teal-200 bg-teal-50/40 p-4"
-          >
+          <div v-if="canFundWallets" class="rounded-lg border border-teal-200 bg-teal-50/40 p-4">
             <h4 class="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
               <Wallet class="h-4 w-4 text-wr-primary" aria-hidden="true" />
               {{ t('شحن محفظة العميل (عملية مالية محكومة)', 'Controlled Direct Wallet Funding') }}
@@ -690,7 +692,7 @@ onMounted(() => {
               {{ req.review_notes }}
             </div>
             <div
-              v-if="req.status === 'PENDING' && props.canFundWallets"
+              v-if="req.status === 'PENDING' && canFundWallets"
               class="flex flex-wrap items-end gap-2"
             >
               <input
@@ -773,7 +775,10 @@ onMounted(() => {
             <div v-if="req.review_notes && req.status !== 'PENDING'" class="text-xs text-slate-500">
               {{ req.review_notes }}
             </div>
-            <div v-if="req.status === 'PENDING'" class="flex flex-wrap items-end gap-2">
+            <div
+              v-if="req.status === 'PENDING' && canReviewModifications"
+              class="flex flex-wrap items-end gap-2"
+            >
               <input
                 v-model="modReviewNotes[req.id]"
                 type="text"
