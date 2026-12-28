@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
 
@@ -438,6 +439,7 @@ final class CustomerMultiCardPurchaseTest extends TestCase
         $this->assertSame('0.0001', DB::table('customer_wallets')->where('user_id', $customer->id)->value('balance'));
     }
 
+    #[Group('serial')]
     public function test_purchase_orders_migration_rolls_back_and_reapplies_cleanly(): void
     {
         Artisan::call('migrate:rollback', ['--path' => 'database/migrations/2026_12_25_000003_create_customer_purchase_orders_table.php', '--force' => true]);

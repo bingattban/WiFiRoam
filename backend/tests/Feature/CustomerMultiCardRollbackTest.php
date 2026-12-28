@@ -12,9 +12,11 @@ use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
 
+#[Group('serial')]
 final class CustomerMultiCardRollbackTest extends TestCase
 {
     use DatabaseTruncation;

@@ -93,7 +93,10 @@ jobs:
           # Integration tests use the disposable database identity; production requires scoped backup credentials.
           DB_BACKUP_USERNAME: ''
           DB_BACKUP_PASSWORD: ''
-        run: php artisan test
+        run: |
+          set -euo pipefail
+          php artisan test --parallel --processes=4 --recreate-databases --exclude-group=serial
+          php artisan test --group=serial
       - name: Verify isolated MariaDB backup and restore
         run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
       - name: Remove only this job's disposable MariaDB container
