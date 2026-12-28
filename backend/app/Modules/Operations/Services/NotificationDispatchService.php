@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Operations\Services;
 
 use App\Models\User;
+use App\Modules\Customers\Services\CustomerStatusEmailService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -71,6 +72,11 @@ final class NotificationDispatchService
         array $payload = [],
         ?callable $deliveryHandler = null,
     ): array {
+        if (strtoupper(trim($eventType)) === CustomerStatusEmailService::EVENT
+            || str_starts_with(strtolower(trim($dedupKey)), CustomerStatusEmailService::DEDUP_PREFIX)) {
+            throw new InvalidArgumentException('Customer status email is reserved for the account lifecycle.');
+        }
+
         $normalizedCategory = strtoupper(trim($category));
         $normalizedChannel = strtoupper(trim($channel));
 
@@ -97,6 +103,10 @@ final class NotificationDispatchService
             ->first();
 
         if ($existing !== null) {
+            if ($existing->event_type === CustomerStatusEmailService::EVENT) {
+                throw new InvalidArgumentException('Customer status email is reserved for the account lifecycle.');
+            }
+
             if ((string) $existing->delivery_status === 'SENT') {
                 return [
                     'notification_id' => (int) $existing->id,
@@ -174,7 +184,7 @@ final class NotificationDispatchService
     public function retry(int $notificationId, ?callable $deliveryHandler = null): ?array
     {
         $row = DB::table('notifications')->where('id', $notificationId)->first();
-        if ($row === null) {
+        if ($row === null || $row->event_type === CustomerStatusEmailService::EVENT) {
             return null;
         }
 
@@ -344,6 +354,8 @@ final class NotificationDispatchService
                 if (! in_array($channel, $approvedExternal, true)) {
                     throw new \RuntimeException("External notification channel {$channel} is not enabled/approved.");
                 }
+
+                throw new \RuntimeException('External notification transport is not configured.');
             }
 
             DB::table('notifications')

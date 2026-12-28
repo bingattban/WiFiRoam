@@ -25,6 +25,7 @@ final class CustomerAccountService
         private readonly AuditLogger $audit,
         private readonly DoubleEntryLedgerService $ledger,
         private readonly NotificationService $notifications,
+        private readonly CustomerStatusEmailService $statusEmails,
     ) {}
 
     /**
@@ -473,24 +474,27 @@ final class CustomerAccountService
                 request: $request,
             );
 
-            // Durable in-app notification, not a claim of external delivery.
+            // In-app notice plus durable email request, atomically with the status.
             if ($previousStatus !== $normalizedStatus) {
-                $this->notifications->send(
+                $bodyAr = match ($normalizedStatus) {
+                    'ACTIVE' => 'تم تفعيل حسابك.',
+                    'CLOSED' => 'تم إغلاق حسابك. احتفظنا بسجلاتك.',
+                    default => 'تم تعليق حسابك. تواصل مع الدعم للمراجعة.',
+                };
+                $bodyEn = match ($normalizedStatus) {
+                    'ACTIVE' => 'Your account has been reactivated.',
+                    'CLOSED' => 'Your account has been closed. Records have been retained.',
+                    default => 'Your account is suspended. Contact support for review.',
+                };
+                $noticeId = $this->notifications->send(
                     userId: (int) $customer->id,
                     eventType: 'CUSTOMER_ACCOUNT_STATUS_CHANGED',
                     titleAr: 'تحديث حالة الحساب',
                     titleEn: 'Account status changed',
-                    bodyAr: match ($normalizedStatus) {
-                        'ACTIVE' => 'تم تفعيل حسابك.',
-                        'CLOSED' => 'تم إغلاق حسابك. احتفظنا بسجلاتك.',
-                        default => 'تم تعليق حسابك. تواصل مع الدعم للمراجعة.',
-                    },
-                    bodyEn: match ($normalizedStatus) {
-                        'ACTIVE' => 'Your account has been reactivated.',
-                        'CLOSED' => 'Your account has been closed. Records have been retained.',
-                        default => 'Your account is suspended. Contact support for review.',
-                    },
+                    bodyAr: $bodyAr,
+                    bodyEn: $bodyEn,
                 );
+                $this->statusEmails->enqueue($customer, $noticeId, $bodyAr, $bodyEn);
             }
 
             return [

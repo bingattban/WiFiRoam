@@ -117,12 +117,12 @@ final class Phase22Part1NotificationsAndReportsTest extends TestCase
 
         $failedId = (int) $failed->json('data.notification_id');
 
-        // Enable webhook channel and retry in place
+        // Approval alone cannot prove delivery without a real transport. Retry in place.
         config()->set('wifi_roam.notifications.approved_external_channels', ['WEBHOOK']);
         $retried = $this->postJson("/api/v1/admin/notifications/{$failedId}/retry");
         $retried->assertStatus(200)
             ->assertJsonPath('data.notification_id', $failedId)
-            ->assertJsonPath('data.delivery_status', 'SENT')
+            ->assertJsonPath('data.delivery_status', 'FAILED')
             ->assertJsonPath('data.attempt_count', 2);
 
         $this->assertSame(2, DB::table('notifications')->where('user_id', $userA->id)->count());

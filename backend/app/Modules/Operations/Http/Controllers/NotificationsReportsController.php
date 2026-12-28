@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Customers\Services\CustomerStatusEmailService;
 use App\Modules\Operations\Services\AuthoritativeReportService;
 use App\Modules\Operations\Services\NotificationDispatchService;
 use App\Modules\Operations\Services\UsageAlertEvaluatorService;
@@ -86,6 +87,11 @@ final class NotificationsReportsController extends Controller
             'body_en' => ['required', 'string', 'max:2000'],
             'payload' => ['sometimes', 'array'],
         ]);
+
+        if (strtoupper(trim((string) $validated['event_type'])) === CustomerStatusEmailService::EVENT
+            || str_starts_with(strtolower(trim((string) $validated['dedup_key'])), CustomerStatusEmailService::DEDUP_PREFIX)) {
+            return ApiResponse::error('RESERVED_NOTIFICATION_EVENT', 'Customer status email is managed by the account lifecycle.', 422, [], $request);
+        }
 
         $result = $this->dispatcher->dispatch(
             recipientUserId: (int) $validated['recipient_user_id'],
