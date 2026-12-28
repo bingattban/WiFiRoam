@@ -892,6 +892,8 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $this->postJson('/api/v1/admin/customer-modification-requests/'.$change->json('data.modification_request.id').'/review', [
             'decision' => 'APPROVED',
             'review_notes' => 'Ownership review completed',
+            'evidence_reference' => 'OWN-REF-LEGACY-01',
+            'current_password' => 'StrongPass#2026',
         ])->assertOk();
         $this->assertDatabaseHas('account_phone_claims', ['phone' => '+967777123457', 'user_id' => $a->id]);
         $this->assertDatabaseHas('account_phone_claims', ['phone' => '+967777123456', 'user_id' => null]);
@@ -915,6 +917,8 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $this->postJson('/api/v1/admin/customer-modification-requests/'.$claim->json('data.modification_request.id').'/review', [
             'decision' => 'APPROVED',
             'review_notes' => 'Ownership review completed',
+            'evidence_reference' => 'OWN-REF-LEGACY-02',
+            'current_password' => 'StrongPass#2026',
         ])->assertOk();
         $this->assertDatabaseHas('account_phone_claims', ['phone' => '+967777123456', 'user_id' => $b->id]);
         $this->assertSame('RECORDED', $accounts->getCustomerProfile((int) $b->id)['phone_status']);
@@ -983,6 +987,8 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $this->postJson('/api/v1/admin/customer-modification-requests/'.$modId.'/review', [
             'decision' => 'APPROVED',
             'review_notes' => 'Verified customer identity',
+            'evidence_reference' => 'OWN-REF-MOD-01',
+            'current_password' => 'StrongPass#2026',
         ])->assertOk()->assertJsonPath('data.modification_request.status', 'APPROVED');
 
         $this->assertSame('Updated Official Name', DB::table('users')->where('id', $customer->id)->value('name'));
