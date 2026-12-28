@@ -11,9 +11,19 @@ return [
     'backup_status_path' => env('WIFI_ROAM_BACKUP_STATUS_PATH', storage_path('app/backup_status.json')),
     'enforce_privileged_mfa' => (bool) env('WIFI_ROAM_ENFORCE_PRIVILEGED_MFA', false),
     'require_ledger_backed_funding' => (bool) env('WIFI_ROAM_REQUIRE_LEDGER_BACKED_FUNDING', false),
-    // Staged identity rollout: do not activate until all account-creation paths are migrated.
-    'require_username_transition' => false,
+    // Staged identity rollout (OD-20261227 / R-004): wired to env, default false until External Qualification (live SMTP + legal terms + owner approval).
+    'require_username_transition' => (bool) env('WIFI_ROAM_REQUIRE_USERNAME_TRANSITION', false),
     'require_identity_readiness' => (bool) env('WIFI_ROAM_REQUIRE_IDENTITY_READINESS', false),
+    'login_throttle' => [
+        'pair_threshold' => max(1, (int) env('WIFI_ROAM_LOGIN_THROTTLE_PAIR_THRESHOLD', 5)),
+        'identifier_threshold' => max(1, (int) env('WIFI_ROAM_LOGIN_THROTTLE_ID_THRESHOLD', 10)),
+        'ip_threshold' => max(1, (int) env('WIFI_ROAM_LOGIN_THROTTLE_IP_THRESHOLD', 30)),
+        'decay_seconds' => max(60, (int) env('WIFI_ROAM_LOGIN_THROTTLE_DECAY_SECONDS', 900)),
+        'base_backoff_seconds' => max(1, (int) env('WIFI_ROAM_LOGIN_THROTTLE_BASE_BACKOFF_SECONDS', 5)),
+        'max_pair_backoff_seconds' => max(5, (int) env('WIFI_ROAM_LOGIN_THROTTLE_MAX_PAIR_BACKOFF', 300)),
+        'max_identifier_backoff_seconds' => max(5, (int) env('WIFI_ROAM_LOGIN_THROTTLE_MAX_ID_BACKOFF', 300)),
+        'max_ip_backoff_seconds' => max(5, (int) env('WIFI_ROAM_LOGIN_THROTTLE_MAX_IP_BACKOFF', 120)),
+    ],
     'password_recovery_ttl_minutes' => (int) env('WIFI_ROAM_PASSWORD_RECOVERY_TTL_MINUTES', 60),
     'radius' => [
         'interim_update_seconds' => (int) env('WIFI_ROAM_INTERIM_UPDATE_SECONDS', 300), // OD-20261220 [N]: 300s (5 minutes)

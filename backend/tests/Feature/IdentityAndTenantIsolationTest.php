@@ -332,18 +332,20 @@ class IdentityAndTenantIsolationTest extends TestCase
 
     public function test_login_endpoint_enforces_rate_limiting_against_brute_force(): void
     {
-        for ($i = 0; $i < 20; $i++) {
+        for ($i = 0; $i < 5; $i++) {
             $this->postJson('/api/v1/auth/login', [
                 'email' => 'rate-limit@wifi-roam.test',
                 'password' => 'BadAttempt#'.$i,
             ])->assertStatus(401);
         }
 
-        // 21st attempt within 1 minute must be throttled with HTTP 429
+        // 6th attempt triggers R-005 progressive bounded backoff with HTTP 429 and Retry-After
         $this->postJson('/api/v1/auth/login', [
             'email' => 'rate-limit@wifi-roam.test',
-            'password' => 'BadAttempt#21',
-        ])->assertStatus(429);
+            'password' => 'BadAttempt#6',
+        ])->assertStatus(429)
+            ->assertJsonPath('error.code', 'TOO_MANY_ATTEMPTS')
+            ->assertHeader('Retry-After');
     }
 
     public function test_identity_admin_api_manages_accounts_and_roles_for_super_admin_only(): void

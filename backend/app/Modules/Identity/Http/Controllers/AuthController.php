@@ -10,6 +10,7 @@ use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Identity\Mail\RecoverAccountPassword;
 use App\Modules\Identity\Services\AccountCredentialMutationService;
 use App\Modules\Identity\Services\IdentityReadiness;
+use App\Modules\Identity\Services\LoginThrottleService;
 use App\Modules\Identity\Services\SecureAccountMail;
 use App\Modules\Identity\Services\TotpMfaService;
 use Carbon\Carbon;
@@ -27,10 +28,14 @@ final class AuthController
 {
     private const MFA_ENROLLMENT_TTL_MINUTES = 15;
 
+    // Pre-computed bcrypt hash for constant-time verification when an account does not exist (R-005).
+    private const DUMMY_BCRYPT_HASH = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly TotpMfaService $totp,
         private readonly AccountCredentialMutationService $credentialMutation,
+        private readonly LoginThrottleService $loginThrottle,
     ) {}
 
     public function login(Request $request): JsonResponse
@@ -47,24 +52,58 @@ final class AuthController
         $username = isset($validated['username']) ? strtolower((string) $validated['username']) : null;
         $newUsername = isset($validated['new_username']) ? strtolower((string) $validated['new_username']) : null;
         $requiresUsername = (bool) config('wifi_roam.require_username_transition', false);
+        $canonicalIdentifier = $this->loginThrottle->canonicalize($email, $username);
+        $clientIp = (string) ($request->ip() ?? '0.0.0.0');
+        $identifierHash = $this->loginThrottle->identifierHashPrefix($canonicalIdentifier);
+
+        // R-005: Progressive bounded backoff before DB lookup (obfuscated identifier + CGNAT-safe IP buckets).
+        $retryAfter = $this->loginThrottle->retryAfterSeconds($canonicalIdentifier, $clientIp);
+        if ($retryAfter > 0) {
+            $this->audit->record(
+                action: 'auth.login_throttled',
+                actorUserId: null,
+                reasonCode: 'TOO_MANY_ATTEMPTS',
+                metadata: [
+                    'identifier_hash' => $identifierHash,
+                    'retry_after_seconds' => $retryAfter,
+                ],
+                request: $request,
+            );
+
+            return ApiResponse::error(
+                'TOO_MANY_ATTEMPTS',
+                'Too many failed sign-in attempts. Please try again later.',
+                429,
+                ['retry_after_seconds' => $retryAfter],
+                $request,
+            )->header('Retry-After', (string) $retryAfter);
+        }
 
         // Serialize token issuance against suspension, password reset, MFA confirmation and identity changes.
         try {
-            return DB::transaction(function () use ($email, $username, $newUsername, $requiresUsername, $validated, $request): JsonResponse {
+            return DB::transaction(function () use ($email, $username, $newUsername, $requiresUsername, $canonicalIdentifier, $clientIp, $identifierHash, $validated, $request): JsonResponse {
                 $query = $username !== null
                     ? User::query()->where('username', $username)
                     : User::query()->where('email', $email)->whereNull('username');
                 /** @var User|null $user */
                 $user = $newUsername !== null ? $query->lockForUpdate()->first() : $query->sharedLock()->first();
 
-                if (! $user || ! Hash::check($validated['password'], $user->password)) {
+                if ($user === null) {
+                    Hash::check($validated['password'], self::DUMMY_BCRYPT_HASH);
+                    $passwordValid = false;
+                } else {
+                    $passwordValid = Hash::check($validated['password'], $user->password);
+                }
+
+                if (! $user || ! $passwordValid) {
+                    $this->loginThrottle->recordFailure($canonicalIdentifier, $clientIp);
                     $this->audit->record(
                         action: 'auth.login_failed',
                         actorUserId: $user?->id,
                         reasonCode: 'INVALID_CREDENTIALS',
                         metadata: [
-                            'identifier' => $email ?? $username,
-                            'password' => $validated['password'], // Automatically redacted by SecretRedactor
+                            'identifier_hash' => $identifierHash,
+                            'password' => '[REDACTED]',
                         ],
                         request: $request,
                     );
@@ -77,6 +116,7 @@ final class AuthController
                 }
 
                 if (! $user->isActiveAccount()) {
+                    $this->loginThrottle->recordFailure($canonicalIdentifier, $clientIp);
                     $this->audit->record(
                         action: 'auth.login_blocked_inactive',
                         actorUserId: $user->id,
@@ -113,6 +153,7 @@ final class AuthController
                     }
 
                     if (! $this->totp->verify($plainSecret, $code)) {
+                        $this->loginThrottle->recordFailure($canonicalIdentifier, $clientIp);
                         $this->audit->record(
                             action: 'auth.mfa_failed',
                             actorUserId: $user->id,
@@ -160,6 +201,7 @@ final class AuthController
                 }
 
                 $token = $user->createToken('wifi-roam-api', $abilities, $expiresAt)->plainTextToken;
+                $this->loginThrottle->clearOnSuccess($canonicalIdentifier, $clientIp);
 
                 $this->audit->record(
                     action: 'auth.login_succeeded',

@@ -42,7 +42,7 @@ Route::prefix('v1')->group(function (): void {
         ->name('api.v1.admin.monitoring.prometheus');
 
     Route::post('/auth/login', [AuthController::class, 'login'])
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:60,1,auth-login')
         ->name('api.v1.auth.login');
     Route::post('/auth/recovery/request', [AuthController::class, 'requestRecovery'])
         ->middleware('throttle:5,1')
