@@ -170,6 +170,13 @@ final class BillingPostingReconciliationAndViewsTest extends TestCase
             ->assertJsonCount(1, 'data.entitlements');
         $this->assertSame($partnerA, $respA->json('data.entitlements.0.partner_id'));
 
+        $this->actingAs($ownerA, 'sanctum')
+            ->getJson("/api/v1/partner/billing/entitlements?partner_id={$partnerA}&network_id={$netA}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.entitlements');
+        $this->getJson("/api/v1/partner/billing/entitlements?partner_id={$partnerB}")->assertForbidden();
+        $this->getJson("/api/v1/partner/billing/entitlements?network_id={$netB}")->assertForbidden();
+
         // Partner B sees ONLY Partner B's 100.0000 entitlement
         $respB = $this->actingAs($ownerB, 'sanctum')
             ->getJson('/api/v1/partner/billing/entitlements')

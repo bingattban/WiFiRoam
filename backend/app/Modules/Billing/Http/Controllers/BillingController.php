@@ -15,6 +15,7 @@ use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Authorized Administrative Tariff Management, Reconciliation & Partner-Scoped Billing Views (Phase 17.6-17.7).
@@ -112,14 +113,35 @@ final class BillingController extends Controller
         $user = $request->user();
         $partnerIds = $user->authorizedPartnerIds();
 
-        if ($partnerIds === []) {
+        if (! $user->canReadPartnerFinancials() || $partnerIds === []) {
             return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'No partner scope assigned.', 403, [], $request);
+        }
+
+        $validated = $request->validate([
+            'partner_id' => ['sometimes', 'integer', 'min:1'],
+            'network_id' => ['sometimes', 'integer', 'min:1'],
+        ]);
+
+        if (isset($validated['partner_id'])) {
+            $partnerId = (int) $validated['partner_id'];
+            if (! in_array($partnerId, $partnerIds, true)) {
+                return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Cross-partner billing access denied.', 403, [], $request);
+            }
+            $partnerIds = [$partnerId];
+        }
+
+        $networkId = isset($validated['network_id']) ? (int) $validated['network_id'] : null;
+        if ($networkId !== null) {
+            $networkPartnerId = DB::table('networks')->where('id', $networkId)->value('partner_id');
+            if ($networkPartnerId === null || ! in_array((int) $networkPartnerId, $partnerIds, true)) {
+                return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Cross-network billing access denied.', 403, [], $request);
+            }
         }
 
         $data = $this->queries->queryEntitlements(
             allowedPartnerIds: $partnerIds,
             periodCode: $request->query('period_code') ? (string) $request->query('period_code') : null,
-            networkId: $request->query('network_id') !== null ? (int) $request->query('network_id') : null,
+            networkId: $networkId,
             limit: (int) $request->query('limit', 100),
         );
 

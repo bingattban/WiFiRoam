@@ -207,6 +207,12 @@ class User extends Authenticatable
         ]);
     }
 
+    public function canReadPartnerFinancials(): bool
+    {
+        return $this->canManageFinance()
+            || ($this->portalLayer() === 'PARTNER_READ_ONLY' && $this->authorizedPartnerIds() !== []);
+    }
+
     public function canManageFinance(): bool
     {
         return $this->hasAnyRole(['super_admin', 'general_manager', 'finance_admin']);

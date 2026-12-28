@@ -83,6 +83,10 @@ final class FinanceSettlementController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        if (! $user->canReadPartnerFinancials()) {
+            return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Finance or authorized partner scope required.', 403, [], $request);
+        }
+
         $requestedPartnerId = $request->query('partner_id');
         $lifecycleStatus = $request->query('lifecycle_status');
         $periodCode = $request->query('period_code');
@@ -100,7 +104,7 @@ final class FinanceSettlementController extends Controller
             if (is_numeric($requestedPartnerId) && ! in_array((int) $requestedPartnerId, $partnerIds, true)) {
                 return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Cross-partner statement access denied.', 403, [], $request);
             }
-            $query->whereIn('s.partner_id', $partnerIds);
+            $query->whereIn('s.partner_id', is_numeric($requestedPartnerId) ? [(int) $requestedPartnerId] : $partnerIds);
         } elseif (is_numeric($requestedPartnerId)) {
             $query->where('s.partner_id', (int) $requestedPartnerId);
         }
@@ -131,6 +135,19 @@ final class FinanceSettlementController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        if (! $user->canReadPartnerFinancials()) {
+            return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Finance or authorized partner scope required.', 403, [], $request);
+        }
+
+        if (! $user->hasGlobalTenantAccess()) {
+            $owner = DB::table('monthly_statements')->where('id', $statementId)->value('partner_id');
+            if ($owner === null) {
+                return ApiResponse::error('STATEMENT_NOT_FOUND', 'Monthly statement not found.', 404, [], $request);
+            }
+            if (! in_array((int) $owner, $user->authorizedPartnerIds(), true)) {
+                return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Cross-partner statement access denied.', 403, [], $request);
+            }
+        }
 
         try {
             $detail = $this->projection->getStatementDetail($statementId);
@@ -150,6 +167,9 @@ final class FinanceSettlementController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        if (! $user->canReadPartnerFinancials()) {
+            return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Finance or authorized partner scope required.', 403, [], $request);
+        }
 
         $statement = DB::table('monthly_statements')->where('id', $statementId)->first();
         if (! $statement) {
@@ -436,6 +456,10 @@ final class FinanceSettlementController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        if (! $user->canReadPartnerFinancials()) {
+            return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Finance or authorized partner scope required.', 403, [], $request);
+        }
+
         $periodCode = $request->query('period_code');
 
         $partnerIds = null;
@@ -458,6 +482,22 @@ final class FinanceSettlementController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        if (! $user->canReadPartnerFinancials()) {
+            return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Finance or authorized partner scope required.', 403, [], $request);
+        }
+
+        if (! $user->hasGlobalTenantAccess()) {
+            $owner = DB::table('statement_archives AS a')
+                ->join('monthly_statements AS s', 's.id', '=', 'a.monthly_statement_id')
+                ->where('a.id', $archiveId)
+                ->value('s.partner_id');
+            if ($owner === null) {
+                return ApiResponse::error('ARCHIVE_NOT_FOUND', 'Statement archive not found.', 404, [], $request);
+            }
+            if (! in_array((int) $owner, $user->authorizedPartnerIds(), true)) {
+                return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Cross-partner archive access denied.', 403, [], $request);
+            }
+        }
 
         try {
             $detail = $this->archiveManager->getArchive($archiveId);
