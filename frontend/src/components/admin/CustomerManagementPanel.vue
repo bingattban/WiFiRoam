@@ -70,6 +70,9 @@ const statusReviewDate = ref('');
 const rechargeApprovedAmounts = ref<Record<number, string>>({});
 const rechargeReviewNotes = ref<Record<number, string>>({});
 const modReviewNotes = ref<Record<number, string>>({});
+const modEvidenceReferences = ref<Record<number, string>>({});
+const modReviewerPasswords = ref<Record<number, string>>({});
+const modReviewerTotp = ref<Record<number, string>>({});
 
 const statusOptions = computed<SelectOption[]>(() => [
   { value: '', label: t('جميع الحالات', 'All statuses') },
@@ -303,9 +306,28 @@ async function handleReviewModification(
       );
       return;
     }
+    const sensitiveApproval =
+      decision === 'APPROVED' && !!(req.requested_email || req.requested_phone);
+    const evidence = (modEvidenceReferences.value[req.id] ?? '').trim();
+    const password = modReviewerPasswords.value[req.id] ?? '';
+    const totp = (modReviewerTotp.value[req.id] ?? '').trim();
+    if (sensitiveApproval && (!evidence || !password)) {
+      error.value = t(
+        'أدخل مرجع إثبات الملكية وكلمة مرور المراجع الحالية.',
+        'Enter the ownership evidence reference and the reviewer’s current password.',
+      );
+      return;
+    }
     await reviewAdminModificationRequest(props.authToken, req.id, {
       decision,
       review_notes: notes || undefined,
+      ...(sensitiveApproval
+        ? {
+            evidence_reference: evidence,
+            current_password: password,
+            totp_code: totp || undefined,
+          }
+        : {}),
     });
     notice.value = t('تم تحديث حالة طلب تعديل الحساب.', 'Modification request reviewed.');
     await loadAll();
@@ -315,6 +337,8 @@ async function handleReviewModification(
         ? err.message
         : t('تعذر مراجعة الطلب.', 'Failed to review request.');
   } finally {
+    delete modReviewerPasswords.value[req.id];
+    delete modReviewerTotp.value[req.id];
     busy.value = false;
   }
 }
@@ -839,10 +863,43 @@ onMounted(() => {
                 :placeholder="t('ملاحظة المراجعة', 'Review note')"
                 class="w-48 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
               />
+              <template v-if="req.requested_email || req.requested_phone">
+                <input
+                  v-model="modEvidenceReferences[req.id]"
+                  type="text"
+                  maxlength="100"
+                  :data-testid="`mod-evidence-${req.id}`"
+                  :aria-label="t('مرجع إثبات الملكية', 'Ownership evidence reference')"
+                  :placeholder="t('مرجع إثبات الملكية', 'Ownership evidence reference')"
+                  class="w-48 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                />
+                <input
+                  v-model="modReviewerPasswords[req.id]"
+                  type="password"
+                  autocomplete="current-password"
+                  maxlength="128"
+                  :data-testid="`mod-password-${req.id}`"
+                  :aria-label="t('كلمة مرور المراجع الحالية', 'Reviewer current password')"
+                  :placeholder="t('كلمة مرور المراجع الحالية', 'Reviewer current password')"
+                  class="w-48 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                />
+                <input
+                  v-model="modReviewerTotp[req.id]"
+                  type="password"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="6"
+                  :data-testid="`mod-totp-${req.id}`"
+                  :aria-label="t('رمز MFA إن كان مفعلاً', 'MFA code if enabled')"
+                  :placeholder="t('رمز MFA إن كان مفعلاً', 'MFA code if enabled')"
+                  class="w-48 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
+                />
+              </template>
               <UiButton
                 variant="primary"
                 size="sm"
                 :disabled="busy"
+                :data-testid="`approve-modification-${req.id}`"
                 @click="handleReviewModification(req, 'APPROVED')"
               >
                 {{ t('اعتماد', 'Approve') }}
