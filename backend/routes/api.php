@@ -38,6 +38,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/health/live', [MonitoringHealthController::class, 'live'])->name('api.v1.health.live');
     Route::get('/health/ready', [MonitoringHealthController::class, 'ready'])->name('api.v1.health.ready');
     Route::get('/admin/monitoring/metrics/prometheus', [MonitoringHealthController::class, 'prometheus'])
+        ->middleware('throttle:60,1,monitoring-prometheus')
         ->name('api.v1.admin.monitoring.prometheus');
 
     Route::post('/auth/login', [AuthController::class, 'login'])

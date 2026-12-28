@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Identity\Mail\RecoverAccountPassword;
+use App\Modules\Identity\Services\AccountCredentialMutationService;
 use App\Modules\Identity\Services\IdentityReadiness;
 use App\Modules\Identity\Services\SecureAccountMail;
 use App\Modules\Identity\Services\TotpMfaService;
@@ -18,14 +19,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
 
 final class AuthController
 {
+    private const MFA_ENROLLMENT_TTL_MINUTES = 15;
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly TotpMfaService $totp,
+        private readonly AccountCredentialMutationService $credentialMutation,
     ) {}
 
     public function login(Request $request): JsonResponse
@@ -43,7 +48,7 @@ final class AuthController
         $newUsername = isset($validated['new_username']) ? strtolower((string) $validated['new_username']) : null;
         $requiresUsername = (bool) config('wifi_roam.require_username_transition', false);
 
-        // Serialize token issuance against suspension, password reset and identity changes.
+        // Serialize token issuance against suspension, password reset, MFA confirmation and identity changes.
         try {
             return DB::transaction(function () use ($email, $username, $newUsername, $requiresUsername, $validated, $request): JsonResponse {
                 $query = $username !== null
@@ -87,17 +92,26 @@ final class AuthController
                     return ApiResponse::error('PORTAL_ACCESS_DISABLED', 'Account access is disabled in this release.', 403, [], $request);
                 }
 
-                if ($requiresUsername && $user->mfa_enabled && (! is_string($user->mfa_secret_encrypted) || $user->mfa_secret_encrypted === '')) {
-                    return ApiResponse::error('MFA_CONFIGURATION_INVALID', 'Account requires administrative review.', 403, [], $request);
-                }
+                // R-002: Fail closed on missing or malformed MFA secret regardless of rollout flags.
+                if ($user->mfa_enabled) {
+                    $plainSecret = $this->totp->tryDecryptValidSecret($user->mfa_secret_encrypted);
+                    if ($plainSecret === null) {
+                        $this->audit->record(
+                            action: 'auth.mfa_configuration_invalid',
+                            actorUserId: $user->id,
+                            actorRole: $user->roleSlugs()[0] ?? null,
+                            reasonCode: 'MFA_CONFIGURATION_INVALID',
+                            request: $request,
+                        );
 
-                if ($user->mfa_enabled && is_string($user->mfa_secret_encrypted) && $user->mfa_secret_encrypted !== '') {
+                        return ApiResponse::error('MFA_CONFIGURATION_INVALID', 'Account requires administrative review.', 403, [], $request);
+                    }
+
                     $code = (string) ($validated['totp_code'] ?? '');
                     if ($code === '') {
                         return ApiResponse::error('MFA_REQUIRED', 'A 6-digit TOTP verification code is required.', 403, [], $request);
                     }
 
-                    $plainSecret = $this->totp->decryptSecret($user->mfa_secret_encrypted);
                     if (! $this->totp->verify($plainSecret, $code)) {
                         $this->audit->record(
                             action: 'auth.mfa_failed',
@@ -216,7 +230,7 @@ final class AuthController
 
             // Bind the digest to the account and channel. Pre-upgrade (undelivered)
             // digests are intentionally incompatible with this recovery protocol.
-            $hash = $this->recoveryHash($user, $plainToken);
+            $hash = $this->credentialMutation->recoveryHash($user, $plainToken);
             DB::table('password_reset_tokens')->updateOrInsert(
                 ['email' => $email],
                 ['token' => $hash, 'created_at' => now('UTC')],
@@ -255,57 +269,16 @@ final class AuthController
         ]);
 
         $email = strtolower(trim((string) $validated['email']));
-        // Lock the token from validation through consumption. A concurrent
-        // recovery cannot reuse an already consumed token or delete a newer token.
-        $user = DB::transaction(function () use ($email, $validated): ?User {
-            /** @var User|null $target */
-            $target = User::query()->where('email', $email)->lockForUpdate()->first();
-            if (! $target || ! $target->isActiveAccount() || $target->portalLayer() === null || $target->email_verified_at === null) {
-                return null;
-            }
-
-            $record = DB::table('password_reset_tokens')->where('email', $email)->lockForUpdate()->first();
-            if (! $record || ! is_string($record->token)) {
-                return null;
-            }
-
-            $ttlMinutes = max(5, (int) config('wifi_roam.password_recovery_ttl_minutes', 60));
-            $createdAt = $record->created_at ? Carbon::parse((string) $record->created_at, 'UTC') : null;
-            if (! $createdAt || $createdAt->copy()->addMinutes($ttlMinutes)->isPast()) {
-                DB::table('password_reset_tokens')->where('email', $email)->delete();
-
-                return null;
-            }
-
-            $expectedHash = $this->recoveryHash($target, (string) $validated['token']);
-            if (! hash_equals($record->token, $expectedHash)) {
-                return null;
-            }
-
-            $target->password = (string) $validated['new_password'];
-            $target->remember_token = null;
-            $target->save();
-            $target->tokens()->delete();
-            DB::table('sessions')->where('user_id', $target->id)->delete();
-            DB::table('password_reset_tokens')->where('email', $email)->delete();
-
-            return $target;
-        }, 3);
+        $user = $this->credentialMutation->resetPasswordWithVerifiedEmailToken(
+            email: $email,
+            plainToken: (string) $validated['token'],
+            newPassword: (string) $validated['new_password'],
+            request: $request,
+        );
 
         if ($user === null) {
             return ApiResponse::error('INVALID_RECOVERY_TOKEN', 'Recovery token is invalid or expired.', 422, [], $request);
         }
-
-        $this->audit->record(
-            action: 'auth.recovery_completed',
-            actorUserId: $user->id,
-            actorRole: $user->roleSlugs()[0] ?? null,
-            metadata: [
-                'email' => $email,
-                'tokens_revoked' => true,
-            ],
-            request: $request,
-        );
 
         return ApiResponse::ok([
             'password_reset' => true,
@@ -313,13 +286,8 @@ final class AuthController
         ], 200, $request);
     }
 
-    private function recoveryHash(User $user, string $token): string
-    {
-        return hash('sha256', 'verified-email-v1:'.$user->id.':'.$user->email.':'.$token);
-    }
-
     /**
-     * Step 09.2: Authenticated password rotation with automatic revocation of other sessions.
+     * Step 09.2 / R-001: Atomic authenticated password rotation with full revocation of other sessions and recovery tokens.
      */
     public function changePassword(Request $request): JsonResponse
     {
@@ -330,27 +298,25 @@ final class AuthController
             'new_password' => ['required', 'string', 'max:128', Password::min(12)->numbers()->symbols(), 'regex:/[\p{P}\p{S}]/u', 'different:current_password'],
         ]);
 
-        if (! Hash::check((string) $validated['current_password'], $user->password)) {
-            return ApiResponse::error('INVALID_CREDENTIALS', 'Current password is incorrect.', 422, [], $request);
-        }
+        $preserveTokenId = $this->currentTokenId($user);
 
-        $currentToken = $user->currentAccessToken();
-        $currentTokenId = $currentToken->getKey();
-
-        DB::transaction(function () use ($user, $validated, $currentTokenId): void {
-            $user->password = (string) $validated['new_password'];
-            $user->save();
-            if ($currentTokenId !== null) {
-                $user->tokens()->where('id', '!=', $currentTokenId)->delete();
-            }
-        });
-
-        $this->audit->record(
-            action: 'auth.password_changed',
-            actorUserId: $user->id,
-            actorRole: $user->roleSlugs()[0] ?? null,
+        $result = $this->credentialMutation->rotatePassword(
+            userId: (int) $user->id,
+            currentPassword: (string) $validated['current_password'],
+            newPassword: (string) $validated['new_password'],
+            preserveTokenId: $preserveTokenId,
             request: $request,
         );
+
+        if (! $result['ok']) {
+            return ApiResponse::error(
+                (string) ($result['error_code'] ?? 'INVALID_CREDENTIALS'),
+                (string) ($result['error_message'] ?? 'Password change failed.'),
+                (int) $result['status'],
+                [],
+                $request,
+            );
+        }
 
         return ApiResponse::ok([
             'password_changed' => true,
@@ -360,94 +326,180 @@ final class AuthController
 
     public function enrollMfa(Request $request): JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
-        if ($user->mfa_enabled) {
+        /** @var User $actor */
+        $actor = $request->user();
+        $currentToken = $actor->currentAccessToken();
+        $currentTokenId = $this->currentTokenId($actor);
+        $abilities = is_array($currentToken->abilities ?? null) ? $currentToken->abilities : [];
+        $isEnrollmentOnlyToken = $abilities === ['mfa:enroll'];
+
+        return DB::transaction(function () use ($actor, $currentTokenId, $isEnrollmentOnlyToken, $request): JsonResponse {
+            /** @var User|null $user */
+            $user = User::query()->whereKey($actor->id)->lockForUpdate()->first();
+            if (! $user || ! $user->isActiveAccount() || $user->portalLayer() === null) {
+                return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
+            }
+
+            if ($currentTokenId !== null && ! $user->tokens()->whereKey($currentTokenId)->lockForUpdate()->exists()) {
+                return ApiResponse::error('UNAUTHENTICATED', 'Current session has been revoked.', 401, [], $request);
+            }
+
+            if ($user->mfa_enabled) {
+                $this->audit->record(
+                    action: 'auth.mfa_reenroll_blocked',
+                    actorUserId: $user->id,
+                    actorRole: $user->roleSlugs()[0] ?? null,
+                    reasonCode: 'MFA_ALREADY_ENABLED',
+                    request: $request,
+                );
+
+                return ApiResponse::error(
+                    'MFA_ALREADY_ENABLED',
+                    'MFA is already active for this account and cannot be overwritten without verified rotation.',
+                    409,
+                    [],
+                    $request,
+                );
+            }
+
+            $secret = $this->totp->generateSecret();
+            $challengeId = (string) Str::uuid();
+            $expiresAt = now('UTC')->addMinutes(self::MFA_ENROLLMENT_TTL_MINUTES);
+
+            $user->mfa_secret_encrypted = $this->totp->encryptEnrollmentChallenge(
+                plainBase32Secret: $secret,
+                challengeId: $challengeId,
+                expiresAtUtc: $expiresAt,
+                tokenId: $currentTokenId,
+                restrictedToken: $isEnrollmentOnlyToken,
+            );
+            $user->mfa_enabled = false;
+            $user->save();
+
             $this->audit->record(
-                action: 'auth.mfa_reenroll_blocked',
+                action: 'auth.mfa_enrolled',
                 actorUserId: $user->id,
                 actorRole: $user->roleSlugs()[0] ?? null,
-                reasonCode: 'MFA_ALREADY_ENABLED',
+                metadata: [
+                    'mfa_secret' => $secret, // Automatically redacted by SecretRedactor
+                    'challenge_id' => $challengeId,
+                    'challenge_expires_at_utc' => $expiresAt->toIso8601String(),
+                    'restricted_token' => $isEnrollmentOnlyToken,
+                ],
                 request: $request,
             );
 
-            return ApiResponse::error(
-                'MFA_ALREADY_ENABLED',
-                'MFA is already active for this account and cannot be overwritten without verified rotation.',
-                409,
-                [],
-                $request,
-            );
-        }
-
-        $secret = $this->totp->generateSecret();
-        $user->mfa_secret_encrypted = $this->totp->encryptSecret($secret);
-        $user->mfa_enabled = false;
-        $user->save();
-
-        $this->audit->record(
-            action: 'auth.mfa_enrolled',
-            actorUserId: $user->id,
-            actorRole: $user->roleSlugs()[0] ?? null,
-            metadata: ['mfa_secret' => $secret], // Automatically redacted by SecretRedactor
-            request: $request,
-        );
-
-        return ApiResponse::ok([
-            'provisioning_secret' => $secret,
-            'mfa_enabled' => false,
-        ], 200, $request);
+            return ApiResponse::ok([
+                'provisioning_secret' => $secret,
+                'mfa_enabled' => false,
+                'challenge_id' => $challengeId,
+                'challenge_expires_at_utc' => $expiresAt->toIso8601String(),
+            ], 200, $request);
+        }, 3);
     }
 
     public function confirmMfa(Request $request): JsonResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        /** @var User $actor */
+        $actor = $request->user();
         $validated = $request->validate([
             'totp_code' => ['required', 'string', 'size:6'],
+            'challenge_id' => ['nullable', 'uuid'],
         ]);
 
-        if (! is_string($user->mfa_secret_encrypted) || $user->mfa_secret_encrypted === '') {
-            return ApiResponse::error('MFA_NOT_ENROLLED', 'MFA enrollment must be initiated first.', 422, [], $request);
-        }
-
-        $plainSecret = $this->totp->decryptSecret($user->mfa_secret_encrypted);
-        if (! $this->totp->verify($plainSecret, $validated['totp_code'])) {
-            return ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 422, [], $request);
-        }
-
-        $user->mfa_enabled = true;
-        $user->save();
-
-        // Revoke all other active sessions on MFA enablement; if enrolled using a restricted
-        // mfa:enroll token, revoke that restricted token as well so a fresh MFA-verified login is required.
-        $currentToken = $user->currentAccessToken();
-        $currentTokenId = $currentToken->id ?? null;
-        $abilities = $currentToken->abilities ?? [];
+        $currentToken = $actor->currentAccessToken();
+        $currentTokenId = $this->currentTokenId($actor);
+        $abilities = is_array($currentToken->abilities ?? null) ? $currentToken->abilities : [];
         $wasEnrollmentOnlyToken = $abilities === ['mfa:enroll'];
 
-        if ($currentTokenId !== null && ! $wasEnrollmentOnlyToken) {
-            $user->tokens()->where('id', '!=', $currentTokenId)->delete();
-        } else {
-            $user->tokens()->delete();
-        }
+        return DB::transaction(function () use ($actor, $validated, $currentTokenId, $wasEnrollmentOnlyToken, $request): JsonResponse {
+            /** @var User|null $user */
+            $user = User::query()->whereKey($actor->id)->lockForUpdate()->first();
+            if (! $user || ! $user->isActiveAccount() || $user->portalLayer() === null) {
+                return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
+            }
 
-        $this->audit->record(
-            action: 'auth.mfa_enabled',
-            actorUserId: $user->id,
-            actorRole: $user->roleSlugs()[0] ?? null,
-            metadata: [
+            if ($currentTokenId !== null && ! $user->tokens()->whereKey($currentTokenId)->lockForUpdate()->exists()) {
+                return ApiResponse::error('UNAUTHENTICATED', 'Current session has been revoked.', 401, [], $request);
+            }
+
+            if ($user->mfa_enabled) {
+                return ApiResponse::error(
+                    'MFA_ALREADY_ENABLED',
+                    'MFA is already active for this account.',
+                    409,
+                    [],
+                    $request,
+                );
+            }
+
+            if (! is_string($user->mfa_secret_encrypted) || $user->mfa_secret_encrypted === '') {
+                return ApiResponse::error('MFA_NOT_ENROLLED', 'MFA enrollment must be initiated first.', 422, [], $request);
+            }
+
+            $pending = $this->totp->decryptPendingEnrollment($user->mfa_secret_encrypted);
+            if ($pending === null) {
+                $this->audit->record(
+                    action: 'auth.mfa_configuration_invalid',
+                    actorUserId: $user->id,
+                    actorRole: $user->roleSlugs()[0] ?? null,
+                    reasonCode: 'MFA_CONFIGURATION_INVALID',
+                    request: $request,
+                );
+
+                return ApiResponse::error('MFA_CONFIGURATION_INVALID', 'MFA enrollment secret is invalid; initiate enrollment again.', 422, [], $request);
+            }
+
+            if ($pending['expires_at_utc'] !== null && $pending['expires_at_utc']->isPast()) {
+                return ApiResponse::error('MFA_CHALLENGE_EXPIRED', 'MFA enrollment challenge has expired; initiate enrollment again.', 422, [], $request);
+            }
+
+            if ($pending['token_id'] !== null && $currentTokenId !== null && $pending['token_id'] !== $currentTokenId) {
+                return ApiResponse::error('MFA_CHALLENGE_MISMATCH', 'MFA enrollment challenge is bound to a different session.', 422, [], $request);
+            }
+
+            if (isset($validated['challenge_id']) && ($pending['challenge_id'] === null || ! hash_equals($pending['challenge_id'], (string) $validated['challenge_id']))) {
+                return ApiResponse::error('MFA_CHALLENGE_MISMATCH', 'MFA enrollment challenge does not match the active secret version.', 422, [], $request);
+            }
+
+            if (! $this->totp->verify($pending['secret'], (string) $validated['totp_code'])) {
+                return ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 422, [], $request);
+            }
+
+            $user->forceFill([
+                'mfa_secret_encrypted' => $this->totp->encryptSecret($pending['secret']),
+                'mfa_enabled' => true,
+                'remember_token' => null,
+            ])->save();
+
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+
+            // Revoke all other active sessions on MFA enablement; if enrolled using a restricted
+            // mfa:enroll token, revoke that restricted token as well so a fresh MFA-verified login is required.
+            if ($currentTokenId !== null && ! $wasEnrollmentOnlyToken) {
+                $user->tokens()->where('id', '!=', $currentTokenId)->delete();
+            } else {
+                $user->tokens()->delete();
+            }
+
+            $this->audit->record(
+                action: 'auth.mfa_enabled',
+                actorUserId: $user->id,
+                actorRole: $user->roleSlugs()[0] ?? null,
+                metadata: [
+                    'other_sessions_revoked' => true,
+                    'relogin_required' => $wasEnrollmentOnlyToken,
+                    'challenge_id' => $pending['challenge_id'],
+                ],
+                request: $request,
+            );
+
+            return ApiResponse::ok([
+                'mfa_enabled' => true,
                 'other_sessions_revoked' => true,
                 'relogin_required' => $wasEnrollmentOnlyToken,
-            ],
-            request: $request,
-        );
-
-        return ApiResponse::ok([
-            'mfa_enabled' => true,
-            'other_sessions_revoked' => true,
-            'relogin_required' => $wasEnrollmentOnlyToken,
-        ], 200, $request);
+            ], 200, $request);
+        }, 3);
     }
 
     public function me(Request $request): JsonResponse
@@ -485,5 +537,13 @@ final class AuthController
         );
 
         return ApiResponse::ok(['logged_out' => true], 200, $request);
+    }
+
+    private function currentTokenId(User $user): ?int
+    {
+        $token = $user->currentAccessToken();
+        $key = $token->id ?? null;
+
+        return $key !== null ? (int) $key : null;
     }
 }
