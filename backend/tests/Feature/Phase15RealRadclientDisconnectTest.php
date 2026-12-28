@@ -7,8 +7,10 @@ namespace Tests\Feature;
 use App\Modules\RadiusGateway\Services\FreeRadiusClientSyncService;
 use App\Modules\RadiusGateway\Services\MikrotikAttributeMapper;
 use App\Modules\RadiusGateway\Services\RadiusDisconnectAdapter;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
+#[Group('serial')]
 final class Phase15RealRadclientDisconnectTest extends TestCase
 {
     public function test_mikrotik_attribute_mapper_emits_300s_interim_and_unlimited_speed_separation(): void

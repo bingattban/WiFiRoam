@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 final class WalletFundingDeduplicationTest extends TestCase
@@ -505,6 +506,7 @@ final class WalletFundingDeduplicationTest extends TestCase
         ])->assertStatus(409);
     }
 
+    #[Group('serial')]
     public function test_funding_registry_migration_rolls_back_and_reapplies_cleanly(): void
     {
         $migrationPath = 'database/migrations/2026_12_25_000005_create_wallet_funding_evidence_registry_tables.php';

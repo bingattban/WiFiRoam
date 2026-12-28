@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use PDOException;
+use PHPUnit\Framework\Attributes\Group;
 use RuntimeException;
 use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
@@ -1476,6 +1477,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $this->assertSame('85.0000', $networksById[$net2]['outstanding_amount']);
     }
 
+    #[Group('serial')]
     public function test_customer_wallet_migration_can_rollback_and_reapply_cleanly(): void
     {
         $exitRollback = Artisan::call('migrate:rollback', ['--step' => 1]);

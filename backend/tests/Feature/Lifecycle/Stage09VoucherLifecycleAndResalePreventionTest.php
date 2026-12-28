@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -45,6 +46,7 @@ use Tests\TestCase;
  * 14. Repeated accounting events
  * 15. Lifecycle regression tests
  */
+#[Group('serial')]
 final class Stage09VoucherLifecycleAndResalePreventionTest extends TestCase
 {
     use DatabaseTruncation;
