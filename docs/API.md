@@ -203,6 +203,7 @@ Synchronized with the current OpenAPI route register:
   - `GET /finance/accounting-dashboard` (separates non-revenue prepaid liabilities from consumption-only recognized revenue, commissions, settlements, and outstanding obligations)
 - **Network Owner (Partner) Financial Dashboard**:
   - `GET /api/v1/partner/financial-dashboard` (scoped strictly to authorized partner networks; excludes completed settlements from outstanding balances).
+  - Partner financial dashboard, statements, payment history and archives require finance authority or active partner membership; global operational/support visibility alone is insufficient. Partner billing entitlements require partner membership, and explicit partner/network filters must belong to that authorized scope (403 otherwise).
 
 
 ### Authenticated email ownership verification (GAP-002)

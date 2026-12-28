@@ -756,6 +756,10 @@ final class AdminCustomerController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
+        if (! $actor->canReadPartnerFinancials()) {
+            return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'Finance or authorized partner scope required.', 403, [], $request);
+        }
+
         $periodCode = $request->query('period_code');
         $currency = (string) $request->query('currency_code', config('wifi_roam.default_currency', 'YER'));
 

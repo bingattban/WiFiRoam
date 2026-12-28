@@ -449,6 +449,38 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $settlement->transitionLifecycle($stmtAId, 'ARCHIVED', (int) $this->financeAdmin->id);
         $engine->allocateApprovedPayment($stmtAId, '100.0000', 'PAY-199-A1', 'k-199-a1', (int) $this->financeAdmin->id, networkAllocations: [['network_id' => $this->networkA1Id, 'amount' => '100.0000']]);
 
+        $archiveId = (int) DB::table('statement_archives')->where('monthly_statement_id', $stmtAId)->value('id');
+        $financialRoutes = [
+            '/api/v1/partner/statements',
+            "/api/v1/partner/statements/{$stmtAId}",
+            "/api/v1/partner/statements/{$stmtAId}/payments",
+            '/api/v1/partner/archives',
+            "/api/v1/partner/archives/{$archiveId}",
+            '/api/v1/partner/financial-dashboard',
+        ];
+
+        foreach (['support_agent', 'network_ops'] as $role) {
+            $staff = User::create([
+                'name' => $role,
+                'email' => "{$role}-19p3@wifi-roam.test",
+                'password' => Hash::make('AdminPass!2026'),
+                'status' => 'ACTIVE',
+            ]);
+            DB::table('role_user')->insert([
+                'user_id' => $staff->id,
+                'role_id' => DB::table('roles')->where('slug', $role)->value('id'),
+            ]);
+            Sanctum::actingAs($staff);
+            foreach ($financialRoutes as $route) {
+                $this->getJson($route)->assertForbidden();
+            }
+        }
+
+        Sanctum::actingAs($this->financeAdmin);
+        foreach ($financialRoutes as $route) {
+            $this->getJson($route)->assertOk();
+        }
+
         // Partner A can read its own statements, detail, payments, archives, and CSV export
         Sanctum::actingAs($this->partnerAUser);
         $this->getJson('/api/v1/partner/statements?period_code=2026-11')
@@ -456,6 +488,9 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             ->assertJsonCount(1, 'data.statements')
             ->assertJsonPath('data.statements.0.id', $stmtAId);
         $this->getJson("/api/v1/partner/statements/{$stmtAId}")->assertOk();
+        $this->getJson('/api/v1/partner/archives')->assertOk()->assertJsonCount(1, 'data.archives');
+        $this->getJson("/api/v1/partner/archives/{$archiveId}")->assertOk();
+        $this->getJson('/api/v1/partner/financial-dashboard')->assertOk();
         $this->getJson("/api/v1/partner/statements/{$stmtAId}/payments")
             ->assertOk()
             ->assertJsonPath('data.payment_status', 'PARTIAL')
