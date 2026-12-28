@@ -558,10 +558,16 @@ export function changeCustomerPassword(
 }
 
 // Admin Customer Management APIs
+export interface AdminCustomerCapabilities {
+  change_status: boolean;
+  review_modifications: boolean;
+  fund_wallets: boolean;
+}
+
 export function fetchAdminCustomers(
   token: string,
   params: { search?: string; status?: string } = {},
-): Promise<{ customers: AdminCustomerListItem[] }> {
+): Promise<{ customers: AdminCustomerListItem[]; capabilities: AdminCustomerCapabilities }> {
   const qs = new URLSearchParams();
   if (params.search?.trim()) qs.set('search', params.search.trim());
   if (params.status?.trim()) qs.set('status', params.status.trim());

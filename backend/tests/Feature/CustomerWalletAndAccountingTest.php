@@ -974,6 +974,60 @@ final class CustomerWalletAndAccountingTest extends TestCase
         ])->assertOk();
     }
 
+    public function test_customer_administration_separates_identity_mutation_from_financial_funding(): void
+    {
+        $admin = $this->createUserWithRole('rbac.customer.admin@example.test', 'super_admin');
+        $finance = $this->createUserWithRole('rbac.customer.finance@example.test', 'finance_admin');
+        $support = $this->createUserWithRole('rbac.customer.support@example.test', 'support_agent');
+        $network = $this->createUserWithRole('rbac.customer.network@example.test', 'network_ops');
+        $customer = $this->createUserWithRole('rbac.customer.target@example.test', 'customer_account');
+
+        Sanctum::actingAs($customer);
+        $modificationId = $this->postJson('/api/v1/customer/modification-requests', [
+            'requested_name' => 'Reviewed Name',
+            'reason' => 'Name correction',
+        ])->assertCreated()->json('data.modification_request.id');
+
+        $statusPath = '/api/v1/admin/customers/'.$customer->id.'/status';
+        $reviewPath = '/api/v1/admin/customer-modification-requests/'.$modificationId.'/review';
+        $status = ['status' => 'SUSPENDED', 'reason' => 'Reviewed suspension'];
+        $review = ['decision' => 'APPROVED', 'review_notes' => 'Ownership reviewed'];
+
+        Sanctum::actingAs($finance);
+        $this->getJson('/api/v1/admin/customers')->assertOk()->assertJsonPath('data.capabilities', [
+            'change_status' => false,
+            'review_modifications' => false,
+            'fund_wallets' => true,
+        ]);
+        $this->patchJson($statusPath, $status)->assertForbidden();
+        $this->postJson($reviewPath, $review)->assertForbidden();
+        $this->assertDatabaseHas('users', ['id' => $customer->id, 'status' => 'ACTIVE']);
+        $this->assertDatabaseHas('customer_account_modification_requests', ['id' => $modificationId, 'status' => 'PENDING']);
+
+        Sanctum::actingAs($support);
+        $this->getJson('/api/v1/admin/customers')->assertOk()->assertJsonPath('data.capabilities', [
+            'change_status' => true,
+            'review_modifications' => true,
+            'fund_wallets' => false,
+        ]);
+        $this->postJson('/api/v1/admin/customers/'.$customer->id.'/wallet/fund', [
+            'amount' => '100.0000', 'reference' => 'RBAC-TEST', 'idempotency_key' => 'rbac-test-fund',
+        ])->assertForbidden();
+        $this->postJson($reviewPath, $review)->assertOk()->assertJsonPath('data.modification_request.status', 'APPROVED');
+        $this->patchJson($statusPath, $status)->assertOk()->assertJsonPath('data.customer.status', 'SUSPENDED');
+
+        Sanctum::actingAs($network);
+        $this->getJson('/api/v1/admin/customers')->assertForbidden();
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/admin/customers')->assertOk()->assertJsonPath('data.capabilities', [
+            'change_status' => true,
+            'review_modifications' => true,
+            'fund_wallets' => true,
+        ]);
+        $this->patchJson($statusPath, ['status' => 'ACTIVE', 'reason' => 'Review cleared'])->assertOk();
+    }
+
     public function test_security_suspension_revokes_sessions_and_requires_reviewed_reactivation(): void
     {
         $admin = $this->createUserWithRole('status.admin@example.test', 'super_admin');

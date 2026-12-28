@@ -17,7 +17,7 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
-     * Granular permission matrix for Login Page Management (LP-01..LP-07) and Backup & Recovery (Q23..Q29) (Step 09.4 v1.4).
+     * Granular permission matrix for operational and customer administration (Step 09.4 v1.4).
      * Never grants customer refund or deferred commercial plan activation permissions.
      *
      * @var array<string, list<string>>
@@ -40,6 +40,10 @@ class User extends Authenticatable
         'branding.view' => ['super_admin', 'general_manager'],
         'branding.manage' => ['super_admin', 'general_manager'],
         'branding.publish' => ['super_admin', 'general_manager'],
+        'customers.view' => ['super_admin', 'finance_admin', 'support_agent'],
+        'customers.status.manage' => ['super_admin', 'support_agent'],
+        'customers.modifications.review' => ['super_admin', 'support_agent'],
+        'customers.wallet.fund' => ['super_admin', 'finance_admin'],
     ];
 
     public const ADMINISTRATION_ROLES = ['super_admin', 'general_manager', 'finance_admin', 'network_ops', 'support_agent'];
@@ -226,14 +230,25 @@ class User extends Authenticatable
         return $this->portalLayer() === 'CUSTOMER';
     }
 
+    /** Read access to the existing administrative customer directory and records. */
     public function canManageCustomers(): bool
     {
-        return $this->hasAnyRole(['super_admin', 'finance_admin', 'support_agent']);
+        return $this->hasScopedPermission('customers.view');
+    }
+
+    public function canChangeCustomerStatus(): bool
+    {
+        return $this->hasScopedPermission('customers.status.manage');
+    }
+
+    public function canReviewCustomerModifications(): bool
+    {
+        return $this->hasScopedPermission('customers.modifications.review');
     }
 
     public function canFundCustomerWallets(): bool
     {
-        return $this->hasAnyRole(['super_admin', 'finance_admin']);
+        return $this->hasScopedPermission('customers.wallet.fund');
     }
 
     public function canManagePartnersAndRouters(): bool

@@ -214,6 +214,9 @@ function navigateAdminSection(section: AdminSectionId) {
       :active-section="activeAdminSection"
       :can-access-admin-portal="session.canAccessAdminPortal"
       :can-access-finance="session.canAccessFinance"
+      :can-access-customer-administration="
+        session.hasAnyRole(['super_admin', 'finance_admin', 'support_agent'])
+      "
       :can-manage-branding="session.hasAnyRole(['super_admin', 'general_manager'])"
       :can-manage-package-tiers="
         session.hasAnyRole(['super_admin', 'general_manager', 'finance_admin'])
