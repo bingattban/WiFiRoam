@@ -25,31 +25,36 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
   });
 
   it('allows public customer self-registration without mandatory email or phone verification (Arabic RTL)', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse(
-        {
-          data: {
-            token: 'cust-token-123',
-            expires_at_utc: '2026-12-25T12:00:00Z',
-            user: {
-              id: 42,
-              name: 'أحمد العميل',
-              email: null,
-              portal_layer: 'CUSTOMER',
-              roles: ['customer'],
-            },
-            wallet: {
-              id: 7,
-              user_id: 42,
-              balance: '0.0000',
-              currency_code: 'YER',
-              status: 'ACTIVE',
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({ data: { version: null, identity_gate_enabled: false } }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            data: {
+              token: 'cust-token-123',
+              expires_at_utc: '2026-12-25T12:00:00Z',
+              user: {
+                id: 42,
+                name: 'أحمد العميل',
+                email: null,
+                portal_layer: 'CUSTOMER',
+                roles: ['customer'],
+              },
+              wallet: {
+                id: 7,
+                user_id: 42,
+                balance: '0.0000',
+                currency_code: 'YER',
+                status: 'ACTIVE',
+              },
             },
           },
-        },
-        201,
-      ),
-    );
+          201,
+        ),
+      );
     vi.stubGlobal('fetch', fetchMock);
 
     const wrapper = mount(PortalSignIn, {
@@ -64,6 +69,7 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     expect(wrapper.find('[data-testid="customer-auth-tabs"]').exists()).toBe(true);
 
     await wrapper.find('[data-testid="customer-register-tab"]').trigger('click');
+    await flushPromises();
     expect(wrapper.find('[data-testid="customer-register-form"]').exists()).toBe(true);
 
     await wrapper.find('#customer-register-name').setValue('أحمد العميل');
@@ -72,7 +78,11 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     await wrapper.find('#customer-register-password').setValue('WeakPass123');
     await wrapper.find('#customer-register-confirm').setValue('WeakPass123');
     await wrapper.find('[data-testid="customer-register-form"]').trigger('submit.prevent');
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('/api/v1/public/legal'),
+      expect.objectContaining({ method: 'GET' }),
+    );
 
     await wrapper.find('#customer-register-password').setValue('StrongPass123!');
     await wrapper.find('#customer-register-confirm').setValue('StrongPass123!');
@@ -84,7 +94,8 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     expect(session.canAccessCustomerPortal).toBe(true);
     expect(session.canAccessAdminPortal).toBe(false);
     expect(session.canAccessPartnerPortal).toBe(false);
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).not.toHaveProperty('email');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).not.toHaveProperty('email');
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/api/v1/auth/customer/register'),
       expect.objectContaining({

@@ -1,3 +1,4 @@
+import type { IdentityReadiness } from './client';
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api/v1';
 
@@ -83,6 +84,7 @@ export interface CustomerRegistrationResult {
     email: string | null;
     roles: string[];
     portal_layer: 'CUSTOMER';
+    identity_readiness?: IdentityReadiness;
   };
   wallet: CustomerWalletSummary;
 }
@@ -416,6 +418,8 @@ export function registerCustomerAccount(input: {
   password_confirmation: string;
   phone: string;
   address?: string;
+  terms_version_id?: number;
+  accepted_terms?: boolean;
 }): Promise<CustomerRegistrationResult> {
   return apiRequest<CustomerRegistrationResult>('/auth/customer/register', {
     method: 'POST',

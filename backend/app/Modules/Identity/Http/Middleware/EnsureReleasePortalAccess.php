@@ -42,6 +42,7 @@ final class EnsureReleasePortalAccess
                     'api/v1/auth/mfa/confirm',
                     'api/v1/auth/email/verification/request',
                     'api/v1/auth/email/verification/confirm',
+                    'api/v1/auth/legal/accept',
                 ], true));
             $customerApi = str_starts_with($path, 'api/v1/customer/');
             $notifications = ($request->isMethod('GET') && $path === 'api/v1/notifications')
@@ -62,6 +63,7 @@ final class EnsureReleasePortalAccess
                     'api/v1/auth/mfa/confirm',
                     'api/v1/auth/email/verification/request',
                     'api/v1/auth/email/verification/confirm',
+                    'api/v1/auth/legal/accept',
                 ], true));
             $read = ($request->isMethod('GET') || $request->isMethod('HEAD')) && (
                 str_starts_with($path, 'api/v1/partner/')

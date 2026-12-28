@@ -2535,6 +2535,7 @@ paths:
       tags:
         - "Auth & Identity"
       summary: "login (POST /api/v1/auth/login)"
+      description: The response contains server-derived user.identity_readiness when the staged gate is enabled; the token remains subject to protected API middleware.
       security: []
       requestBody:
         required: true
@@ -2645,6 +2646,7 @@ paths:
       tags:
         - "Auth & Identity"
       summary: "me (GET /api/v1/auth/me)"
+      description: Returns current server-derived identity_readiness, including email_required, terms_required and terms_version_id.
       security: []
       responses:
         '200':
@@ -2726,6 +2728,41 @@ paths:
           description: Forbidden — RBAC or tenant isolation denied
         '422':
           description: Validation or domain rule violation
+  /api/v1/auth/legal/accept:
+    post:
+      tags: ["Auth & Identity"]
+      summary: Record the authenticated customer or partner's acceptance of current published terms
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [terms_version_id, accepted_terms]
+              properties:
+                terms_version_id:
+                  type: integer
+                  minimum: 1
+                accepted_terms:
+                  type: boolean
+                  const: true
+      responses:
+        '200':
+          description: Accepted current version and current server readiness
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Role or account denied
+        '409':
+          description: Published version changed or unavailable
+        '422':
+          description: Invalid consent fields
+        '429':
+          description: Too many requests
   /api/v1/auth/recovery/request:
     post:
       tags:
@@ -3876,6 +3913,7 @@ paths:
   /api/v1/public/legal:
     get:
       summary: "legal (GET /api/v1/public/legal)"
+      description: Returns the current published legal version and the server identity_gate_enabled setting.
       security: []
       responses:
         '200':

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { KeyRound, LockKeyhole, ShieldCheck, UserPlus } from 'lucide-vue-next';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import {
   confirmPortalMfa,
   enrollPortalMfa,
@@ -10,6 +10,7 @@ import {
   resetPasswordWithToken,
 } from '../api/client';
 import { registerCustomerAccount } from '../api/customerPortal';
+import { legalPublic, type LegalVersion } from '../api/onboarding';
 import { UiAlert, UiButton, UiInput } from '../components/ui';
 import AdministrativeRecoveryForm from '../components/identity/AdministrativeRecoveryForm.vue';
 import type { Locale } from '../i18n/messages';
@@ -31,6 +32,11 @@ const mode = ref<'signIn' | 'register' | 'requestRecovery' | 'resetPassword' | '
   'signIn',
 );
 const fullName = ref('');
+const legalVersion = ref<LegalVersion | null>(null);
+const consent = ref(false);
+const legalLoading = ref(false);
+const legalError = ref(false);
+const legalRequired = ref(false);
 const registrationUsername = ref('');
 const email = ref('');
 const newUsername = ref('');
@@ -48,6 +54,25 @@ const newPassword = ref('');
 const confirmation = ref('');
 let disposed = false;
 
+async function loadRegistrationTerms() {
+  legalLoading.value = true;
+  legalError.value = false;
+  consent.value = false;
+  legalVersion.value = null;
+  try {
+    const result = await legalPublic();
+    legalVersion.value = result.version;
+    legalRequired.value = result.identity_gate_enabled === true;
+  } catch {
+    legalError.value = true;
+  } finally {
+    legalLoading.value = false;
+  }
+}
+watch(mode, (value) => {
+  if (value === 'register') void loadRegistrationTerms();
+});
+
 const heading = computed(() => {
   if (secret.value) return ar.value ? 'التحقق متعدد العوامل' : 'Multi-factor verification';
   if (mode.value === 'register') return ar.value ? 'إنشاء حساب عميل' : 'Create customer account';
@@ -63,8 +88,8 @@ const subtitle = computed(() => {
   if (isCustomerLayer.value) {
     if (mode.value === 'register') {
       return ar.value
-        ? 'أنشئ حسابك فورًا لشراء كروت الإنترنت وإدارة محفظتك — لا يتطلب تفعيل البريد أو الهاتف.'
-        : 'Create your account immediately to purchase internet cards and manage your wallet — no mandatory email or phone verification.';
+        ? 'أنشئ حسابك فورًا لشراء كروت الإنترنت وإدارة محفظتك — يتم التحقق من البريد عند تقديمه، وفق متطلبات الحساب التي يحددها الخادم.'
+        : 'Create your account immediately to purchase internet cards and manage your wallet — email verification requirements are determined by the server when an email is supplied.';
     }
     if (mode.value === 'signIn') {
       return ar.value
@@ -173,6 +198,7 @@ async function submit() {
         ? ['partner_owner']
         : roles,
       props.layer === 'CUSTOMER' ? null : (result.user.partner_ids?.[0]?.toString() ?? null),
+      result.user.identity_readiness ?? null,
     );
     clearCredentials();
   } catch (err) {
@@ -230,9 +256,17 @@ async function submitRegister() {
       phone: phone.value.trim(),
       password: password.value,
       password_confirmation: confirmation.value,
+      ...(legalVersion.value && consent.value
+        ? { terms_version_id: legalVersion.value.id, accepted_terms: true }
+        : {}),
     });
     if (!disposed) {
-      session.setAuthenticatedSession(result.token, result.user.roles, null);
+      session.setAuthenticatedSession(
+        result.token,
+        result.user.roles,
+        null,
+        result.user.identity_readiness ?? null,
+      );
       registrationUsername.value = '';
       clearCredentials();
     }
@@ -599,7 +633,43 @@ async function resetPassword() {
           required
           :disabled="busy"
         />
-        <UiButton type="submit" :loading="busy" block>
+        <p v-if="legalLoading" class="text-sm">
+          {{ ar ? 'جاري تحميل الشروط...' : 'Loading terms...' }}
+        </p>
+        <div v-if="legalVersion" class="space-y-2 rounded-lg border p-3">
+          <p class="font-semibold">
+            {{ ar ? 'الشروط والخصوصية' : 'Terms and privacy' }} — {{ legalVersion.version }}
+          </p>
+          <div class="max-h-48 overflow-auto whitespace-pre-wrap text-sm">
+            {{ ar ? legalVersion.terms_ar : legalVersion.terms_en }}
+          </div>
+          <div class="max-h-48 overflow-auto whitespace-pre-wrap text-sm">
+            {{ ar ? legalVersion.privacy_ar : legalVersion.privacy_en }}
+          </div>
+          <label class="flex items-center gap-2 text-sm">
+            <input v-model="consent" type="checkbox" :disabled="busy" />
+            {{ ar ? 'أوافق على الشروط وسياسة الخصوصية' : 'I accept the terms and privacy policy' }}
+          </label>
+        </div>
+        <UiAlert
+          v-if="legalError || (legalRequired && !legalVersion && !legalLoading)"
+          tone="warning"
+          :message="ar ? 'لم تتوفر الشروط المنشورة.' : 'Published terms are unavailable.'"
+        />
+        <UiButton
+          v-if="legalError"
+          type="button"
+          variant="secondary"
+          block
+          @click="loadRegistrationTerms"
+          >{{ ar ? 'إعادة التحميل' : 'Reload terms' }}</UiButton
+        >
+        <UiButton
+          type="submit"
+          :loading="busy"
+          :disabled="legalLoading || (legalRequired && (!legalVersion || !consent))"
+          block
+        >
           {{ ar ? 'إنشاء الحساب والدخول فورًا' : 'Create account & sign in' }}
         </UiButton>
         <UiButton variant="ghost" :disabled="busy" block @click="changeMode('signIn')">

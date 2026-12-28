@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import type { PartnerNetworkItem, PartnerRouterItem } from '../api/client';
+import type { IdentityReadiness, PartnerNetworkItem, PartnerRouterItem } from '../api/client';
 import type { Locale } from '../i18n/messages';
 
 const CENTRAL_ADMIN_ROLES = [
@@ -24,6 +24,7 @@ const CENTRAL_ADMIN_ROLES = [
 export const useSessionStore = defineStore('session', () => {
   const locale = ref<Locale>('ar');
   const authToken = ref<string | null>(null);
+  const identityReadiness = ref<IdentityReadiness | null>(null);
   const userRoles = ref<string[]>([]);
   const activePartnerId = ref<string | null>(null);
   const partnerNetworks = ref<PartnerNetworkItem[]>([]);
@@ -81,9 +82,11 @@ export const useSessionStore = defineStore('session', () => {
     token: string,
     roles: string[],
     partnerId: string | null = null,
+    readiness: IdentityReadiness | null = null,
   ) {
     clearPartnerCache();
     authToken.value = token;
+    identityReadiness.value = readiness;
     userRoles.value = [...roles];
     activePartnerId.value = partnerId;
   }
@@ -105,6 +108,7 @@ export const useSessionStore = defineStore('session', () => {
     clearPartnerCache();
     activePartnerId.value = nextPartnerId;
     authToken.value = nextToken;
+    identityReadiness.value = null;
     userRoles.value = [...nextRoles];
   }
 
@@ -112,6 +116,7 @@ export const useSessionStore = defineStore('session', () => {
     clearPartnerCache();
     activePartnerId.value = null;
     authToken.value = null;
+    identityReadiness.value = null;
     userRoles.value = [];
   }
 
@@ -119,6 +124,7 @@ export const useSessionStore = defineStore('session', () => {
     locale,
     isRtl,
     authToken,
+    identityReadiness,
     userRoles,
     activePartnerId,
     isAuthenticated,

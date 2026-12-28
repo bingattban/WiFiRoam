@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { LogOut } from 'lucide-vue-next';
 import { useRoute, useRouter } from 'vue-router';
 import AppShell from './components/layout/AppShell.vue';
@@ -12,7 +12,8 @@ import { useSessionStore } from './stores/sessionStore';
 import AdminOperationsPortal from './views/AdminOperationsPortal.vue';
 import CustomerPortal from './views/CustomerPortal.vue';
 import PortalSignIn from './views/PortalSignIn.vue';
-import { logoutPortal } from './api/client';
+import { fetchIdentityReadiness, logoutPortal } from './api/client';
+import IdentityReadinessPanel from './components/identity/IdentityReadinessPanel.vue';
 import { getDisplayPreferences } from './api/settingsAudit';
 import GuestVoucherPortal from './views/GuestVoucherPortal.vue';
 import PartnerPortal from './views/PartnerPortal.vue';
@@ -54,6 +55,23 @@ watch(
     }
   },
 );
+
+async function refreshIdentityReadiness() {
+  const token = session.authToken;
+  if (!token || !session.identityReadiness?.enforced) return;
+  try {
+    const state = await fetchIdentityReadiness(token);
+    if (token === session.authToken) session.identityReadiness = state;
+  } catch {
+    // A failed status read never grants access. Protected API calls remain server-gated.
+  }
+}
+watch(
+  () => route.fullPath,
+  () => void refreshIdentityReadiness(),
+);
+onMounted(() => window.addEventListener('focus', refreshIdentityReadiness));
+onUnmounted(() => window.removeEventListener('focus', refreshIdentityReadiness));
 
 function navigatePortal(portal: PortalId) {
   if (portal !== activePortal.value) {
@@ -141,6 +159,18 @@ function navigateAdminSection(section: AdminSectionId) {
             ? t.partner.title
             : t.portals.customer
       "
+    />
+    <IdentityReadinessPanel
+      v-else-if="
+        session.authToken &&
+        session.identityReadiness?.enforced &&
+        (session.identityReadiness.email_required || session.identityReadiness.terms_required)
+      "
+      :key="session.authToken"
+      :auth-token="session.authToken"
+      :locale="session.locale"
+      :readiness="session.identityReadiness"
+      @update="session.identityReadiness = $event"
     />
     <CustomerPortal
       v-else-if="activePortal === 'customer' && session.canAccessCustomerPortal"

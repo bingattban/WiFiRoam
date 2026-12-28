@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Identity\Mail\RecoverAccountPassword;
+use App\Modules\Identity\Services\IdentityReadiness;
 use App\Modules\Identity\Services\SecureAccountMail;
 use App\Modules\Identity\Services\TotpMfaService;
 use Carbon\Carbon;
@@ -172,6 +173,7 @@ final class AuthController
                         'partner_ids' => $user->authorizedPartnerIds(),
                         'mfa_enabled' => $user->mfa_enabled,
                         'requires_mfa' => $requiresMfa,
+                        'identity_readiness' => IdentityReadiness::state($user),
                     ],
                 ], 200, $request);
             }, 3);
@@ -464,6 +466,7 @@ final class AuthController
             'partner_ids' => $user->authorizedPartnerIds(),
             'mfa_enabled' => $user->mfa_enabled,
             'requires_mfa' => $requiresMfa,
+            'identity_readiness' => IdentityReadiness::state($user),
             'mfa_enrollment_required' => $requiresMfa && ! $user->mfa_enabled,
         ], 200, $request);
     }

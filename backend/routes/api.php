@@ -12,6 +12,8 @@ use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\EmailVerificationController;
 use App\Modules\Identity\Http\Controllers\GuestVoucherContractController;
 use App\Modules\Identity\Http\Controllers\IdentityAdminController;
+use App\Modules\Identity\Http\Controllers\LegalConsentController;
+use App\Modules\Identity\Http\Middleware\EnsureIdentityReady;
 use App\Modules\Identity\Http\Middleware\EnsureMfaNotPending;
 use App\Modules\Identity\Http\Middleware\EnsureReleasePortalAccess;
 use App\Modules\Operations\Http\Controllers\BackupAndRecoveryController;
@@ -70,13 +72,15 @@ Route::prefix('v1')->group(function (): void {
     require __DIR__.'/stitch_router_public.php';
     require __DIR__.'/customer_portal_public.php';
 
-    Route::middleware(['auth:sanctum', EnsureReleasePortalAccess::class, EnsureMfaNotPending::class])->group(function (): void {
+    Route::middleware(['auth:sanctum', EnsureReleasePortalAccess::class, EnsureMfaNotPending::class, EnsureIdentityReady::class])->group(function (): void {
         require __DIR__.'/stitch_router_auth.php';
         require __DIR__.'/stitch_onboarding_auth.php';
         require __DIR__.'/stitch_settings_auth.php';
         require __DIR__.'/stitch_partner_auth.php';
         require __DIR__.'/customer_portal_auth.php';
         Route::get('/auth/me', [AuthController::class, 'me'])->name('api.v1.auth.me');
+        Route::post('/auth/legal/accept', [LegalConsentController::class, 'accept'])
+            ->middleware('throttle:10,1,identity-legal-accept')->name('api.v1.auth.legal.accept');
         Route::post('/auth/email/verification/request', [EmailVerificationController::class, 'requestVerification'])
             ->middleware('throttle:3,1,email-verification-request')->name('api.v1.auth.email.verification.request');
         Route::post('/auth/email/verification/confirm', [EmailVerificationController::class, 'confirm'])
