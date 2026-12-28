@@ -20,6 +20,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -29,6 +30,7 @@ use Tests\TestCase;
  * connections, barrier synchronization, real InnoDB deadlock induction, connection KILL mid-transaction,
  * outbox worker crash/restart, and commit-then-timeout idempotency verification.
  */
+#[Group('serial')]
 final class ConcurrencyAndTransactionIntegrityStage05Test extends TestCase
 {
     use DatabaseTruncation;

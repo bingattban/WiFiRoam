@@ -11,8 +11,10 @@ use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
+#[Group('serial')]
 final class WalletFundingConcurrencyAndRollbackTest extends TestCase
 {
     use DatabaseTruncation;

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 final class WalletRechargeEvidenceTest extends TestCase
@@ -470,6 +471,7 @@ final class WalletRechargeEvidenceTest extends TestCase
         $this->assertSame('0.0000', DB::table('customer_wallets')->where('user_id', $customer->id)->value('balance'));
     }
 
+    #[Group('serial')]
     public function test_wallet_recharge_evidence_migration_rolls_back_and_reapplies_cleanly(): void
     {
         Artisan::call('migrate:rollback', ['--path' => 'database/migrations/2026_12_25_000004_create_wallet_recharge_evidence_tables.php', '--force' => true]);
