@@ -7,12 +7,18 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Superseded development runs may cancel; main and release tags each retain
+# a unique group so even queued runs are never replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
 permissions:
   contents: read
 
 jobs:
-  backend-core:
-    name: Backend Core (PHP 8.2 + MariaDB 10.11.19)
+  backend-tests:
+    name: Backend functional tests and MariaDB recovery
     runs-on: ubuntu-24.04
     services:
       mariadb:
@@ -54,6 +60,15 @@ jobs:
           command -v radclient
           command -v mariadb-dump
           command -v google-chrome || command -v chromium
+      - name: Resolve Composer download cache
+        id: composer-cache
+        working-directory: backend
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer downloads (not vendor)
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
       - name: Install Composer dependencies (pinned lockfile)
         working-directory: backend
         run: composer install --no-interaction --prefer-dist
@@ -62,12 +77,6 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate --force
-      - name: Code style (Laravel Pint)
-        working-directory: backend
-        run: ./vendor/bin/pint --test
-      - name: Static analysis (Larastan Level 5)
-        working-directory: backend
-        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
       - name: Run PHPUnit against MariaDB
         working-directory: backend
         env:
@@ -83,12 +92,92 @@ jobs:
         run: php artisan test
       - name: Verify isolated MariaDB backup and restore
         run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
+
+  backend-static:
+    name: Backend static analysis and security
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
+          coverage: none
+      - name: Resolve Composer download cache
+        id: composer-cache
+        working-directory: backend
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer downloads (not vendor)
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
+      - name: Install Composer dependencies (pinned lockfile)
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Bootstrap test .env and key
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+      - name: Code style (Laravel Pint)
+        working-directory: backend
+        run: ./vendor/bin/pint --test
+      - name: Identify PHPStan cache inputs
+        id: phpstan-cache
+        run: |
+          echo "backend_tree=$(git rev-parse HEAD:backend)" >> "$GITHUB_OUTPUT"
+          echo "php_version=$(php -r 'echo PHP_VERSION;')" >> "$GITHUB_OUTPUT"
+          echo "dir=$(php -r 'echo sys_get_temp_dir();')/phpstan" >> "$GITHUB_OUTPUT"
+      - name: Cache PHPStan results for identical backend source and PHP version
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.phpstan-cache.outputs.dir }}
+          key: ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ steps.phpstan-cache.outputs.backend_tree }}
+      - name: Static analysis (Larastan Level 5)
+        working-directory: backend
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
       - name: Composer security audit
         working-directory: backend
         run: composer audit --no-interaction
 
-  frontend-core:
-    name: Frontend Core (Vue 3 + TS + ESLint + Prettier + Vitest)
+  backend-core:
+    name: Backend Core (PHP 8.2 + MariaDB 10.11.19)
+    needs: [backend-tests, backend-static]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every constituent gate to succeed
+        env:
+          RESULT_0: ${{ needs.backend-tests.result }}
+          RESULT_1: ${{ needs.backend-static.result }}
+        run: |
+          set -euo pipefail
+          test "$RESULT_0" = success
+          test "$RESULT_1" = success
+
+  frontend-tests:
+    name: Frontend unit tests and production build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install npm dependencies (pinned lockfile)
+        working-directory: frontend
+        run: npm ci
+      - name: Run Vitest unit tests
+        working-directory: frontend
+        run: npm test
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+  frontend-static:
+    name: Frontend static analysis and dependency security
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -112,12 +201,6 @@ jobs:
       - name: TypeScript typecheck (vue-tsc)
         working-directory: frontend
         run: npm run typecheck
-      - name: Run Vitest unit tests
-        working-directory: frontend
-        run: npm test
-      - name: Build production bundle
-        working-directory: frontend
-        run: npm run build
       - name: npm production security audit
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
@@ -132,6 +215,21 @@ jobs:
           path: ${{ runner.temp }}/npm-audit-full.json
           if-no-files-found: ignore
           retention-days: 14
+
+  frontend-core:
+    name: Frontend Core (Vue 3 + TS + ESLint + Prettier + Vitest)
+    needs: [frontend-tests, frontend-static]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every constituent gate to succeed
+        env:
+          RESULT_0: ${{ needs.frontend-tests.result }}
+          RESULT_1: ${{ needs.frontend-static.result }}
+        run: |
+          set -euo pipefail
+          test "$RESULT_0" = success
+          test "$RESULT_1" = success
 
   infra-scripts-check:
     name: Linux Scripts, Network Templates & Secret Hygiene Check
