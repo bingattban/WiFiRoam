@@ -29,6 +29,7 @@ final class ScopedReportExportService
         private readonly OoxmlSpreadsheetWriter $xlsxWriter,
         private readonly ArabicRtlPdfRenderer $pdfRenderer,
         private readonly AuditLogger $audit,
+        private readonly ExportScopeGuard $scopeGuard,
     ) {}
 
     /**
@@ -64,6 +65,12 @@ final class ScopedReportExportService
             throw new InvalidArgumentException("Unsupported export format: {$format}. Use PDF, CSV, or XLSX.");
         }
 
+        if (! in_array(strtolower(trim($reportType)), AuthoritativeReportService::REPORT_TYPES, true)) {
+            throw new InvalidArgumentException("Unsupported report type: {$reportType}");
+        }
+
+        $scope = $this->scopeGuard->snapshot($user, $reportType);
+
         // Reuse exact same authorization & scoped query engine across ALL pages (Step 22.7 / File 012)
         $perPage = 100;
         $maxPages = 100; // up to 10,000 rows per synchronous export
@@ -72,10 +79,11 @@ final class ScopedReportExportService
         $report = null;
 
         while ($page <= $maxPages) {
+            $this->scopeGuard->assertUnchanged($user, $reportType, $scope);
             $pageResult = $this->reports->generate($user, $reportType, array_merge($filters, [
                 'page' => $page,
                 'per_page' => $perPage,
-            ]));
+            ]), $scope);
             if ($report === null) {
                 $report = $pageResult;
             }
@@ -139,13 +147,14 @@ final class ScopedReportExportService
         $sha256 = hash('sha256', $binary);
         $fileName = "wifi-roam-{$reportType}-{$nowUtc->format('Ymd-His')}.{$ext}";
         $storagePath = "exports/{$jobUuid}.{$ext}";
+        $this->scopeGuard->assertUnchanged($user, $reportType, $scope);
         Storage::disk('local')->put($storagePath, $binary);
 
         $rawToken = bin2hex(random_bytes(24));
         $tokenHash = hash('sha256', $rawToken);
 
-        $allowedPartnerIds = $user->hasGlobalTenantAccess() ? null : $user->authorizedPartnerIds();
-        $agentId = DB::table('agents')->where('user_id', $user->id)->value('id');
+        $allowedPartnerIds = $scope['partner_ids'];
+        $agentId = $scope['agent_id'];
         $primaryPartnerId = ($allowedPartnerIds !== null && $allowedPartnerIds !== [])
             ? $allowedPartnerIds[0]
             : (isset($filters['partner_id']) && $filters['partner_id'] !== '' ? (int) $filters['partner_id'] : null);
@@ -155,7 +164,7 @@ final class ScopedReportExportService
             'requested_by_user_id' => $user->id,
             'partner_id' => $primaryPartnerId,
             'allowed_partner_ids_json' => $allowedPartnerIds === null ? null : json_encode($allowedPartnerIds, JSON_THROW_ON_ERROR),
-            'allowed_agent_id' => $user->hasGlobalTenantAccess() ? null : ($agentId !== null ? (int) $agentId : null),
+            'allowed_agent_id' => $agentId,
             'export_type' => $exportType,
             'report_type' => (string) $report['report_type'],
             'format' => $normalizedFormat,
@@ -219,29 +228,8 @@ final class ScopedReportExportService
             throw new InvalidArgumentException('Export job not found.');
         }
 
-        // 1. Re-verify tenant / ownership scope BEFORE serving any bytes (Step 22.7)
-        if (! $user->hasGlobalTenantAccess()) {
-            $userPartnerIds = $user->authorizedPartnerIds();
-            $userAgentId = DB::table('agents')->where('user_id', $user->id)->value('id');
-
-            $isOwner = (int) $job->requested_by_user_id === (int) $user->id;
-            $jobPartnerIds = $job->allowed_partner_ids_json !== null
-                ? json_decode((string) $job->allowed_partner_ids_json, true)
-                : null;
-
-            if (is_array($jobPartnerIds) && $jobPartnerIds !== []) {
-                $overlap = array_intersect($userPartnerIds, array_map('intval', $jobPartnerIds));
-                if ($overlap === []) {
-                    throw new AuthorizationException('Cannot download another partner export job.');
-                }
-            } elseif ($job->allowed_agent_id !== null) {
-                if ($userAgentId === null || (int) $userAgentId !== (int) $job->allowed_agent_id) {
-                    throw new AuthorizationException('Cannot download another agent export job.');
-                }
-            } elseif (! $isOwner) {
-                throw new AuthorizationException('Not authorized to download this export job.');
-            }
-        }
+        // Recheck current report permissions and complete stored scope before serving bytes.
+        $this->scopeGuard->assertCanRead($user, $job);
 
         // 2. Verify signed token
         $providedHash = hash('sha256', $token);

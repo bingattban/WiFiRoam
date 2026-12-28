@@ -377,6 +377,41 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         $this->get("/api/v1/exports/jobs/{$jobUuid}/download?token=invalid-token")
             ->assertStatus(403);
 
+        $this->get($downloadPath)->assertOk();
+
+        // A multi-partner export cannot be shared with a user holding only one of those partners.
+        DB::table('tenant_memberships')->insert([
+            'user_id' => $seed['userA']->id,
+            'partner_id' => $seed['partnerB'],
+            'role_id' => DB::table('roles')->where('slug', 'partner_owner')->value('id'),
+            'status' => 'ACTIVE',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+        $multi = $this->postJson('/api/v1/exports/reports/statements', ['format' => 'xlsx'])
+            ->assertCreated()->assertJsonPath('data.row_count', 2);
+        $multiPath = (string) $multi->json('data.download_path');
+        $multiUuid = (string) $multi->json('data.job_uuid');
+
+        Sanctum::actingAs($seed['userB']);
+        $this->get($multiPath)->assertForbidden();
+        $this->getJson("/api/v1/exports/jobs/{$multiUuid}")->assertForbidden();
+
+        Sanctum::actingAs($seed['userA']);
+        $this->get($multiPath)->assertOk();
+        DB::table('tenant_memberships')->where('user_id', $seed['userA']->id)
+            ->where('partner_id', $seed['partnerB'])->update(['status' => 'SUSPENDED']);
+        $this->get($multiPath)->assertForbidden();
+        $this->getJson("/api/v1/exports/jobs/{$multiUuid}")->assertForbidden();
+
+        // Global visibility alone must not grant access to financial reports or the legacy CSV route.
+        $support = $this->createUserWithRole('export-support@wifiroam.test', 'support_agent');
+        Sanctum::actingAs($support);
+        $this->postJson('/api/v1/exports/statements')->assertForbidden();
+        $this->get($downloadPath)->assertForbidden();
+        $this->getJson("/api/v1/exports/jobs/{$jobUuid}")->assertForbidden();
+
+        Sanctum::actingAs($seed['userA']);
         // 5. Expired download link -> 410 GONE
         DB::table('export_jobs')
             ->where('job_uuid', $jobUuid)
