@@ -638,4 +638,86 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     expect(captured.body?.approved_amount).toBe('1500.00');
     expect(captured.body?.review_notes).toBe('Verified bank deposit of 1500 YER');
   });
+
+  it('submits protected ownership evidence and reauthentication for sensitive modification approval', async () => {
+    const captured: { body: Record<string, unknown> | null } = { body: null };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        if (url.includes('/admin/customers')) {
+          return Promise.resolve(
+            jsonResponse({
+              data: {
+                customers: [],
+                capabilities: {
+                  change_status: false,
+                  close_account: false,
+                  review_modifications: true,
+                  fund_wallets: false,
+                  view_identity: true,
+                  view_financial: false,
+                  view_audit: false,
+                },
+              },
+            }),
+          );
+        }
+        if (url.endsWith('/admin/customer-modification-requests/42/review')) {
+          captured.body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+          return Promise.resolve(
+            jsonResponse({ data: { modification_request: { id: 42, status: 'APPROVED' } } }),
+          );
+        }
+        if (url.endsWith('/admin/customer-modification-requests')) {
+          return Promise.resolve(
+            jsonResponse({
+              data: {
+                modification_requests: [
+                  {
+                    id: 42,
+                    user_id: 5,
+                    customer_name: 'Tariq',
+                    requested_phone: '+967771112233',
+                    status: 'PENDING',
+                    reason: 'Phone change',
+                  },
+                ],
+              },
+            }),
+          );
+        }
+        return Promise.resolve(jsonResponse({ data: {} }));
+      }),
+    );
+
+    const wrapper = mount(CustomerManagementPanel, {
+      props: { authToken: 'admin-tok', locale: 'en' },
+    });
+    await flushPromises();
+    const tab = wrapper.findAll('button').find((b) => b.text().includes('Modification Requests'));
+    expect(tab).toBeTruthy();
+    await tab!.trigger('click');
+    await wrapper.get('[data-testid="mod-review-notes-42"]').setValue('Ownership reviewed');
+    await wrapper.get('[data-testid="approve-modification-42"]').trigger('click');
+    expect(captured.body).toBeNull();
+
+    await wrapper.get('[data-testid="mod-evidence-42"]').setValue('OWN-42');
+    await wrapper.get('[data-testid="mod-password-42"]').setValue('reviewer-test');
+    await wrapper.get('[data-testid="mod-totp-42"]').setValue('123456');
+    await wrapper.get('[data-testid="approve-modification-42"]').trigger('click');
+    await flushPromises();
+
+    expect(captured.body).toEqual({
+      decision: 'APPROVED',
+      review_notes: 'Ownership reviewed',
+      evidence_reference: 'OWN-42',
+      current_password: 'reviewer-test',
+      totp_code: '123456',
+    });
+    expect((wrapper.get('[data-testid="mod-password-42"]').element as HTMLInputElement).value).toBe(
+      '',
+    );
+    expect((wrapper.get('[data-testid="mod-totp-42"]').element as HTMLInputElement).value).toBe('');
+    wrapper.unmount();
+  });
 });

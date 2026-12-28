@@ -287,8 +287,21 @@ jobs:
         run: |
           cmp Dockerfile infra/docker/php/Dockerfile
           docker build --pull -f Dockerfile -t wifi-roam-php:candidate .
+      - name: Set up Docker Buildx for the frontend build cache
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Validate Production Nginx + Frontend Docker image build
-        run: docker build --pull -f infra/docker/nginx/Dockerfile -t wifi-roam-nginx:candidate .
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: infra/docker/nginx/Dockerfile
+          tags: wifi-roam-nginx:candidate
+          pull: true
+          load: true
+          push: false
+          # Always re-run apk upgrade in production; reuse only valid build-stage layers.
+          no-cache-filters: production
+          cache-from: type=gha,scope=wifi-roam-nginx-v1
+          cache-to: type=gha,scope=wifi-roam-nginx-v1,mode=max,ignore-error=true
       - name: Trivy vulnerability scan on built PHP-FPM image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

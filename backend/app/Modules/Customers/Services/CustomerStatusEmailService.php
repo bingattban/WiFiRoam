@@ -18,7 +18,7 @@ final class CustomerStatusEmailService
 
     public const DEDUP_PREFIX = 'customer-status-email:';
 
-    private const MAX_ATTEMPTS = 3;
+    public const MAX_ATTEMPTS = 3;
 
     private function recipientFingerprint(User $user): ?string
     {
@@ -32,23 +32,33 @@ final class CustomerStatusEmailService
     /**
      * Enqueue in the same transaction as the lifecycle change. No network
      * operation here, and no plaintext email address or administrative reason.
+     * Returns true when a verified email notification row was queued, or false
+     * when no verified email exists (caller must flag manual outreach/review).
      */
-    public function enqueue(User $customer, int $inAppId, string $bodyAr, string $bodyEn): void
-    {
+    public function enqueue(
+        User $customer,
+        int $inAppId,
+        string $bodyAr,
+        string $bodyEn,
+        string $titleAr = 'تحديث حالة الحساب',
+        string $titleEn = 'Account status changed',
+    ): bool {
         $fingerprint = $this->recipientFingerprint($customer);
         if ($fingerprint === null) {
-            return;
+            return false;
         }
 
         $now = now('UTC');
-        DB::table('notifications')->insert([
+        $dedupKey = self::DEDUP_PREFIX.hash_hmac('sha256', (string) $inAppId, (string) config('app.key'));
+
+        DB::table('notifications')->insertOrIgnore([
             'user_id' => $customer->id,
             'channel' => 'EMAIL',
             'category' => 'OPERATIONAL',
             'event_type' => self::EVENT,
-            'dedup_key' => self::DEDUP_PREFIX.hash_hmac('sha256', (string) $inAppId, (string) config('app.key')),
-            'title_ar' => 'تحديث حالة الحساب',
-            'title_en' => 'Account status changed',
+            'dedup_key' => $dedupKey,
+            'title_ar' => $titleAr,
+            'title_en' => $titleEn,
             'body_ar' => $bodyAr,
             'body_en' => $bodyEn,
             'payload_json' => json_encode(['recipient_fingerprint' => $fingerprint], JSON_THROW_ON_ERROR),
@@ -57,6 +67,8 @@ final class CustomerStatusEmailService
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+
+        return true;
     }
 
     /**
@@ -132,5 +144,25 @@ final class CustomerStatusEmailService
         }
 
         return $sent;
+    }
+
+    /**
+     * Redacted operational health snapshot for customer status email delivery.
+     *
+     * @return array{smtp_configured: bool, pending: int, failed_retryable: int, failed_exhausted: int, sent: int}
+     */
+    public function healthSummary(): array
+    {
+        $base = DB::table('notifications')
+            ->where('event_type', self::EVENT)
+            ->where('channel', 'EMAIL');
+
+        return [
+            'smtp_configured' => SecureAccountMail::configured(),
+            'pending' => (clone $base)->where('delivery_status', 'PENDING')->count(),
+            'failed_retryable' => (clone $base)->where('delivery_status', 'FAILED')->where('attempt_count', '<', self::MAX_ATTEMPTS)->count(),
+            'failed_exhausted' => (clone $base)->where('delivery_status', 'FAILED')->where('attempt_count', '>=', self::MAX_ATTEMPTS)->count(),
+            'sent' => (clone $base)->where('delivery_status', 'SENT')->count(),
+        ];
     }
 }
