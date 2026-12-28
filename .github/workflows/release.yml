@@ -8,12 +8,18 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Superseded development runs may cancel; main and release tags each retain
+# a unique group so even queued runs are never replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
 permissions:
   contents: read
 
 jobs:
-  verify-candidate:
-    name: Verify Candidate (Backend + Frontend + Infra Gates)
+  verify-backend-tests:
+    name: Release backend functional tests and MariaDB recovery
     runs-on: ubuntu-24.04
     services:
       mariadb:
@@ -35,11 +41,6 @@ jobs:
           php-version: '8.2'
           extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
           coverage: none
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.24.0'
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
       - name: Prepare MariaDB binlog and RADIUS test transport
         env:
           MARIADB_CONTAINER: ${{ job.services.mariadb.id }}
@@ -60,7 +61,24 @@ jobs:
           command -v radclient
           command -v mariadb-dump
           command -v google-chrome || command -v chromium
-      - name: Verify Backend (Pint + Larastan + PHPUnit)
+      - name: Resolve Composer download cache
+        id: composer-cache
+        working-directory: backend
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer downloads (not vendor)
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
+      - name: Install Composer dependencies (pinned lockfile)
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Bootstrap test .env and key
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+      - name: Run PHPUnit against MariaDB
         working-directory: backend
         env:
           DB_CONNECTION: mariadb
@@ -72,28 +90,120 @@ jobs:
           # Integration tests use the disposable database identity; production requires scoped backup credentials.
           DB_BACKUP_USERNAME: ''
           DB_BACKUP_PASSWORD: ''
+        run: php artisan test
+      - name: Verify isolated MariaDB backup and restore
+        run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
+
+  verify-backend-static:
+    name: Release backend static analysis and security
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
+          coverage: none
+      - name: Resolve Composer download cache
+        id: composer-cache
+        working-directory: backend
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer downloads (not vendor)
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
+      - name: Install Composer dependencies (pinned lockfile)
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Bootstrap test .env and key
+        working-directory: backend
         run: |
-          composer install --no-interaction --prefer-dist
           cp .env.example .env
           php artisan key:generate --force
-          ./vendor/bin/pint --test -v
-          ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
-          php artisan test
+      - name: Code style (Laravel Pint)
+        working-directory: backend
+        run: ./vendor/bin/pint --test -v
+      - name: Identify PHPStan cache inputs
+        id: phpstan-cache
+        run: |
+          echo "backend_tree=$(git rev-parse HEAD:backend)" >> "$GITHUB_OUTPUT"
+          echo "php_version=$(php -r 'echo PHP_VERSION;')" >> "$GITHUB_OUTPUT"
+          echo "dir=$(php -r 'echo sys_get_temp_dir();')/phpstan" >> "$GITHUB_OUTPUT"
+      - name: Cache PHPStan results for identical backend source and PHP version
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.phpstan-cache.outputs.dir }}
+          key: ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ steps.phpstan-cache.outputs.backend_tree }}
+      - name: Static analysis (Larastan Level 5)
+        working-directory: backend
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
       - name: Composer security audit (required before packaging)
         working-directory: backend
         run: composer audit --no-interaction
-      - name: Verify isolated MariaDB backup and restore
-        run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
-      - name: Verify Frontend (Prettier + ESLint + Typecheck + Vitest + Build)
+
+  verify-frontend-tests:
+    name: Release frontend tests and production build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install npm dependencies (pinned lockfile)
         working-directory: frontend
+        run: npm ci
+      - name: Run Vitest unit tests
+        working-directory: frontend
+        run: npm test
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+      - name: Archive verified frontend build for this run
         run: |
-          npm ci
-          node --check public/theme-init.js
-          npm run format:check
-          npm run lint
-          npm run typecheck
-          npm test
-          npm run build
+          set -euo pipefail
+          test -f frontend/dist/index.html
+          tar -C frontend -czf "$RUNNER_TEMP/frontend-dist.tar.gz" dist
+          cd "$RUNNER_TEMP"
+          sha256sum frontend-dist.tar.gz > frontend-dist.tar.gz.sha256
+      - name: Upload verified frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-frontend-dist-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/frontend-dist.tar.gz
+            ${{ runner.temp }}/frontend-dist.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  verify-frontend-static:
+    name: Release frontend static analysis and dependency security
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install npm dependencies (pinned lockfile)
+        working-directory: frontend
+        run: npm ci
+      - name: Verify pre-paint theme-init.js syntax
+        working-directory: frontend
+        run: node --check public/theme-init.js
+      - name: Prettier format check
+        working-directory: frontend
+        run: npm run format:check
+      - name: ESLint check
+        working-directory: frontend
+        run: npm run lint
+      - name: TypeScript typecheck (vue-tsc)
+        working-directory: frontend
+        run: npm run typecheck
       - name: npm production security audit (required before packaging)
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
@@ -108,6 +218,16 @@ jobs:
           path: ${{ runner.temp }}/npm-audit-full.json
           if-no-files-found: ignore
           retention-days: 14
+
+  verify-infra:
+    name: Release infrastructure and recovery gates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare real backup test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y restic rclone
       - name: Verify Shell Scripts, VIS Gates & Step 25.7 Network Templates
         run: |
           for f in *.sh infra/scripts/*.sh infra/freeradius/*.sh infra/network/*.sh infra/poc-radius-07-9/*.sh; do
@@ -124,6 +244,27 @@ jobs:
           bash infra/tests/backup-mirror-integrity.sh
           bash infra/tests/backup-restic-integrity.sh --real
           bash infra/tests/binlog-shipping-integrity.sh --real
+
+  verify-candidate:
+    name: Verify Candidate (Backend + Frontend + Infra Gates)
+    needs: [verify-backend-tests, verify-backend-static, verify-frontend-tests, verify-frontend-static, verify-infra]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every constituent gate to succeed
+        env:
+          RESULT_0: ${{ needs.verify-backend-tests.result }}
+          RESULT_1: ${{ needs.verify-backend-static.result }}
+          RESULT_2: ${{ needs.verify-frontend-tests.result }}
+          RESULT_3: ${{ needs.verify-frontend-static.result }}
+          RESULT_4: ${{ needs.verify-infra.result }}
+        run: |
+          set -euo pipefail
+          test "$RESULT_0" = success
+          test "$RESULT_1" = success
+          test "$RESULT_2" = success
+          test "$RESULT_3" = success
+          test "$RESULT_4" = success
 
   package-and-verify-linux-release:
     name: Build & Verify Linux Release Artifact (Gated by verify-candidate)
@@ -159,12 +300,18 @@ jobs:
         env:
           WR_RUN_DISPOSABLE_INSTALLER_TEST: 'true'
         run: bash infra/tests/production-installer-smoke.sh
-      - name: Build Frontend dist for Linux release bundle
-        uses: actions/setup-node@v4
+      - name: Download verified frontend build from this run
+        uses: actions/download-artifact@v4
         with:
-          node-version: '22.24.0'
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+          name: release-frontend-dist-${{ github.sha }}
+          path: ${{ runner.temp }}/release-frontend-dist
+      - name: Verify and extract frontend build
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release-frontend-dist"
+          sha256sum -c frontend-dist.tar.gz.sha256
+          tar -xzf frontend-dist.tar.gz -C "$GITHUB_WORKSPACE/frontend"
+          test -f "$GITHUB_WORKSPACE/frontend/dist/index.html"
       - name: Verify captive-portal assets (zero CDN) & assemble Linux release tarball with SHA-256
         run: |
           if grep -rnEi 'https?://(cdn\.|unpkg\.com|jsdelivr\.net|cdnjs\.|fonts\.googleapis\.com)' hotspot/; then
@@ -172,7 +319,6 @@ jobs:
             exit 1
           fi
           find hotspot/v1 -type f | sort | xargs sha256sum > hotspot-templates.sha256
-          cd frontend && npm ci && npm run build && cd ..
           tar --exclude='.git' --exclude='backend/vendor' --exclude='frontend/node_modules' \
               --exclude='backend/.env' --exclude='frontend/.env' --exclude='frontend/.env.*' \
               --exclude='backend/storage/app/backups' --exclude='backend/storage/app/private' --exclude='backend/storage/app/branding/overrides' --exclude='*.enc' --exclude='__pycache__' --exclude='*.pyc' --exclude='backend/storage/logs/*.log' \
