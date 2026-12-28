@@ -387,7 +387,7 @@ final class RechargeEvidenceService
         ?Request $request = null,
     ): array {
         if ($isAdminRoute) {
-            if (! $actor->canManageCustomers() && ! $actor->canFundCustomerWallets()) {
+            if (! $actor->canReadCustomerFinance()) {
                 throw new DomainException('FORBIDDEN: Authorized customer/finance administrator role required.');
             }
         } else {

@@ -48,6 +48,9 @@ const searchQuery = ref('');
 const statusFilter = ref('');
 const customers = ref<AdminCustomerListItem[]>([]);
 const capabilities = ref<AdminCustomerCapabilities | null>(null);
+const canViewIdentity = computed(() => capabilities.value?.view_identity === true);
+const canViewFinance = computed(() => capabilities.value?.view_financial === true);
+const canViewAudit = computed(() => capabilities.value?.view_audit === true);
 const canCloseAccount = computed(() => capabilities.value?.close_account === true);
 const closeConfirmation = ref(false);
 const canChangeStatus = computed(() => capabilities.value?.change_status === true);
@@ -98,17 +101,28 @@ async function loadAll() {
   capabilities.value = null;
   error.value = null;
   try {
-    const [custRes, rechRes, modRes, purchRes] = await Promise.all([
-      fetchAdminCustomers(props.authToken, {
-        search: searchQuery.value,
-        status: statusFilter.value,
-      }),
-      fetchAdminRechargeRequests(props.authToken),
-      fetchAdminModificationRequests(props.authToken),
-      fetchAdminCustomerPurchases(props.authToken),
-    ]);
+    const custRes = await fetchAdminCustomers(props.authToken, {
+      search: searchQuery.value,
+      status: statusFilter.value,
+    });
     customers.value = custRes.customers;
     capabilities.value = custRes.capabilities ?? null;
+    if (
+      ((activeSubTab.value === 'recharges' || activeSubTab.value === 'purchases') &&
+        !canViewFinance.value) ||
+      (activeSubTab.value === 'modifications' && !canViewIdentity.value)
+    ) {
+      activeSubTab.value = 'directory';
+    }
+    const [rechRes, modRes, purchRes] = await Promise.all([
+      canViewFinance.value
+        ? fetchAdminRechargeRequests(props.authToken)
+        : { recharge_requests: [] },
+      canViewIdentity.value
+        ? fetchAdminModificationRequests(props.authToken)
+        : { modification_requests: [] },
+      canViewFinance.value ? fetchAdminCustomerPurchases(props.authToken) : { purchases: [] },
+    ]);
     rechargeRequests.value = rechRes.recharge_requests;
     for (const r of rechRes.recharge_requests) {
       if (r.status === 'PENDING' && rechargeApprovedAmounts.value[r.id] === undefined) {
@@ -340,6 +354,7 @@ onMounted(() => {
         {{ t('دليل العملاء', 'Customer Directory') }} ({{ customers.length }})
       </UiButton>
       <UiButton
+        v-if="canViewFinance"
         :variant="activeSubTab === 'recharges' ? 'primary' : 'secondary'"
         @click="activeSubTab = 'recharges'"
       >
@@ -347,6 +362,7 @@ onMounted(() => {
         ({{ rechargeRequests.filter((r) => r.status === 'PENDING').length }})
       </UiButton>
       <UiButton
+        v-if="canViewIdentity"
         :variant="activeSubTab === 'modifications' ? 'primary' : 'secondary'"
         @click="activeSubTab = 'modifications'"
       >
@@ -354,6 +370,7 @@ onMounted(() => {
         ({{ modificationRequests.filter((r) => r.status === 'PENDING').length }})
       </UiButton>
       <UiButton
+        v-if="canViewFinance"
         :variant="activeSubTab === 'purchases' ? 'primary' : 'secondary'"
         @click="activeSubTab = 'purchases'"
       >
@@ -372,10 +389,12 @@ onMounted(() => {
             id="customermanagementpanel-f-1"
             v-model="searchQuery"
             :label="
-              t(
-                'بحث بالاسم أو اسم المستخدم أو البريد أو الهاتف',
-                'Search by name, username, email, or phone',
-              )
+              canViewIdentity
+                ? t(
+                    'بحث بالاسم أو اسم المستخدم أو البريد أو الهاتف',
+                    'Search by name, username, email, or phone',
+                  )
+                : t('بحث بالاسم أو اسم المستخدم', 'Search by name or username')
             "
           />
         </div>
@@ -402,8 +421,12 @@ onMounted(() => {
             <thead class="bg-slate-50 text-xs font-semibold text-slate-600">
               <tr>
                 <th class="px-3 py-2 text-start">{{ t('العميل', 'Customer') }}</th>
-                <th class="px-3 py-2 text-start">{{ t('رصيد المحفظة', 'Wallet Balance') }}</th>
-                <th class="px-3 py-2 text-start">{{ t('المشتريات', 'Purchases') }}</th>
+                <th v-if="canViewFinance" class="px-3 py-2 text-start">
+                  {{ t('رصيد المحفظة', 'Wallet Balance') }}
+                </th>
+                <th v-if="canViewFinance" class="px-3 py-2 text-start">
+                  {{ t('المشتريات', 'Purchases') }}
+                </th>
                 <th class="px-3 py-2 text-start">{{ t('الحالة', 'Status') }}</th>
                 <th class="px-3 py-2 text-start">{{ t('إجراء', 'Action') }}</th>
               </tr>
@@ -413,19 +436,29 @@ onMounted(() => {
                 <td class="px-3 py-2.5">
                   <div class="font-medium text-slate-900">{{ c.name }}</div>
                   <div class="text-xs text-slate-500" dir="ltr">
-                    {{ c.username || c.email || '—' }}
+                    {{ c.username || (canViewIdentity ? c.email : null) || '—' }}
                   </div>
                   <div
-                    v-if="c.phone_status && c.phone_status !== 'RECORDED'"
+                    v-if="canViewIdentity && c.phone_status && c.phone_status !== 'RECORDED'"
                     class="text-xs text-amber-700"
                   >
                     {{ t('الهاتف يحتاج مراجعة', 'Phone needs review') }}
                   </div>
                 </td>
-                <td class="wr-num px-3 py-2.5 font-semibold text-wr-primary" dir="ltr">
-                  {{ formatMoney(c.wallet_balance, c.currency_code) }}
+                <td
+                  v-if="canViewFinance"
+                  class="wr-num px-3 py-2.5 font-semibold text-wr-primary"
+                  dir="ltr"
+                >
+                  {{
+                    c.wallet_balance !== null && c.currency_code !== null
+                      ? formatMoney(c.wallet_balance, c.currency_code)
+                      : '—'
+                  }}
                 </td>
-                <td class="wr-num px-3 py-2.5 text-slate-700" dir="ltr">{{ c.purchases_count }}</td>
+                <td v-if="canViewFinance" class="wr-num px-3 py-2.5 text-slate-700" dir="ltr">
+                  {{ c.purchases_count }}
+                </td>
                 <td class="px-3 py-2.5">
                   <StatusBadge
                     :label="customerStatusLabel(c.status)"
@@ -451,7 +484,7 @@ onMounted(() => {
         <div class="grid gap-6 lg:grid-cols-2">
           <div class="space-y-3">
             <div class="rounded-lg bg-slate-50 p-3 text-sm">
-              <div>
+              <div v-if="canViewIdentity">
                 <strong>{{ t('البريد:', 'Email:') }}</strong>
                 <span dir="ltr">{{ selectedCustomer.customer.email || '—' }}</span>
               </div>
@@ -459,7 +492,7 @@ onMounted(() => {
                 <strong>{{ t('اسم المستخدم:', 'Username:') }}</strong>
                 <span dir="ltr">{{ selectedCustomer.customer.username || '—' }}</span>
               </div>
-              <div>
+              <div v-if="canViewIdentity">
                 <strong>{{ t('الهاتف:', 'Phone:') }}</strong>
                 <span dir="ltr">{{ selectedCustomer.customer.phone || '—' }}</span>
                 <p
@@ -481,7 +514,7 @@ onMounted(() => {
                 <strong>{{ t('حالة الحساب:', 'Account status:') }}</strong>
                 {{ customerStatusLabel(selectedCustomer.customer.status) }}
               </div>
-              <div>
+              <div v-if="canViewFinance && selectedCustomer.wallet">
                 <strong>{{ t('الرصيد المتاح:', 'Wallet Balance:') }}</strong>
                 <span class="wr-num ms-1 font-bold text-wr-primary" dir="ltr">
                   {{
@@ -603,7 +636,7 @@ onMounted(() => {
 
         <!-- Customer Wallet Transactions, Purchases & Audit Events -->
         <div class="mt-6 grid gap-4 lg:grid-cols-2">
-          <div class="rounded-lg border border-slate-200 p-3">
+          <div v-if="canViewFinance" class="rounded-lg border border-slate-200 p-3">
             <h5 class="mb-2 text-xs font-bold text-slate-800">
               {{ t('حركات المحفظة الأخيرة', 'Recent Wallet Transactions') }}
             </h5>
@@ -639,7 +672,7 @@ onMounted(() => {
             </ul>
           </div>
 
-          <div class="rounded-lg border border-slate-200 p-3">
+          <div v-if="canViewAudit" class="rounded-lg border border-slate-200 p-3">
             <h5 class="mb-2 text-xs font-bold text-slate-800">
               {{ t('سجل الأمان والتدقيق', 'Security & Audit Events') }}
             </h5>
@@ -668,7 +701,7 @@ onMounted(() => {
 
     <!-- SUB-TAB 2: RECHARGE REQUESTS -->
     <BaseCard
-      v-else-if="activeSubTab === 'recharges'"
+      v-else-if="activeSubTab === 'recharges' && canViewFinance"
       :title="t('طلبات شحن المحافظ', 'Wallet Recharge Requests')"
     >
       <div v-if="rechargeRequests.length === 0" class="text-sm text-slate-500">
@@ -757,7 +790,7 @@ onMounted(() => {
 
     <!-- SUB-TAB 3: MODIFICATION REQUESTS -->
     <BaseCard
-      v-else-if="activeSubTab === 'modifications'"
+      v-else-if="activeSubTab === 'modifications' && canViewIdentity"
       :title="t('طلبات تعديل بيانات العملاء', 'Customer Account Modification Requests')"
     >
       <div v-if="modificationRequests.length === 0" class="text-sm text-slate-500">
@@ -829,7 +862,10 @@ onMounted(() => {
     </BaseCard>
 
     <!-- SUB-TAB 4: CUSTOMER PURCHASES -->
-    <BaseCard v-else :title="t('سجل مشتريات الكروت من المحافظ', 'Customer Card Purchases Ledger')">
+    <BaseCard
+      v-else-if="activeSubTab === 'purchases' && canViewFinance"
+      :title="t('سجل مشتريات الكروت من المحافظ', 'Customer Card Purchases Ledger')"
+    >
       <div v-if="customerPurchases.length === 0" class="text-sm text-slate-500">
         {{ t('لا توجد عمليات شراء كروت بعد.', 'No customer card purchases recorded yet.') }}
       </div>

@@ -282,6 +282,7 @@ final class WalletRechargeEvidenceTest extends TestCase
 
         // Support agent lacks permission to start review, approve, or reject
         Sanctum::actingAs($supportAgent);
+        $this->getJson("/api/v1/admin/wallet-recharge-requests/{$bankReqId}")->assertForbidden();
         $this->postJson("/api/v1/admin/wallet-recharge-requests/{$bankReqId}/review-start")->assertForbidden();
         $this->postJson("/api/v1/admin/wallet-recharge-requests/{$bankReqId}/approve", [
             'idempotency_key' => 'sup-try-1',
@@ -303,6 +304,9 @@ final class WalletRechargeEvidenceTest extends TestCase
             'attachment' => $this->makeUploadedFile('valid_slip.png', $this->validPngBytes()),
         ], ['Accept' => 'application/json'])->assertCreated();
         $evUuid = (string) $up->json('data.evidences.0.uuid');
+
+        Sanctum::actingAs($supportAgent);
+        $this->get("/api/v1/admin/wallet-recharge-requests/{$bankReqId}/evidences/{$evUuid}/download", ['Accept' => 'application/json'])->assertForbidden();
 
         // Finance admin transitions PENDING -> UNDER_REVIEW
         Sanctum::actingAs($financeAdmin);
