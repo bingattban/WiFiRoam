@@ -503,6 +503,9 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
               close_account: true,
               review_modifications: true,
               fund_wallets: false,
+              view_identity: true,
+              view_financial: false,
+              view_audit: false,
             },
           },
         });
@@ -520,6 +523,12 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
       .trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-testid="admin-fund-wallet-btn"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Wallet Balance');
+    expect(wrapper.text()).not.toContain('Card Purchases');
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      expect.stringContaining('/admin/customer-purchases'),
+      expect.anything(),
+    );
     await wrapper.get('#admin-cust-input-2').setValue('Review suspicious sign-in');
     await wrapper.get('#admin-customer-review-date').setValue('2027-01-10');
     await wrapper.get('[data-testid="admin-customer-security-suspend"]').trigger('click');
@@ -559,6 +568,9 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
                 close_account: false,
                 review_modifications: false,
                 fund_wallets: true,
+                view_identity: false,
+                view_financial: true,
+                view_audit: false,
               },
             },
           }),

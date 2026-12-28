@@ -548,7 +548,16 @@ final class CustomerWalletAndAccountingTest extends TestCase
             ->assertJsonPath('data.purchases.0.card.username', $voucherCode);
         $this->getJson('/api/v1/customer/dashboard')->assertOk()
             ->assertJsonPath('data.recent_purchases.0.card.username', $voucherCode);
-        foreach ([$support, $finance, $admin] as $auditor) {
+        Sanctum::actingAs($support);
+        $this->getJson('/api/v1/admin/customer-purchases')->assertForbidden();
+        $this->getJson('/api/v1/admin/customers/'.$customer->id)->assertOk()
+            ->assertJsonPath('data.wallet', null)
+            ->assertJsonPath('data.customer.wallet', null)
+            ->assertJsonCount(0, 'data.purchases')
+            ->assertJsonCount(0, 'data.audit_events')
+            ->assertDontSee($voucherCode, false);
+
+        foreach ([$finance, $admin] as $auditor) {
             Sanctum::actingAs($auditor);
             $this->getJson('/api/v1/admin/customer-purchases')->assertOk()
                 ->assertJsonCount(1, 'data.purchases')
@@ -1040,7 +1049,20 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'close_account' => false,
             'review_modifications' => false,
             'fund_wallets' => true,
+            'view_identity' => false,
+            'view_financial' => true,
+            'view_audit' => false,
         ]);
+        $this->getJson('/api/v1/admin/customers?search='.urlencode((string) $customer->email))->assertOk()
+            ->assertJsonCount(0, 'data.customers');
+        $this->getJson('/api/v1/admin/customers/'.$customer->id)->assertOk()
+            ->assertJsonPath('data.customer.email', null)
+            ->assertJsonPath('data.customer.phone', null)
+            ->assertJsonCount(0, 'data.modification_requests')
+            ->assertJsonCount(0, 'data.audit_events')
+            ->assertJsonPath('data.wallet.balance', '0.0000');
+        $this->getJson('/api/v1/admin/customer-modification-requests')->assertForbidden();
+        $this->getJson('/api/v1/admin/wallet-recharge-requests')->assertOk();
         $this->patchJson($statusPath, $status)->assertForbidden();
         $this->postJson($reviewPath, $review)->assertForbidden();
         $this->assertDatabaseHas('users', ['id' => $customer->id, 'status' => 'ACTIVE']);
@@ -1052,7 +1074,23 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'close_account' => false,
             'review_modifications' => true,
             'fund_wallets' => false,
+            'view_identity' => true,
+            'view_financial' => false,
+            'view_audit' => false,
         ]);
+        $this->getJson('/api/v1/admin/customers?search='.urlencode((string) $customer->email))->assertOk()
+            ->assertJsonCount(1, 'data.customers')
+            ->assertJsonPath('data.customers.0.email', $customer->email)
+            ->assertJsonPath('data.customers.0.wallet_balance', null)
+            ->assertJsonPath('data.customers.0.purchases_count', null);
+        $this->getJson('/api/v1/admin/customers/'.$customer->id)->assertOk()
+            ->assertJsonPath('data.customer.email', $customer->email)
+            ->assertJsonPath('data.wallet', null)
+            ->assertJsonCount(0, 'data.wallet_transactions')
+            ->assertJsonCount(1, 'data.modification_requests');
+        $this->getJson('/api/v1/admin/customer-modification-requests')->assertOk();
+        $this->getJson('/api/v1/admin/wallet-recharge-requests')->assertForbidden();
+        $this->getJson('/api/v1/admin/wallet-funding-duplicate-flags')->assertForbidden();
         $this->postJson('/api/v1/admin/customers/'.$customer->id.'/wallet/fund', [
             'amount' => '100.0000', 'reference' => 'RBAC-TEST', 'idempotency_key' => 'rbac-test-fund',
         ])->assertForbidden();
@@ -1068,7 +1106,15 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'close_account' => true,
             'review_modifications' => true,
             'fund_wallets' => true,
+            'view_identity' => true,
+            'view_financial' => true,
+            'view_audit' => true,
         ]);
+        $detail = $this->getJson('/api/v1/admin/customers/'.$customer->id)->assertOk()
+            ->assertJsonPath('data.customer.email', $customer->email)
+            ->assertJsonPath('data.wallet.balance', '0.0000');
+        $this->assertNotEmpty($detail->json('data.audit_events'));
+        $detail->assertJsonMissingPath('data.audit_events.0.metadata_redacted_json');
         $this->patchJson($statusPath, ['status' => 'ACTIVE', 'reason' => 'Review cleared'])->assertOk();
     }
 

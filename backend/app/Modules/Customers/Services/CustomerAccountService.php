@@ -684,7 +684,7 @@ final class CustomerAccountService
     /**
      * @return array<string, mixed>
      */
-    public function getCustomerProfile(int $customerUserId): array
+    public function getCustomerProfile(int $customerUserId, bool $includeWallet = true): array
     {
         $user = DB::table('users')->where('id', $customerUserId)->first();
         if (! $user) {
@@ -696,7 +696,7 @@ final class CustomerAccountService
             ->leftJoin('account_phone_claims AS pc', 'pc.phone', '=', 'u.phone_normalized')
             ->where('u.id', $customerUserId)
             ->first(['cp.phone', 'cp.address', 'u.phone_normalized', 'pc.user_id AS phone_owner']);
-        $wallet = $this->ensureWalletForUser($customerUserId);
+        $wallet = $includeWallet ? $this->ensureWalletForUser($customerUserId) : null;
 
         return [
             'id' => (int) $user->id,
@@ -711,7 +711,7 @@ final class CustomerAccountService
             'phone_status' => AccountPhoneIdentity::status($profile?->phone, $profile?->phone_normalized, isset($profile->phone_owner) ? (int) $profile->phone_owner : null, $customerUserId),
             'address' => $profile?->address,
             'created_at' => (string) $user->created_at,
-            'wallet' => $this->formatWallet($wallet),
+            'wallet' => $wallet !== null ? $this->formatWallet($wallet) : null,
         ];
     }
 

@@ -248,12 +248,12 @@ export interface AdminCustomerListItem {
   username?: string | null;
   status: string;
   phone: string | null;
-  phone_status?: 'MISSING' | 'INVALID' | 'RECORDED' | 'REVIEW_REQUIRED';
+  phone_status?: 'MISSING' | 'INVALID' | 'RECORDED' | 'REVIEW_REQUIRED' | null;
   address: string | null;
-  wallet_balance: string;
-  currency_code: string;
-  purchases_count: number;
-  pending_recharge_requests_count: number;
+  wallet_balance: string | null;
+  currency_code: string | null;
+  purchases_count: number | null;
+  pending_recharge_requests_count: number | null;
   created_at: string;
 }
 
@@ -293,8 +293,11 @@ export interface AdminCustomerPurchaseAuditItem {
 }
 
 export interface AdminCustomerDetailResponse {
-  customer: CustomerProfileSummary;
-  wallet: CustomerWalletSummary;
+  customer: Omit<CustomerProfileSummary, 'phone_status' | 'email_verification_status'> & {
+    phone_status?: CustomerProfileSummary['phone_status'] | null;
+    email_verification_status?: CustomerProfileSummary['email_verification_status'] | null;
+  };
+  wallet: CustomerWalletSummary | null;
   transactions?: CustomerWalletTransactionItem[];
   wallet_transactions?: CustomerWalletTransactionItem[];
   purchases: AdminCustomerDetailPurchaseItem[];
@@ -559,6 +562,9 @@ export function changeCustomerPassword(
 
 // Admin Customer Management APIs
 export interface AdminCustomerCapabilities {
+  view_identity: boolean;
+  view_financial: boolean;
+  view_audit: boolean;
   change_status: boolean;
   close_account: boolean;
   review_modifications: boolean;

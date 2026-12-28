@@ -42,6 +42,8 @@ final class AdminCustomerController extends Controller
             return ApiResponse::error('FORBIDDEN', 'Customer management permission required.', 403, [], $request);
         }
 
+        $viewIdentity = $actor->canReadCustomerIdentity();
+        $viewFinance = $actor->canReadCustomerFinance();
         $search = trim((string) $request->query('search', ''));
         $status = strtoupper(trim((string) $request->query('status', '')));
 
@@ -74,12 +76,14 @@ final class AdminCustomerController extends Controller
 
         if ($search !== '') {
             $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
-            $query->where(function ($q) use ($like): void {
+            $query->where(function ($q) use ($like, $viewIdentity): void {
                 $q->where('u.name', 'like', $like)
-                    ->orWhere('u.email', 'like', $like)
-                    ->orWhere('u.username', 'like', $like)
-                    ->orWhere('cp.phone', 'like', $like)
-                    ->orWhere('u.phone_normalized', 'like', $like);
+                    ->orWhere('u.username', 'like', $like);
+                if ($viewIdentity) {
+                    $q->orWhere('u.email', 'like', $like)
+                        ->orWhere('cp.phone', 'like', $like)
+                        ->orWhere('u.phone_normalized', 'like', $like);
+                }
             });
         }
 
@@ -90,7 +94,7 @@ final class AdminCustomerController extends Controller
         $rows = $query->get();
         $userIds = $rows->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
-        $purchaseCounts = $userIds === []
+        $purchaseCounts = ! $viewFinance || $userIds === []
             ? []
             : DB::table('customer_card_purchases')
                 ->whereIn('user_id', $userIds)
@@ -99,7 +103,7 @@ final class AdminCustomerController extends Controller
                 ->pluck('cnt', 'user_id')
                 ->all();
 
-        $pendingRechargeCounts = $userIds === []
+        $pendingRechargeCounts = ! $viewFinance || $userIds === []
             ? []
             : DB::table('customer_wallet_recharge_requests')
                 ->whereIn('user_id', $userIds)
@@ -109,26 +113,26 @@ final class AdminCustomerController extends Controller
                 ->pluck('cnt', 'user_id')
                 ->all();
 
-        $customers = $rows->map(static function (object $row) use ($purchaseCounts, $pendingRechargeCounts): array {
+        $customers = $rows->map(static function (object $row) use ($purchaseCounts, $pendingRechargeCounts, $viewIdentity, $viewFinance): array {
             $uid = (int) $row->id;
             $currency = (string) ($row->wallet_currency ?? config('wifi_roam.default_currency', 'YER'));
 
             return [
                 'id' => $uid,
                 'name' => (string) $row->name,
-                'email' => $row->email,
+                'email' => $viewIdentity ? $row->email : null,
                 'username' => $row->username,
                 'status' => (string) $row->status,
-                'phone' => $row->phone_normalized ?? $row->phone,
-                'phone_status' => AccountPhoneIdentity::status($row->phone, $row->phone_normalized, isset($row->phone_owner) ? (int) $row->phone_owner : null, $uid),
-                'address' => $row->address,
-                'wallet_id' => $row->wallet_id !== null ? (int) $row->wallet_id : null,
-                'wallet_balance' => bcadd((string) ($row->wallet_balance ?? '0'), '0', 4),
-                'wallet_currency' => $currency,
-                'currency_code' => $currency,
-                'wallet_status' => (string) ($row->wallet_status ?? 'ACTIVE'),
-                'purchases_count' => (int) ($purchaseCounts[$uid] ?? 0),
-                'pending_recharge_requests_count' => (int) ($pendingRechargeCounts[$uid] ?? 0),
+                'phone' => $viewIdentity ? ($row->phone_normalized ?? $row->phone) : null,
+                'phone_status' => $viewIdentity ? AccountPhoneIdentity::status($row->phone, $row->phone_normalized, isset($row->phone_owner) ? (int) $row->phone_owner : null, $uid) : null,
+                'address' => $viewIdentity ? $row->address : null,
+                'wallet_id' => $viewFinance && $row->wallet_id !== null ? (int) $row->wallet_id : null,
+                'wallet_balance' => $viewFinance ? bcadd((string) ($row->wallet_balance ?? '0'), '0', 4) : null,
+                'wallet_currency' => $viewFinance ? $currency : null,
+                'currency_code' => $viewFinance ? $currency : null,
+                'wallet_status' => $viewFinance ? (string) ($row->wallet_status ?? 'ACTIVE') : null,
+                'purchases_count' => $viewFinance ? (int) ($purchaseCounts[$uid] ?? 0) : null,
+                'pending_recharge_requests_count' => $viewFinance ? (int) ($pendingRechargeCounts[$uid] ?? 0) : null,
                 'created_at' => (string) $row->created_at,
             ];
         })->all();
@@ -140,6 +144,9 @@ final class AdminCustomerController extends Controller
                 'close_account' => $actor->canCloseCustomerAccount(),
                 'review_modifications' => $actor->canReviewCustomerModifications(),
                 'fund_wallets' => $actor->canFundCustomerWallets(),
+                'view_identity' => $viewIdentity,
+                'view_financial' => $viewFinance,
+                'view_audit' => $actor->canReadCustomerAudit(),
             ],
         ], 200, $request);
     }
@@ -158,65 +165,80 @@ final class AdminCustomerController extends Controller
             return ApiResponse::error('CUSTOMER_NOT_FOUND', 'Customer account not found.', 404, [], $request);
         }
 
-        $profile = $this->accounts->getCustomerProfile($customerId);
-        $transactions = DB::table('customer_wallet_transactions')
-            ->where('user_id', $customerId)
-            ->orderByDesc('id')
-            ->limit(100)
-            ->get()
-            ->map(static fn (object $r): array => (array) $r)
-            ->all();
+        $viewIdentity = $actor->canReadCustomerIdentity();
+        $viewFinance = $actor->canReadCustomerFinance();
+        $profile = $this->accounts->getCustomerProfile($customerId, includeWallet: $viewFinance);
+        if (! $viewIdentity) {
+            foreach (['email', 'email_verification_status', 'phone', 'phone_status', 'address'] as $field) {
+                $profile[$field] = null;
+            }
+        }
+        $transactions = $viewFinance
+            ? DB::table('customer_wallet_transactions')
+                ->where('user_id', $customerId)
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get()
+                ->map(static fn (object $r): array => (array) $r)
+                ->all()
+            : [];
 
         // Administrative detail needs card metadata, never authentication credentials.
-        $purchases = $this->purchases->listCustomerPurchases($customerId, 100, includeCredentials: false);
+        $purchases = $viewFinance ? $this->purchases->listCustomerPurchases($customerId, 100, includeCredentials: false) : [];
 
-        $rechargeRequests = DB::table('customer_wallet_recharge_requests')
-            ->where('user_id', $customerId)
-            ->orderByDesc('id')
-            ->limit(100)
-            ->get()
-            ->map(static fn (object $r): array => (array) $r)
-            ->all();
+        $rechargeRequests = $viewFinance
+            ? DB::table('customer_wallet_recharge_requests')
+                ->where('user_id', $customerId)
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get()
+                ->map(static fn (object $r): array => (array) $r)
+                ->all()
+            : [];
 
-        $modificationRequests = DB::table('customer_account_modification_requests')
-            ->where('user_id', $customerId)
-            ->orderByDesc('id')
-            ->limit(100)
-            ->get()
-            ->map(static fn (object $r): array => (array) $r)
-            ->all();
+        $modificationRequests = $viewIdentity
+            ? DB::table('customer_account_modification_requests')
+                ->where('user_id', $customerId)
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get()
+                ->map(static fn (object $r): array => (array) $r)
+                ->all()
+            : [];
 
         $walletId = (string) ($profile['wallet']['id'] ?? '');
         $rechargeIds = array_map(static fn (array $r): string => (string) $r['id'], $rechargeRequests);
         $modIds = array_map(static fn (array $r): string => (string) $r['id'], $modificationRequests);
 
-        $auditEvents = DB::table('audit_logs')
-            ->where(function ($q) use ($customerId, $walletId, $rechargeIds, $modIds): void {
-                $q->where('actor_user_id', $customerId)
-                    ->orWhere(function ($q2) use ($customerId): void {
-                        $q2->where('target_type', 'user')->where('target_id', (string) $customerId);
-                    });
-                if ($walletId !== '') {
-                    $q->orWhere(function ($q3) use ($walletId): void {
-                        $q3->where('target_type', 'customer_wallet')->where('target_id', $walletId);
-                    });
-                }
-                if ($rechargeIds !== []) {
-                    $q->orWhere(function ($q4) use ($rechargeIds): void {
-                        $q4->where('target_type', 'customer_wallet_recharge_request')->whereIn('target_id', $rechargeIds);
-                    });
-                }
-                if ($modIds !== []) {
-                    $q->orWhere(function ($q5) use ($modIds): void {
-                        $q5->where('target_type', 'customer_account_modification_request')->whereIn('target_id', $modIds);
-                    });
-                }
-            })
-            ->orderByDesc('id')
-            ->limit(50)
-            ->get()
-            ->map(static fn (object $r): array => (array) $r)
-            ->all();
+        $auditEvents = $actor->canReadCustomerAudit()
+            ? DB::table('audit_logs')
+                ->where(function ($q) use ($customerId, $walletId, $rechargeIds, $modIds): void {
+                    $q->where('actor_user_id', $customerId)
+                        ->orWhere(function ($q2) use ($customerId): void {
+                            $q2->where('target_type', 'user')->where('target_id', (string) $customerId);
+                        });
+                    if ($walletId !== '') {
+                        $q->orWhere(function ($q3) use ($walletId): void {
+                            $q3->where('target_type', 'customer_wallet')->where('target_id', $walletId);
+                        });
+                    }
+                    if ($rechargeIds !== []) {
+                        $q->orWhere(function ($q4) use ($rechargeIds): void {
+                            $q4->where('target_type', 'customer_wallet_recharge_request')->whereIn('target_id', $rechargeIds);
+                        });
+                    }
+                    if ($modIds !== []) {
+                        $q->orWhere(function ($q5) use ($modIds): void {
+                            $q5->where('target_type', 'customer_account_modification_request')->whereIn('target_id', $modIds);
+                        });
+                    }
+                })
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get(['id', 'action', 'actor_user_id', 'target_type', 'target_id', 'created_at_utc AS created_at'])
+                ->map(static fn (object $r): array => (array) $r)
+                ->all()
+            : [];
 
         return ApiResponse::ok([
             'customer' => $profile,
@@ -309,7 +331,7 @@ final class AdminCustomerController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        if (! $actor->canManageCustomers()) {
+        if (! $actor->canReadCustomerFinance()) {
             return ApiResponse::error('FORBIDDEN', 'Customer management permission required.', 403, [], $request);
         }
 
@@ -329,8 +351,10 @@ final class AdminCustomerController extends Controller
         $reqIds = $rawRows->pluck('id')->map(static fn ($id): int => (int) $id)->all();
         $evidencesByReq = $this->evidences->listEvidencesForRequests($reqIds);
 
-        $rows = $rawRows->map(static function (object $r) use ($evidencesByReq): array {
+        $viewIdentity = $actor->canReadCustomerIdentity();
+        $rows = $rawRows->map(static function (object $r) use ($evidencesByReq, $viewIdentity): array {
             $arr = (array) $r;
+            $arr['customer_email'] = $viewIdentity ? $r->customer_email : null;
             $arr['evidences'] = $evidencesByReq[(int) $r->id] ?? [];
 
             return $arr;
@@ -345,7 +369,7 @@ final class AdminCustomerController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        if (! $actor->canManageCustomers() && ! $actor->canFundCustomerWallets()) {
+        if (! $actor->canReadCustomerFinance()) {
             return ApiResponse::error('FORBIDDEN', 'Customer management permission required.', 403, [], $request);
         }
 
@@ -390,7 +414,7 @@ final class AdminCustomerController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        if (! $actor->canManageCustomers() && ! $actor->canFundCustomerWallets()) {
+        if (! $actor->canReadCustomerFinance()) {
             return ApiResponse::error('FORBIDDEN', 'Authorized administrator role required to download payment evidence.', 403, [], $request);
         }
 
@@ -547,7 +571,7 @@ final class AdminCustomerController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        if (! $actor->canFundCustomerWallets() && ! $actor->canManageCustomers()) {
+        if (! $actor->canReadCustomerFinance()) {
             return ApiResponse::error('FORBIDDEN', 'Authorized administrator role required.', 403, [], $request);
         }
 
@@ -614,7 +638,7 @@ final class AdminCustomerController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        if (! $actor->canManageCustomers()) {
+        if (! $actor->canReadCustomerIdentity()) {
             return ApiResponse::error('FORBIDDEN', 'Customer management permission required.', 403, [], $request);
         }
 
@@ -668,10 +692,11 @@ final class AdminCustomerController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        if (! $actor->canManageCustomers()) {
+        if (! $actor->canReadCustomerFinance()) {
             return ApiResponse::error('FORBIDDEN', 'Customer management permission required.', 403, [], $request);
         }
 
+        $viewIdentity = $actor->canReadCustomerIdentity();
         $rows = DB::table('customer_card_purchases AS p')
             ->join('users AS u', 'u.id', '=', 'p.user_id')
             ->join('packages AS pkg', 'pkg.id', '=', 'p.package_id')
@@ -698,7 +723,7 @@ final class AdminCustomerController extends Controller
             ->orderByDesc('p.id')
             ->limit(200)
             ->get()
-            ->map(static fn (object $r): array => (array) $r)
+            ->map(static fn (object $r): array => [...(array) $r, 'customer_email' => $viewIdentity ? $r->customer_email : null])
             ->all();
 
         return ApiResponse::ok(['purchases' => $rows], 200, $request);
