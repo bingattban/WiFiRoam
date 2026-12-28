@@ -431,9 +431,9 @@ final class CustomerAccountService
                 throw new DomainException('This account state requires a separate authorized workflow.');
             }
 
-            if ($normalizedStatus === 'CLOSED') {
-                $this->assertClosureEligible($customerUserId);
-            }
+            $clearedVoucherIds = $normalizedStatus === 'CLOSED'
+                ? $this->assertClosureEligible($customerUserId)
+                : [];
 
             $customer->forceFill([
                 'status' => $normalizedStatus,
@@ -468,6 +468,7 @@ final class CustomerAccountService
                     'new_status' => $normalizedStatus,
                     'reason' => $trimmedReason,
                     'review_at_utc' => $reviewAt?->toIso8601ZuluString(),
+                    ...($normalizedStatus === 'CLOSED' ? ['cleared_voucher_ids' => $clearedVoucherIds] : []),
                 ],
                 request: $request,
             );
@@ -508,8 +509,10 @@ final class CustomerAccountService
     /**
      * Fail closed while financial or ownership obligations remain unresolved.
      * Called only with the customer row locked inside the status transaction.
+     *
+     * @return list<int>
      */
-    private function assertClosureEligible(int $customerUserId): void
+    private function assertClosureEligible(int $customerUserId): array
     {
         if (DB::table('customer_account_modification_requests')->where('user_id', $customerUserId)
             ->where('status', 'PENDING')->sharedLock()->exists()
@@ -524,11 +527,22 @@ final class CustomerAccountService
             throw new DomainException('ACCOUNT_CLOSURE_NONZERO_BALANCE: Wallet balance must be settled before closure.');
         }
 
-        // Do not infer financial settlement from expiry, cancellation or quota exhaustion.
-        // Until a per-card settlement proof is available, retain all linked cards and block closure.
-        if (DB::table('customer_card_purchases')->where('user_id', $customerUserId)->sharedLock()->exists()
-            || DB::table('voucher_customer_links')->where('customer_user_id', $customerUserId)->sharedLock()->exists()) {
-            throw new DomainException('ACCOUNT_CLOSURE_CARD_REVIEW_REQUIRED: Linked cards require verified obligation clearance.');
+        // Voluntary guest bindings have no customer purchase-price proof.
+        $purchases = DB::table('customer_card_purchases')->where('user_id', $customerUserId)
+            ->orderBy('voucher_id')->sharedLock()->get()->keyBy('voucher_id');
+        $links = DB::table('voucher_customer_links')->where('customer_user_id', $customerUserId)
+            ->orderBy('voucher_id')->sharedLock()->pluck('voucher_id');
+        foreach ($links as $voucherId) {
+            if (! $purchases->has($voucherId)) {
+                throw new DomainException('ACCOUNT_CLOSURE_CARD_REVIEW_REQUIRED: Linked card has no customer purchase proof.');
+            }
+        }
+        $clearedVoucherIds = [];
+        foreach ($purchases as $purchase) {
+            if (! $links->contains($purchase->voucher_id) || ! $this->isPurchasedCardObligationCleared($purchase)) {
+                throw new DomainException('ACCOUNT_CLOSURE_CARD_REVIEW_REQUIRED: Purchased card obligation is not fully evidenced.');
+            }
+            $clearedVoucherIds[] = (int) $purchase->voucher_id;
         }
 
         if (DB::table('wallet_funding_duplicate_flags')->where('status', 'OPEN')
@@ -542,6 +556,125 @@ final class CustomerAccountService
             'status' => 'FROZEN',
             'updated_at' => Carbon::now('UTC'),
         ]);
+
+        return $clearedVoucherIds;
+    }
+
+    /**
+     * Conservative settlement proof for purchased data-capped prepaid cards.
+     * No accounting mutation, breakage recognition or inference from expiry.
+     * The voucher lock serializes quota/late accounting writers.
+     */
+    private function isPurchasedCardObligationCleared(object $purchase): bool
+    {
+        $voucherId = (int) $purchase->voucher_id;
+        $currency = (string) $purchase->currency_code;
+        $price = (string) $purchase->price_amount;
+        $voucher = DB::table('vouchers')->where('id', $voucherId)->lockForUpdate()->first();
+        $quota = DB::table('voucher_quotas')->where('voucher_id', $voucherId)->sharedLock()->first();
+        if (! $voucher || $voucher->status !== 'EXHAUSTED' || $voucher->funding_type !== 'COMMERCIAL_PREPAID'
+            || ! $quota || (int) $quota->total_bytes_granted <= 0
+            || (int) $quota->confirmed_bytes_consumed !== (int) $quota->total_bytes_granted
+            || (int) $quota->active_bytes_reserved !== 0 || (int) $quota->uncertain_bytes_locked !== 0
+            || (int) $quota->active_seconds_reserved !== 0 || (int) $quota->uncertain_seconds_locked !== 0
+            || $purchase->status !== 'COMPLETED' || bccomp($price, '0', 4) <= 0) {
+            return false;
+        }
+
+        if (DB::table('quota_reservations')->where('voucher_id', $voucherId)
+            ->where('state', '!=', 'RELEASED_VERIFIED')->sharedLock()->exists()
+            || DB::table('roaming_sessions')->where('voucher_id', $voucherId)
+                ->where('state', '!=', 'CLOSED_VERIFIED')->sharedLock()->exists()
+            || DB::table('raw_accounting_observations AS raw')
+                ->join('roaming_sessions AS session', 'session.id', '=', 'raw.roaming_session_id')
+                ->where('session.voucher_id', $voucherId)
+                ->whereIn('raw.processing_status', ['QUARANTINED_CONFLICT', 'LATE_OVERAGE_QUARANTINED'])
+                ->sharedLock()->exists()) {
+            return false;
+        }
+
+        // Purchase journal must still be original and match its complete order
+        // (one journal can cover multiple purchased cards, including later gifts).
+        $order = DB::table('customer_purchase_orders')->where('id', $purchase->purchase_order_id)->sharedLock()->first();
+        if (! $order || $order->status !== 'COMPLETED' || $order->currency_code !== $currency
+            || (int) $order->journal_entry_id !== (int) $purchase->journal_entry_id
+            || bccomp((string) $order->unit_price_amount, $price, 4) !== 0
+            || bccomp(bcmul($price, (string) $order->quantity, 4), (string) $order->total_price_amount, 4) !== 0
+            || ! $this->hasExactUncorrectedLiabilityPosting((int) $purchase->journal_entry_id, 'CUSTOMER_CARD_PURCHASE', 'customer_purchase_order', (string) $order->order_number, $currency, (string) $order->total_price_amount, false)) {
+            return false;
+        }
+
+        $consumed = '0.0000';
+        $bytes = 0;
+        $usageRows = DB::table('accepted_usage_records')->where('voucher_id', $voucherId)
+            ->orderBy('id')->sharedLock()->get();
+        foreach ($usageRows as $usage) {
+            if (! DB::table('outbox_events')->where('idempotency_key', 'usage:'.$usage->id)
+                ->where('status', 'COMPLETED')->sharedLock()->exists()) {
+                return false;
+            }
+            $bytes += (int) $usage->delta_bytes;
+            $entitlement = DB::table('partner_entitlements')->where('accepted_usage_id', $usage->id)->sharedLock()->first();
+            if ((int) $usage->delta_bytes === 0) {
+                if ($entitlement !== null) {
+                    return false;
+                }
+
+                continue;
+            }
+
+            if (! $entitlement || $entitlement->status !== 'CONFIRMED' || $entitlement->currency_code !== $currency
+                || (int) $entitlement->voucher_id !== $voucherId
+                || (int) $entitlement->partner_id !== (int) $usage->partner_id
+                || (int) $entitlement->network_id !== (int) $usage->network_id
+                || (int) $entitlement->billable_bytes !== (int) $usage->delta_bytes
+                || ! DB::table('tariff_versions')->where('id', $entitlement->tariff_version_id)
+                    ->where('pricing_basis', 'PER_GB')->sharedLock()->exists()
+                || DB::table('billing_anomaly_holds')->where('partner_entitlement_id', $entitlement->id)
+                    ->where('status', '!=', 'RELEASED')->sharedLock()->exists()
+                || ! $this->hasExactUncorrectedLiabilityPosting((int) $entitlement->journal_entry_id, 'PARTNER_USAGE_ENTITLEMENT', 'accepted_usage_record', (string) $usage->id, $currency, (string) $entitlement->gross_amount, true)) {
+                return false;
+            }
+
+            $consumed = bcadd($consumed, (string) $entitlement->gross_amount, 4);
+        }
+
+        // Over-posting and partial posting both remain review cases. Partner
+        // payables remain platform liabilities independent of account closure.
+        return $bytes === (int) $quota->confirmed_bytes_consumed && bccomp($consumed, $price, 4) === 0;
+    }
+
+    /**
+     * Check the immutable journal and its exact debit/credit on the prepaid
+     * liability account; any correction requires separate financial review.
+     */
+    private function hasExactUncorrectedLiabilityPosting(int $journalId, string $event, string $referenceType, string $referenceId, string $currency, string $amount, bool $debit): bool
+    {
+        $journal = DB::table('journal_entries')->where('id', $journalId)->sharedLock()->first();
+        if (! $journal || $journal->event_type !== $event || $journal->reference_type !== $referenceType
+            || $journal->reference_id !== $referenceId || $journal->currency_code !== $currency
+            || $journal->reverses_journal_entry_id !== null || bccomp($amount, '0', 4) <= 0
+            || DB::table('journal_entries')->where('reverses_journal_entry_id', $journalId)->sharedLock()->exists()
+            || DB::table('journal_entries')->where('reference_type', $referenceType)->where('reference_id', $referenceId)
+                ->where('id', '!=', $journalId)->sharedLock()->exists()) {
+            return false;
+        }
+
+        $accountId = DB::table('ledger_accounts')->where('code', 'LIABILITY:DEFERRED_VOUCHER_LIABILITY:'.$currency)
+            ->sharedLock()->value('id');
+        if ($accountId === null) {
+            return false;
+        }
+
+        $lines = DB::table('journal_lines')->where('journal_entry_id', $journalId)->where('ledger_account_id', $accountId)
+            ->sharedLock()->get();
+        if ($lines->count() !== 1) {
+            return false;
+        }
+        $line = $lines->first();
+
+        return $line !== null && bccomp((string) ($debit ? $line->debit_amount : $line->credit_amount), $amount, 4) === 0
+            && bccomp((string) ($debit ? $line->credit_amount : $line->debit_amount), '0', 4) === 0;
     }
 
     /**
