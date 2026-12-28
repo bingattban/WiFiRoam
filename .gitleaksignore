@@ -13,3 +13,4 @@
 25f255cff0599911e6737abee877dfc3063afea6:infra/scripts/audit-v4-traceability.py:generic-api-key:65
 25f255cff0599911e6737abee877dfc3063afea6:infra/freeradius/verify_stage12_customer_roaming.sh:generic-api-key:25
 05fdc9fa700cff11cddbafdccece3f5cf16fc3f3:frontend/src/__tests__/StitchPublicIntegration.spec.ts:generic-api-key:95
+6c3cef06c6b0f6125935e74118fd35bc0a79aa8e:backend/tests/Feature/Step03AccountLifecycleTest.php:generic-api-key:257
