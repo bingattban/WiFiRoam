@@ -20,46 +20,49 @@ jobs:
   backend-tests:
     name: Backend functional tests and MariaDB recovery
     runs-on: ubuntu-24.04
-    services:
-      mariadb:
-        image: mariadb:10.11.19
-        env:
-          MARIADB_ROOT_PASSWORD: root
-          MARIADB_DATABASE: wifi_roam_test
-        ports:
-          - 3307:3306
-        options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
+    # GitHub service options are docker create options, not MariaDB command arguments.
+    # Start the same disposable MariaDB image explicitly so binlog is enabled from first boot.
+    env:
+      MARIADB_CONTAINER: wr-ci-db-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
+      - name: Start disposable MariaDB 10.11.19 with binary logging
+        run: |
+          set -euo pipefail
+          docker run --detach \
+            --name "$MARIADB_CONTAINER" \
+            --publish 127.0.0.1:3307:3306 \
+            --env MARIADB_ROOT_PASSWORD=root \
+            --env MARIADB_DATABASE=wifi_roam_test \
+            --health-cmd="healthcheck.sh --connect --innodb_initialized" \
+            --health-interval=2s --health-timeout=5s --health-retries=30 \
+            mariadb:10.11.19 \
+            --server-id=1 --log-bin=wifi-roam-ci-bin --binlog-format=ROW \
+            --innodb-flush-log-at-trx-commit=1 --sync-binlog=1
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
           coverage: none
-      - name: Prepare MariaDB binlog and RADIUS test transport
-        env:
-          MARIADB_CONTAINER: ${{ job.services.mariadb.id }}
+      - name: Prepare RADIUS and database tools; verify MariaDB readiness
         run: |
           set -euo pipefail
-          docker exec --user root "$MARIADB_CONTAINER" sh -c 'printf "[mariadb]\nserver_id=1\nlog_bin=wifi-roam-ci-bin\nbinlog_format=ROW\n" > /etc/mysql/conf.d/zz-wifi-roam-ci-binlog.cnf'
-          docker restart "$MARIADB_CONTAINER"
-          for attempt in {1..30}; do
-            if docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends freeradius-utils mariadb-client fonts-noto-core fonts-dejavu-core
+          command -v radclient
+          command -v mariadb-dump
+          command -v google-chrome || command -v chromium
+          for attempt in {1..60}; do
+            if docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized \
+              && MYSQL_PWD=root mariadb --host=127.0.0.1 --port=3307 --user=root --batch --skip-column-names -e 'SELECT 1' >/dev/null 2>&1; then
               break
             fi
             sleep 2
           done
           docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized
-          docker exec -e MYSQL_PWD=root "$MARIADB_CONTAINER" mariadb --user=root --batch --skip-column-names -e 'SHOW MASTER STATUS' | grep 'wifi-roam-ci-bin'
-          sudo apt-get update
-          sudo apt-get install -y freeradius-utils mariadb-client fonts-noto-core fonts-dejavu-core
-          command -v radclient
-          command -v mariadb-dump
-          command -v google-chrome || command -v chromium
+          MYSQL_PWD=root mariadb --host=127.0.0.1 --port=3307 --user=root --batch --skip-column-names -e 'SHOW MASTER STATUS' | grep 'wifi-roam-ci-bin'
+          settings="$(MYSQL_PWD=root mariadb --host=127.0.0.1 --port=3307 --user=root --batch --skip-column-names -e 'SELECT @@server_id, @@binlog_format, @@log_bin, @@innodb_flush_log_at_trx_commit, @@sync_binlog')"
+          test "$settings" = "$(printf '1\tROW\t1\t1\t1')"
       - name: Resolve Composer download cache
         id: composer-cache
         working-directory: backend
@@ -92,6 +95,12 @@ jobs:
         run: php artisan test
       - name: Verify isolated MariaDB backup and restore
         run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
+      - name: Remove only this job's disposable MariaDB container
+        if: ${{ always() }}
+        run: |
+          if docker container inspect "$MARIADB_CONTAINER" >/dev/null 2>&1; then
+            docker rm --force --volumes "$MARIADB_CONTAINER"
+          fi
 
   backend-static:
     name: Backend static analysis and security
@@ -129,11 +138,13 @@ jobs:
           echo "backend_tree=$(git rev-parse HEAD:backend)" >> "$GITHUB_OUTPUT"
           echo "php_version=$(php -r 'echo PHP_VERSION;')" >> "$GITHUB_OUTPUT"
           echo "dir=$(php -r 'echo sys_get_temp_dir();')/phpstan" >> "$GITHUB_OUTPUT"
-      - name: Cache PHPStan results for identical backend source and PHP version
+      - name: Cache PHPStan results by source, PHP version and dependency/configuration
         uses: actions/cache@v4
         with:
           path: ${{ steps.phpstan-cache.outputs.dir }}
-          key: ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ steps.phpstan-cache.outputs.backend_tree }}
+          key: ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ hashFiles('backend/composer.lock', 'backend/phpstan.neon', 'backend/phpstan.neon.dist') }}-${{ steps.phpstan-cache.outputs.backend_tree }}
+          restore-keys: |
+            ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ hashFiles('backend/composer.lock', 'backend/phpstan.neon', 'backend/phpstan.neon.dist') }}-
       - name: Static analysis (Larastan Level 5)
         working-directory: backend
         run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
@@ -252,7 +263,7 @@ jobs:
       - name: Verify Restic readback and binlog retry integrity
         run: |
           sudo apt-get update
-          sudo apt-get install -y restic rclone
+          sudo apt-get install -y --no-install-recommends restic rclone
           bash infra/tests/backup-restic-integrity.sh --real
           bash infra/tests/binlog-shipping-integrity.sh --real
       - name: Verify production environment policy and integrity (Step 06.5)
