@@ -72,6 +72,8 @@ jobs:
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php82-composer-files-
       - name: Install Composer dependencies (pinned lockfile)
         working-directory: backend
         run: composer install --no-interaction --prefer-dist
@@ -124,6 +126,8 @@ jobs:
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php82-composer-files-
       - name: Install Composer dependencies (pinned lockfile)
         working-directory: backend
         run: composer install --no-interaction --prefer-dist
