@@ -669,6 +669,9 @@ final class AdminCustomerController extends Controller
         $validated = $request->validate([
             'decision' => ['required', 'in:APPROVED,REJECTED'],
             'review_notes' => ['nullable', 'string', 'max:1000'],
+            'evidence_reference' => ['nullable', 'string', 'max:100', 'regex:'.CustomerAccountService::EVIDENCE_REFERENCE_PATTERN],
+            'current_password' => ['nullable', 'string', 'max:128'],
+            'totp_code' => ['nullable', 'string', 'regex:/\A[0-9]{6}\z/'],
         ]);
 
         try {
@@ -678,6 +681,9 @@ final class AdminCustomerController extends Controller
                 actorUserId: (int) $actor->id,
                 reviewNotes: isset($validated['review_notes']) ? (string) $validated['review_notes'] : null,
                 request: $request,
+                evidenceReference: isset($validated['evidence_reference']) ? (string) $validated['evidence_reference'] : null,
+                currentPassword: isset($validated['current_password']) ? (string) $validated['current_password'] : null,
+                totpCode: isset($validated['totp_code']) ? (string) $validated['totp_code'] : null,
             );
         } catch (DomainException $e) {
             return ApiResponse::error('MODIFICATION_REVIEW_FAILED', $e->getMessage(), 422, [], $request);

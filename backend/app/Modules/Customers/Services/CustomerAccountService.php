@@ -9,11 +9,13 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use App\Modules\Identity\Services\AccountPhoneIdentity;
 use App\Modules\Identity\Services\IdentityReadiness;
+use App\Modules\Identity\Services\TotpMfaService;
 use App\Modules\Notifications\Services\NotificationService;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Customer Account Lifecycle, Self-Registration, Modification Requests & Admin Management.
@@ -21,11 +23,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class CustomerAccountService
 {
+    public const EVIDENCE_REFERENCE_PATTERN = '/\A[A-Za-z0-9._:\/-]+\z/';
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly DoubleEntryLedgerService $ledger,
         private readonly NotificationService $notifications,
         private readonly CustomerStatusEmailService $statusEmails,
+        private readonly TotpMfaService $totp,
     ) {}
 
     /**
@@ -254,20 +259,55 @@ final class CustomerAccountService
         int $actorUserId,
         ?string $reviewNotes = null,
         ?Request $request = null,
+        ?string $evidenceReference = null,
+        ?string $currentPassword = null,
+        ?string $totpCode = null,
     ): array {
         $normalizedDecision = strtoupper(trim($decision));
         if (! in_array($normalizedDecision, ['APPROVED', 'REJECTED'], true)) {
             throw new DomainException('Decision must be APPROVED or REJECTED.');
         }
 
-        return DB::transaction(function () use ($requestId, $normalizedDecision, $actorUserId, $reviewNotes, $request): array {
+        $normalizedEvidenceRef = $evidenceReference !== null ? trim($evidenceReference) : null;
+        if ($normalizedEvidenceRef === '') {
+            $normalizedEvidenceRef = null;
+        }
+        if ($normalizedEvidenceRef !== null
+            && (strlen($normalizedEvidenceRef) > 100 || preg_match(self::EVIDENCE_REFERENCE_PATTERN, $normalizedEvidenceRef) !== 1)) {
+            throw new DomainException('INVALID_EVIDENCE_REFERENCE: Protected ownership evidence reference format is invalid.');
+        }
+
+        return DB::transaction(function () use (
+            $requestId,
+            $normalizedDecision,
+            $actorUserId,
+            $reviewNotes,
+            $request,
+            $normalizedEvidenceRef,
+            $currentPassword,
+            $totpCode,
+        ): array {
             $customerId = DB::table('customer_account_modification_requests')->where('id', $requestId)->value('user_id');
             if ($customerId === null) {
                 throw new DomainException('Account modification request not found.');
             }
+            if ($actorUserId === (int) $customerId) {
+                throw new DomainException('SELF_REVIEW_FORBIDDEN: Reviewers cannot review their own account modification requests.');
+            }
 
-            // Match lifecycle lock order: customer before modification request.
-            $user = User::query()->where('id', (int) $customerId)->lockForUpdate()->first();
+            // Lock reviewer and customer in deterministic ascending ID order to avoid deadlocks.
+            if ($actorUserId < (int) $customerId) {
+                $reviewer = User::query()->whereKey($actorUserId)->lockForUpdate()->first();
+                $user = User::query()->whereKey((int) $customerId)->lockForUpdate()->first();
+            } else {
+                $user = User::query()->whereKey((int) $customerId)->lockForUpdate()->first();
+                $reviewer = User::query()->whereKey($actorUserId)->lockForUpdate()->first();
+            }
+
+            if (! $reviewer || ! $reviewer->isActiveAccount() || ! $reviewer->canReviewCustomerModifications()) {
+                throw new DomainException('REVIEWER_NOT_AUTHORIZED: An active authorized reviewer is required.');
+            }
+
             $modReq = DB::table('customer_account_modification_requests')
                 ->where('id', $requestId)
                 ->where('user_id', $customerId)
@@ -283,7 +323,13 @@ final class CustomerAccountService
 
             $nowUtc = Carbon::now('UTC');
 
+            $emailChanged = false;
+            $phoneChanged = false;
             $identityChanged = false;
+            $reviewerReauthenticated = false;
+            $reviewerMfaVerified = false;
+            $notificationChannelState = 'NOT_APPLICABLE';
+
             if ($normalizedDecision === 'APPROVED') {
                 if (! $user || $user->portalLayer() !== 'CUSTOMER' || $user->status === 'CLOSED') {
                     throw new DomainException('Customer account not found or no longer eligible for customer account modification.');
@@ -297,8 +343,26 @@ final class CustomerAccountService
                 // A request to keep a conflicted number also requires reviewed ownership.
                 $phoneChanged = $newPhone !== null;
                 $identityChanged = $emailChanged || $phoneChanged;
-                if ($identityChanged && trim((string) $reviewNotes) === '') {
-                    throw new DomainException('IDENTITY_REVIEW_REQUIRED: Record the result of the ownership review before approving changes to email or phone.');
+
+                if ($identityChanged) {
+                    if (trim((string) $reviewNotes) === '') {
+                        throw new DomainException('IDENTITY_REVIEW_REQUIRED: Record the result of the ownership review before approving changes to email or phone.');
+                    }
+                    if ($normalizedEvidenceRef === null) {
+                        throw new DomainException('IDENTITY_EVIDENCE_REQUIRED: A protected ownership evidence reference is required before approving changes to email or phone.');
+                    }
+                    if ($currentPassword === null || $currentPassword === '' || ! Hash::check($currentPassword, (string) $reviewer->password)) {
+                        throw new DomainException('REVIEWER_REAUTH_REQUIRED: Reauthenticate with your current password before approving sensitive identity changes.');
+                    }
+                    if ((bool) $reviewer->mfa_enabled) {
+                        $reviewerSecret = $this->totp->tryDecryptValidSecret($reviewer->mfa_secret_encrypted);
+                        $trimmedTotp = $totpCode !== null ? trim($totpCode) : '';
+                        if ($reviewerSecret === null || preg_match('/\A[0-9]{6}\z/', $trimmedTotp) !== 1 || ! $this->totp->verify($reviewerSecret, $trimmedTotp)) {
+                            throw new DomainException('REVIEWER_MFA_REQUIRED: Valid 6-digit MFA code is required before approving sensitive identity changes.');
+                        }
+                        $reviewerMfaVerified = true;
+                    }
+                    $reviewerReauthenticated = true;
                 }
 
                 $userUpdates = [];
@@ -352,6 +416,32 @@ final class CustomerAccountService
                     $user->tokens()->delete();
                     DB::table('sessions')->where('user_id', $user->id)->delete();
                     DB::table('password_reset_tokens')->whereIn('email', [$oldEmail, (string) $user->email])->delete();
+                    DB::table('account_recovery_reviews')->where('user_id', $user->id)
+                        ->whereIn('status', ['PENDING', 'APPROVED'])
+                        ->update(['status' => 'REVOKED', 'updated_at' => $nowUtc]);
+
+                    $bodyAr = 'تم تحديث بيانات الهوية المرتبطة بحسابك وإلغاء الجلسات النشطة لحمايتك.';
+                    $bodyEn = 'Your account identity details were updated and active sessions were revoked for your security.';
+                    $noticeId = $this->notifications->send(
+                        userId: (int) $user->id,
+                        eventType: 'CUSTOMER_IDENTITY_MODIFIED',
+                        titleAr: 'تحديث بيانات الحساب',
+                        titleEn: 'Account identity updated',
+                        bodyAr: $bodyAr,
+                        bodyEn: $bodyEn,
+                    );
+                    $emailEnqueued = ! $emailChanged
+                        && $this->statusEmails->enqueue(
+                            $user,
+                            $noticeId,
+                            $bodyAr,
+                            $bodyEn,
+                            'تحديث بيانات الحساب',
+                            'Account identity updated',
+                        );
+                    $notificationChannelState = $emailEnqueued
+                        ? 'VERIFIED_EMAIL_QUEUED'
+                        : 'MANUAL_REVIEW_REQUIRED_NO_VERIFIED_EMAIL';
                 }
             }
 
@@ -362,6 +452,7 @@ final class CustomerAccountService
                     'reviewed_by_user_id' => $actorUserId,
                     'reviewed_at_utc' => $nowUtc->format('Y-m-d H:i:s.u'),
                     'review_notes' => $reviewNotes !== null ? trim($reviewNotes) : null,
+                    'evidence_reference' => $normalizedEvidenceRef,
                     'updated_at' => $nowUtc,
                 ]);
 
@@ -373,7 +464,13 @@ final class CustomerAccountService
                 metadata: [
                     'customer_user_id' => (int) $modReq->user_id,
                     'decision' => $normalizedDecision,
+                    'email_changed' => $emailChanged,
+                    'phone_changed' => $phoneChanged,
                     'sessions_revoked' => $identityChanged,
+                    'evidence_reference' => $normalizedEvidenceRef,
+                    'reviewer_reauthenticated' => $reviewerReauthenticated,
+                    'reviewer_mfa_verified' => $reviewerMfaVerified,
+                    'notification_channel_state' => $notificationChannelState,
                     'review_notes_recorded' => trim((string) $reviewNotes) !== '',
                 ],
                 request: $request,
@@ -454,27 +551,8 @@ final class CustomerAccountService
                 ->whereIn('status', ['PENDING', 'APPROVED'])
                 ->update(['status' => 'REVOKED', 'updated_at' => now('UTC')]);
 
-            $this->audit->record(
-                action: match ($normalizedStatus) {
-                    'ACTIVE' => 'customer.account_reactivated',
-                    'CLOSED' => 'customer.account_closed',
-                    default => 'customer.account_suspended',
-                },
-                actorUserId: $actorUserId,
-                targetType: 'user',
-                targetId: (string) $customer->id,
-                reasonCode: $normalizedStatus,
-                metadata: [
-                    'previous_status' => $previousStatus,
-                    'new_status' => $normalizedStatus,
-                    'reason' => $trimmedReason,
-                    'review_at_utc' => $reviewAt?->toIso8601ZuluString(),
-                    ...($normalizedStatus === 'CLOSED' ? ['cleared_voucher_ids' => $clearedVoucherIds] : []),
-                ],
-                request: $request,
-            );
-
             // In-app notice plus durable email request, atomically with the status.
+            $emailEnqueued = false;
             if ($previousStatus !== $normalizedStatus) {
                 $bodyAr = match ($normalizedStatus) {
                     'ACTIVE' => 'تم تفعيل حسابك.',
@@ -494,8 +572,36 @@ final class CustomerAccountService
                     bodyAr: $bodyAr,
                     bodyEn: $bodyEn,
                 );
-                $this->statusEmails->enqueue($customer, $noticeId, $bodyAr, $bodyEn);
+                $emailEnqueued = $this->statusEmails->enqueue($customer, $noticeId, $bodyAr, $bodyEn);
             }
+
+            $manualNoticeRequired = $previousStatus !== $normalizedStatus && ! $emailEnqueued;
+            $notificationChannelState = $previousStatus === $normalizedStatus
+                ? 'NO_TRANSITION'
+                : ($emailEnqueued ? 'VERIFIED_EMAIL_QUEUED' : 'MANUAL_REVIEW_REQUIRED_NO_VERIFIED_EMAIL');
+
+            $this->audit->record(
+                action: match ($normalizedStatus) {
+                    'ACTIVE' => 'customer.account_reactivated',
+                    'CLOSED' => 'customer.account_closed',
+                    default => 'customer.account_suspended',
+                },
+                actorUserId: $actorUserId,
+                targetType: 'user',
+                targetId: (string) $customer->id,
+                reasonCode: $normalizedStatus,
+                metadata: [
+                    'previous_status' => $previousStatus,
+                    'new_status' => $normalizedStatus,
+                    'reason' => $trimmedReason,
+                    'review_at_utc' => $reviewAt?->toIso8601ZuluString(),
+                    'email_notification_enqueued' => $emailEnqueued,
+                    'manual_notification_review_required' => $manualNoticeRequired,
+                    'notification_channel_state' => $notificationChannelState,
+                    ...($normalizedStatus === 'CLOSED' ? ['cleared_voucher_ids' => $clearedVoucherIds] : []),
+                ],
+                request: $request,
+            );
 
             return [
                 'id' => (int) $customer->id,
@@ -506,6 +612,8 @@ final class CustomerAccountService
                 'previous_status' => $previousStatus,
                 'review_at_utc' => $reviewAt?->toIso8601ZuluString(),
                 'reason' => $trimmedReason,
+                'manual_notification_review_required' => $manualNoticeRequired,
+                'notification_channel_state' => $notificationChannelState,
             ];
         }, 3);
     }
