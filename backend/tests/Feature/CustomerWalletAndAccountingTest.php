@@ -521,7 +521,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $customer = $this->createUserWithRole('audit-buy-owner@example.com', 'customer_account');
         $otherCustomer = $this->createUserWithRole('audit-buy-other@example.com', 'customer_account');
 
-        $variantId = SyntheticRoamingFixtures::createPackageVariant('AUDIT-CODE-ONLY', 'CODE_ONLY');
+        $variantId = SyntheticRoamingFixtures::createPackageVariant('AUDIT-CODE-ONLY', 'CODE_ONLY', 1000000000);
         $packageId = (int) DB::table('package_versions')->where('id', $variantId)->value('package_id');
         $batch = app(VoucherGeneratorService::class)->generateBatch($variantId, 1, 'COMMERCIAL_PREPAID', markAsSold: false);
         app(CustomerInventoryApprovalService::class)->approveBatchForCustomerPurchase((int) $batch['batch_id'], (int) $admin->id);
@@ -572,6 +572,38 @@ final class CustomerWalletAndAccountingTest extends TestCase
         Sanctum::actingAs($otherCustomer);
         $this->getJson('/api/v1/customer/purchases/'.$purchaseId)->assertNotFound();
         $this->getJson('/api/v1/admin/customer-purchases')->assertForbidden();
+
+        // Real server accounting, not an artificial exhausted status or a
+        // manually inserted entitlement: the prepaid 250 YER must be consumed.
+        $partner = SyntheticRoamingFixtures::createPartner('CLOSURE-FIN-P');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'CLOSURE-FIN-N');
+        SyntheticRoamingFixtures::createRouter($partner, $network, 'nas-closure-fin', '10.200.55.12', 'V7');
+        app(TariffManagerService::class)->publishTariffVersion($partner, null, '250.0000', 'YER', Carbon::parse('2026-01-01 00:00:00', 'UTC'), null);
+        $roaming = app(QuotaRoamingEngine::class);
+        $accounting = app(UsageAccountingEngine::class);
+        $billing = app(UsageBillingService::class);
+
+        $closurePath = '/api/v1/admin/customers/'.$customer->id.'/status';
+        $closure = ['status' => 'CLOSED', 'reason' => 'Customer requested closure'];
+        Sanctum::actingAs($admin);
+        $this->assertSame('ACCEPT', $roaming->authorize('nas-closure-fin', $voucherCode, '', 'closure-fin-1', null, '10.200.55.12')['decision']);
+        $accounting->ingest('nas-closure-fin', 'closure-fin-1', 'Start', 0, 0, 0, 0, 0, null, null, null, '10.200.55.12');
+        $accounting->ingest('nas-closure-fin', 'closure-fin-1', 'Stop', 500000000, 0, 0, 0, 300, null, 'User-Request', null, '10.200.55.12');
+        $billing->processPendingOutbox();
+        $this->patchJson($closurePath, $closure)->assertUnprocessable();
+
+        $this->assertSame('ACCEPT', $roaming->authorize('nas-closure-fin', $voucherCode, '', 'closure-fin-2', null, '10.200.55.12')['decision']);
+        $accounting->ingest('nas-closure-fin', 'closure-fin-2', 'Start', 0, 0, 0, 0, 0, null, null, null, '10.200.55.12');
+        $accounting->ingest('nas-closure-fin', 'closure-fin-2', 'Stop', 500000000, 0, 0, 0, 300, null, 'User-Request', null, '10.200.55.12');
+        $this->assertDatabaseHas('vouchers', ['id' => $voucherId, 'status' => 'EXHAUSTED']);
+        $this->patchJson($closurePath, $closure)->assertUnprocessable();
+        $billing->processPendingOutbox();
+
+        $journalCount = DB::table('journal_entries')->count();
+        $this->patchJson($closurePath, $closure)->assertOk()->assertJsonPath('data.customer.status', 'CLOSED');
+        $this->assertDatabaseHas('customer_wallets', ['user_id' => $customer->id, 'status' => 'FROZEN']);
+        $this->assertDatabaseHas('customer_card_purchases', ['id' => $purchaseId, 'user_id' => $customer->id, 'voucher_id' => $voucherId]);
+        $this->assertSame($journalCount, DB::table('journal_entries')->count());
     }
 
     public function test_atomic_card_purchase_server_pricing_idempotency_roaming_consumption_revenue_and_settlement_integrity(): void
