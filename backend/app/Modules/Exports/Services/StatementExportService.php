@@ -4,24 +4,33 @@ declare(strict_types=1);
 
 namespace App\Modules\Exports\Services;
 
+use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class StatementExportService
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly ExportScopeGuard $scopeGuard,
+    ) {}
 
     /**
      * Build a tenant-scoped CSV export of monthly statements with SHA-256 digest,
      * RFC 4180 quoting, spreadsheet formula-injection protection, and audit trail.
      *
-     * @param  array<int, int>|null  $allowedPartnerIds  null means global admin scope
      * @return array{job_id: int, job_uuid: string, row_count: int, content_sha256: string, csv: string}
      */
-    public function exportMonthlyStatementsCsv(int $actorUserId, ?array $allowedPartnerIds, ?int $filterPartnerId = null): array
+    public function exportMonthlyStatementsCsv(User $actor, ?int $filterPartnerId = null): array
     {
+        $scope = $this->scopeGuard->snapshot($actor, 'statements');
+        $allowedPartnerIds = $scope['partner_ids'];
+        if ($allowedPartnerIds !== null && ($allowedPartnerIds === [] || ($filterPartnerId !== null && ! in_array($filterPartnerId, $allowedPartnerIds, true)))) {
+            throw new AuthorizationException('Cannot export statements outside the authorized partner scope.');
+        }
         $query = DB::table('monthly_statements')->orderBy('id');
 
         if ($allowedPartnerIds !== null) {
@@ -56,11 +65,16 @@ final class StatementExportService
         $jobUuid = Str::uuid()->toString();
         $nowUtc = Carbon::now('UTC');
 
+        $this->scopeGuard->assertUnchanged($actor, 'statements', $scope);
+
         $jobId = DB::table('export_jobs')->insertGetId([
             'job_uuid' => $jobUuid,
-            'requested_by_user_id' => $actorUserId,
+            'requested_by_user_id' => $actor->id,
             'partner_id' => $filterPartnerId,
             'export_type' => 'MONTHLY_STATEMENT_CSV',
+            'report_type' => 'statements',
+            'allowed_partner_ids_json' => $allowedPartnerIds === null ? null : json_encode($allowedPartnerIds, JSON_THROW_ON_ERROR),
+            'allowed_agent_id' => $scope['agent_id'],
             'filters_json' => json_encode(['partner_id' => $filterPartnerId], JSON_THROW_ON_ERROR),
             'status' => 'COMPLETED',
             'row_count' => $rows->count(),
@@ -72,7 +86,7 @@ final class StatementExportService
 
         $this->audit->record(
             action: 'export.monthly_statements_csv',
-            actorUserId: $actorUserId,
+            actorUserId: (int) $actor->id,
             partnerId: $filterPartnerId,
             targetType: 'export_job',
             targetId: (string) $jobId,

@@ -29,6 +29,7 @@ final class ScopedQueryFilterService
      *
      * @param  array<string, mixed>  $input
      * @param  array<string, string>  $allowedSortMap  Maps public sort key => SQL column
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array{
      *     scope_mode: 'GLOBAL'|'PARTNER'|'AGENT',
      *     allowed_partner_ids: list<int>|null,
@@ -57,6 +58,7 @@ final class ScopedQueryFilterService
         string $defaultSortKey,
         string $defaultSortDir = 'desc',
         int $maxRangeDays = self::MAX_DATE_RANGE_DAYS,
+        ?array $expectedScope = null,
     ): array {
         $requestedPartnerId = isset($input['partner_id']) && $input['partner_id'] !== ''
             ? (int) $input['partner_id']
@@ -108,6 +110,16 @@ final class ScopedQueryFilterService
                 }
             } else {
                 throw new AuthorizationException('No authorized partner, agent, or administrative scope assigned.');
+            }
+        }
+
+        if ($expectedScope !== null) {
+            $actualPartnerIds = $scopeMode === 'AGENT' ? [] : $allowedPartnerIds;
+            if ($actualPartnerIds !== null) {
+                sort($actualPartnerIds);
+            }
+            if ($actualPartnerIds !== $expectedScope['partner_ids'] || $allowedAgentId !== $expectedScope['agent_id']) {
+                throw new AuthorizationException('Report query scope changed; submit a new export request.');
             }
         }
 

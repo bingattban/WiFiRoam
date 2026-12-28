@@ -33,6 +33,7 @@ final class BackgroundReportSchedulerService
         private readonly OoxmlSpreadsheetWriter $xlsxWriter,
         private readonly ArabicRtlPdfRenderer $pdfRenderer,
         private readonly AuditLogger $audit,
+        private readonly ExportScopeGuard $scopeGuard,
     ) {}
 
     /**
@@ -64,12 +65,21 @@ final class BackgroundReportSchedulerService
             throw new AuthorizationException('Account access is disabled in this release.');
         }
 
-        // Pre-verify authorization & filter validity immediately before queueing
-        $this->reports->generate($user, $reportType, array_merge($filters, ['page' => 1, 'per_page' => 1]));
+        if (! in_array(strtolower(trim($reportType)), AuthoritativeReportService::REPORT_TYPES, true)) {
+            throw new InvalidArgumentException("Unsupported report type: {$reportType}");
+        }
 
+        $scope = $this->scopeGuard->snapshot($user, $reportType);
+
+        // Pre-verify authorization & filter validity immediately before queueing
+        $this->reports->generate($user, $reportType, array_merge($filters, ['page' => 1, 'per_page' => 1]), $scope);
+
+        $this->scopeGuard->assertUnchanged($user, $reportType, $scope);
         $scopedKey = "u{$user->id}:{$reportType}:{$normalizedFormat}:".trim($idempotencyKey);
         $existing = DB::table('export_jobs')->where('idempotency_key', $scopedKey)->first();
         if ($existing !== null) {
+            $this->scopeGuard->assertUnchanged($user, $reportType, $this->scopeGuard->storedScope($existing));
+
             return [
                 'job_id' => (int) $existing->id,
                 'job_uuid' => (string) $existing->job_uuid,
@@ -82,8 +92,8 @@ final class BackgroundReportSchedulerService
 
         $nowUtc = Carbon::now('UTC');
         $jobUuid = Str::uuid()->toString();
-        $allowedPartnerIds = $user->hasGlobalTenantAccess() ? null : $user->authorizedPartnerIds();
-        $agentId = DB::table('agents')->where('user_id', $user->id)->value('id');
+        $allowedPartnerIds = $scope['partner_ids'];
+        $agentId = $scope['agent_id'];
         $primaryPartnerId = ($allowedPartnerIds !== null && $allowedPartnerIds !== [])
             ? $allowedPartnerIds[0]
             : (isset($filters['partner_id']) && $filters['partner_id'] !== '' ? (int) $filters['partner_id'] : null);
@@ -94,7 +104,7 @@ final class BackgroundReportSchedulerService
             'requested_by_user_id' => $user->id,
             'partner_id' => $primaryPartnerId,
             'allowed_partner_ids_json' => $allowedPartnerIds === null ? null : json_encode($allowedPartnerIds, JSON_THROW_ON_ERROR),
-            'allowed_agent_id' => $user->hasGlobalTenantAccess() ? null : ($agentId !== null ? (int) $agentId : null),
+            'allowed_agent_id' => $agentId,
             'export_type' => $normalizedFormat === 'XLSX' ? 'REPORT_XLSX' : 'REPORT_PDF',
             'report_type' => strtolower(trim($reportType)),
             'format' => $normalizedFormat,
@@ -161,18 +171,12 @@ final class BackgroundReportSchedulerService
                 throw new AuthorizationException('Requesting user is no longer active or authorized for portal access.');
             }
 
-            if (! $requester->hasGlobalTenantAccess() && $job->allowed_partner_ids_json !== null) {
-                $queuedPartnerIds = array_map('intval', (array) json_decode((string) $job->allowed_partner_ids_json, true));
-                $currentPartnerIds = $requester->authorizedPartnerIds();
-                if ($queuedPartnerIds !== [] && array_diff($queuedPartnerIds, $currentPartnerIds) !== []) {
-                    throw new AuthorizationException('Requesting user tenant scope changed before background job execution.');
-                }
-            }
-
             /** @var array<string, mixed> $filters */
             $filters = $job->filters_json !== null ? (array) json_decode((string) $job->filters_json, true) : [];
             $reportType = (string) ($job->report_type ?? 'statements');
             $format = strtoupper((string) ($job->format ?? 'XLSX'));
+            $scope = $this->scopeGuard->storedScope($job);
+            $this->scopeGuard->assertUnchanged($requester, $reportType, $scope);
 
             $perPage = 100;
             $maxPages = 100;
@@ -180,10 +184,11 @@ final class BackgroundReportSchedulerService
             $rows = [];
             $report = null;
             while ($page <= $maxPages) {
+                $this->scopeGuard->assertUnchanged($requester, $reportType, $scope);
                 $pageResult = $this->reports->generate($requester, $reportType, array_merge($filters, [
                     'page' => $page,
                     'per_page' => $perPage,
-                ]));
+                ]), $scope);
                 if ($report === null) {
                     $report = $pageResult;
                 }
@@ -228,6 +233,7 @@ final class BackgroundReportSchedulerService
             $sha256 = hash('sha256', $binary);
             $storagePath = "exports/{$job->job_uuid}.{$ext}";
             $fileName = "wifi-roam-scheduled-{$reportType}-{$nowUtc->format('Ymd-His')}.{$ext}";
+            $this->scopeGuard->assertUnchanged($requester, $reportType, $scope);
             Storage::disk('local')->put($storagePath, $binary);
 
             $rawToken = bin2hex(random_bytes(24));
@@ -295,25 +301,7 @@ final class BackgroundReportSchedulerService
             throw new InvalidArgumentException('Export job not found.');
         }
 
-        if (! $user->hasGlobalTenantAccess()) {
-            $userPartnerIds = $user->authorizedPartnerIds();
-            $userAgentId = DB::table('agents')->where('user_id', $user->id)->value('id');
-            $jobPartnerIds = $job->allowed_partner_ids_json !== null
-                ? json_decode((string) $job->allowed_partner_ids_json, true)
-                : null;
-
-            if (is_array($jobPartnerIds) && $jobPartnerIds !== []) {
-                if (array_intersect($userPartnerIds, array_map('intval', $jobPartnerIds)) === []) {
-                    throw new AuthorizationException('Cannot inspect another partner export job.');
-                }
-            } elseif ($job->allowed_agent_id !== null) {
-                if ($userAgentId === null || (int) $userAgentId !== (int) $job->allowed_agent_id) {
-                    throw new AuthorizationException('Cannot inspect another agent export job.');
-                }
-            } elseif ((int) $job->requested_by_user_id !== (int) $user->id) {
-                throw new AuthorizationException('Not authorized to inspect this export job.');
-            }
-        }
+        $this->scopeGuard->assertCanRead($user, $job);
 
         return [
             'job_id' => (int) $job->id,

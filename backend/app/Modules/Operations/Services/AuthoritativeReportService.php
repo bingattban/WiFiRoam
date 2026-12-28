@@ -43,11 +43,12 @@ final class AuthoritativeReportService
 
     /**
      * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      *
      * @throws AuthorizationException
      */
-    public function generate(User $user, string $reportType, array $input): array
+    public function generate(User $user, string $reportType, array $input, ?array $expectedScope = null): array
     {
         $type = strtolower(trim($reportType));
         if (! in_array($type, self::REPORT_TYPES, true)) {
@@ -57,21 +58,26 @@ final class AuthoritativeReportService
         $this->authorizeReportType($user, $type);
 
         return match ($type) {
-            'consumption' => $this->consumptionReport($user, $input),
-            'user_activity' => $this->userActivityReport($user, $input),
-            'sessions' => $this->sessionsReport($user, $input),
-            'sales' => $this->salesReport($user, $input),
-            'commissions' => $this->commissionsReport($user, $input),
-            'entitlements' => $this->entitlementsReport($user, $input),
-            'statements' => $this->statementsReport($user, $input),
+            'consumption' => $this->consumptionReport($user, $input, $expectedScope),
+            'user_activity' => $this->userActivityReport($user, $input, $expectedScope),
+            'sessions' => $this->sessionsReport($user, $input, $expectedScope),
+            'sales' => $this->salesReport($user, $input, $expectedScope),
+            'commissions' => $this->commissionsReport($user, $input, $expectedScope),
+            'entitlements' => $this->entitlementsReport($user, $input, $expectedScope),
+            'statements' => $this->statementsReport($user, $input, $expectedScope),
         };
     }
 
     /**
      * @throws AuthorizationException
      */
-    private function authorizeReportType(User $user, string $type): void
+    public function authorizeReportType(User $user, string $type): void
     {
+        if (! in_array($type, self::REPORT_TYPES, true) || ! $user->isActiveAccount()
+            || ! in_array($user->portalLayer(), ['ADMINISTRATION', 'PARTNER_READ_ONLY', 'DEFERRED_AGENT'], true)) {
+            throw new AuthorizationException('Report access is not authorized.');
+        }
+
         if ($user->hasGlobalTenantAccess()) {
             // Support agents & network ops cannot access central financial reports
             if (in_array($type, self::FINANCIAL_REPORTS, true) && ! $user->canManageFinance()) {
@@ -82,7 +88,7 @@ final class AuthoritativeReportService
         }
 
         $hasPartnerScope = $user->authorizedPartnerIds() !== [];
-        $hasAgentScope = DB::table('agents')->where('user_id', $user->id)->exists();
+        $hasAgentScope = $user->portalLayer() === 'DEFERRED_AGENT' && DB::table('agents')->where('user_id', $user->id)->exists();
 
         if (in_array($type, ['sales', 'commissions'], true)) {
             if (! $hasAgentScope) {
@@ -102,9 +108,10 @@ final class AuthoritativeReportService
      * 1. Network consumption strictly from `accepted_usage_records` (NEVER raw_accounting_observations).
      *
      * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function consumptionReport(User $user, array $input): array
+    private function consumptionReport(User $user, array $input, ?array $expectedScope): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -116,6 +123,7 @@ final class AuthoritativeReportService
                 'delta_seconds' => 'accepted_usage_records.delta_seconds',
             ],
             defaultSortKey: 'observed_at_utc',
+            expectedScope: $expectedScope,
         );
 
         $query = DB::table('accepted_usage_records')
@@ -165,9 +173,10 @@ final class AuthoritativeReportService
      * 2. User / voucher activity distinguishing confirmed vs reserved (pending) vs uncertain (estimated).
      *
      * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function userActivityReport(User $user, array $input): array
+    private function userActivityReport(User $user, array $input, ?array $expectedScope): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -180,6 +189,7 @@ final class AuthoritativeReportService
                 'first_activity_at_utc' => 'vouchers.activated_at_utc',
             ],
             defaultSortKey: 'voucher_id',
+            expectedScope: $expectedScope,
         );
 
         if ($f['allowed_partner_ids'] !== null || $f['filter_partner_id'] !== null || $f['filter_network_id'] !== null) {
@@ -363,9 +373,10 @@ final class AuthoritativeReportService
      * 3. Roaming sessions distinguishing closed/confirmed vs active/pending vs uncertain.
      *
      * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function sessionsReport(User $user, array $input): array
+    private function sessionsReport(User $user, array $input, ?array $expectedScope): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -377,6 +388,7 @@ final class AuthoritativeReportService
                 'state' => 'roaming_sessions.state',
             ],
             defaultSortKey: 'started_at_utc',
+            expectedScope: $expectedScope,
         );
 
         $query = DB::table('roaming_sessions')
@@ -436,9 +448,10 @@ final class AuthoritativeReportService
      * 4. Voucher sales strictly from `sales_orders` + `refund_requests` (agent-isolated).
      *
      * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function salesReport(User $user, array $input): array
+    private function salesReport(User $user, array $input, ?array $expectedScope): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -450,6 +463,7 @@ final class AuthoritativeReportService
                 'commission_amount' => 'sales_orders.commission_amount',
             ],
             defaultSortKey: 'sold_at_utc',
+            expectedScope: $expectedScope,
         );
 
         $query = DB::table('sales_orders')
@@ -520,9 +534,10 @@ final class AuthoritativeReportService
      * 5. Agent commissions distinguishing EARNED (pending payout) vs PAID vs REVERSED.
      *
      * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function commissionsReport(User $user, array $input): array
+    private function commissionsReport(User $user, array $input, ?array $expectedScope): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -534,6 +549,7 @@ final class AuthoritativeReportService
                 'status' => 'agent_commission_records.status',
             ],
             defaultSortKey: 'id',
+            expectedScope: $expectedScope,
         );
 
         $query = DB::table('agent_commission_records')
@@ -595,9 +611,10 @@ final class AuthoritativeReportService
      * 6. Partner entitlements from `partner_entitlements` (ledger-backed, partner-isolated).
      *
      * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function entitlementsReport(User $user, array $input): array
+    private function entitlementsReport(User $user, array $input, ?array $expectedScope): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -609,6 +626,7 @@ final class AuthoritativeReportService
                 'billable_bytes' => 'partner_entitlements.billable_bytes',
             ],
             defaultSortKey: 'id',
+            expectedScope: $expectedScope,
         );
 
         $query = DB::table('partner_entitlements')
@@ -670,9 +688,10 @@ final class AuthoritativeReportService
      * 7. Monthly statements distinguishing confirmed (RECONCILED/ARCHIVED) vs pending (OPEN/UNDER_REVIEW) vs paid.
      *
      * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function statementsReport(User $user, array $input): array
+    private function statementsReport(User $user, array $input, ?array $expectedScope): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -685,6 +704,7 @@ final class AuthoritativeReportService
                 'lifecycle_status' => 'monthly_statements.lifecycle_status',
             ],
             defaultSortKey: 'id',
+            expectedScope: $expectedScope,
         );
 
         $query = DB::table('monthly_statements')

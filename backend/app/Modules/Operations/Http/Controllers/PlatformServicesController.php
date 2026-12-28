@@ -11,6 +11,7 @@ use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Exports\Services\StatementExportService;
 use App\Modules\Operations\Services\NotificationDispatchService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -154,23 +155,11 @@ final class PlatformServicesController extends Controller
         ]);
 
         $requestedPartnerId = isset($validated['partner_id']) ? (int) $validated['partner_id'] : null;
-        $allowedPartnerIds = null;
-
-        if (! $user->hasGlobalTenantAccess()) {
-            $allowedPartnerIds = $user->authorizedPartnerIds();
-            if ($allowedPartnerIds === []) {
-                return ApiResponse::error('FORBIDDEN_TENANT_SCOPE', 'No partner scope assigned.', 403, [], $request);
-            }
-            if ($requestedPartnerId !== null && ! in_array($requestedPartnerId, $allowedPartnerIds, true)) {
-                return ApiResponse::error('FORBIDDEN_CROSS_TENANT', 'Cannot export statements for another partner.', 403, [], $request);
-            }
+        try {
+            $result = $this->exports->exportMonthlyStatementsCsv($user, $requestedPartnerId);
+        } catch (AuthorizationException $e) {
+            return ApiResponse::error('FORBIDDEN_CROSS_TENANT', $e->getMessage(), 403, [], $request);
         }
-
-        $result = $this->exports->exportMonthlyStatementsCsv(
-            actorUserId: (int) $user->id,
-            allowedPartnerIds: $allowedPartnerIds,
-            filterPartnerId: $requestedPartnerId,
-        );
 
         return ApiResponse::ok($result, 200, $request);
     }

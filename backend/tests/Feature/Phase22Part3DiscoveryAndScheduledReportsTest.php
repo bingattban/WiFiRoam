@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Exports\Jobs\GenerateScopedReportJob;
 use App\Modules\Exports\Services\BackgroundReportSchedulerService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -484,6 +485,41 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
         $this->getJson("/api/v1/exports/jobs/{$jobUuid}")
             ->assertStatus(403)
             ->assertJsonPath('error.code', 'FORBIDDEN_CROSS_TENANT');
+
+        // A queued report must not expand to a newly granted partner or execute after losing one.
+        Sanctum::actingAs($partnerUserA);
+        $changedJobId = (int) $this->postJson('/api/v1/exports/reports/statements/async', [
+            'format' => 'xlsx',
+            'idempotency_key' => 'stmt-scope-expansion',
+        ])->assertAccepted()->json('data.job_id');
+        DB::table('tenant_memberships')->insert([
+            'user_id' => $partnerUserA->id,
+            'partner_id' => $partnerB,
+            'role_id' => $partnerRoleId,
+            'status' => 'ACTIVE',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+        $revokedJobId = (int) $this->postJson('/api/v1/exports/reports/statements/async', [
+            'format' => 'xlsx',
+            'idempotency_key' => 'stmt-scope-revocation',
+        ])->assertAccepted()->json('data.job_id');
+
+        try {
+            $scheduler->executeQueuedJob($changedJobId);
+            $this->fail('A queued export must not expand its recorded scope.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('export_jobs', ['id' => $changedJobId, 'status' => 'FAILED', 'storage_path' => null]);
+        }
+
+        DB::table('tenant_memberships')->where('user_id', $partnerUserA->id)
+            ->where('partner_id', $partnerB)->update(['status' => 'SUSPENDED']);
+        try {
+            $scheduler->executeQueuedJob($revokedJobId);
+            $this->fail('A queued export must not run after its scope was revoked.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseHas('export_jobs', ['id' => $revokedJobId, 'status' => 'FAILED', 'storage_path' => null]);
+        }
 
         // 6. Retention purge deletes expired files and marks job EXPIRED
         $storagePath = (string) DB::table('export_jobs')->where('id', $jobId)->value('storage_path');
