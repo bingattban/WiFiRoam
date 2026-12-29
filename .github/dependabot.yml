@@ -4,6 +4,13 @@ updates:
     directory: "/backend"
     schedule:
       interval: "weekly"
+    # Pint 1.33 requires PHP 8.3; keep the qualified 1.30 patch series.
+    # Ignore only routine SemVer update types, never entire versions/security alerts.
+    ignore:
+      - dependency-name: "laravel/pint"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     groups:
       backend-minor-patch:
         applies-to: version-updates

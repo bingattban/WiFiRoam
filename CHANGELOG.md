@@ -6,6 +6,8 @@
 - Steps 06.4 / 07.6: Restrict routine npm version updates to compatible-major patch/minor candidates while retaining security updates and all Core/Release checks. Major toolchain migrations require coordinated review; no manifest or lockfile changes.
 - Step 22.5 / visual voucher print: Retry a failed Chromium invocation once within the existing 30-second budget using a fresh private workspace. Record only safe failure categories/exit status (not document contents or credentials), and still fail closed if no valid PDF is produced. Extend the existing exports domain test with transient real-Chromium recovery and persistent failure cases.
 
+- Steps 06.4 / 07.6: Reject incompatible Pint update #97 (requires PHP 8.3). Retain all existing package versions, constrain Pint to the qualified 1.30 patch series, resolve Composer for PHP 8.2.37, and validate lock freshness plus real platform requirements in existing CI install steps. Keep Dependabot groups and security updates; no PHP upgrade or dependency-audit bypass.
+
 ## [Unreleased] - 2026-12-25 — Stage 14 Final Verification, CI/CD & Release Qualification (Stages 01–14)
 
 ### Added & Verified
