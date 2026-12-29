@@ -96,7 +96,7 @@ final class DeviceAvailabilityService
             'router_status' => $routerStatus,
             'vpn_status' => $vpnStatus,
             'availability_state' => $state,
-            'last_verified_contact_utc' => $ageSeconds !== null ? $lastSeen?->toIso8601String() : null,
+            'last_verified_contact_utc' => $ageSeconds !== null ? $lastSeen->toIso8601String() : null,
             'seconds_since_contact' => $ageSeconds,
             'stale_threshold_seconds' => self::STALE_THRESHOLD_SECONDS,
             'contact_source' => $ageSeconds !== null ? (string) $router->last_radius_contact_source : 'NONE',
