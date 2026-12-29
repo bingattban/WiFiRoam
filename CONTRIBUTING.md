@@ -10,6 +10,8 @@ Wi-Fi Roam follows a mobile-managed, AI-led GitHub workflow governed by `docs/go
 - `docs/<phase-step-slug>`: Documentation, architecture, and governance updates.
 - `release/<version>`: Release preparation when applicable.
 
+Batch related changes within the owner-authorized scope before opening/updating one PR. Both Linux CI workflows automatically start together for each PR candidate, not for intermediate branch pushes. Manual workflow dispatch remains available. Do not merge across unapproved roadmap gates, skip required checks, or publish a release before its tests and artifact validation succeed.
+
 ## Commit Conventions
 
 Use **Conventional Commits** referencing the roadmap step ID when applicable:

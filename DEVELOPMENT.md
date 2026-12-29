@@ -67,7 +67,13 @@ docker compose down          # Preserves mariadb_data volume
 | :--- | :--- | :--- |
 | **GitHub.dev (`github.dev/bingattban/WiFiRoam`)** | Browser-based code/docs editing, diff review, and commits from mobile or tablet | **Editing only** — cannot run PHP, MariaDB, FreeRADIUS, or Docker services |
 | **GitHub Codespaces / Dev Container (`.devcontainer/devcontainer.json`)** | Full Linux terminal, PHP 8.2, Node 22, Docker-in-Docker, Pint/Larastan/PHPUnit/Vitest | Consumes Codespaces quota if run on paid minutes; monitor free-tier quota |
-| **GitHub Actions (`.github/workflows/ci.yml`)** | Automated verification on every push/PR against live MariaDB `10.11.19` | No access to physical MikroTik RouterOS hardware |
+| **GitHub Actions (`.github/workflows/ci.yml`)** | Parallel Linux Core/Release on each PR candidate and push to `main`, with live MariaDB `10.11.19`; manual dispatch supported | No access to physical MikroTik RouterOS hardware |
+
+
+### 2.1 Batched candidate verification
+- Collect related, owner-authorized changes on the same isolated branch before opening/updating a PR. Intermediate branch pushes do not start duplicate full workflows; use manual dispatch when an early full check is needed.
+- Opening a PR or pushing its next candidate starts Linux Core and Linux Release concurrently. Independent backend, frontend, infrastructure and installer jobs run in parallel; the serial MariaDB group and artifact gates retain their required order.
+- Release packaging starts only after all six Release verification jobs pass. Main requires all 15 existing status checks on the exact up-to-date candidate. Post-merge `main` validation and version-tag Release validation remain enabled. Never merge a failed or incomplete candidate.
 
 ---
 
