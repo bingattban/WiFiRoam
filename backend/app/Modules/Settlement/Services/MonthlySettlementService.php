@@ -483,6 +483,10 @@ final class MonthlySettlementService
                     return $assertReplay($existing);
                 }
 
+                if ($sourceEventType === 'LATE_ACCEPTED_USAGE' || str_starts_with(strtolower($resolvedKey), 'late-usage:')) {
+                    throw new DomainException('LATE_USAGE_BILLING_REQUIRED: Accepted usage must be processed by the authoritative usage billing flow.');
+                }
+
                 if (! $origin || ! in_array($origin->lifecycle_status, ['RECONCILED', 'ARCHIVED'], true)) {
                     throw new DomainException('Late adjustments must reference a RECONCILED or ARCHIVED origin statement.');
                 }

@@ -53,6 +53,7 @@ final class BillingReconciliationService
 
                 DB::table('outbox_events')
                     ->where('idempotency_key', 'usage:'.$usageId)
+                    ->where('status', '!=', 'COMPLETED')
                     ->update([
                         'status' => 'NEEDS_REVIEW',
                         'attempts' => DB::raw('attempts + 1'),

@@ -109,24 +109,31 @@ final class WalletFundingConcurrencyAndRollbackTest extends TestCase
         $journal = DB::table('journal_entries')->where('id', $approval['transaction']['journal_entry_id'])->firstOrFail();
         $journalLines = DB::table('journal_lines')->where('journal_entry_id', $journal->id)->orderBy('id')->get()->all();
 
-        // These are the only two migration additions between the audit
-        // baseline and the current candidate. Reverse only absent/null data
+        // Reverse the additive migration delta only on disposable fixtures.
+        // The late-usage link is empty here; no historical link is removed.
+        // Reverse only absent/null data
         // in the fixture, then apply the real migration implementations.
         $evidenceMigration = require database_path('migrations/2026_12_28_000001_add_evidence_reference_to_customer_account_modification_requests.php');
         $fingerprintMigration = require database_path('migrations/2026_12_29_000001_add_recharge_approval_payload_hash.php');
+        $lateLinkMigration = require database_path('migrations/2026_12_29_000002_link_late_usage_adjustments_to_entitlements.php');
         try {
+            $lateLinkMigration->down();
             $fingerprintMigration->down();
             $evidenceMigration->down();
             $this->assertFalse(Schema::hasColumn('customer_wallet_recharge_requests', 'approval_payload_hash'));
             $this->assertFalse(Schema::hasColumn('customer_account_modification_requests', 'evidence_reference'));
             $evidenceMigration->up();
             $fingerprintMigration->up();
+            $lateLinkMigration->up();
         } finally {
             if (! Schema::hasColumn('customer_account_modification_requests', 'evidence_reference')) {
                 $evidenceMigration->up();
             }
             if (! Schema::hasColumn('customer_wallet_recharge_requests', 'approval_payload_hash')) {
                 $fingerprintMigration->up();
+            }
+            if (! Schema::hasColumn('statement_adjustments', 'linked_entitlement_id')) {
+                $lateLinkMigration->up();
             }
         }
 

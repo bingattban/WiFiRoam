@@ -206,7 +206,7 @@ final class PartnerStatementProjectionService
             ->where('origin.partner_id', $partnerId)
             ->where('sa.target_open_period_id', $accountingPeriodId)
             ->where('sa.currency_code', $currencyCode)
-            ->select(['sa.id', 'sa.delta_amount', 'sa.journal_entry_id'])
+            ->select(['sa.id', 'sa.delta_amount', 'sa.journal_entry_id', 'sa.linked_entitlement_id'])
             ->orderBy('sa.id')
             ->get();
 
@@ -214,7 +214,10 @@ final class PartnerStatementProjectionService
         $evidenceAdjustments = [];
         foreach ($adjustmentRows as $adj) {
             $delta = bcadd((string) $adj->delta_amount, '0', 4);
-            $adjustmentsAmount = bcadd($adjustmentsAmount, $delta, 4);
+            // Usage-linked history is already included in the entitlement rows.
+            if ($adj->linked_entitlement_id === null) {
+                $adjustmentsAmount = bcadd($adjustmentsAmount, $delta, 4);
+            }
             $evidenceAdjustments[] = [
                 'id' => (int) $adj->id,
                 'delta' => $delta,

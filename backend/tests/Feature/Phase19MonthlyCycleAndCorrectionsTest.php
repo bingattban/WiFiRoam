@@ -263,7 +263,7 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             'delta_amount' => 75.5,
             'reason_code' => 'LATE_ACCOUNTING_USAGE',
             'idempotency_key' => 'late-report-2026-10-evt-991',
-            'source_event_type' => 'LATE_ACCEPTED_USAGE',
+            'source_event_type' => 'FINANCIAL_DISCREPANCY',
             'source_event_id' => '991',
             'explanation_text' => 'Delayed router Stop packet received after October archive.',
         ];
@@ -303,7 +303,7 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             ['target_open_period_id' => (int) $decPeriod->id],
             ['delta_amount' => 76.5],
             ['reason_code' => 'DIFFERENT_REASON'],
-            ['source_event_type' => 'FINANCIAL_DISCREPANCY'],
+            ['source_event_type' => 'EXTERNAL_EVIDENCE'],
             ['source_event_id' => '992'],
             ['explanation_text' => 'Different explanation.'],
         ] as $conflict) {
@@ -370,6 +370,8 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $octPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2026-10-31 20:00:00', 'UTC')); // 23:00 Asia/Aden
         $novPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2026-10-31 21:30:00', 'UTC')); // 00:30 Nov 1 Asia/Aden
 
+        app(TariffManagerService::class)->publishPlatformCommissionRule('10.0000', '0.0000', 'YER', Carbon::parse('2026-10-01', 'UTC'), $this->partnerAId);
+
         // Case A: Session spanning month-end WITH measured interim before midnight (Oct) + Stop after midnight (Nov)
         $vSplit = $this->createFundedVoucher('B198-SPLIT');
         $sessionSplitId = $this->createSessionRow(
@@ -429,7 +431,7 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $lateUsageId = $this->insertAcceptedUsage($sessionSplitId, $vSplit, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 500_000_000, Carbon::parse('2026-10-31 20:59:00', 'UTC'), 'Stop');
         $firstReconcile = $crossMonth->reconcileLateAcceptedUsageAfterArchival($lateUsageId, (int) $novPeriod->id, (int) $this->financeAdmin->id);
         $this->assertFalse($firstReconcile['duplicate_prevented']);
-        $this->assertSame('50.0000', $firstReconcile['delta_amount']);
+        $this->assertSame('45.0000', $firstReconcile['delta_amount']);
 
         // Replay of the exact same late accepted usage does NOT create a second adjustment
         $replayReconcile = $crossMonth->reconcileLateAcceptedUsageAfterArchival($lateUsageId, (int) $novPeriod->id, (int) $this->financeAdmin->id);
@@ -443,6 +445,90 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         } catch (DomainException $e) {
             $this->assertStringContainsString('different payload', $e->getMessage());
         }
+
+        $entitlement = DB::table('partner_entitlements')->where('accepted_usage_id', $lateUsageId)->firstOrFail();
+        $this->assertSame('50.0000', (string) $entitlement->gross_amount);
+        $this->assertSame('5.0000', (string) $entitlement->platform_commission_amount);
+        $this->assertSame((int) $entitlement->id, $billing->processAcceptedUsage($lateUsageId));
+        $this->assertDatabaseHas('statement_adjustments', [
+            'id' => $firstReconcile['adjustment_id'],
+            'linked_entitlement_id' => $entitlement->id,
+            'journal_entry_id' => $entitlement->journal_entry_id,
+        ]);
+        $this->assertDatabaseMissing('journal_entries', ['event_type' => 'PRIOR_PERIOD_STATEMENT_ADJUSTMENT']);
+        $this->assertSame(1, DB::table('partner_entitlements')->where('accepted_usage_id', $lateUsageId)->count());
+
+        // A second genuinely accepted event enters through the real durable outbox.
+        $vLate = $this->createFundedVoucher('B198-LATE-A2');
+        $lateSession = $this->createSessionRow($vLate, $this->partnerAId, $this->networkA2Id, $this->routerA2Id, Carbon::parse('2026-10-30 10:00:00', 'UTC'), Carbon::parse('2026-10-30 10:10:00', 'UTC'), 100_000_000);
+        $autoUsageId = $this->insertAcceptedUsage($lateSession, $vLate, $this->partnerAId, $this->networkA2Id, $this->routerA2Id, 100_000_000, Carbon::parse('2026-10-30 10:10:00', 'UTC'));
+        DB::table('outbox_events')->insert([
+            'event_uuid' => Str::uuid()->toString(),
+            'event_type' => 'usage.accepted.v1',
+            'idempotency_key' => 'usage:'.$autoUsageId,
+            'payload_json' => json_encode(['accepted_usage_id' => $autoUsageId], JSON_THROW_ON_ERROR),
+            'status' => 'PENDING',
+        ]);
+        $this->travelTo(Carbon::parse('2026-11-20 12:00:00', 'UTC'));
+        try {
+            $this->assertSame(1, $billing->processPendingOutbox());
+            $this->assertSame(0, $billing->processPendingOutbox());
+        } finally {
+            $this->travelBack();
+        }
+        $this->assertDatabaseHas('outbox_events', ['idempotency_key' => 'usage:'.$autoUsageId, 'status' => 'COMPLETED']);
+        $auto = DB::table('partner_entitlements')->where('accepted_usage_id', $autoUsageId)->firstOrFail();
+        $this->assertSame('9.0000', (string) $auto->net_partner_amount);
+        $this->assertSame((int) $novPeriod->id, (int) $auto->accounting_period_id);
+        $this->assertDatabaseHas('statement_adjustments', [
+            'linked_entitlement_id' => $auto->id,
+            'journal_entry_id' => $auto->journal_entry_id,
+            'created_by_user_id' => null,
+        ]);
+        $this->assertSame(2, DB::table('statement_adjustments')->whereNotNull('linked_entitlement_id')->count());
+
+        $novStmtId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $novPeriod->id, 'YER');
+        $summary = app(SettlementEngineService::class)->calculatePayableSummary($novStmtId);
+        $this->assertSame('369.0000', $summary['net_payable_amount']);
+        $this->assertFalse($summary['network_allocation_review_required']);
+        $this->assertSame('360.0000', $summary['network_allocations'][0]['confirmed_entitlement_amount']);
+        $this->assertSame('9.0000', $summary['network_allocations'][1]['confirmed_entitlement_amount']);
+        $this->assertTrue(app(LedgerQueryService::class)->trialBalance(null, 'YER')['is_balanced']);
+
+        $analysis = $crossMonth->analyzeSessionCrossMonthAttribution($sessionSplitId);
+        $this->assertSame(1_500_000_000, $analysis['period_allocations'][0]['measured_accepted_bytes']);
+        $this->assertSame(1_000_000_000, $analysis['period_allocations'][0]['confirmed_posted_bytes']);
+        $this->assertSame(2_500_000_000, $analysis['period_allocations'][1]['confirmed_posted_bytes']);
+        $this->assertTrue($analysis['reconciled_without_loss_or_duplication']);
+
+        // An old standalone correction cannot be converted by inventing
+        // provenance or posting the usage a second time.
+        $legacyUsageId = $this->insertAcceptedUsage($lateSession, $vLate, $this->partnerAId, $this->networkA2Id, $this->routerA2Id, 100_000_000, Carbon::parse('2026-10-30 10:11:00', 'UTC'));
+        $before = DB::table('journal_entries')->count();
+        $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", [
+            'target_open_period_id' => (int) $novPeriod->id,
+            'delta_amount' => '10.0000',
+            'reason_code' => 'LATE_ACCOUNTING_USAGE',
+            'idempotency_key' => 'manual-late-duplicate',
+            'source_event_type' => 'LATE_ACCEPTED_USAGE',
+            'source_event_id' => (string) $legacyUsageId,
+        ])->assertStatus(422);
+        $this->assertSame($before, DB::table('journal_entries')->count());
+
+        $legacyAdjustmentId = $settlement->postLateAdjustment($octStmtId, (int) $novPeriod->id, '10.0000', 'LEGACY_FIXTURE', (int) $this->financeAdmin->id, 'legacy-fixture');
+        DB::table('statement_adjustments')->where('id', $legacyAdjustmentId)->update([
+            'idempotency_key' => 'late-usage:'.$legacyUsageId,
+            'source_event_type' => 'LATE_ACCEPTED_USAGE',
+            'source_event_id' => (string) $legacyUsageId,
+        ]);
+        try {
+            $billing->processAcceptedUsage($legacyUsageId);
+            $this->fail('Legacy standalone correction must require review.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('LEGACY_LATE_USAGE_REVIEW_REQUIRED', $e->getMessage());
+        }
+        $this->assertDatabaseMissing('partner_entitlements', ['accepted_usage_id' => $legacyUsageId]);
+        $this->assertSame($before + 1, DB::table('journal_entries')->count());
 
         // October archive untouched
         $this->assertSame($octArchiveSha, (string) DB::table('statement_archives')->where('monthly_statement_id', $octStmtId)->value('snapshot_sha256'));
@@ -605,7 +691,7 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             reasonCode: 'LATE_ACCOUNTING_USAGE',
             actorUserId: (int) $this->financeAdmin->id,
             idempotencyKey: 'qual-late-adj-1',
-            sourceEventType: 'LATE_ACCEPTED_USAGE',
+            sourceEventType: 'FINANCIAL_DISCREPANCY',
             sourceEventId: 'qual-evt-1',
         );
 

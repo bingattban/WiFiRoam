@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Services;
 
+use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\AccountingPeriodService;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use DomainException;
@@ -21,22 +22,43 @@ final class UsageBillingService
         private readonly TariffManagerService $tariffs,
         private readonly BillingRoundingAggregatorService $rounding,
         private readonly BillingAnomalyHoldService $anomalyHolds,
+        private readonly AuditLogger $audit,
     ) {}
 
     /**
      * Price an accepted_usage_record using the immutable APPROVED tariff_version active at observed_at_utc,
      * applying cumulative exact rounding and optional platform commission split (Phase 17.1-17.4 / A19, A24, A25, A28, A29).
      */
-    public function processAcceptedUsage(int $acceptedUsageId): ?int
+    public function processAcceptedUsage(int $acceptedUsageId, ?int $lateTargetPeriodId = null, ?int $actorUserId = null, ?string $explanationText = null): ?int
     {
-        return DB::transaction(function () use ($acceptedUsageId): ?int {
+        return DB::transaction(function () use ($acceptedUsageId, $lateTargetPeriodId, $actorUserId, $explanationText): ?int {
             $usage = DB::table('accepted_usage_records')->where('id', $acceptedUsageId)->lockForUpdate()->first();
             if (! $usage) {
                 throw new DomainException('Accepted usage record not found.');
             }
 
-            $existing = DB::table('partner_entitlements')->where('accepted_usage_id', $acceptedUsageId)->first();
+            // Legacy standalone adjustments cannot be safely converted into a
+            // usage posting; retain them for authorized financial reconciliation.
+            $legacyAdjustment = DB::table('statement_adjustments')
+                ->where(function ($query) use ($acceptedUsageId): void {
+                    $query->where('idempotency_key', 'late-usage:'.$acceptedUsageId)
+                        ->orWhere(function ($source) use ($acceptedUsageId): void {
+                            $source->where('source_event_type', 'LATE_ACCEPTED_USAGE')->where('source_event_id', (string) $acceptedUsageId);
+                        });
+                })->whereNull('linked_entitlement_id')->sharedLock()->exists();
+            if ($legacyAdjustment) {
+                throw new DomainException('LEGACY_LATE_USAGE_REVIEW_REQUIRED: Existing standalone correction must be reconciled before billing.');
+            }
+
+            $existing = DB::table('partner_entitlements')->where('accepted_usage_id', $acceptedUsageId)->sharedLock()->first();
             if ($existing) {
+                if ($lateTargetPeriodId !== null) {
+                    $link = DB::table('statement_adjustments')->where('linked_entitlement_id', $existing->id)->sharedLock()->first();
+                    if (! $link || (int) $link->target_open_period_id !== $lateTargetPeriodId
+                        || ($explanationText !== null && $link->explanation_text !== trim($explanationText))) {
+                        throw new DomainException('Late accepted usage already posted with a different payload or period.');
+                    }
+                }
                 $this->markOutboxCompleted($acceptedUsageId);
 
                 return (int) $existing->id;
@@ -111,8 +133,25 @@ final class UsageBillingService
                 return null;
             }
 
-            $period = $this->periods->resolveOrCreateForUtc($observedAt);
+            $originPeriod = $this->periods->resolveOrCreateForUtc($observedAt);
             $currency = (string) $tariff->currency_code;
+            // Serialize statement generation with the same partner parent row.
+            DB::table('partners')->where('id', $usage->partner_id)->sharedLock()->firstOrFail();
+            $originStatement = DB::table('monthly_statements')
+                ->where('partner_id', $usage->partner_id)->where('accounting_period_id', $originPeriod->id)
+                ->lockForUpdate()->first();
+            $lateOrigin = $originStatement && ($originStatement->lifecycle_status === 'ARCHIVED'
+                || ($lateTargetPeriodId !== null && $originStatement->lifecycle_status === 'RECONCILED')) ? $originStatement : null;
+            if ($lateTargetPeriodId !== null && ! $lateOrigin) {
+                throw new DomainException('Late usage requires a reconciled or archived origin statement.');
+            }
+            $period = $originPeriod;
+            if ($lateOrigin) {
+                if ((string) $lateOrigin->currency_code !== $currency) {
+                    throw new DomainException('Late usage currency does not match the origin statement.');
+                }
+                $period = $this->resolveLateTargetPeriod($originPeriod, (int) $usage->partner_id, $currency, $lateTargetPeriodId);
+            }
 
             $commissionRule = $this->tariffs->resolvePlatformCommissionAt($observedAt, $currency, (int) $usage->partner_id, (int) $packageVersion->package_id);
             $split = $this->rounding->splitPlatformCommission(
@@ -229,6 +268,12 @@ final class UsageBillingService
                 'cumulative_calculation' => $calc,
             ];
 
+            if ($lateOrigin) {
+                $snapshot['late_origin_statement_id'] = (int) $lateOrigin->id;
+                $snapshot['observed_accounting_period_id'] = (int) $originPeriod->id;
+                $snapshot['observed_at_utc'] = (string) $usage->observed_at_utc;
+            }
+
             $idempotencyKey = 'entitlement:usage:'.$acceptedUsageId;
             $journalEntryId = $this->ledger->postEntry(
                 idempotencyKey: 'je:'.$idempotencyKey,
@@ -239,7 +284,8 @@ final class UsageBillingService
                 lines: $journalLines,
                 accountingPeriodId: (int) $period->id,
                 currencyCode: $currency,
-                postedAtUtc: $observedAt,
+                createdByUserId: $actorUserId,
+                postedAtUtc: $lateOrigin ? Carbon::now('UTC') : $observedAt,
                 auditMetadata: $snapshot,
             );
 
@@ -265,6 +311,35 @@ final class UsageBillingService
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+
+            if ($lateOrigin) {
+                // The adjustment is a history link to this very entitlement
+                // and journal, never a second financial posting.
+                $adjustmentId = DB::table('statement_adjustments')->insertGetId([
+                    'idempotency_key' => 'late-usage:'.$acceptedUsageId,
+                    'origin_statement_id' => $lateOrigin->id,
+                    'origin_accounting_period_id' => $originPeriod->id,
+                    'target_open_period_id' => $period->id,
+                    'reason_code' => 'LATE_ACCOUNTING_USAGE',
+                    'source_event_type' => 'LATE_ACCEPTED_USAGE',
+                    'source_event_id' => (string) $acceptedUsageId,
+                    'explanation_text' => $explanationText !== null ? trim($explanationText) : "Late accepted usage #{$acceptedUsageId} observed in {$originPeriod->period_code}.",
+                    'delta_amount' => $netPartnerAmount,
+                    'currency_code' => $currency,
+                    'journal_entry_id' => $journalEntryId,
+                    'linked_entitlement_id' => $entitlementId,
+                    'created_by_user_id' => $actorUserId,
+                    'created_at_utc' => $now,
+                ]);
+                $this->audit->record(
+                    action: 'settlement.late_usage_linked',
+                    actorUserId: $actorUserId,
+                    partnerId: (int) $usage->partner_id,
+                    targetType: 'statement_adjustment',
+                    targetId: (string) $adjustmentId,
+                    metadata: ['accepted_usage_id' => $acceptedUsageId, 'network_id' => (int) $usage->network_id, 'journal_entry_id' => $journalEntryId],
+                );
+            }
 
             // Automatic neutral anomaly-review classification & targeted settlement hold (Phase 17.9 / A37)
             $session = $usage->roaming_session_id
@@ -345,22 +420,41 @@ final class UsageBillingService
             try {
                 $this->processAcceptedUsage((int) $payload['accepted_usage_id']);
                 $processed++;
-            } catch (Throwable) {
+            } catch (Throwable $e) {
+                $reviewCode = null;
+                foreach (['LEGACY_LATE_USAGE_REVIEW_REQUIRED', 'LATE_USAGE_TARGET_REVIEW_REQUIRED'] as $code) {
+                    if ($e instanceof DomainException && str_starts_with($e->getMessage(), $code.':')) {
+                        $reviewCode = $code;
+                        break;
+                    }
+                }
+                if ($reviewCode !== null) {
+                    DB::table('outbox_events')->where('id', $event->id)
+                        ->where('status', 'PENDING')->where('attempts', (int) ($event->attempts ?? 0))
+                        ->update(['status' => 'NEEDS_REVIEW', 'last_error' => $reviewCode]);
+
+                    continue;
+                }
+
                 $nextAttempts = ((int) ($event->attempts ?? 0)) + 1;
                 if ($nextAttempts >= self::MAX_OUTBOX_ATTEMPTS) {
                     DB::table('outbox_events')
                         ->where('id', $event->id)
+                        ->where('status', 'PENDING')->where('attempts', (int) ($event->attempts ?? 0))
                         ->update([
                             'status' => 'DEAD_LETTER',
                             'attempts' => $nextAttempts,
+                            'last_error' => 'USAGE_BILLING_FAILED',
                             'processed_at_utc' => Carbon::now('UTC'),
                         ]);
                 } else {
                     $backoffSeconds = min(300, 10 * (2 ** ($nextAttempts - 1)));
                     DB::table('outbox_events')
                         ->where('id', $event->id)
+                        ->where('status', 'PENDING')->where('attempts', (int) ($event->attempts ?? 0))
                         ->update([
                             'attempts' => $nextAttempts,
+                            'last_error' => 'USAGE_BILLING_FAILED',
                             'available_at_utc' => Carbon::now('UTC')->addSeconds($backoffSeconds)->format('Y-m-d H:i:s'),
                         ]);
                 }
@@ -370,6 +464,36 @@ final class UsageBillingService
         return $processed;
     }
 
+    private function resolveLateTargetPeriod(object $origin, int $partnerId, string $currency, ?int $requestedPeriodId): object
+    {
+        // Automatic processing uses the current business period, never an
+        // older or future month merely because its accounting period is open.
+        $targetPeriodId = $requestedPeriodId ?? (int) $this->periods->resolveOrCreateForUtc(Carbon::now('UTC'))->id;
+        $query = DB::table('accounting_periods')->where('id', $targetPeriodId)
+            ->where('status', 'OPEN')->where('period_code', '>', $origin->period_code);
+        $query->whereNotExists(function ($statement) use ($partnerId, $currency): void {
+            $statement->selectRaw('1')->from('monthly_statements')
+                ->whereColumn('monthly_statements.accounting_period_id', 'accounting_periods.id')
+                ->where('partner_id', $partnerId)
+                ->where(function ($invalid) use ($currency): void {
+                    $invalid->where('lifecycle_status', '!=', 'OPEN')->orWhere('currency_code', '!=', $currency);
+                });
+        });
+        $target = $query->orderBy('period_code')->sharedLock()->first();
+        if (! $target) {
+            throw new DomainException('LATE_USAGE_TARGET_REVIEW_REQUIRED: No eligible later OPEN period exists.');
+        }
+
+        // Lock the target statement (or its unique-key gap) and revalidate.
+        $statement = DB::table('monthly_statements')->where('partner_id', $partnerId)
+            ->where('accounting_period_id', $target->id)->lockForUpdate()->first();
+        if ($statement && ($statement->lifecycle_status !== 'OPEN' || $statement->currency_code !== $currency)) {
+            throw new DomainException('LATE_USAGE_TARGET_REVIEW_REQUIRED: Target statement is no longer open.');
+        }
+
+        return $target;
+    }
+
     private function markOutboxCompleted(int $acceptedUsageId): void
     {
         DB::table('outbox_events')
@@ -377,6 +501,7 @@ final class UsageBillingService
             ->where('status', '!=', 'COMPLETED')
             ->update([
                 'status' => 'COMPLETED',
+                'last_error' => null,
                 'processed_at_utc' => now('UTC'),
             ]);
     }
