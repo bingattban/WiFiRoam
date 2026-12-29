@@ -348,7 +348,7 @@ jobs:
           WR_RUN_DISPOSABLE_COMPOSE_TEST: 'true'
         run: bash infra/tests/production-compose-smoke.sh
       - name: Download verified frontend build from this run
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-frontend-dist-${{ github.sha }}
           path: ${{ runner.temp }}/release-frontend-dist
