@@ -1,8 +1,11 @@
 name: Linux Core CI
 
+# Batch related authorized changes on a branch before opening or updating its PR.
+# Both workflows start together on each PR candidate; no duplicate branch-push
+# run. Keep main, manual dispatch, and Release tags for independent validation.
 on:
   push:
-    branches: [main, 'feat/**', 'docs/**']
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
