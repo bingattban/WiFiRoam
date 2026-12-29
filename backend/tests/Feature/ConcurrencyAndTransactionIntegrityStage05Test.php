@@ -223,6 +223,8 @@ final class ConcurrencyAndTransactionIntegrityStage05Test extends TestCase
 
         @unlink($scriptPath);
         @unlink($barrierPath);
+        @unlink($barrierPath.'.status-ready');
+        @unlink($barrierPath.'.nas-lock-read');
 
         return $results;
     }
@@ -566,6 +568,53 @@ PHP;
             'updated_at' => $now,
         ]);
 
+        // R-020: commit a parent suspension after the authorization has
+        // started, but before its locking NAS read. The old pre-transaction
+        // joined status read observed ACTIVE and then issued a stale grant.
+        $lifecycleRace = <<<'PHP'
+$db = Illuminate\Support\Facades\DB::connection();
+$ready = $barrierFile.'.status-ready';
+$reading = $barrierFile.'.nas-lock-read';
+$wait = static function (string $path): void {
+    $deadline = microtime(true) + 10.0;
+    while (! is_file($path)) {
+        if (microtime(true) > $deadline) {
+            throw new RuntimeException('Lifecycle race barrier timed out');
+        }
+        usleep(5000);
+    }
+};
+if ($argv[2] === 'suspend') {
+    $db->transaction(function () use ($db, $argv, $ready, $reading, $wait): void {
+        $db->table($argv[3])->where('id', (int) $argv[4])->update(['status' => 'SUSPENDED']);
+        touch($ready);
+        $wait($reading);
+    });
+    echo json_encode(['committed' => true]);
+} else {
+    $wait($ready);
+    $db->beforeExecuting(static function (string $sql) use ($reading): void {
+        if (str_contains(strtolower($sql), 'routers') && str_contains(strtolower($sql), 'for update')) {
+            touch($reading);
+        }
+    });
+    $engine = $app->make(App\Modules\Roaming\Services\QuotaRoamingEngine::class);
+    echo json_encode($engine->authorize('NAS-S05-01', $argv[3], $argv[4], 'lifecycle-race', null, '10.99.0.10'));
+}
+PHP;
+        foreach (['networks' => $networkId, 'partners' => $partnerId] as $table => $parentId) {
+            $results = $this->runConcurrentWorkers($lifecycleRace, [
+                ['suspend', $table, (string) $parentId],
+                ['authorize', $code, $password],
+            ]);
+            $this->assertTrue($results[0]['committed']);
+            $this->assertSame('REJECT', $results[1]['decision']);
+            $this->assertSame('NETWORK_OR_PARTNER_SUSPENDED', $results[1]['reason_code']);
+            $this->assertSame(0, DB::table('quota_reservations')->where('voucher_id', $voucherId)->count());
+            $this->assertNull(DB::table('vouchers')->where('id', $voucherId)->value('activated_at_utc'));
+            DB::table($table)->where('id', $parentId)->update(['status' => 'ACTIVE']);
+        }
+
         // Scenario 06: 4 concurrent workers attempt to activate the same card simultaneously
         $actBody = <<<'PHP'
 $engine = $app->make(App\Modules\Roaming\Services\QuotaRoamingEngine::class);
@@ -606,6 +655,11 @@ $res = $acct->ingest(
 echo json_encode($res);
 PHP;
 
+        DB::table('networks')->where('id', $networkId)->update(['status' => 'SUSPENDED']);
+        $retry = app(QuotaRoamingEngine::class)
+            ->authorize('NAS-S05-01', $code, $password, (string) $session->acct_session_id, null, '10.99.0.10');
+        $this->assertSame('REJECT', $retry['decision']);
+
         $mb = 1_048_576;
         $acctResults = $this->runConcurrentWorkers($acctBody, [
             [(string) $session->acct_session_id, (string) (100 * $mb), '60', (string) $session->class_token],
@@ -624,6 +678,20 @@ PHP;
         $sumAccepted = (int) DB::table('accepted_usage_records')->where('voucher_id', $voucherId)->sum('delta_bytes');
         $this->assertSame($expectedBytes, $confirmed, 'Consumption must equal exact monotonic high-water mark (350 MB).');
         $this->assertSame($expectedBytes, $sumAccepted, 'Accepted usage records sum must match confirmed quota consumption.');
+        $stop = app(UsageAccountingEngine::class)->ingest(
+            nasIdentifier: 'NAS-S05-01',
+            acctSessionId: (string) $session->acct_session_id,
+            statusType: 'Stop',
+            inputOctets: 400 * $mb,
+            inputGigawords: 0,
+            outputOctets: 0,
+            outputGigawords: 0,
+            sessionTimeSeconds: 240,
+            classToken: (string) $session->class_token,
+            nasSourceIp: '10.99.0.10',
+        );
+        $this->assertTrue($stop['accepted']);
+        $this->assertSame(400 * $mb, (int) DB::table('voucher_quotas')->where('voucher_id', $voucherId)->value('confirmed_bytes_consumed'));
         $this->assertGlobalInvariants();
     }
 

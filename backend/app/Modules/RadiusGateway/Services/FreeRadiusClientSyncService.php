@@ -10,6 +10,7 @@ use DomainException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
+use Throwable;
 
 /**
  * Atomically synchronizes per-NAS /32 FreeRADIUS clients from MariaDB into an isolated
@@ -47,6 +48,17 @@ final class FreeRadiusClientSyncService
         bool $validateWithBinary = false,
         ?int $actorUserId = null,
     ): array {
+        $resolvedClientsDir = $clientsDir ?? (string) config('wifi_roam.radius.clients_d_dir', storage_path('app/freeradius/clients.d'));
+        $resolvedBackupDir = $backupDir ?? (string) config('wifi_roam.radius.clients_backup_dir', storage_path('app/freeradius/backups'));
+
+        return $this->withClientLock($resolvedClientsDir, fn (): array => $this->syncDatabaseLocked($resolvedClientsDir, $resolvedBackupDir, $validateWithBinary, $actorUserId));
+    }
+
+    /**
+     * @return array{synced_clients: int, excluded_inactive_or_revoked: int, target_file: string, backup_file: ?string, config_sha256: string, binary_validated: bool}
+     */
+    private function syncDatabaseLocked(string $clientsDir, string $backupDir, bool $validateWithBinary, ?int $actorUserId): array
+    {
         $rows = DB::table('routers')
             ->join('networks', 'routers.network_id', '=', 'networks.id')
             ->join('partners', 'routers.partner_id', '=', 'partners.id')
@@ -73,7 +85,7 @@ final class FreeRadiusClientSyncService
             if ($isActive) {
                 try {
                     $secret = Crypt::decryptString((string) $row->radius_secret_encrypted);
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     if (! app()->environment('testing')) {
                         throw new DomainException("Failed to decrypt RADIUS secret for router #{$row->id}.", 0, $e);
                     }
@@ -91,10 +103,7 @@ final class FreeRadiusClientSyncService
             ];
         }
 
-        $resolvedClientsDir = $clientsDir ?? (string) config('wifi_roam.radius.clients_d_dir', storage_path('app/freeradius/clients.d'));
-        $resolvedBackupDir = $backupDir ?? (string) config('wifi_roam.radius.clients_backup_dir', storage_path('app/freeradius/backups'));
-
-        $result = $this->syncNormalizedRows($normalizedRows, $resolvedClientsDir, $resolvedBackupDir, $validateWithBinary);
+        $result = $this->syncNormalizedRowsLocked($normalizedRows, $clientsDir, $backupDir, $validateWithBinary);
 
         $this->audit->record(
             action: 'radius.freeradius_clients_synced',
@@ -139,61 +148,68 @@ final class FreeRadiusClientSyncService
         string $backupDir,
         bool $validateWithBinary = false,
     ): array {
+        return $this->withClientLock($clientsDir, fn (): array => $this->syncNormalizedRowsLocked($rows, $clientsDir, $backupDir, $validateWithBinary));
+    }
+
+    /**
+     * @param  iterable<int, array{id: int, nas_identifier: string, nas_vpn_ip: string, routeros_generation: string, radius_secret: string, active?: bool}> $rows
+     * @return array{synced_clients: int, excluded_inactive_or_revoked: int, target_file: string, backup_file: ?string, config_sha256: string, binary_validated: bool}
+     */
+    private function syncNormalizedRowsLocked(iterable $rows, string $clientsDir, string $backupDir, bool $validateWithBinary): array
+    {
         $rendered = $this->renderActiveClients($rows);
         $this->assertSafeRenderedConfig($rendered['content']);
-
-        $this->ensureDirectory($clientsDir);
         $this->ensureDirectory($backupDir);
 
         $targetFile = rtrim($clientsDir, '/').'/'.self::MANAGED_FILENAME;
         $backupFile = rtrim($backupDir, '/').'/'.self::BACKUP_FILENAME;
-        // Dotfile in clients.d is ignored by FreeRADIUS `$INCLUDE clients.d/` while staging
-        $stagingFile = rtrim($clientsDir, '/').'/.'.self::MANAGED_FILENAME.'.tmp.'.bin2hex(random_bytes(6));
-
-        $written = @file_put_contents($stagingFile, $rendered['content'], LOCK_EX);
-        if ($written === false) {
-            throw new DomainException('Failed to write staged FreeRADIUS clients file.');
-        }
-        @chmod($stagingFile, 0600);
-
-        $backupWritten = null;
-        if (is_file($targetFile)) {
-            $existing = @file_get_contents($targetFile);
-            if ($existing === false || @file_put_contents($backupFile, $existing, LOCK_EX) === false) {
-                @unlink($stagingFile);
-                throw new DomainException('Failed to persist rollback snapshot before activating FreeRADIUS clients.');
-            }
-            @chmod($backupFile, 0600);
-            $backupWritten = $backupFile;
+        $existing = is_file($targetFile) ? @file_get_contents($targetFile) : null;
+        if ($existing === false) {
+            throw new DomainException('Failed to read existing FreeRADIUS clients.');
         }
 
-        if (! @rename($stagingFile, $targetFile)) {
-            @unlink($stagingFile);
-            throw new DomainException('Atomic swap of FreeRADIUS clients file failed.');
+        $configDir = (string) config('wifi_roam.radius.freeradius_config_dir', '/etc/raddb');
+        if ($validateWithBinary && realpath($configDir.'/clients.d') !== realpath($clientsDir)) {
+            throw new DomainException('FreeRADIUS validation must use the managed clients directory.');
         }
-        @chmod($targetFile, 0600);
+
+        $changed = $existing !== $rendered['content'];
+        $backupWritten = is_file($backupFile) ? $backupFile : null;
+        if ($changed) {
+            $this->atomicPrivateWrite($targetFile, $rendered['content']);
+        } elseif (! @chmod($targetFile, 0600)) {
+            throw new DomainException('Unable to enforce private FreeRADIUS clients file permissions.');
+        }
 
         $binaryValidated = false;
-        if ($validateWithBinary) {
-            $binary = (string) config('wifi_roam.radius.freeradius_binary', 'freeradius');
-            $configDir = (string) config('wifi_roam.radius.freeradius_config_dir', '/etc/raddb');
-            $proc = new Process([$binary, '-CX', '-d', $configDir]);
-            $proc->setTimeout(15.0);
-            $proc->run();
-            if (! $proc->isSuccessful()) {
-                // Automatic rollback on failed FreeRADIUS syntax check (including first sync with no prior file)
-                if ($backupWritten !== null && is_file($backupWritten)) {
-                    $prev = @file_get_contents($backupWritten);
-                    if ($prev !== false) {
-                        @file_put_contents($targetFile, $prev, LOCK_EX);
-                        @chmod($targetFile, 0600);
-                    }
-                } else {
-                    @unlink($targetFile);
+        try {
+            if ($validateWithBinary) {
+                $binary = (string) config('wifi_roam.radius.freeradius_binary', 'freeradius');
+                $proc = new Process([$binary, '-CX', '-d', $configDir]);
+                $proc->setTimeout(15.0);
+                $proc->run();
+                if (! $proc->isSuccessful()) {
+                    throw new DomainException('FreeRADIUS config validation failed.');
                 }
-                throw new DomainException('FreeRADIUS config validation (-CX) failed; previous clients snapshot restored.');
+                $binaryValidated = true;
             }
-            $binaryValidated = true;
+
+            // An unchanged reconciliation must preserve the previous rollback
+            // snapshot. Do not replace it with an identical current generation.
+            if ($changed && $existing !== null) {
+                $this->atomicPrivateWrite($backupFile, $existing);
+                $backupWritten = $backupFile;
+            }
+        } catch (Throwable) {
+            if ($changed) {
+                if ($existing !== null) {
+                    $this->atomicPrivateWrite($targetFile, $existing);
+                } elseif (! @unlink($targetFile)) {
+                    throw new DomainException('FreeRADIUS validation failed and candidate removal failed.');
+                }
+            }
+            // Process output and exceptions can contain client secrets.
+            throw new DomainException('FreeRADIUS clients validation or backup failed; previous file state preserved.');
         }
 
         return [
@@ -219,6 +235,12 @@ final class FreeRadiusClientSyncService
         $resolvedClientsDir = $clientsDir ?? (string) config('wifi_roam.radius.clients_d_dir', storage_path('app/freeradius/clients.d'));
         $resolvedBackupDir = $backupDir ?? (string) config('wifi_roam.radius.clients_backup_dir', storage_path('app/freeradius/backups'));
 
+        return $this->withClientLock($resolvedClientsDir, fn (): array => $this->rollbackLocked($resolvedClientsDir, $resolvedBackupDir, $actorUserId));
+    }
+
+    /** @return array{restored: bool, target_file: string, config_sha256: string} */
+    private function rollbackLocked(string $resolvedClientsDir, string $resolvedBackupDir, ?int $actorUserId): array
+    {
         $targetFile = rtrim($resolvedClientsDir, '/').'/'.self::MANAGED_FILENAME;
         $backupFile = rtrim($resolvedBackupDir, '/').'/'.self::BACKUP_FILENAME;
 
@@ -232,18 +254,7 @@ final class FreeRadiusClientSyncService
         }
         $this->assertSafeRenderedConfig($backupContent);
 
-        $this->ensureDirectory($resolvedClientsDir);
-        $stagingFile = rtrim($resolvedClientsDir, '/').'/.'.self::MANAGED_FILENAME.'.rollback.'.bin2hex(random_bytes(6));
-        if (@file_put_contents($stagingFile, $backupContent, LOCK_EX) === false) {
-            throw new DomainException('Failed to stage FreeRADIUS clients rollback snapshot.');
-        }
-        @chmod($stagingFile, 0600);
-
-        if (! @rename($stagingFile, $targetFile)) {
-            @unlink($stagingFile);
-            throw new DomainException('Atomic rollback of FreeRADIUS clients file failed.');
-        }
-        @chmod($targetFile, 0600);
+        $this->atomicPrivateWrite($targetFile, $backupContent);
 
         $sha256 = hash('sha256', $backupContent);
 
@@ -285,6 +296,7 @@ final class FreeRadiusClientSyncService
         $stanzas = [];
         $seenIps = [];
         $seenNasIds = [];
+        $seenClientNames = [];
         $activeCount = 0;
         $excludedCount = 0;
 
@@ -306,8 +318,16 @@ final class FreeRadiusClientSyncService
                 throw new DomainException("Duplicate active NAS-Identifier detected during FreeRADIUS sync: {$nasId}");
             }
 
+            // RouterOsConnectorService sanitizes NAS identifiers into stanza names.
+            // Distinct identifiers can otherwise become duplicate FreeRADIUS clients.
+            $clientName = preg_replace('/[^A-Za-z0-9_]+/', '_', $nasKey) ?: 'nas';
+            if (isset($seenClientNames[$clientName])) {
+                throw new DomainException('Duplicate normalized FreeRADIUS client name.');
+            }
+
             $seenIps[$ip] = true;
             $seenNasIds[$nasKey] = true;
+            $seenClientNames[$clientName] = true;
 
             $stanzas[] = $this->connector->renderFreeRadiusClientStanza([
                 'nas_identifier' => $nasId,
@@ -347,6 +367,56 @@ final class FreeRadiusClientSyncService
 
         if (substr_count($content, '{') !== substr_count($content, '}')) {
             throw new DomainException('Rendered FreeRADIUS clients configuration has unbalanced braces.');
+        }
+    }
+
+    /**
+     * Serialize file generation, database snapshot, and manual rollback.
+     *
+     * @template T
+     * @param  callable(): T  $operation
+     * @return T
+     */
+    private function withClientLock(string $clientsDir, callable $operation): mixed
+    {
+        $this->ensureDirectory($clientsDir);
+        $lock = @fopen(rtrim($clientsDir, '/').'/.per-nas-sync.lock', 'c');
+        if ($lock === false) {
+            throw new DomainException('Unable to open FreeRADIUS clients synchronization lock.');
+        }
+
+        try {
+            if (! flock($lock, LOCK_EX | LOCK_NB)) {
+                throw new DomainException('FreeRADIUS client synchronization is already in progress.');
+            }
+
+            return $operation();
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    private function atomicPrivateWrite(string $target, string $content): void
+    {
+        $staged = dirname($target).'/.'.basename($target).'.tmp.'.bin2hex(random_bytes(6));
+        $handle = @fopen($staged, 'xb');
+        if ($handle === false) {
+            throw new DomainException('Unable to create private FreeRADIUS clients staging file.');
+        }
+        try {
+            // Set permissions before writing any secret bytes.
+            if (! @chmod($staged, 0600) || fwrite($handle, $content) !== strlen($content) || ! fflush($handle) || ! fsync($handle)) {
+                throw new DomainException('Unable to persist private FreeRADIUS clients file.');
+            }
+            if (! @rename($staged, $target)) {
+                throw new DomainException('Atomic FreeRADIUS clients file replacement failed.');
+            }
+        } finally {
+            fclose($handle);
+            if (is_file($staged)) {
+                @unlink($staged);
+            }
         }
     }
 

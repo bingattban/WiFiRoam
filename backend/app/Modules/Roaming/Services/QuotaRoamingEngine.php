@@ -45,7 +45,7 @@ final class QuotaRoamingEngine
 
     /**
      * Authorize a unified roaming voucher synchronously with MariaDB row locking (A13, A18-A22, 12.1-12.9).
-     * Canonical authorization lock order: router -> vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
+     * Canonical authorization lock order: router -> network -> partner -> vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
      *
      * @return array{
      *   decision: 'ACCEPT'|'REJECT',
@@ -82,35 +82,26 @@ final class QuotaRoamingEngine
             return ['decision' => 'REJECT', 'reason_code' => 'RECOVERY_RECONCILIATION_REQUIRED'];
         }
 
-        $router = DB::table('routers')
-            ->join('networks', 'routers.network_id', '=', 'networks.id')
-            ->join('partners', 'routers.partner_id', '=', 'partners.id')
-            ->where('routers.nas_identifier', $nasIdentifier)
-            ->select(
-                'routers.*',
-                'networks.status as network_status',
-                'partners.status as partner_status',
-            )
-            ->first();
-
-        if (! $router || (string) $router->status !== 'ACTIVE') {
-            return ['decision' => 'REJECT', 'reason_code' => 'UNKNOWN_OR_INACTIVE_NAS'];
-        }
-
-        if ($nasSourceIp !== null && $nasSourceIp !== '' && (string) $router->nas_vpn_ip !== $nasSourceIp) {
-            return ['decision' => 'REJECT', 'reason_code' => 'NAS_IDENTITY_MISMATCH'];
-        }
-
-        if ((string) $router->network_status !== 'ACTIVE' || (string) $router->partner_status !== 'ACTIVE') {
-            return ['decision' => 'REJECT', 'reason_code' => 'NETWORK_OR_PARTNER_SUSPENDED'];
-        }
-
         $lookupHash = VoucherGeneratorService::lookupHash($username);
 
-        return DB::transaction(function () use ($router, $lookupHash, $password, $acctSessionId, $callingStationId): array {
-            $currentRouter = DB::table('routers')->where('id', $router->id)->lockForUpdate()->first();
-            if (! $currentRouter || (string) $currentRouter->status !== 'ACTIVE' || $currentRouter->nas_vpn_ip !== $router->nas_vpn_ip) {
+        return DB::transaction(function () use ($nasIdentifier, $nasSourceIp, $lookupHash, $password, $acctSessionId, $callingStationId): array {
+            // Lock the current NAS identity before reading its parent lifecycle state.
+            // Accounting uses the same router -> voucher order. Shared parent locks
+            // allow unrelated NAS grants while serializing status UPDATEs until commit.
+            $router = DB::table('routers')->where('nas_identifier', $nasIdentifier)->lockForUpdate()->first();
+            if (! $router || (string) $router->status !== 'ACTIVE') {
                 return ['decision' => 'REJECT', 'reason_code' => 'UNKNOWN_OR_INACTIVE_NAS'];
+            }
+
+            if ($nasSourceIp !== null && $nasSourceIp !== '' && (string) $router->nas_vpn_ip !== $nasSourceIp) {
+                return ['decision' => 'REJECT', 'reason_code' => 'NAS_IDENTITY_MISMATCH'];
+            }
+
+            $network = DB::table('networks')->where('id', $router->network_id)->sharedLock()->first();
+            $partner = DB::table('partners')->where('id', $router->partner_id)->sharedLock()->first();
+            if (! $network || ! $partner || (int) $network->partner_id !== (int) $router->partner_id
+                || (string) $network->status !== 'ACTIVE' || (string) $partner->status !== 'ACTIVE') {
+                return ['decision' => 'REJECT', 'reason_code' => 'NETWORK_OR_PARTNER_SUSPENDED'];
             }
 
             $voucher = DB::table('vouchers')

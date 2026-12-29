@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Modules\RadiusGateway\Services\FreeRadiusClientSyncService;
 use App\Modules\RadiusGateway\Services\MikrotikAttributeMapper;
 use App\Modules\RadiusGateway\Services\RadiusDisconnectAdapter;
+use DomainException;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -85,7 +86,7 @@ final class Phase15RealRadclientDisconnectTest extends TestCase
             $this->assertStringNotContainsString('RevokedSecretNeverWrite', $firstContent);
 
             // Second sync rotates secret & adds V6 router; first snapshot is backed up
-            $second = $sync->syncNormalizedRows([
+            $rotatedRows = [
                 [
                     'id' => 1,
                     'nas_identifier' => 'nas-partner-a-v7',
@@ -102,12 +103,49 @@ final class Phase15RealRadclientDisconnectTest extends TestCase
                     'radius_secret' => 'UniqueSecretBeta654321',
                     'active' => true,
                 ],
-            ], $clientsDir, $backupDir);
+            ];
+            $second = $sync->syncNormalizedRows($rotatedRows, $clientsDir, $backupDir);
 
             $this->assertSame(2, $second['synced_clients']);
             $this->assertNotNull($second['backup_file']);
             $this->assertFileExists((string) $second['backup_file']);
             $this->assertNotSame($first['config_sha256'], $second['config_sha256']);
+
+            // Idempotent replay must preserve the previous generation rather
+            // than overwriting the only rollback snapshot with the current file.
+            $repeat = $sync->syncNormalizedRows($rotatedRows, $clientsDir, $backupDir);
+            $this->assertSame($second['config_sha256'], $repeat['config_sha256']);
+            $this->assertSame($firstContent, file_get_contents((string) $second['backup_file']));
+
+            // A failing validator (including missing executable) must restore
+            // identical bytes and preserve the older rollback snapshot.
+            config()->set('wifi_roam.radius.freeradius_config_dir', $baseDir);
+            config()->set('wifi_roam.radius.freeradius_binary', $baseDir.'/missing-radius-binary');
+            $revokedRows = $rotatedRows;
+            $revokedRows[0]['active'] = false;
+            try {
+                $sync->syncNormalizedRows($revokedRows, $clientsDir, $backupDir, true);
+                $this->fail('Expected validator failure.');
+            } catch (DomainException $e) {
+                $this->assertStringContainsString('previous file state preserved', $e->getMessage());
+            }
+            $this->assertSame($second['config_sha256'], hash_file('sha256', $second['target_file']));
+            $this->assertSame($firstContent, file_get_contents((string) $second['backup_file']));
+
+            // A competing writer cannot replace the current or rollback file.
+            $lock = fopen($clientsDir.'/.per-nas-sync.lock', 'c');
+            $this->assertIsResource($lock);
+            $this->assertTrue(flock($lock, LOCK_EX | LOCK_NB));
+            try {
+                $sync->syncNormalizedRows($revokedRows, $clientsDir, $backupDir);
+                $this->fail('Expected competing sync rejection.');
+            } catch (DomainException $e) {
+                $this->assertStringContainsString('already in progress', $e->getMessage());
+            } finally {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
+            $this->assertSame($second['config_sha256'], hash_file('sha256', $second['target_file']));
 
             // Atomic rollback restores first snapshot exactly
             $rolledBack = $sync->rollback($clientsDir, $backupDir);
@@ -116,6 +154,7 @@ final class Phase15RealRadclientDisconnectTest extends TestCase
             $this->assertSame(0600, fileperms($rolledBack['target_file']) & 0777);
         } finally {
             @unlink($clientsDir.'/'.FreeRadiusClientSyncService::MANAGED_FILENAME);
+            @unlink($clientsDir.'/.per-nas-sync.lock');
             @unlink($backupDir.'/'.FreeRadiusClientSyncService::BACKUP_FILENAME);
             @rmdir($clientsDir);
             @rmdir($backupDir);
