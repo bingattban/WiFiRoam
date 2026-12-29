@@ -263,9 +263,20 @@ jobs:
           bash infra/tests/backup-restic-integrity.sh --real
           bash infra/tests/binlog-shipping-integrity.sh --real
 
+  verify-installer:
+    name: Release real installer and interrupted resume (Step 25.3)
+    # This disposable runner builds/tests the same source independently; no artifact publishing.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify real clean install, repeat and interrupted installer resume (Step 25.3)
+        env:
+          WR_RUN_DISPOSABLE_INSTALLER_TEST: 'true'
+        run: bash infra/tests/production-installer-smoke.sh
+
   verify-candidate:
     name: Verify Candidate (Backend + Frontend + Infra Gates)
-    needs: [verify-backend-tests, verify-backend-static, verify-frontend-tests, verify-frontend-static, verify-infra]
+    needs: [verify-backend-tests, verify-backend-static, verify-frontend-tests, verify-frontend-static, verify-infra, verify-installer]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     steps:
@@ -276,6 +287,7 @@ jobs:
           RESULT_2: ${{ needs.verify-frontend-tests.result }}
           RESULT_3: ${{ needs.verify-frontend-static.result }}
           RESULT_4: ${{ needs.verify-infra.result }}
+          RESULT_5: ${{ needs.verify-installer.result }}
         run: |
           set -euo pipefail
           test "$RESULT_0" = success
@@ -283,6 +295,7 @@ jobs:
           test "$RESULT_2" = success
           test "$RESULT_3" = success
           test "$RESULT_4" = success
+          test "$RESULT_5" = success
 
   package-and-verify-linux-release:
     name: Build & Verify Linux Release Artifact (Gated by verify-candidate)
@@ -331,10 +344,6 @@ jobs:
         env:
           WR_RUN_DISPOSABLE_COMPOSE_TEST: 'true'
         run: bash infra/tests/production-compose-smoke.sh
-      - name: Verify real clean install, repeat and interrupted installer resume (Step 25.3)
-        env:
-          WR_RUN_DISPOSABLE_INSTALLER_TEST: 'true'
-        run: bash infra/tests/production-installer-smoke.sh
       - name: Download verified frontend build from this run
         uses: actions/download-artifact@v4
         with:
