@@ -2,12 +2,31 @@
 
 **Canonical Step:** `00.3` (Phase 00 — Repository Foundation, Part 01)  
 **Target Repository:** `https://github.com/bingattban/WiFiRoam` (Owner: `bingattban`, Visibility: `public`, Technical Slug: `wifi-roam`)  
-**Default Branch:** `main` (Baseline PR #1 merged @ `37766c10fbe0fd025273cb3e9fcbc3089bb5c493`)  
-**Last Verified:** 2026-12-20 (UTC)
+**Default Branch:** `main` (current lineage root `3643cdb1e3ff73407197f841b042371703d14dc4`, Layered v3 imported via PR #81)  
+**Last live GitHub verification:** 2026-12-29 (UTC); prior offline records retained below.
 
 ---
 
-## 1. Configured Tools & Verified Capabilities
+## Current GitHub verification (2026-12-29)
+
+The following supersedes the offline-only capability assessment below, without assuming shell credentials or broad delegation.
+
+| Capability | Status | Verified observation |
+| --- | --- | --- |
+| Repository identity and read | VERIFIED | Public `bingattban/WiFiRoam`, default `main`, pinned base `1e2df21d76fbaa7a3b2b9c29e600881a30933904`. |
+| Repository permission | VERIFIED | GitHub connector reports repository read/push/admin permission for the linked owner and collaborator permission `admin`. This is capability, not authorization to use privileged operations. |
+| Non-destructive write | VERIFIED | Created isolated branch `fix/phase-00-live-governance-reconciliation` at the pinned base. No direct main push. |
+| PR and checks | VERIFIED for previous candidate | PR #96 merged after exact Core and Release success. Current main Core passed; current main Release was still running at inspection. Fresh exact-candidate CI and explicit owner merge authorization are required for this batch. |
+| Default branch protection | VERIFIED via active ruleset | [Ruleset 30819325](https://github.com/bingattban/WiFiRoam/rules/30819325): 15 strict required job checks, PR and resolved threads, no deletion/non-fast-forward, no bypass actors. Classic branch-protection endpoint inaccessible (403); no settings changed. |
+| Production/provider/device | NOT QUALIFIED | No VPS, live router, Google Drive, commercial activation or release authorization inferred. |
+
+Use the GitHub connector for authorized repository operations; local shell access does not establish remote credentials. Do not request or record tokens. Explicit owner approval is required to merge this candidate. The historical archive entry claiming PR #1 was the bootstrap is not verified in the current lineage; the current root is `3643cdb1e3ff73407197f841b042371703d14dc4` and Layered v3 import was PR #81.
+
+See [the live project status](../PROJECT_STATUS.md#phase-00-live-repository-reconciliation-2026-12-29) for evidence and blockers.
+
+## Historical offline capability record (2026-12-20 / 2026-12-23)
+
+### 1. Previously Configured Tools & Verified Capabilities
 
 | Capability | Status | Scope / Verification Evidence |
 | :--- | :--- | :--- |
@@ -31,7 +50,7 @@
 - **Honest Evidence Rule (Rule 02.4 / C44):** Unverified remote pushes, CI runs, Google Drive uploads, or physical hardware tests must always be marked `AWAITING PUSH`, `PENDING`, or `BLOCKED`, never reported as passed.
 ---
 
-## 3. Current Sandbox Revalidation (2026-12-23, Step 00.3)
+## 3. Historical Sandbox Revalidation (2026-12-23, Step 00.3)
 
 - **Verified Local Runtimes**: `PHP 8.2.36 (cli)`, `Node v18.20.4`, `npm 9.2.0`, `Python 3.11.2`, `bash`.
 - **Verified Local Checks**: File inspection/editing, `php -l`, `bash -n`, `verify-openapi-sync.py` (`132 paths / 141 operations PASS`), `SHA256SUMS.txt` verification, and clean archive packaging.
