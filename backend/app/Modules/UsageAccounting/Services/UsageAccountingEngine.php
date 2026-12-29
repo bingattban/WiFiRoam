@@ -201,7 +201,7 @@ final class UsageAccountingEngine
 
                 // A late, dated lifecycle packet cannot invalidate a newer boot's sessions.
                 // Unknown/skewed time provides no safe cutoff; hold rather than release.
-                if (! $unknownTime && $parsedEventTime !== null) {
+                if (! $unknownTime) {
                     // RADIUS Event-Timestamp is second-resolution. Hold sessions
                     // in that same second when their order cannot be established.
                     $cutoff = Carbon::parse($parsedEventTime, 'UTC')->endOfSecond()->format('Y-m-d H:i:s.u');

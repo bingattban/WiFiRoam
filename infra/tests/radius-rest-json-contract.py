@@ -23,6 +23,13 @@ ACCT_UINT = {
     "session_time": "Acct-Session-Time",
 }
 
+# Wire timing differs from cumulative counters: the date needs integer
+# conversion and a missing delay must remain empty, not become measured zero.
+ACCT_WIRE_UINT = {
+    "event_timestamp_epoch": "%{%{integer:Event-Timestamp}:-0}",
+    "acct_delay_time": "%{Acct-Delay-Time}",
+}
+
 
 class RadiusRestContract(unittest.TestCase):
     def test_all_custom_data_expansions_have_safe_types(self):
@@ -41,14 +48,18 @@ class RadiusRestContract(unittest.TestCase):
                 for key, attribute in ACCT_UINT.items():
                     if key in acct:
                         self.assertEqual(acct[key], "%{%{" + attribute + "}:-0}")
+                for key, expansion in ACCT_WIRE_UINT.items():
+                    if key in acct:
+                        self.assertEqual(acct[key], expansion)
                 self.assertFalse(set(auth) - set(AUTH))
-                self.assertFalse(set(acct) - set(ACCT_TEXT) - set(ACCT_UINT))
+                self.assertFalse(set(acct) - set(ACCT_TEXT) - set(ACCT_UINT) - set(ACCT_WIRE_UINT))
                 self.assertTrue({"nas_id", "username", "password", "acct_session_id"} <= set(auth))
                 self.assertTrue({"nas_id", "acct_session_id", "status_type", "in_octets",
                                  "in_gigawords", "out_octets", "out_gigawords"} <= set(acct))
                 if "freeradius/" in path:
                     self.assertTrue({"calling_station_id", "nas_src_ip"} <= set(auth))
                     self.assertTrue({"nas_src_ip", "class_token", "terminate_cause", "session_time"} <= set(acct))
+                    self.assertTrue(set(ACCT_WIRE_UINT) <= set(acct))
 
 
 if __name__ == "__main__":
