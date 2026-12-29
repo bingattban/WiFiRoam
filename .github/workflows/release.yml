@@ -77,7 +77,10 @@ jobs:
             ${{ runner.os }}-php82-composer-files-
       - name: Install Composer dependencies (pinned lockfile)
         working-directory: backend
-        run: composer install --no-interaction --prefer-dist
+        run: |
+          composer validate --no-check-publish --no-interaction
+          composer install --no-interaction --prefer-dist
+          composer check-platform-reqs --no-interaction
       - name: Bootstrap test .env and key
         working-directory: backend
         run: |
@@ -131,7 +134,10 @@ jobs:
             ${{ runner.os }}-php82-composer-files-
       - name: Install Composer dependencies (pinned lockfile)
         working-directory: backend
-        run: composer install --no-interaction --prefer-dist
+        run: |
+          composer validate --no-check-publish --no-interaction
+          composer install --no-interaction --prefer-dist
+          composer check-platform-reqs --no-interaction
       - name: Bootstrap test .env and key
         working-directory: backend
         run: |
