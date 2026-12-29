@@ -268,6 +268,13 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             'explanation_text' => 'Delayed router Stop packet received after October archive.',
         ];
 
+        // An archived origin may still have an OPEN accounting period. It is
+        // never a valid destination for its own prior-period correction.
+        $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", array_replace($payload, [
+            'target_open_period_id' => (int) $octPeriod->id,
+        ]))->assertStatus(422);
+        $this->assertDatabaseCount('statement_adjustments', 0);
+
         $first = $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", $payload)
             ->assertStatus(201)
             ->assertJsonPath('data.adjustment.origin_statement_id', $octStmtId)
@@ -290,7 +297,8 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $settlement->transitionLifecycle($otherStatementId, 'UNDER_REVIEW', (int) $this->financeAdmin->id);
         $settlement->transitionLifecycle($otherStatementId, 'RECONCILED', (int) $this->financeAdmin->id);
 
-        $this->postJson("/api/v1/admin/statements/{$otherStatementId}/adjustments", $payload)->assertStatus(422);
+        $this->postJson("/api/v1/admin/statements/{$otherStatementId}/adjustments", $payload)->assertStatus(409)
+            ->assertJsonPath('error.code', 'ADJUSTMENT_IDEMPOTENCY_CONFLICT');
         foreach ([
             ['target_open_period_id' => (int) $decPeriod->id],
             ['delta_amount' => 76.5],
@@ -300,7 +308,7 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             ['explanation_text' => 'Different explanation.'],
         ] as $conflict) {
             $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", array_replace($payload, $conflict))
-                ->assertStatus(422);
+                ->assertStatus(409)->assertJsonPath('error.code', 'ADJUSTMENT_IDEMPOTENCY_CONFLICT');
         }
         $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", array_replace($payload, ['delta_amount' => '75.5000']))
             ->assertStatus(201)
@@ -319,6 +327,17 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $novStmt = DB::table('monthly_statements')->where('id', $novStmtId)->first();
         $this->assertSame('75.5000', (string) $novStmt->adjustments_amount);
         $this->assertSame('75.5000', (string) $novStmt->net_payable_amount);
+
+        // A later period with only a different serving network cannot inherit
+        // an unattributed historical correction merely because it is the only line.
+        $vNov = $this->createFundedVoucher('B197-NOV');
+        $this->postUsageAndBill($vNov, $this->partnerAId, $this->networkA2Id, $this->routerA2Id, 1_000_000_000, Carbon::parse('2026-11-05 12:00:00', 'UTC'));
+        $settlement->generateOrRefreshStatement($this->partnerAId, (int) $novPeriod->id, 'YER');
+        $summary = app(SettlementEngineService::class)->calculatePayableSummary($novStmtId);
+        $this->assertSame('175.5000', $summary['net_payable_amount']);
+        $this->assertTrue($summary['network_allocation_review_required']);
+        $this->assertSame($this->networkA2Id, $summary['network_allocations'][0]['network_id']);
+        $this->assertNull($summary['network_allocations'][0]['remaining_payable_balance']);
 
         // Traceable via GET /admin/statements/{id}/adjustments on both origin and target
         $this->getJson("/api/v1/admin/statements/{$octStmtId}/adjustments")

@@ -2005,7 +2005,7 @@ paths:
             schema:
               type: object
       responses:
-        '200':
+        '201':
           description: Success envelope (ApiResponse::ok)
           content:
             application/json:
@@ -2013,6 +2013,8 @@ paths:
                 $ref: '#/components/schemas/ApiSuccessEnvelope'
         '403':
           description: Forbidden — RBAC or tenant isolation denied
+        '409':
+          description: Adjustment idempotency key conflicts with a different payload
         '422':
           description: Validation or domain rule violation
   /api/v1/admin/statements/{statementId}/payable:

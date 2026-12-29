@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -29,7 +30,14 @@ final class LateSettlementAdjustmentConcurrencyTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_concurrent_matching_adjustments_post_only_one_journal_and_audit(): void
+    /** @return array<string, array{bool}> */
+    public static function origins(): array
+    {
+        return ['matching origin' => [false], 'different origin' => [true]];
+    }
+
+    #[DataProvider('origins')]
+    public function test_concurrent_adjustment_key_posts_only_one_journal_and_audit(bool $differentOrigin): void
     {
         $actor = User::create([
             'name' => 'Settlement concurrency',
@@ -57,6 +65,16 @@ final class LateSettlementAdjustmentConcurrencyTest extends TestCase
         $settlement->transitionLifecycle($statementId, 'ARCHIVED', (int) $actor->id);
         $archive = DB::table('statement_archives')->where('monthly_statement_id', $statementId)->value('snapshot_sha256');
 
+        $workerStatementId = $statementId;
+        if ($differentOrigin) {
+            $otherPeriod = $periods->resolveOrCreateForUtc(Carbon::parse('2026-09-15', 'UTC'));
+            $workerStatementId = $settlement->generateOrRefreshStatement($partnerId, (int) $otherPeriod->id, 'YER');
+            $settlement->transitionLifecycle($workerStatementId, 'UNDER_REVIEW', (int) $actor->id);
+            $settlement->transitionLifecycle($workerStatementId, 'RECONCILED', (int) $actor->id);
+            $settlement->transitionLifecycle($workerStatementId, 'ARCHIVED', (int) $actor->id);
+        }
+        $workerArchive = DB::table('statement_archives')->where('monthly_statement_id', $workerStatementId)->value('snapshot_sha256');
+
         $worker = null;
         DB::beginTransaction();
         try {
@@ -67,12 +85,16 @@ $app = require $argv[1] . '/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 echo 'connection_id=' . Illuminate\Support\Facades\DB::selectOne('SELECT CONNECTION_ID() AS id')->id . "\n";
 flush();
-$id = app(App\Modules\Settlement\Services\MonthlySettlementService::class)->postLateAdjustment(
-    (int) $argv[2], (int) $argv[3], '25.50', 'LATE_USAGE', (int) $argv[4], 'concurrent-adjustment'
-);
-echo 'adjustment_id=' . $id . "\n";
+try {
+    $id = app(App\Modules\Settlement\Services\MonthlySettlementService::class)->postLateAdjustment(
+        (int) $argv[2], (int) $argv[3], '25.50', 'LATE_USAGE', (int) $argv[4], 'concurrent-adjustment'
+    );
+    echo 'adjustment_id=' . $id . "\n";
+} catch (DomainException $e) {
+    echo 'domain_error=' . $e->getMessage() . "\n";
+}
 WORKER;
-            $worker = new Process([PHP_BINARY, '-r', $code, base_path(), (string) $statementId, (string) $targetPeriod->id, (string) $actor->id], base_path(), [
+            $worker = new Process([PHP_BINARY, '-r', $code, base_path(), (string) $workerStatementId, (string) $targetPeriod->id, (string) $actor->id], base_path(), [
                 'APP_ENV' => 'testing',
                 'APP_KEY' => (string) config('app.key'),
                 'DB_CONNECTION' => 'mariadb',
@@ -84,12 +106,13 @@ WORKER;
             ], timeout: 20);
             $worker->start();
             $waiting = false;
+            $lockTable = $differentOrigin ? 'statement_adjustments' : 'monthly_statements';
             $deadline = microtime(true) + 10;
             do {
                 if (preg_match('/connection_id=(\d+)/', $worker->getOutput(), $matches) === 1) {
                     foreach (DB::select('SHOW FULL PROCESSLIST') as $process) {
                         $query = strtolower((string) $process->Info);
-                        if ((int) $process->Id === (int) $matches[1] && str_contains($query, 'from `monthly_statements`') && str_contains($query, 'for update')) {
+                        if ((int) $process->Id === (int) $matches[1] && str_contains($query, 'from `'.$lockTable.'`') && str_contains($query, 'for update')) {
                             $waiting = true;
                             break 2;
                         }
@@ -97,11 +120,15 @@ WORKER;
                 }
                 usleep(20_000);
             } while ($worker->isRunning() && microtime(true) < $deadline);
-            $this->assertTrue($waiting, 'Second connection did not reach the origin statement lock: '.$worker->getOutput().' '.$worker->getErrorOutput());
+            $this->assertTrue($waiting, 'Second connection did not reach the expected row lock: '.$worker->getOutput().' '.$worker->getErrorOutput());
             DB::commit();
             $worker->wait();
             $this->assertTrue($worker->isSuccessful(), $worker->getErrorOutput());
-            $this->assertStringContainsString('adjustment_id='.$first."\n", $worker->getOutput());
+            if ($differentOrigin) {
+                $this->assertStringContainsString('domain_error=ADJUSTMENT_IDEMPOTENCY_CONFLICT:', $worker->getOutput());
+            } else {
+                $this->assertStringContainsString('adjustment_id='.$first."\n", $worker->getOutput());
+            }
         } finally {
             if (DB::transactionLevel() > 0) {
                 DB::rollBack();
@@ -115,6 +142,7 @@ WORKER;
         $this->assertSame(1, DB::table('journal_entries')->where('event_type', 'PRIOR_PERIOD_STATEMENT_ADJUSTMENT')->count());
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'settlement.late_adjustment_posted')->count());
         $this->assertSame($archive, DB::table('statement_archives')->where('monthly_statement_id', $statementId)->value('snapshot_sha256'));
+        $this->assertSame($workerArchive, DB::table('statement_archives')->where('monthly_statement_id', $workerStatementId)->value('snapshot_sha256'));
         $this->assertTrue(app(LedgerQueryService::class)->trialBalance(null, 'YER')['is_balanced']);
     }
 }

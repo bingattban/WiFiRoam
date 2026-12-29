@@ -124,8 +124,9 @@ final class NetworkPaymentAllocationService
             $review = true;
         }
 
-        // Active holds and adjustments are currently partner-level. If more than
-        // one network is involved, no exact appropriation can be inferred.
+        // Partner-level adjustments have no verified network attribution. Even a
+        // single network in the target period may differ from the origin network.
+        // Never infer a correction's allocation from the target statement lines.
         $holdQuery = DB::table('payout_holds')->where('monthly_statement_id', $statementId)->where('status', 'ACTIVE');
         $holdRows = ($lock ? $holdQuery->lockForUpdate() : $holdQuery)->get();
         $holds = '0.0000';
@@ -138,7 +139,8 @@ final class NetworkPaymentAllocationService
             $gross = bcadd($gross, (string) $line->confirmed_entitlement_amount, 4);
         }
         if (bccomp($gross, (string) $statement->gross_entitlement_amount, 4) !== 0
-            || ($lines->count() !== 1 && (bccomp($holds, '0.0000', 4) !== 0 || bccomp($adjustments, '0.0000', 4) !== 0))) {
+            || bccomp($adjustments, '0.0000', 4) !== 0
+            || ($lines->count() !== 1 && bccomp($holds, '0.0000', 4) !== 0)) {
             $review = true;
         }
 
@@ -175,7 +177,7 @@ final class NetworkPaymentAllocationService
         foreach ($lines as $line) {
             $networkId = (int) $line->network_id;
             $confirmed = bcadd((string) $line->confirmed_entitlement_amount, '0', 4);
-            $ceiling = $lines->count() === 1 ? bcsub(bcadd($confirmed, $adjustments, 4), $holds, 4) : $confirmed;
+            $ceiling = $lines->count() === 1 ? bcsub($confirmed, $holds, 4) : $confirmed;
             $paid = $byNetwork[$networkId] ?? '0.0000';
             $remaining = bcsub($ceiling, $paid, 4);
             if (bccomp($remaining, '0.0000', 4) < 0) {
