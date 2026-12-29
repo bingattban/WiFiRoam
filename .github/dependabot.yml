@@ -8,6 +8,14 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    # Routine upgrades must stay within the qualified frontend major versions.
+    # Major migrations need a coordinated, reviewed PR and fresh Core/Release proof.
+    # GitHub applies allow.update-types to version updates, not security updates.
+    allow:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
