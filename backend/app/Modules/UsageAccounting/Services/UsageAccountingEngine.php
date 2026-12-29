@@ -25,7 +25,7 @@ final class UsageAccountingEngine
 
     /**
      * Ingest RADIUS Start / Interim-Update / Stop and NAS lifecycle events idempotently with 64-bit delta math (A19, A23, Phase 14.1-14.9, File 006).
-     * Canonical lock order: vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
+     * Canonical ingestion lock order: router -> vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
      *
      * @return array{
      *   accepted: bool,
@@ -49,11 +49,13 @@ final class UsageAccountingEngine
         ?string $terminateCause = null,
         ?string $eventTimestampUtc = null,
         ?string $nasSourceIp = null,
+        ?int $acctDelayTimeSeconds = null,
     ): array {
         $isSessionEvent = in_array($statusType, self::SESSION_STATUS_TYPES, true);
         $isNasLifecycle = in_array($statusType, self::NAS_LIFECYCLE_STATUS_TYPES, true);
 
-        if ((! $isSessionEvent && ! $isNasLifecycle) || $sessionTimeSeconds < 0 || $sessionTimeSeconds >= CounterNormalizer::UINT32_MODULO) {
+        if ((! $isSessionEvent && ! $isNasLifecycle) || $sessionTimeSeconds < 0 || $sessionTimeSeconds >= CounterNormalizer::UINT32_MODULO
+            || ($acctDelayTimeSeconds !== null && ($acctDelayTimeSeconds < 0 || $acctDelayTimeSeconds >= CounterNormalizer::UINT32_MODULO))) {
             return [
                 'accepted' => false,
                 'deduplicated' => false,
@@ -135,13 +137,15 @@ final class UsageAccountingEngine
 
         // A later reboot carries the same zero counters/status. Include trusted
         // event time where supplied so distinct boots are not mistaken for replays.
-        if ($isNasLifecycle && $parsedEventTime !== null) {
-            $dedupHash = hash('sha256', $dedupHash.'|'.$parsedEventTime);
+        if ($isNasLifecycle) {
+            // Delay describes transmission, not a stable boot identity. Without
+            // a NAS event timestamp, preserve each observation and hold safely.
+            $dedupHash = hash('sha256', $dedupHash.'|'.($parsedEventTime ?? Str::uuid()->toString()));
         }
 
         // Handle NAS lifecycle events (Accounting-On / Accounting-Off) without deducting quota (Phase 14.1, 14.2)
         if ($isNasLifecycle) {
-            return DB::transaction(function () use ($router, $dedupHash, $acctSessionId, $statusType, $parsedEventTime): array {
+            return DB::transaction(function () use ($router, $dedupHash, $acctSessionId, $statusType, $parsedEventTime, $acctDelayTimeSeconds): array {
                 // Serialize lifecycle receipts from the same NAS; receipt and
                 // uncertainty transitions must commit together.
                 DB::table('routers')->where('id', $router->id)->lockForUpdate()->first();
@@ -158,6 +162,16 @@ final class UsageAccountingEngine
                 }
 
                 $receiptUuid = Str::uuid()->toString();
+                $latestEventTime = DB::table('raw_accounting_observations')
+                    ->where('router_id', $router->id)
+                    ->whereIn('status_type', self::NAS_LIFECYCLE_STATUS_TYPES)
+                    ->where('processing_status', 'NAS_LIFECYCLE')
+                    ->max('event_timestamp_utc');
+                $unknownTime = $parsedEventTime === null || $parsedEventTime > now('UTC')->addMinutes(5)->format('Y-m-d H:i:s.u');
+                $lateEvent = ! $unknownTime && is_string($latestEventTime) && $parsedEventTime < $latestEventTime;
+                $anomaly = $unknownTime ? 'NAS_EVENT_TIME_UNVERIFIED' : ($lateEvent ? 'LATE_NAS_LIFECYCLE' : null);
+                $processingStatus = $anomaly === null ? 'NAS_LIFECYCLE' : 'QUARANTINED_CONFLICT';
+
                 DB::table('raw_accounting_observations')->insert([
                     'receipt_uuid' => $receiptUuid,
                     'dedup_hash' => $dedupHash,
@@ -168,24 +182,33 @@ final class UsageAccountingEngine
                     'input_octets_64' => 0,
                     'output_octets_64' => 0,
                     'session_time_seconds' => 0,
-                    'anomaly_flag' => null,
+                    'anomaly_flag' => $anomaly,
                     'event_timestamp_utc' => $parsedEventTime,
-                    'processing_status' => 'NAS_LIFECYCLE',
+                    'acct_delay_time_seconds' => $acctDelayTimeSeconds,
+                    'processing_status' => $processingStatus,
                     'received_at_utc' => now('UTC'),
                 ]);
 
                 // Conservatively lock any open sessions on this router as UNCERTAIN (A22: never assume zero usage on reboot)
-                $openSessionIds = DB::table('roaming_sessions')
+                $openSessions = DB::table('roaming_sessions')
                     ->where('router_id', $router->id)
                     ->whereIn('state', [
                         SessionStateMachine::STATE_ACTIVE,
                         SessionStateMachine::STATE_DISCONNECT_REQUESTED,
                         SessionStateMachine::STATE_STALE,
                     ])
-                    ->orderBy('voucher_id')
-                    ->pluck('id');
+                    ->orderBy('voucher_id');
 
-                foreach ($openSessionIds as $openId) {
+                // A late, dated lifecycle packet cannot invalidate a newer boot's sessions.
+                // Unknown/skewed time provides no safe cutoff; hold rather than release.
+                if (! $unknownTime) {
+                    // RADIUS Event-Timestamp is second-resolution. Hold sessions
+                    // in that same second when their order cannot be established.
+                    $cutoff = Carbon::parse($parsedEventTime, 'UTC')->endOfSecond()->format('Y-m-d H:i:s.u');
+                    $openSessions->where('started_at_utc', '<=', $cutoff);
+                }
+
+                foreach ($openSessions->pluck('id') as $openId) {
                     $this->roaming->markSessionUncertain((int) $openId, 'NAS_LIFECYCLE_'.strtoupper(str_replace('-', '_', $statusType)));
                 }
 
@@ -193,9 +216,9 @@ final class UsageAccountingEngine
                     'accepted' => true,
                     'deduplicated' => false,
                     'delta_bytes' => 0,
-                    'anomaly_flag' => null,
+                    'anomaly_flag' => $anomaly,
                     'receipt_uuid' => $receiptUuid,
-                    'processing_status' => 'NAS_LIFECYCLE',
+                    'processing_status' => $processingStatus,
                 ];
             }, 3);
         }
@@ -211,8 +234,12 @@ final class UsageAccountingEngine
             $classToken,
             $terminateCause,
             $parsedEventTime,
+            $acctDelayTimeSeconds,
             $dedupHash,
         ): array {
+            // Match the NAS-first order in authorization and lifecycle handling.
+            // This prevents another grant reusing the session ID between lookup and Stop.
+            DB::table('routers')->where('id', $router->id)->lockForUpdate()->first();
             $existingRaw = DB::table('raw_accounting_observations')->where('dedup_hash', $dedupHash)->first();
             if ($existingRaw) {
                 return [
@@ -226,19 +253,24 @@ final class UsageAccountingEngine
             }
 
             $receiptUuid = Str::uuid()->toString();
-            $candidateQuery = DB::table('roaming_sessions');
-            if ($classToken) {
-                $candidateQuery->where('class_token', $classToken)->where('router_id', $router->id);
+            $candidateQuery = DB::table('roaming_sessions')->where('router_id', $router->id);
+            if ($classToken !== null && $classToken !== '') {
+                $candidateQuery->where('class_token', $classToken)->whereRaw('BINARY class_token = ?', [$classToken]);
             } else {
-                $candidateQuery
-                    ->where('router_id', $router->id)
-                    ->where('acct_session_id', $acctSessionId)
-                    ->orderByRaw("CASE WHEN state IN ('ACTIVE', 'DISCONNECT_REQUESTED', 'STALE', 'UNCERTAIN') THEN 0 ELSE 1 END")
-                    ->orderByDesc('id');
+                // Include terminal sessions: a delayed Stop may belong to an earlier
+                // grant with the same NAS session ID. Never prefer the newest row.
+                $candidateQuery->where('acct_session_id', $acctSessionId);
+                if ($acctSessionId === '') {
+                    $candidateQuery->whereRaw('1 = 0');
+                }
             }
-            $candidateMeta = $candidateQuery->select('id', 'voucher_id', 'reservation_id')->first();
+            $candidates = $candidateQuery->select('id', 'voucher_id', 'reservation_id')->limit(2)->get();
+            $candidateMeta = $candidates->count() === 1 ? $candidates->first() : null;
 
             if (! $candidateMeta) {
+                $ambiguous = $candidates->count() > 1;
+                $anomaly = $ambiguous ? 'AMBIGUOUS_SESSION_ID' : 'ORPHAN_SESSION';
+                $processingStatus = $ambiguous ? 'QUARANTINED_CONFLICT' : 'ORPHAN';
                 DB::table('raw_accounting_observations')->insert([
                     'receipt_uuid' => $receiptUuid,
                     'dedup_hash' => $dedupHash,
@@ -249,9 +281,10 @@ final class UsageAccountingEngine
                     'input_octets_64' => $in64,
                     'output_octets_64' => $out64,
                     'session_time_seconds' => $sessionTimeSeconds,
-                    'anomaly_flag' => 'ORPHAN_SESSION',
+                    'anomaly_flag' => $anomaly,
                     'event_timestamp_utc' => $parsedEventTime,
-                    'processing_status' => 'ORPHAN',
+                    'acct_delay_time_seconds' => $acctDelayTimeSeconds,
+                    'processing_status' => $processingStatus,
                     'received_at_utc' => now('UTC'),
                 ]);
 
@@ -259,9 +292,9 @@ final class UsageAccountingEngine
                     'accepted' => false,
                     'deduplicated' => false,
                     'delta_bytes' => 0,
-                    'anomaly_flag' => 'ORPHAN_SESSION',
+                    'anomaly_flag' => $anomaly,
                     'receipt_uuid' => $receiptUuid,
-                    'processing_status' => 'ORPHAN',
+                    'processing_status' => $processingStatus,
                 ];
             }
 
@@ -313,6 +346,7 @@ final class UsageAccountingEngine
                         'session_time_seconds' => $sessionTimeSeconds,
                         'anomaly_flag' => 'LATE_AFTER_CLOSE',
                         'event_timestamp_utc' => $parsedEventTime,
+                        'acct_delay_time_seconds' => $acctDelayTimeSeconds,
                         'processing_status' => 'LATE_AFTER_CLOSE',
                         'received_at_utc' => $nowUtc,
                     ]);
@@ -350,6 +384,7 @@ final class UsageAccountingEngine
                         'session_time_seconds' => $sessionTimeSeconds,
                         'anomaly_flag' => 'LATE_AFTER_CLOSE_OVERAGE',
                         'event_timestamp_utc' => $parsedEventTime,
+                        'acct_delay_time_seconds' => $acctDelayTimeSeconds,
                         'processing_status' => 'LATE_OVERAGE_QUARANTINED',
                         'received_at_utc' => $nowUtc,
                     ]);
@@ -380,6 +415,7 @@ final class UsageAccountingEngine
                     'session_time_seconds' => $sessionTimeSeconds,
                     'anomaly_flag' => 'LATE_AFTER_CLOSE_CORRECTION',
                     'event_timestamp_utc' => $parsedEventTime,
+                    'acct_delay_time_seconds' => $acctDelayTimeSeconds,
                     'processing_status' => 'LATE_CORRECTION_ACCEPTED',
                     'received_at_utc' => $nowUtc,
                 ]);
@@ -472,6 +508,7 @@ final class UsageAccountingEngine
                 'session_time_seconds' => $sessionTimeSeconds,
                 'anomaly_flag' => $anomaly,
                 'event_timestamp_utc' => $parsedEventTime,
+                'acct_delay_time_seconds' => $acctDelayTimeSeconds,
                 'processing_status' => $processingStatus,
                 'received_at_utc' => $nowUtc,
             ]);

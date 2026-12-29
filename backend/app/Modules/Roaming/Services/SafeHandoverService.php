@@ -145,14 +145,14 @@ final class SafeHandoverService
      *
      * @return array{coa_status: string, session_state: string, quota_released: bool, reason_code: string}
      */
-    public function recordDisconnectResult(int $coaRequestId, string $outcome, ?string $reasonCode = null): array
+    public function recordDisconnectResult(int $coaRequestId, string $outcome, ?string $reasonCode = null, ?string $attemptUuid = null): array
     {
         $normalized = strtoupper($outcome);
         if (! in_array($normalized, ['ACK', 'NAK', 'TIMEOUT'], true)) {
             throw new DomainException("Unsupported CoA disconnect outcome: {$outcome}");
         }
 
-        return DB::transaction(function () use ($coaRequestId, $normalized, $reasonCode): array {
+        return DB::transaction(function () use ($coaRequestId, $normalized, $reasonCode, $attemptUuid): array {
             $coaMeta = DB::table('coa_requests')
                 ->where('id', $coaRequestId)
                 ->select('id', 'roaming_session_id')
@@ -183,11 +183,24 @@ final class SafeHandoverService
                 throw new DomainException('Linked roaming session not found.');
             }
 
+            // Fence a delayed result from an expired/reclaimed attempt and make
+            // terminal responses immutable. Legacy internal callbacks can only
+            // resolve a still-unclaimed request.
+            if ($coa->status !== 'PENDING' || $coa->dispatch_attempt_uuid !== $attemptUuid) {
+                return [
+                    'coa_status' => (string) $coa->status,
+                    'session_state' => (string) $session->state,
+                    'quota_released' => false,
+                    'reason_code' => 'DISCONNECT_RESULT_NOT_CURRENT',
+                ];
+            }
+
             $nowUtc = Carbon::now('UTC');
             DB::table('coa_requests')->where('id', $coaRequestId)->update([
                 'status' => $normalized,
                 'reason_code' => $reasonCode ?? $coa->reason_code,
                 'responded_at_utc' => $nowUtc,
+                'dispatch_lease_until_utc' => null,
             ]);
 
             if ($this->stateMachine->isTerminal((string) $session->state)) {

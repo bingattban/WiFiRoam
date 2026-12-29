@@ -3668,10 +3668,22 @@ paths:
     post:
       tags:
       - RadiusGateway
-      summary: Internal FreeRADIUS rlm_rest accounting ingestion hook (Start / Interim-Update / Stop)
+      summary: Internal FreeRADIUS rlm_rest accounting ingestion hook (Start / Interim-Update / Stop / Accounting-On / Accounting-Off)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event_timestamp_epoch:
+                  description: NAS Event-Timestamp in Unix seconds (optional; absent is not a boot identity)
+                  type: string
+                acct_delay_time:
+                  description: NAS Acct-Delay-Time in seconds (optional, not part of dedup identity)
+                  type: string
       responses:
         '200':
-          description: Accounting packet accepted or deduplicated
+          description: Accounting packet accepted, deduplicated, or durably quarantined without quota mutation
         '422':
           description: Malformed accounting packet
         '503':

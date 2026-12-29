@@ -23,7 +23,7 @@ rest {
         method = 'post'
         body = 'json'
         # rlm_rest custom JSON data is not escaped automatically; quote every text attribute.
-        data = '{"username":"%{jsonquote:%{User-Name}}","nas_id":"%{jsonquote:%{NAS-Identifier}}","nas_src_ip":"%{jsonquote:%{Packet-Src-IP-Address}}","acct_session_id":"%{jsonquote:%{Acct-Session-Id}}","status_type":"%{jsonquote:%{Acct-Status-Type}}","in_octets":"%{%{Acct-Input-Octets}:-0}","in_gigawords":"%{%{Acct-Input-Gigawords}:-0}","out_octets":"%{%{Acct-Output-Octets}:-0}","out_gigawords":"%{%{Acct-Output-Gigawords}:-0}","session_time":"%{%{Acct-Session-Time}:-0}","class_token":"%{jsonquote:%{Class}}","terminate_cause":"%{jsonquote:%{Acct-Terminate-Cause}}"}'
+        data = '{"username":"%{jsonquote:%{User-Name}}","nas_id":"%{jsonquote:%{NAS-Identifier}}","nas_src_ip":"%{jsonquote:%{Packet-Src-IP-Address}}","acct_session_id":"%{jsonquote:%{Acct-Session-Id}}","event_timestamp_epoch":"%{%{integer:Event-Timestamp}:-0}","acct_delay_time":"%{Acct-Delay-Time}","status_type":"%{jsonquote:%{Acct-Status-Type}}","in_octets":"%{%{Acct-Input-Octets}:-0}","in_gigawords":"%{%{Acct-Input-Gigawords}:-0}","out_octets":"%{%{Acct-Output-Octets}:-0}","out_gigawords":"%{%{Acct-Output-Gigawords}:-0}","session_time":"%{%{Acct-Session-Time}:-0}","class_token":"%{jsonquote:%{Class}}","terminate_cause":"%{jsonquote:%{Acct-Terminate-Cause}}"}'
         force_to = 'json'
     }
 

@@ -125,7 +125,8 @@ final class AccountingIngestionAndCountersTest extends TestCase
                 'nas_id' => 'nas-a14-1',
                 'acct_session_id' => 'nas-boot-01',
                 'status_type' => 'Accounting-On',
-                'event_timestamp_utc' => '2026-12-19T16:00:00Z',
+                'event_timestamp_epoch' => now('UTC')->addSecond()->timestamp,
+                'acct_delay_time' => '2',
             ])
             ->assertOk()
             ->assertJsonPath('accepted', true)
@@ -138,6 +139,7 @@ final class AccountingIngestionAndCountersTest extends TestCase
             'receipt_uuid' => $receiptUuid,
             'status_type' => 'Accounting-On',
             'processing_status' => 'NAS_LIFECYCLE',
+            'acct_delay_time_seconds' => 2,
         ]);
         $this->assertSame('UNCERTAIN', (string) DB::table('roaming_sessions')->where('id', $sessionId)->value('state'));
         $this->assertSame(0, (int) DB::table('voucher_quotas')->where('voucher_id', $voucher['id'])->value('confirmed_bytes_consumed'));
@@ -267,5 +269,45 @@ final class AccountingIngestionAndCountersTest extends TestCase
         $this->assertNotSame($first['receipt_uuid'], $second['receipt_uuid']);
         $this->assertSame($second['receipt_uuid'], $replay['receipt_uuid']);
         $this->assertDatabaseCount('raw_accounting_observations', 2);
+    }
+
+    public function test_late_boot_cannot_hold_newer_session_and_missing_timestamp_is_quarantined(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('QA-BOOT-LATE');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'QA-BOOT-LATE-NET');
+        SyntheticRoamingFixtures::createRouter($partner, $network, 'qa-boot-late', '10.99.26.12');
+        $versionId = SyntheticRoamingFixtures::createPackageVariant(
+            code: 'PKG-BOOT-LATE',
+            credentialMode: 'EQUAL_CREDENTIALS',
+            dataLimitBytes: 1_000_000_000,
+            timeLimitSeconds: 3600,
+            validityDurationSeconds: 86400,
+        );
+        $voucher = app(VoucherGeneratorService::class)->generateBatch(
+            packageVersionId: $versionId,
+            quantity: 1,
+            fundingType: 'COMMERCIAL_PREPAID',
+            markAsSold: true,
+        )['vouchers'][0];
+        $accounting = app(UsageAccountingEngine::class);
+        $boot = now('UTC')->subMinute();
+        $accounting->ingest('qa-boot-late', '', 'Accounting-On', 0, 0, 0, 0, eventTimestampUtc: $boot->toIso8601String());
+        $auth = app(QuotaRoamingEngine::class)->authorize('qa-boot-late', $voucher['username'], $voucher['username'], 'reused');
+        $this->assertSame('ACCEPT', $auth['decision']);
+
+        $late = $accounting->ingest('qa-boot-late', '', 'Accounting-On', 0, 0, 0, 0, eventTimestampUtc: $boot->copy()->subMinute()->toIso8601String());
+        $this->assertSame('LATE_NAS_LIFECYCLE', $late['anomaly_flag']);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $auth['session_id'], 'state' => 'ACTIVE']);
+
+        $unknown = $accounting->ingest('qa-boot-late', '', 'Accounting-On', 0, 0, 0, 0, acctDelayTimeSeconds: 8);
+        $this->assertSame('QUARANTINED_CONFLICT', $unknown['processing_status']);
+        $this->assertSame('NAS_EVENT_TIME_UNVERIFIED', $unknown['anomaly_flag']);
+        $this->assertDatabaseHas('raw_accounting_observations', [
+            'receipt_uuid' => $unknown['receipt_uuid'],
+            'event_timestamp_utc' => null,
+            'acct_delay_time_seconds' => 8,
+        ]);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $auth['session_id'], 'state' => 'UNCERTAIN']);
+        $this->assertSame(0, (int) DB::table('voucher_quotas')->where('voucher_id', $voucher['id'])->value('confirmed_bytes_consumed'));
     }
 }

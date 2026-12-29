@@ -9,6 +9,7 @@ use App\Modules\Operations\Services\BackupAndRecoveryService;
 use App\Modules\Operations\Services\HostUpdateCoordinator;
 use App\Modules\Operations\Services\RecoveryReconciliationService;
 use App\Modules\RadiusGateway\Services\FreeRadiusClientSyncService;
+use App\Modules\RadiusGateway\Services\RadiusDisconnectDispatcher;
 use App\Modules\Roaming\Services\SessionLifecycleRecoveryService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -75,6 +76,18 @@ Schedule::command('wifi-roam:deliver-customer-status-emails')
 Schedule::command('wifi-roam:outbox-relay')
     ->everyMinute()
     ->withoutOverlapping();
+
+Artisan::command('wifi-roam:dispatch-disconnects', function (RadiusDisconnectDispatcher $dispatcher): int {
+    $processed = $dispatcher->dispatchPending();
+    $this->info("Disconnect requests processed: {$processed}.");
+
+    return 0;
+})->purpose('Dispatch pending authenticated RADIUS Disconnect requests with durable bounded leases');
+
+Schedule::command('wifi-roam:dispatch-disconnects')
+    ->everyMinute()
+    ->withoutOverlapping(2)
+    ->runInBackground();
 
 Schedule::command('wifi-roam:sweep-stale-sessions')
     ->everyFiveMinutes()

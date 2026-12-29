@@ -108,6 +108,12 @@ final class OperationsMetricsService
             'wifi_roam_sessions_total{state="active"} '.(int) ($m['sessions']['active'] ?? 0),
             'wifi_roam_sessions_total{state="uncertain"} '.(int) ($m['sessions']['uncertain'] ?? 0),
             'wifi_roam_sessions_total{state="stopped"} '.(int) ($m['sessions']['stopped'] ?? 0),
+            '# HELP wifi_roam_coa_pending Pending disconnect requests.',
+            '# TYPE wifi_roam_coa_pending gauge',
+            'wifi_roam_coa_pending '.(int) ($m['sessions']['coa_pending'] ?? 0),
+            '# HELP wifi_roam_coa_oldest_pending_seconds Age of oldest pending disconnect request.',
+            '# TYPE wifi_roam_coa_oldest_pending_seconds gauge',
+            'wifi_roam_coa_oldest_pending_seconds '.(int) ($m['sessions']['coa_oldest_pending_seconds'] ?? 0),
             '# HELP wifi_roam_unresolved_grants Total unresolved (UNCERTAIN) quota reservation grants.',
             '# TYPE wifi_roam_unresolved_grants gauge',
             'wifi_roam_unresolved_grants '.(int) ($m['sessions']['unresolved_grants'] ?? 0),
@@ -326,8 +332,12 @@ final class OperationsMetricsService
                 ? (int) DB::table('quota_reservations')->where('state', 'UNCERTAIN')->count()
                 : 0;
 
+            $pendingCoa = DB::table('coa_requests')->where('status', 'PENDING')->count();
+            $oldestCoa = DB::table('coa_requests')->where('status', 'PENDING')->min('created_at_utc');
+            $oldestCoaAge = is_string($oldestCoa) ? max(0, (int) Carbon::parse($oldestCoa, 'UTC')->diffInSeconds(now('UTC'))) : 0;
+
             $status = match (true) {
-                $uncertain > 0 || $unresolvedGrants > 0 || $staleNoInterim > 0 => self::STATE_DEGRADED,
+                $oldestCoaAge > 120 || $uncertain > 0 || $unresolvedGrants > 0 || $staleNoInterim > 0 => self::STATE_DEGRADED,
                 ($active + $stopped) === 0 => self::STATE_UNKNOWN,
                 default => self::STATE_HEALTHY,
             };
@@ -338,6 +348,8 @@ final class OperationsMetricsService
                 'uncertain' => $uncertain,
                 'stopped' => $stopped,
                 'stale_active_over_30m' => $staleNoInterim,
+                'coa_pending' => $pendingCoa,
+                'coa_oldest_pending_seconds' => $oldestCoaAge,
                 'active_grants' => $activeGrants,
                 'unresolved_grants' => $unresolvedGrants,
                 'source' => 'mariadb_roaming_sessions_and_reservations',

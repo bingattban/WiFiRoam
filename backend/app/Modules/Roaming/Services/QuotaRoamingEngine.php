@@ -45,7 +45,7 @@ final class QuotaRoamingEngine
 
     /**
      * Authorize a unified roaming voucher synchronously with MariaDB row locking (A13, A18-A22, 12.1-12.9).
-     * Canonical lock order: vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
+     * Canonical authorization lock order: router -> vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
      *
      * @return array{
      *   decision: 'ACCEPT'|'REJECT',
@@ -108,6 +108,11 @@ final class QuotaRoamingEngine
         $lookupHash = VoucherGeneratorService::lookupHash($username);
 
         return DB::transaction(function () use ($router, $lookupHash, $password, $acctSessionId, $callingStationId): array {
+            $currentRouter = DB::table('routers')->where('id', $router->id)->lockForUpdate()->first();
+            if (! $currentRouter || (string) $currentRouter->status !== 'ACTIVE' || $currentRouter->nas_vpn_ip !== $router->nas_vpn_ip) {
+                return ['decision' => 'REJECT', 'reason_code' => 'UNKNOWN_OR_INACTIVE_NAS'];
+            }
+
             $voucher = DB::table('vouchers')
                 ->where('code_lookup_hash', $lookupHash)
                 ->lockForUpdate()

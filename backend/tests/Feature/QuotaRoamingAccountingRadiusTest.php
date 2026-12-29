@@ -301,6 +301,23 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
         $class2 = (string) $auth2->json('reply:Class');
         $this->assertNotSame($class1, $class2);
 
+        // A delayed Stop without Class cannot select the newest grant.
+        $ambiguous = $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/accounting', [
+                'nas_id' => $fixture['nas_a'], 'acct_session_id' => '80000001',
+                'status_type' => 'Stop', 'in_octets' => 400_000_000, 'out_octets' => 600_000_000, 'session_time' => 600,
+            ])->assertOk()
+            ->assertJsonPath('accepted', false)
+            ->assertJsonPath('delta_bytes', 0)
+            ->assertJsonPath('anomaly_flag', 'AMBIGUOUS_SESSION_ID')
+            ->assertJsonPath('processing_status', 'QUARANTINED_CONFLICT');
+        $this->assertDatabaseHas('raw_accounting_observations', [
+            'receipt_uuid' => $ambiguous->json('receipt_uuid'),
+            'roaming_session_id' => null,
+        ]);
+        $this->assertDatabaseHas('roaming_sessions', ['class_token' => $class2, 'state' => 'ACTIVE']);
+        $this->assertSame(1_000_000_000, (int) DB::table('voucher_quotas')->where('voucher_id', $v['id'])->value('confirmed_bytes_consumed'));
+
         // Even with identical acct_session_id & lower counter (500 MB < 1 GB from old session), Session 2 is isolated (no regression anomaly, exact 500 MB delta)
         $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
             ->postJson('/api/internal/radius/accounting', [
@@ -311,6 +328,24 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
             ->assertJsonPath('anomaly_flag', null);
 
         $this->assertSame(1_500_000_000, (int) DB::table('voucher_quotas')->where('voucher_id', $v['id'])->value('confirmed_bytes_consumed'));
+
+        $versionId = (int) DB::table('vouchers')->where('id', $v['id'])->value('package_version_id');
+        $other = app(VoucherGeneratorService::class)->generateBatch(
+            packageVersionId: $versionId,
+            quantity: 1,
+            fundingType: 'COMMERCIAL_PREPAID',
+            markAsSold: true,
+        )['vouchers'][0];
+        $third = app(QuotaRoamingEngine::class)->authorize($fixture['nas_a'], $other['username'], $other['username'], '80000001');
+        $this->assertSame('ACCEPT', $third['decision']);
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/accounting', [
+                'nas_id' => $fixture['nas_a'], 'acct_session_id' => '80000001',
+                'status_type' => 'Stop', 'in_octets' => 200_000_001, 'out_octets' => 300_000_000, 'session_time' => 301,
+            ])->assertOk()->assertJsonPath('anomaly_flag', 'AMBIGUOUS_SESSION_ID');
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $third['session_id'], 'state' => 'ACTIVE']);
+        $this->assertSame(0, (int) DB::table('voucher_quotas')->where('voucher_id', $other['id'])->value('confirmed_bytes_consumed'));
+
     }
 
     public function test_mariadb_check_unique_and_transaction_rollback_enforce_authoritative_quota_bounds(): void
