@@ -276,46 +276,65 @@ class PartnerNetworkConnectorTest extends TestCase
             ->assertJsonPath('data.availability_state', 'UNKNOWN')
             ->assertJsonPath('data.subscriber_connectivity_implied', false);
 
-        // Fresh VPN handshake -> ONLINE
+        // Operator assertions, including future dates, are audit evidence only.
         $this->actingAs($admin, 'sanctum')
             ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", [
                 'source' => 'VPN_HANDSHAKE',
-                'observed_at_utc' => now('UTC')->toIso8601String(),
+                'observed_at_utc' => now('UTC')->addDay()->toIso8601String(),
             ])
+            ->assertOk()
+            ->assertJsonPath('data.verification_performed', false)
+            ->assertJsonPath('data.availability_state', 'UNKNOWN')
+            ->assertJsonPath('data.last_verified_contact_utc', null);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'router.operator_contact_reported',
+            'target_id' => (string) $routerId,
+        ]);
+
+        // The server's authenticated gateway must match the configured source IP.
+        config(['wifi_roam.radius_internal_token' => 'synthetic-contact-test-token']);
+        $packet = [
+            'nas_id' => 'NAS-OPS-V7',
+            'nas_src_ip' => '10.250.3.11',
+            'status_type' => 'Accounting-On',
+            'event_timestamp_epoch' => now('UTC')->timestamp,
+        ];
+        $this->postJson('/api/internal/radius/accounting', $packet, [
+            'X-Radius-Internal-Token' => 'synthetic-contact-test-token',
+        ])->assertOk()->assertJsonPath('accepted', false);
+        $this->assertNull(DB::table('routers')->where('id', $routerId)->value('last_radius_contact_utc'));
+
+        $packet['nas_src_ip'] = '10.250.3.10';
+        $this->postJson('/api/internal/radius/accounting', $packet, [
+            'X-Radius-Internal-Token' => 'synthetic-contact-test-token',
+        ])->assertOk()->assertJsonPath('accepted', true);
+        $this->actingAs($admin, 'sanctum')->getJson("/api/v1/admin/routers/{$routerId}/diagnostics")
             ->assertOk()
             ->assertJsonPath('data.availability_state', 'ONLINE')
+            ->assertJsonPath('data.contact_source', 'RADIUS_ACCT')
             ->assertJsonPath('data.subscriber_connectivity_implied', false);
-
-        // Stale contact (>300s old) -> OFFLINE
-        $this->actingAs($admin, 'sanctum')
-            ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", [
-                'source' => 'VPN_HANDSHAKE',
-                'observed_at_utc' => now('UTC')->subMinutes(10)->toIso8601String(),
-            ])
-            ->assertOk()
-            ->assertJsonPath('data.availability_state', 'OFFLINE');
-
-        // Auth failure signal -> AUTH_FAILURE
-        $this->actingAs($admin, 'sanctum')
-            ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", [
-                'source' => 'AUTH_FAILURE',
-            ])
-            ->assertOk()
-            ->assertJsonPath('data.availability_state', 'AUTH_FAILURE');
-
-        // Recovered contact -> ONLINE
-        $this->actingAs($admin, 'sanctum')
-            ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", [
-                'source' => 'RADIUS_ACCT',
-                'observed_at_utc' => now('UTC')->toIso8601String(),
-            ])
-            ->assertOk()
-            ->assertJsonPath('data.availability_state', 'ONLINE');
-
         $this->actingAs($admin, 'sanctum')->getJson('/api/v1/admin/routers')
             ->assertOk()
             ->assertJsonPath('data.routers.0.availability_state', 'ONLINE')
             ->assertJsonStructure(['data' => ['routers' => [['last_verified_contact_utc']]]]);
+
+        $this->travel(6)->minutes();
+        try {
+            // A new manual assertion cannot refresh an expired verified contact.
+            $this->actingAs($admin, 'sanctum')
+                ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", ['source' => 'RADIUS_ACCT'])
+                ->assertOk()
+                ->assertJsonPath('data.verification_performed', false)
+                ->assertJsonPath('data.availability_state', 'OFFLINE');
+            $packet['event_timestamp_epoch'] = now('UTC')->timestamp;
+            $this->postJson('/api/internal/radius/accounting', $packet, [
+                'X-Radius-Internal-Token' => 'synthetic-contact-test-token',
+            ])->assertOk()->assertJsonPath('accepted', true);
+            $this->actingAs($admin, 'sanctum')->getJson("/api/v1/admin/routers/{$routerId}/diagnostics")
+                ->assertOk()->assertJsonPath('data.availability_state', 'ONLINE');
+        } finally {
+            $this->travelBack();
+        }
 
         // 10.4: Credential rotation changes encrypted secret, never leaks in response or audit log
         $oldCipher = (string) DB::table('routers')->where('id', $routerId)->value('radius_secret_encrypted');
@@ -329,6 +348,7 @@ class PartnerNetworkConnectorTest extends TestCase
 
         $newCipher = (string) DB::table('routers')->where('id', $routerId)->value('radius_secret_encrypted');
         $this->assertNotSame($oldCipher, $newCipher);
+        $this->assertNull(DB::table('routers')->where('id', $routerId)->value('last_radius_contact_utc'));
 
         $rotateAudit = (string) DB::table('audit_logs')
             ->where('action', 'router.credentials_rotated')
@@ -352,6 +372,14 @@ class PartnerNetworkConnectorTest extends TestCase
 
         $this->actingAs($admin, 'sanctum')
             ->getJson("/api/v1/admin/routers/{$routerId}/diagnostics")
+            ->assertOk()
+            ->assertJsonPath('data.availability_state', 'ADMINISTRATIVELY_DISABLED');
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/v1/admin/routers/{$routerId}", ['status' => 'ACTIVE'])
+            ->assertStatus(409);
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$routerId}/heartbeat", ['source' => 'VPN_HANDSHAKE'])
             ->assertOk()
             ->assertJsonPath('data.availability_state', 'ADMINISTRATIVELY_DISABLED');
     }

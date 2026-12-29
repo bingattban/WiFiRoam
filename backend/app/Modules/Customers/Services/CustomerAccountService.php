@@ -9,6 +9,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use App\Modules\Identity\Services\AccountPhoneIdentity;
 use App\Modules\Identity\Services\IdentityReadiness;
+use App\Modules\Identity\Services\LoginThrottleService;
 use App\Modules\Identity\Services\TotpMfaService;
 use App\Modules\Notifications\Services\NotificationService;
 use DomainException;
@@ -31,6 +32,7 @@ final class CustomerAccountService
         private readonly NotificationService $notifications,
         private readonly CustomerStatusEmailService $statusEmails,
         private readonly TotpMfaService $totp,
+        private readonly LoginThrottleService $loginThrottle,
     ) {}
 
     /**
@@ -492,6 +494,8 @@ final class CustomerAccountService
         int $actorUserId,
         ?Request $request = null,
         ?string $reviewAtUtc = null,
+        ?string $ownershipEvidenceReference = null,
+        bool $ownershipReviewConfirmed = false,
     ): array {
         $normalizedStatus = strtoupper(trim($status));
         if (! in_array($normalizedStatus, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED', 'CLOSED'], true)) {
@@ -514,7 +518,7 @@ final class CustomerAccountService
             }
         }
 
-        return DB::transaction(function () use ($customerUserId, $normalizedStatus, $trimmedReason, $actorUserId, $request, $reviewAt): array {
+        return DB::transaction(function () use ($customerUserId, $normalizedStatus, $trimmedReason, $actorUserId, $request, $reviewAt, $ownershipEvidenceReference, $ownershipReviewConfirmed): array {
             /** @var User|null $customer */
             $customer = User::query()->where('id', $customerUserId)->lockForUpdate()->first();
             if (! $customer || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
@@ -527,6 +531,23 @@ final class CustomerAccountService
             $previousStatus = (string) $customer->status;
             if (! in_array($previousStatus, ['ACTIVE', 'SUSPENDED', 'SECURITY_SUSPENDED'], true)) {
                 throw new DomainException('This account state requires a separate authorized workflow.');
+            }
+
+            if ($previousStatus === 'SECURITY_SUSPENDED' && $normalizedStatus === 'SUSPENDED') {
+                throw new DomainException('Security suspension cannot be downgraded to administrative suspension.');
+            }
+            $securityReactivation = $previousStatus === 'SECURITY_SUSPENDED' && $normalizedStatus === 'ACTIVE';
+            $evidenceReference = trim($ownershipEvidenceReference ?? '');
+            if ($securityReactivation) {
+                if (! $ownershipReviewConfirmed || $evidenceReference === '' || strlen($evidenceReference) > 100
+                    || preg_match(self::EVIDENCE_REFERENCE_PATTERN, $evidenceReference) !== 1) {
+                    throw new DomainException('Security reactivation requires an authorized ownership review and evidence reference.');
+                }
+                // Clear account-specific failed-login state only after explicit review.
+                // Keep IP-wide abuse protection and do not restore any old session.
+                foreach (array_unique(array_filter([$customer->username, $customer->email])) as $identifier) {
+                    $this->loginThrottle->resetReviewedIdentifier(strtolower(trim((string) $identifier)));
+                }
             }
 
             $clearedVoucherIds = $normalizedStatus === 'CLOSED'
@@ -598,6 +619,11 @@ final class CustomerAccountService
                     'email_notification_enqueued' => $emailEnqueued,
                     'manual_notification_review_required' => $manualNoticeRequired,
                     'notification_channel_state' => $notificationChannelState,
+                    ...($securityReactivation ? [
+                        'ownership_review_confirmed' => true,
+                        'ownership_evidence_reference' => $evidenceReference,
+                        'identifier_failure_state_reset' => true,
+                    ] : []),
                     ...($normalizedStatus === 'CLOSED' ? ['cleared_voucher_ids' => $clearedVoucherIds] : []),
                 ],
                 request: $request,

@@ -74,6 +74,8 @@ const fundReference = ref('');
 const fundNotes = ref('');
 const statusReason = ref('');
 const statusReviewDate = ref('');
+const ownershipEvidenceReference = ref('');
+const ownershipReviewConfirmed = ref(false);
 const rechargeApprovedAmounts = ref<Record<number, string>>({});
 const rechargeReviewNotes = ref<Record<number, string>>({});
 const rechargeReceiptVerified = ref<Record<number, boolean>>({});
@@ -160,6 +162,8 @@ async function inspectCustomer(customerId: number) {
     if (selectedCustomer.value?.customer.id !== customerId) {
       statusReason.value = '';
       statusReviewDate.value = '';
+      ownershipEvidenceReference.value = '';
+      ownershipReviewConfirmed.value = false;
     }
     selectedCustomer.value = await fetchAdminCustomerDetail(props.authToken, customerId);
   } catch (err) {
@@ -214,6 +218,18 @@ async function handleToggleStatus(
     );
     return;
   }
+  const securityReactivation =
+    targetStatus === 'ACTIVE' && selectedCustomer.value.customer.status === 'SECURITY_SUSPENDED';
+  if (
+    securityReactivation &&
+    (!ownershipReviewConfirmed.value || !ownershipEvidenceReference.value.trim())
+  ) {
+    error.value = t(
+      'يلزم مراجعة إثبات الملكية وإدخال مرجعه.',
+      'Review ownership proof and provide its reference.',
+    );
+    return;
+  }
   busy.value = true;
   error.value = null;
   notice.value = null;
@@ -221,6 +237,12 @@ async function handleToggleStatus(
     await updateAdminCustomerStatus(props.authToken, selectedCustomer.value.customer.id, {
       status: targetStatus,
       reason: statusReason.value.trim(),
+      ...(securityReactivation
+        ? {
+            ownership_evidence_reference: ownershipEvidenceReference.value.trim(),
+            ownership_review_confirmed: ownershipReviewConfirmed.value,
+          }
+        : {}),
       ...(['SUSPENDED', 'SECURITY_SUSPENDED'].includes(targetStatus) && statusReviewDate.value
         ? { review_at_utc: statusReviewDate.value + 'T00:00:00Z' }
         : {}),
@@ -228,6 +250,8 @@ async function handleToggleStatus(
     closeConfirmation.value = false;
     statusReason.value = '';
     statusReviewDate.value = '';
+    ownershipEvidenceReference.value = '';
+    ownershipReviewConfirmed.value = false;
     notice.value = t('تم تحديث حالة حساب العميل بنجاح.', 'Customer account status updated.');
     await Promise.all([loadAll(), inspectCustomer(selectedCustomer.value.customer.id)]);
   } catch (err) {
@@ -592,6 +616,29 @@ onMounted(() => {
                   t('إعادة التفعيل تتطلب مراجعة صريحة.', 'Reactivation requires explicit review.')
                 "
               />
+              <div
+                v-if="selectedCustomer.customer.status === 'SECURITY_SUSPENDED'"
+                class="space-y-2"
+              >
+                <UiInput
+                  id="admin-customer-ownership-evidence"
+                  v-model="ownershipEvidenceReference"
+                  :label="t('مرجع إثبات الملكية', 'Ownership evidence reference')"
+                />
+                <label class="flex items-center gap-2 text-xs text-slate-700">
+                  <input
+                    id="admin-customer-ownership-reviewed"
+                    v-model="ownershipReviewConfirmed"
+                    type="checkbox"
+                  />
+                  {{
+                    t(
+                      'راجعت إثبات الملكية وأعتمد إعادة التفعيل',
+                      'I reviewed ownership proof and approve reactivation',
+                    )
+                  }}
+                </label>
+              </div>
               <div class="flex flex-wrap gap-2">
                 <UiButton
                   v-if="selectedCustomer.customer.status === 'ACTIVE'"

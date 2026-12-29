@@ -33,7 +33,22 @@ REQUIRED = {
     "backend/composer.lock", "backend/artisan", "frontend/package.json", "frontend/package-lock.json",
     "frontend/src/main.ts", "frontend/dist/index.html", "infra/docker/php/Dockerfile",
     "infra/docker/nginx/Dockerfile", "hotspot-templates.sha256", "INSTALL.md", "UPGRADE.md", "LICENSE",
+    "DEPLOYMENT.md", "RECOVERY.md", "NOTICE",
+    "infra/scripts/install-ubuntu.sh", "infra/scripts/validate-env.sh",
+    "infra/scripts/healthcheck.sh", "infra/scripts/host-updater.py",
+    "infra/scripts/backup-mariadb.sh", "infra/scripts/backup-recovery-bundle.sh",
+    "infra/scripts/restore-mariadb.sh", "infra/scripts/restore-mariadb-pitr.sh",
+    "infra/scripts/lib-backup-crypto.sh", "infra/scripts/recovery-binlog-chain.py",
+    "infra/scripts/verify-backup.sh", "infra/scripts/ship-mariadb-binlogs.sh",
+    "infra/freeradius/prod/clients.conf", "infra/freeradius/prod/mods-enabled/rest",
+    "infra/freeradius/prod/sites-enabled/wifi-roam",
 }
+
+REQUIRED_EXECUTABLE = {
+    "install.sh", "update.sh", "backup.sh", "restore.sh", "rollback.sh", "healthcheck.sh",
+    "infra/scripts/install-ubuntu.sh", "infra/scripts/healthcheck.sh",
+}
+
 
 class Rejected(Exception):
     pass
@@ -104,7 +119,10 @@ def safe_member(name):
         must(lower not in {".git", "vendor", "node_modules", "__pycache__"} and
              not (lower.startswith(".env") and lower != ".env.example") and
              not lower.endswith((".key", ".pem", ".enc", ".p12")), "ARCHIVE_FORBIDDEN_CONTENT")
-    must(not name.startswith(("backend/storage/app/backups/", "backend/storage/app/private/")), "ARCHIVE_FORBIDDEN_CONTENT")
+    runtime_paths = ("backend/storage/app/backups", "backend/storage/app/private",
+                     "backend/storage/app/freeradius", "backend/storage/app/branding/overrides")
+    must(not any(name == path or name.startswith(path + "/") for path in runtime_paths),
+         "ARCHIVE_FORBIDDEN_CONTENT")
     return PurePosixPath(name)
 
 
@@ -120,6 +138,10 @@ def extract_release(archive, destination):
             seen.add(name)
             must(member.type in (tarfile.REGTYPE, tarfile.AREGTYPE, tarfile.DIRTYPE) and not member.issparse(), "ARCHIVE_UNSAFE_MEMBER_TYPE")
             must(0 <= member.size <= MAX_FILE, "ARCHIVE_MEMBER_TOO_LARGE")
+            if str(name) in REQUIRED and not member.isdir():
+                must(member.size > 0, "ARCHIVE_REQUIRED_FILE_EMPTY")
+            if str(name) in REQUIRED_EXECUTABLE:
+                must(member.isreg() and member.mode & stat.S_IXUSR, "ARCHIVE_ENTRYPOINT_NOT_EXECUTABLE")
             total += member.size
             must(total <= MAX_EXPANDED, "ARCHIVE_EXPANSION_LIMIT")
             output = destination.joinpath(*name.parts)

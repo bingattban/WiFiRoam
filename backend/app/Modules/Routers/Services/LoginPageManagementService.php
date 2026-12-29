@@ -266,11 +266,12 @@ HTML;
 
         $consentRecorded = (bool) ($payload['consent_recorded'] ?? $payload['target_consent_recorded'] ?? false);
 
-        // Obtain authorized read-only discovery (from structured observed_discovery or injected read-only transport)
-        $rawDiscovery = null;
-        if (isset($payload['observed_discovery']) && is_array($payload['observed_discovery'])) {
-            $rawDiscovery = $payload['observed_discovery'];
-        } elseif ($this->discoveryTransport !== null) {
+        // Device identity, original bytes and hashes must come from the
+        // server's authorized read-only connector, not an HTTP request body.
+        if (array_key_exists('observed_discovery', $payload)) {
+            throw new DomainException('UNVERIFIED_DISCOVERY_REJECTED: Caller-supplied discovery is not device evidence.');
+        }
+        if ($this->discoveryTransport !== null) {
             $requestedPath = isset($payload['persistent_storage_path'])
                 ? (string) $payload['persistent_storage_path']
                 : (isset($payload['html_directory']) ? (string) $payload['html_directory'] : null);
@@ -406,6 +407,7 @@ HTML;
                 'consent_actor_ref' => $consentRecorded ? (string) ($payload['consent_actor_ref'] ?? $actor->email) : ($profile->consent_actor_ref ?? null),
                 'consent_recorded_at_utc' => $consentRecorded && ($profile->consent_recorded_at_utc ?? null) === null ? $now : ($profile->consent_recorded_at_utc ?? null),
                 'compatibility_status' => $finalCompatibility,
+                'server_discovery_verified_at_utc' => $finalCompatibility === 'QUALIFIED' ? $now : null,
                 'original_baseline_snapshot_id' => $baselineSnapshotId,
                 'deployment_status' => $finalCompatibility === 'UNSUPPORTED'
                     ? 'UNSUPPORTED'
@@ -569,6 +571,7 @@ HTML;
             DB::table('router_hotspot_profiles')->where('id', $profileId)->update([
                 'original_baseline_snapshot_id' => null,
                 'compatibility_status' => 'UNQUALIFIED',
+                'server_discovery_verified_at_utc' => null,
                 'deployment_status' => 'QUARANTINED_REQUALIFICATION_REQUIRED',
                 'last_error_summary' => SecretRedactor::redactText('QUARANTINED: '.$trimmedReason),
                 'updated_at' => $now,
@@ -766,6 +769,9 @@ HTML;
                 }
                 if ((string) $profile->compatibility_status !== 'QUALIFIED') {
                     throw new DomainException("TARGET_UNQUALIFIED: Profile compatibility_status is {$profile->compatibility_status}; publishing blocked.");
+                }
+                if ($profile->server_discovery_verified_at_utc === null) {
+                    throw new DomainException('SERVER_DISCOVERY_REQUIRED: Requalify the original baseline using the authorized server connector before modifying the router.');
                 }
                 if ($profile->original_baseline_snapshot_id === null) {
                     throw new DomainException('MISSING_ORIGINAL_BASELINE_BACKUP: Cannot mutate router page without verified encrypted original baseline snapshot.');

@@ -147,53 +147,45 @@ final class FreeRadiusClientSyncService
 
         $targetFile = rtrim($clientsDir, '/').'/'.self::MANAGED_FILENAME;
         $backupFile = rtrim($backupDir, '/').'/'.self::BACKUP_FILENAME;
-        // Dotfile in clients.d is ignored by FreeRADIUS `$INCLUDE clients.d/` while staging
-        $stagingFile = rtrim($clientsDir, '/').'/.'.self::MANAGED_FILENAME.'.tmp.'.bin2hex(random_bytes(6));
-
-        $written = @file_put_contents($stagingFile, $rendered['content'], LOCK_EX);
-        if ($written === false) {
-            throw new DomainException('Failed to write staged FreeRADIUS clients file.');
-        }
-        @chmod($stagingFile, 0600);
-
+        $previous = null;
         $backupWritten = null;
         if (is_file($targetFile)) {
-            $existing = @file_get_contents($targetFile);
-            if ($existing === false || @file_put_contents($backupFile, $existing, LOCK_EX) === false) {
-                @unlink($stagingFile);
-                throw new DomainException('Failed to persist rollback snapshot before activating FreeRADIUS clients.');
+            $previous = @file_get_contents($targetFile);
+            if ($previous === false) {
+                throw new DomainException('Failed to read existing FreeRADIUS clients file.');
             }
-            @chmod($backupFile, 0600);
+            $this->writePrivateAtomically($backupFile, $previous);
             $backupWritten = $backupFile;
         }
 
-        if (! @rename($stagingFile, $targetFile)) {
-            @unlink($stagingFile);
-            throw new DomainException('Atomic swap of FreeRADIUS clients file failed.');
-        }
-        @chmod($targetFile, 0600);
+        $this->writePrivateAtomically($targetFile, $rendered['content']);
 
         $binaryValidated = false;
         if ($validateWithBinary) {
-            $binary = (string) config('wifi_roam.radius.freeradius_binary', 'freeradius');
-            $configDir = (string) config('wifi_roam.radius.freeradius_config_dir', '/etc/raddb');
-            $proc = new Process([$binary, '-CX', '-d', $configDir]);
-            $proc->setTimeout(15.0);
-            $proc->run();
-            if (! $proc->isSuccessful()) {
-                // Automatic rollback on failed FreeRADIUS syntax check (including first sync with no prior file)
-                if ($backupWritten !== null && is_file($backupWritten)) {
-                    $prev = @file_get_contents($backupWritten);
-                    if ($prev !== false) {
-                        @file_put_contents($targetFile, $prev, LOCK_EX);
-                        @chmod($targetFile, 0600);
-                    }
-                } else {
-                    @unlink($targetFile);
+            try {
+                $binary = (string) config('wifi_roam.radius.freeradius_binary', 'freeradius');
+                $configDir = (string) config('wifi_roam.radius.freeradius_config_dir', '/etc/raddb');
+                $proc = new Process([$binary, '-CX', '-d', $configDir]);
+                $proc->setTimeout(15.0);
+                $proc->run();
+                if (! $proc->isSuccessful()) {
+                    throw new DomainException('FreeRADIUS syntax check failed.');
                 }
+                $binaryValidated = true;
+            } catch (\Throwable) {
+                // Process startup errors and timeouts must roll back just like a nonzero exit.
+                try {
+                    if ($previous !== null) {
+                        $this->writePrivateAtomically($targetFile, $previous);
+                    } elseif (! @unlink($targetFile)) {
+                        throw new DomainException('Failed to remove unvalidated clients file.');
+                    }
+                } catch (\Throwable) {
+                    throw new DomainException('FreeRADIUS validation and rollback failed; operator intervention required.');
+                }
+                // Never include process output or exceptions that may disclose a shared secret.
                 throw new DomainException('FreeRADIUS config validation (-CX) failed; previous clients snapshot restored.');
             }
-            $binaryValidated = true;
         }
 
         return [
@@ -233,17 +225,7 @@ final class FreeRadiusClientSyncService
         $this->assertSafeRenderedConfig($backupContent);
 
         $this->ensureDirectory($resolvedClientsDir);
-        $stagingFile = rtrim($resolvedClientsDir, '/').'/.'.self::MANAGED_FILENAME.'.rollback.'.bin2hex(random_bytes(6));
-        if (@file_put_contents($stagingFile, $backupContent, LOCK_EX) === false) {
-            throw new DomainException('Failed to stage FreeRADIUS clients rollback snapshot.');
-        }
-        @chmod($stagingFile, 0600);
-
-        if (! @rename($stagingFile, $targetFile)) {
-            @unlink($stagingFile);
-            throw new DomainException('Atomic rollback of FreeRADIUS clients file failed.');
-        }
-        @chmod($targetFile, 0600);
+        $this->writePrivateAtomically($targetFile, $backupContent);
 
         $sha256 = hash('sha256', $backupContent);
 
@@ -347,6 +329,40 @@ final class FreeRadiusClientSyncService
 
         if (substr_count($content, '{') !== substr_count($content, '}')) {
             throw new DomainException('Rendered FreeRADIUS clients configuration has unbalanced braces.');
+        }
+    }
+
+    /**
+     * Write secrets only into owner-private files, then publish via same-directory rename.
+     * Hidden staging files are ignored by FreeRADIUS clients.d includes.
+     */
+    private function writePrivateAtomically(string $target, string $content): void
+    {
+        $staging = dirname($target).'/.'.basename($target).'.tmp.'.bin2hex(random_bytes(8));
+        $previousMask = umask(0077);
+        try {
+            $handle = @fopen($staging, 'xb');
+        } finally {
+            umask($previousMask);
+        }
+        if ($handle === false) {
+            throw new DomainException('Failed to create private FreeRADIUS staging file.');
+        }
+        try {
+            if (! @chmod($staging, 0600) || @fwrite($handle, $content) !== strlen($content) || ! @fflush($handle)) {
+                throw new DomainException('Failed to write private FreeRADIUS staging file.');
+            }
+            fclose($handle);
+            if (! @rename($staging, $target)) {
+                throw new DomainException('Atomic FreeRADIUS clients file swap failed.');
+            }
+        } finally {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
+            if (is_file($staging)) {
+                @unlink($staging);
+            }
         }
     }
 

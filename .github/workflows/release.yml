@@ -377,7 +377,7 @@ jobs:
           find hotspot/v1 -type f | sort | xargs sha256sum > hotspot-templates.sha256
           tar --exclude='.git' --exclude='backend/vendor' --exclude='frontend/node_modules' \
               --exclude='backend/.env' --exclude='frontend/.env' --exclude='frontend/.env.*' \
-              --exclude='backend/storage/app/backups' --exclude='backend/storage/app/private' --exclude='backend/storage/app/branding/overrides' --exclude='*.enc' --exclude='__pycache__' --exclude='*.pyc' --exclude='backend/storage/logs/*.log' \
+              --exclude='backend/storage/app/backups' --exclude='backend/storage/app/private' --exclude='backend/storage/app/freeradius' --exclude='backend/storage/app/branding/overrides' --exclude='*.enc' --exclude='__pycache__' --exclude='*.pyc' --exclude='backend/storage/logs/*.log' \
               -czf wifi-roam-linux-${GITHUB_SHA::7}.tar.gz \
               backend frontend hotspot hotspot-templates.sha256 infra docs \
               Dockerfile .dockerignore compose.yaml docker-compose.prod.yml docker-compose.yml .env.example \

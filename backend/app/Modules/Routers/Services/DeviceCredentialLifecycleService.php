@@ -47,6 +47,8 @@ final class DeviceCredentialLifecycleService
 
             DB::table('routers')->where('id', $routerId)->update([
                 'radius_secret_encrypted' => Crypt::encryptString($newSecret),
+                'last_radius_contact_utc' => null,
+                'last_radius_contact_source' => null,
                 'updated_at' => $now,
             ]);
 
@@ -108,6 +110,8 @@ final class DeviceCredentialLifecycleService
 
             DB::table('routers')->where('id', $routerId)->update([
                 'radius_secret_encrypted' => Crypt::encryptString($scrubbedSecret),
+                'last_radius_contact_utc' => null,
+                'last_radius_contact_source' => null,
                 'status' => 'REVOKED',
                 'updated_at' => $now,
             ]);

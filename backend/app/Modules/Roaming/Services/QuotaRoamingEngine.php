@@ -109,8 +109,23 @@ final class QuotaRoamingEngine
 
         return DB::transaction(function () use ($router, $lookupHash, $password, $acctSessionId, $callingStationId): array {
             $currentRouter = DB::table('routers')->where('id', $router->id)->lockForUpdate()->first();
-            if (! $currentRouter || (string) $currentRouter->status !== 'ACTIVE' || $currentRouter->nas_vpn_ip !== $router->nas_vpn_ip) {
+            if (! $currentRouter || (string) $currentRouter->status !== 'ACTIVE'
+                || $currentRouter->nas_vpn_ip !== $router->nas_vpn_ip
+                || $currentRouter->nas_identifier !== $router->nas_identifier
+                || (int) $currentRouter->network_id !== (int) $router->network_id
+                || (int) $currentRouter->partner_id !== (int) $router->partner_id) {
                 return ['decision' => 'REJECT', 'reason_code' => 'UNKNOWN_OR_INACTIVE_NAS'];
+            }
+
+            // A parent can be suspended between the initial lookup and the grant.
+            // Shared row locks fence status updates through reservation commit without
+            // serializing independent routers belonging to the same active partner.
+            $partner = DB::table('partners')->where('id', $currentRouter->partner_id)->sharedLock()->first();
+            $network = DB::table('networks')->where('id', $currentRouter->network_id)->sharedLock()->first();
+            if (! $partner || ! $network || (string) $partner->status !== 'ACTIVE'
+                || (string) $network->status !== 'ACTIVE'
+                || (int) $network->partner_id !== (int) $currentRouter->partner_id) {
+                return ['decision' => 'REJECT', 'reason_code' => 'NETWORK_OR_PARTNER_SUSPENDED'];
             }
 
             $voucher = DB::table('vouchers')

@@ -24,6 +24,15 @@ REQUIRED = [
     "frontend/package-lock.json", "frontend/src/main.ts", "frontend/dist/index.html",
     "infra/docker/php/Dockerfile", "infra/docker/nginx/Dockerfile", "hotspot-templates.sha256",
     "INSTALL.md", "UPGRADE.md", "LICENSE",
+    "DEPLOYMENT.md", "RECOVERY.md", "NOTICE",
+    "infra/scripts/install-ubuntu.sh", "infra/scripts/validate-env.sh",
+    "infra/scripts/healthcheck.sh", "infra/scripts/host-updater.py",
+    "infra/scripts/backup-mariadb.sh", "infra/scripts/backup-recovery-bundle.sh",
+    "infra/scripts/restore-mariadb.sh", "infra/scripts/restore-mariadb-pitr.sh",
+    "infra/scripts/lib-backup-crypto.sh", "infra/scripts/recovery-binlog-chain.py",
+    "infra/scripts/verify-backup.sh", "infra/scripts/ship-mariadb-binlogs.sh",
+    "infra/freeradius/prod/clients.conf", "infra/freeradius/prod/mods-enabled/rest",
+    "infra/freeradius/prod/sites-enabled/wifi-roam",
 ]
 
 
@@ -42,13 +51,15 @@ class Harness:
         subprocess.run(["openssl", "pkey", "-in", str(self.private), "-pubout", "-out", str(self.public)],
                        check=True, capture_output=True)
 
-    def build(self, extra=None, missing=None):
+    def build(self, extra=None, missing=None, empty=None, non_executable=None):
         with tarfile.open(self.archive, "w:gz") as package:
             for name in REQUIRED:
                 if name == missing:
                     continue
-                data = b"isolated test fixture\n"
+                data = b"" if name == empty else b"isolated test fixture\n"
                 entry = tarfile.TarInfo(name)
+                if name.endswith(".sh") and name != non_executable:
+                    entry.mode = 0o755
                 entry.size = len(data)
                 package.addfile(entry, io.BytesIO(data))
             if extra is not None:
@@ -135,6 +146,9 @@ class IntegrityTest(unittest.TestCase):
             ("backend/link", tarfile.SYMTYPE, "ARCHIVE_UNSAFE_MEMBER_TYPE"),
             ("backend/link", tarfile.LNKTYPE, "ARCHIVE_UNSAFE_MEMBER_TYPE"),
             ("backend/.env", tarfile.REGTYPE, "ARCHIVE_FORBIDDEN_CONTENT"),
+            ("backend/storage/app/freeradius/clients.d/per-nas-clients.conf", tarfile.REGTYPE, "ARCHIVE_FORBIDDEN_CONTENT"),
+            ("backend/storage/app/freeradius/backups/per-nas-clients.conf.bak", tarfile.REGTYPE, "ARCHIVE_FORBIDDEN_CONTENT"),
+            ("backend/storage/app/branding/overrides/logo.svg", tarfile.REGTYPE, "ARCHIVE_FORBIDDEN_CONTENT"),
             ("backend/artisan", tarfile.REGTYPE, "ARCHIVE_DUPLICATE_MEMBER"),
         ]:
             with self.subTest(path=path, member_type=member_type):
@@ -143,9 +157,20 @@ class IntegrityTest(unittest.TestCase):
                 self.reject(code)
 
     def test_incomplete_release(self):
-        self.h.build(missing="backend/artisan")
+        for path in ("backend/artisan", "RECOVERY.md", "infra/scripts/restore-mariadb-pitr.sh",
+                     "infra/scripts/host-updater.py", "infra/freeradius/prod/clients.conf"):
+            with self.subTest(path=path):
+                self.h.build(missing=path)
+                self.h.sign()
+                self.reject("ARCHIVE_REQUIRED_FILES_MISSING")
+
+    def test_required_entrypoint_must_be_nonempty_and_executable(self):
+        self.h.build(empty="infra/scripts/restore-mariadb-pitr.sh")
         self.h.sign()
-        self.reject("ARCHIVE_REQUIRED_FILES_MISSING")
+        self.reject("ARCHIVE_REQUIRED_FILE_EMPTY")
+        self.h.build(non_executable="infra/scripts/install-ubuntu.sh")
+        self.h.sign()
+        self.reject("ARCHIVE_ENTRYPOINT_NOT_EXECUTABLE")
 
     def test_world_writable_trust_key_refused(self):
         self.h.public.chmod(0o666)

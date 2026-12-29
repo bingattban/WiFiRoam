@@ -816,6 +816,7 @@ paths:
       tags:
         - "HotSpot Login Page Management (LP-01..07)"
       summary: "qualifyProfile (POST /api/v1/admin/login-pages/profiles/qualify)"
+      description: "Qualification requires server-side read-only device discovery; caller-supplied observed_discovery is rejected."
       security:
         - bearerAuth: []
       requestBody:
@@ -1614,6 +1615,7 @@ paths:
       tags:
         - "Partners, Networks & Routers"
       summary: "recordRouterHeartbeat (POST /api/v1/admin/routers/{routerId}/heartbeat)"
+      description: "Records an operator report for audit only; never establishes verified RADIUS or VPN connectivity."
       security:
         - bearerAuth: []
       parameters:
@@ -1623,11 +1625,19 @@ paths:
           schema:
             type: string
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               type: object
+              required: [source]
+              properties:
+                source:
+                  type: string
+                  enum: [VPN_HANDSHAKE, RADIUS_AUTH, RADIUS_ACCT, AUTH_FAILURE]
+                observed_at_utc:
+                  type: string
+                  format: date-time
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -4841,8 +4851,8 @@ paths:
       summary: "Update customer status"
       tags: [Customers]
       x-wifi-roam-contract-status: route-inventory
-      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
       x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::updateCustomerStatus"
+      description: "Security-suspended accounts require a recorded authorized review of ownership evidence. They cannot be downgraded to administrative suspension."
       security:
         - bearerAuth: []
       parameters:
@@ -4851,6 +4861,31 @@ paths:
           required: true
           schema:
             type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, reason]
+              properties:
+                status:
+                  type: string
+                  enum: [ACTIVE, SUSPENDED, SECURITY_SUSPENDED, CLOSED]
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+                review_at_utc:
+                  type: string
+                  format: date-time
+                ownership_evidence_reference:
+                  type: string
+                  maxLength: 100
+                  description: Required when reactivating a security-suspended account.
+                ownership_review_confirmed:
+                  type: boolean
+                  description: Required and true when reactivating a security-suspended account.
       responses:
         default:
           description: Response follows the corresponding authenticated or public controller contract.

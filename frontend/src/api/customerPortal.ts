@@ -592,6 +592,8 @@ export function updateAdminCustomerStatus(
     status: 'ACTIVE' | 'SUSPENDED' | 'SECURITY_SUSPENDED' | 'CLOSED';
     reason: string;
     review_at_utc?: string;
+    ownership_evidence_reference?: string;
+    ownership_review_confirmed?: boolean;
   },
 ): Promise<{ customer: CustomerProfileSummary }> {
   return apiRequest(`/admin/customers/${customerId}/status`, {

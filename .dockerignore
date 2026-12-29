@@ -10,6 +10,8 @@
 **/*.pem
 **/storage/app/backups
 **/storage/app/private
+**/storage/app/freeradius
+**/storage/app/branding/overrides
 **/storage/logs/*
 **/storage/framework/cache/*
 **/storage/framework/sessions/*

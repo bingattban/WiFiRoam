@@ -329,9 +329,17 @@ final class PartnerNetworkController
             }
         }
 
-        DB::table('routers')->where('id', $routerId)->update(array_merge($validated, [
-            'updated_at' => now('UTC'),
-        ]));
+        $update = array_merge($validated, ['updated_at' => now('UTC')]);
+        if (isset($validated['status']) || isset($validated['network_id'])) {
+            $update['last_radius_contact_utc'] = null;
+            $update['last_radius_contact_source'] = null;
+        }
+        // A concurrent credential revocation must not be overwritten by a
+        // previously validated administrative edit.
+        DB::table('routers')->where('id', $routerId)->where('status', '!=', 'REVOKED')->update($update);
+        if (DB::table('routers')->where('id', $routerId)->value('status') === 'REVOKED') {
+            return ApiResponse::error('ROUTER_REVOKED', 'Cannot update a revoked router.', 409, [], $request);
+        }
 
         $this->audit->record('router.updated', $user->id, $user->roleSlugs()[0] ?? null, (int) $router->partner_id, 'router', (string) $routerId, null, $validated, $request);
 
@@ -524,7 +532,21 @@ final class PartnerNetworkController
             $observedAt = isset($validated['observed_at_utc'])
                 ? Carbon::parse($validated['observed_at_utc'], 'UTC')
                 : null;
-            $result = $this->availability->recordContact($routerId, $validated['source'], $observedAt);
+            $result = $this->availability->diagnostics($routerId);
+            $this->audit->record(
+                action: 'router.operator_contact_reported',
+                actorUserId: $user->id,
+                actorRole: $user->roleSlugs()[0] ?? null,
+                targetType: 'router',
+                targetId: (string) $routerId,
+                metadata: [
+                    'reported_source' => $validated['source'],
+                    'reported_at_utc' => $observedAt?->toIso8601String(),
+                    'verification_performed' => false,
+                ],
+                request: $request,
+            );
+            $result['verification_performed'] = false;
         } catch (DomainException $e) {
             return ApiResponse::error('NOT_FOUND', $e->getMessage(), 404, [], $request);
         }
