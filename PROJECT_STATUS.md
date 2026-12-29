@@ -1,5 +1,19 @@
 # Wi-Fi Roam (تجوال واي فاي) — Project Status
 
+## Phase 00 live repository reconciliation (2026-12-29)
+
+Current observation is pinned to [main at 1e2df21d76fbaa7a3b2b9c29e600881a30933904](https://github.com/bingattban/WiFiRoam/commit/1e2df21d76fbaa7a3b2b9c29e600881a30933904) prior to the Phase 00 documentation correction. Earlier archive statements below are historical and must not override these observations.
+
+- **00.01 / A02:** GitHub confirms `bingattban/WiFiRoam`, public, default `main`, official identity `Wi-Fi Roam / تجوال واي فاي`. Do not create a replacement repository. The current reachable main history has 21 commits and a root `3643cdb1e3ff73407197f841b042371703d14dc4` (Reset repository); PR #81 imported Layered v3 as `e29fa18eff0e749253c48a3ebcf69d7d4a7d8897`. PR #1 is a closed, unmerged Dependabot PR, not a verified bootstrap. The archived bootstrap SHA is not accessible in the current history. The draft license/notice remain unchanged, awaiting explicit legal sign-off before qualifying release.
+- **00.02:** Verified current governing document paths and 66 relative Markdown link targets in the relevant repository/access/security/contribution/roadmap guidance; no missing targets. The four supplied reference ZIPs match the existing complete layered execution package; 341 SHA-256 entries verified, with 9 corresponding governing reference files identical by Git blob SHA to current main. The full plan comprises 275 original IDs plus 8 supplements (283 execution files, 14 layers, 30 phases, 91 parts), not 283 completed steps.
+- **00.03:** GitHub connector read access and repository permissions verified; isolated branch `fix/phase-00-live-governance-reconciliation` created from the pinned base with owner authorization. This does not authorize direct pushes to main, merging this candidate, or changes to repository settings. See [access record](docs/AGENT_ACCESS.md).
+- **00.04:** Existing Codeowners, PR/issue templates, contribution guidance and per-ecosystem Dependabot minor/patch groups verified in main. PR #97 (backend) and #98 (frontend) are independent grouped dependency candidates; no decision or merge for them is part of this Phase 00 batch. Registered ruleset requires a PR and thread resolution, not a positive automated reviewer count; explicit owner merge authorization still applies.
+- **00.05:** Current tracked root and backend environment examples have blank secret/password/token/key assignments. Existing SECURITY policy and ignore rules preserved. [Main Core run 52601622360](https://github.com/bingattban/WiFiRoam/actions/runs/52601622360/job/162768710859) passed Gitleaks and basic hygiene, including the current scanner policy; this is not proof about inaccessible pre-reset history or live credentials. No secret content copied.
+- **00.06:** [Ruleset 30819325](https://github.com/bingattban/WiFiRoam/rules/30819325) is active for `refs/heads/main`, strict required status checks (15 named jobs across Linux Core and Linux Release), PR required, resolved review threads, blocks deletion and non-fast-forward, no bypass actors. Legacy branch-protection details endpoint returned 403; the active ruleset is independently readable. The previously merged PR #96 passed [Core 52597949985](https://github.com/bingattban/WiFiRoam/actions/runs/52597949985) and [Release 52597949914](https://github.com/bingattban/WiFiRoam/actions/runs/52597949914), and main content matched that candidate without file differences. Post-merge main Core passed; [main Release 52601622287](https://github.com/bingattban/WiFiRoam/actions/runs/52601622287) was still in progress at this observation. This new documentation candidate must obtain its own fresh Core and Release success; no merge authorization has been granted.
+- **00.07:** Preserve the historical canonical step register, reference IDs and owner decisions. The new live observations supersede outdated GitHub-access/protection claims only. The 275 canonical matrix rows now contain 3 verified GitHub observations, 214 historical locally verified rows, 21 external-qualification pending rows and 37 prepared/gated rows; no duplicate or renumbered identifiers. No production, device, provider, tariff, recovery or licensing qualification is implied. Phase 01 is the next roadmap unit after owner review of this batch; do not proceed automatically.
+
+## Historical archive baseline and records (not live status)
+
 > **Layered local candidate v3 (2026-12-29):** Current verification and limitations: [test consolidation report](docs/testing/TEST-CONSOLIDATION-REPORT-AR.md). The records below are historical, not new verification of this ZIP. No GitHub merge or production qualification.
 
 > **Stage 14 Final Verification & Release Qualification Closure (2026-12-25):** See [the Stage 14 Final Release Qualification & Closure Report](docs/STAGE_14_FINAL_RELEASE_QUALIFICATION_AND_CLOSURE_REPORT.md) for freshly executed local verification evidence (Backend PHPUnit 294/296 PASS + 2 sandbox Chromium-blocked, Pint 284 files PASS, Larastan L5 0 errors, Composer audit 0 advisories; Frontend Vitest 80/80 PASS, `vue-tsc`/ESLint/Prettier/Vite build PASS, npm audit 0 vulnerabilities; OpenAPI 164 paths/180 ops 100% matched; Stage 12 live FreeRADIUS 11/11 PASS; Stage 13 7-workload benchmark 138/138 PASS & isolated encrypted restore `RECONCILED` 0 discrepancies). **Release Readiness Verdict: `VERIFIED` locally with `BLOCKED` external qualification gates — NOT YET PRODUCTION-READY** until GitHub Actions CI/branch protection, Docker/Trivy/Compose smoke, staging `k6` soak, live Google Drive OAuth, physical MikroTik RouterOS v6/v7 lab, commercial tariffs, and owner `LICENSE` sign-off are completed.
@@ -9,7 +23,7 @@
 > **Local v4.0 reconciliation candidate (2026-12-24):** The register below describes the original supplied Phase 29 archive and retains its historical evidence. Current code changes, actual test outcomes, limitations and external gates are documented in [the current local audit report](docs/V4_LOCAL_AUDIT_REPORT.md). Historical completion classifications must not be interpreted as new independent certification of the candidate. No GitHub activity or production release is authorized by this archive.
 
 - **Repository**: `https://github.com/bingattban/WiFiRoam` (`wifi-roam`, Owner: `bingattban`, Visibility: `public`)
-- **Default Branch & Bootstrap Record (Step 00.6)**: `main` — initial repository bootstrap merged via PR #1 (`37766c10fbe0fd025273cb3e9fcbc3089bb5c493`, under bootstrap exception `05.7`). Live GitHub branch protection & required check bindings (`Linux Core CI` + `Linux Release Pipeline`) are `AWAITING VERIFICATION ON GITHUB` (sandbox has no remote GitHub write/admin credentials).
+- **Historical Default Branch & Bootstrap Claim (Step 00.6)**: `main`; archive cited PR #1 and SHA `37766c10fbe0fd025273cb3e9fcbc3089bb5c493`. This is not supported by the current reachable history; see the live reconciliation above for the actual root, import and protection evidence.
 - **Authoritative Governance Baseline (Exact Versions — Step 00.7)**:
   - Technical Specification: `v2.3`
   - Master Development Roadmap: `v2.3`
@@ -21,14 +35,14 @@
 - **Authorized Delegation Boundary**: Phases `00`–`29` (`30` phases, `91` parts, `275` canonical steps) authorized for local audit, remediation, integration, automated verification, and safe local preparation; NO unauthorized remote GitHub mutations, paid cloud provisioning, live router changes, or commercial launch.
 - **License Status**: Draft Owner-Controlled Source-Available (`All Rights Reserved`, NOT MIT) per `ADR-008` — `LICENSE` and `NOTICE` prepared as `DRAFT`, awaiting final owner legal sign-off before qualifying release publication.
 
-## Status Breakdown (Honest Classification — All 275 Canonical Steps)
+## Historical Status Breakdown (All 275 Canonical Steps — archive counts, not recomputed acceptance)
 | Classification | Step Count | Scope |
 |---|---:|---|
 | `COMPLETED_AND_VERIFIED_LOCALLY` | 214 | Phases `00` (local governance/docs/templates `00.2`, `00.4`, `00.5`, `00.7`), `01`–`14`, `16`–`22` — implemented and verified locally against live MariaDB 10.11.19, PHPStan, Pint, Vitest, ESLint, Prettier, `vue-tsc`, and Vite production build |
 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | 24 | Phases `00.1`/`00.3`/`00.6` (GitHub remote verification, `LICENSE`/`NOTICE` sign-off, branch protection), `15` (real `radclient` + 300s interim verified locally; physical MikroTik lab pending), `23` (HotSpot Login Page Management `LP-01`..`LP-07` + Router-Detail integration + RouterOS templates verified locally; physical RouterOS v6/v7 pending), `24` (ADR-013 encrypted MariaDB backup, binlog shipping, Google Drive OAuth & isolated RPO/RTO drill verified locally; live Google OAuth credentials pending), `25` (updater on-disk SHA-256 verification & rollback verified locally; live VPS & GitHub CI pending) |
 | `PREPARED_LOCALLY_GATED` | 37 | Phases `26`–`29` — complete capacity/hardening/deployment/pilot/release runbooks and `infra/cloud/vps-preflight-check.sh` prepared under `docs/phases-26-29/`; gated on VPS provisioning, domain/TLS, physical MikroTik hardware, commercial rates, and owner release sign-off |
 
-## Phase-by-Phase Register (`00`–`29`, Traceable to `docs/TRACEABILITY_MATRIX.md`)
+## Historical Phase-by-Phase Register (`00`–`29`, Traceable to `docs/TRACEABILITY_MATRIX.md`)
 | Phase | Name | Steps | Current Status | Key Dependency / Gate |
 |---|---|---:|---|---|
 | `00` | Repository Foundation | 7 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` (`00.2/00.4/00.5/00.7` local PASS; `00.1/00.3/00.6` GitHub/LICENSE pending) | Owner `LICENSE`/`NOTICE` sign-off + GitHub push/protection |
@@ -43,7 +57,7 @@
 | `25` | Installer, Updater & Release Packaging | 10 | `IMPLEMENTED_PENDING_EXTERNAL_QUALIFICATION` | Local SHA-256 updater/rollback PASS; GitHub Release CI pending |
 | `26`–`29` | Cloud Infrastructure, Deployment, Field Testing & Pilot, Production Release | 37 | `PREPARED_LOCALLY_GATED` | VPS/TLS, physical MikroTik lab, pilot consent, owner launch sign-off |
 
-## Pending Owner Decisions & External Blockers
+## Historical Pending Owner Decisions & External Blockers (GitHub items updated above)
 1. **Final Legal `LICENSE` & `NOTICE` Sign-Off (ADR-008)**: Review and approve the draft Owner-Controlled Source-Available `LICENSE` and `NOTICE`.
 2. **Commercial Tariff & Commission Rates (ADR-009 / ADR-010)**: Approve initial per-GB partner tariffs, platform commission rules, and agent commission rules (none are hardcoded).
 3. **Deferred Package Models Activation (ADR-012)**: `TIME_ONLY` and `DATA_UNLIMITED` remain disabled/fail-closed by default until owner commercial approval.

@@ -11,7 +11,7 @@ Wi-Fi Roam is a centralized multi-tenant Wi-Fi roaming platform for unified Inte
 - Public repository: https://github.com/bingattban/WiFiRoam
 - Default branch: `main`
 - License status: Draft Owner-Controlled Source-Available (`All Rights Reserved`, NOT MIT) per `ADR-008` — see [LICENSE](LICENSE) and [NOTICE](NOTICE) (pending owner legal sign-off before qualifying release publication).
-- Roadmap reference: Phase 00, Step 00.1 (merged via PR #1, `37766c10fbe0fd025273cb3e9fcbc3089bb5c493`); requirement A02.
+- Roadmap reference: Phase 00, Step 00.1; requirement A02. Current reachable Git history starts at `3643cdb1e3ff73407197f841b042371703d14dc4` (Reset repository, 2026-12-29). Layered v3 was imported via [PR #81](https://github.com/bingattban/WiFiRoam/pull/81), merged as `e29fa18eff0e749253c48a3ebcf69d7d4a7d8897`. The older archive's PR #1/bootstrap claim is not supported by the current repository history. See [current repository verification](PROJECT_STATUS.md#phase-00-live-repository-reconciliation-2026-12-29).
 - Naming note: The original roadmap template referenced the slug `wifi-roam`; the existing GitHub repository owned by `bingattban` is `WiFiRoam` and was inspected and reused rather than replaced.
 
 ## Governing References
