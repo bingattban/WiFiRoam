@@ -1,3 +1,9 @@
+## [Unreleased] - 2026-12-29 — CI compatibility and PDF rendering reliability
+
+### Fixed
+- Steps 06.4 / 07.6: Restrict routine npm version updates to compatible-major patch/minor candidates while retaining security updates and all Core/Release checks. Major toolchain migrations require coordinated review; no manifest or lockfile changes.
+- Step 22.5 / visual voucher print: Retry a failed Chromium invocation once within the existing 30-second budget using a fresh private workspace. Record only safe failure categories/exit status (not document contents or credentials), and still fail closed if no valid PDF is produced. Extend the existing exports domain test with transient real-Chromium recovery and persistent failure cases.
+
 ## [Unreleased] - 2026-12-25 — Stage 14 Final Verification, CI/CD & Release Qualification (Stages 01–14)
 
 ### Added & Verified
