@@ -458,7 +458,7 @@ final class MonthlySettlementService
                 || $existing->source_event_id !== $sourceEventId
                 || $existing->explanation_text !== $explanationText
             ) {
-                throw new DomainException('Adjustment idempotency key has already been used with a different payload.');
+                throw new DomainException('ADJUSTMENT_IDEMPOTENCY_CONFLICT: Adjustment idempotency key has already been used with a different payload.');
             }
 
             return (int) $existing->id;
@@ -490,6 +490,11 @@ final class MonthlySettlementService
                 $targetPeriod = DB::table('accounting_periods')->where('id', $targetOpenPeriodId)->sharedLock()->first();
                 if (! $targetPeriod || $targetPeriod->status !== 'OPEN') {
                     throw new DomainException('Target accounting period for adjustment must be OPEN.');
+                }
+
+                $originPeriodCode = DB::table('accounting_periods')->where('id', $origin->accounting_period_id)->value('period_code');
+                if ($originPeriodCode === null || strcmp((string) $targetPeriod->period_code, (string) $originPeriodCode) <= 0) {
+                    throw new DomainException('Target accounting period for adjustment must be later than the origin period.');
                 }
 
                 $currency = (string) $origin->currency_code;

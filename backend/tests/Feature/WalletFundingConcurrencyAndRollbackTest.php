@@ -7,9 +7,11 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Customers\Services\CustomerWalletService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use DomainException;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
@@ -86,6 +88,62 @@ final class WalletFundingConcurrencyAndRollbackTest extends TestCase
         ]);
 
         return $user;
+    }
+
+    public function test_audit_schema_delta_preserves_existing_funding_and_replays_safely(): void
+    {
+        $this->assertSame('mariadb', config('database.default'));
+        $customer = $this->createUserWithRole('customer_account', 'upgrade-customer@example.com', 'Upgrade Customer');
+        $admin = $this->createUserWithRole('finance_admin', 'upgrade-finance@example.com', 'Upgrade Finance');
+        $wallets = app(CustomerWalletService::class);
+        $request = $wallets->submitRechargeRequest((int) $customer->id, '125.0000', 'CASH', 'UPGRADE-LEGACY-RECEIPT');
+        $id = (int) $request['id'];
+        $approval = $wallets->approveRechargeRequest($id, (int) $admin->id, 'upgrade-old-approval', receiptVerified: true);
+
+        // Model the previous audit schema's legacy approval, which has no
+        // payload fingerprint. All changes here are on disposable test data.
+        DB::table('customer_wallet_recharge_requests')->where('id', $id)->update(['approval_payload_hash' => null]);
+        $legacy = DB::table('customer_wallet_recharge_requests')->where('id', $id)->firstOrFail();
+        $wallet = DB::table('customer_wallets')->where('user_id', $customer->id)->firstOrFail();
+        $registry = DB::table('wallet_funding_evidence_registry')->where('recharge_request_id', $id)->firstOrFail();
+        $journal = DB::table('journal_entries')->where('id', $approval['transaction']['journal_entry_id'])->firstOrFail();
+        $journalLines = DB::table('journal_lines')->where('journal_entry_id', $journal->id)->orderBy('id')->get()->all();
+
+        // These are the only two migration additions between the audit
+        // baseline and the current candidate. Reverse only absent/null data
+        // in the fixture, then apply the real migration implementations.
+        $evidenceMigration = require database_path('migrations/2026_12_28_000001_add_evidence_reference_to_customer_account_modification_requests.php');
+        $fingerprintMigration = require database_path('migrations/2026_12_29_000001_add_recharge_approval_payload_hash.php');
+        try {
+            $fingerprintMigration->down();
+            $evidenceMigration->down();
+            $this->assertFalse(Schema::hasColumn('customer_wallet_recharge_requests', 'approval_payload_hash'));
+            $this->assertFalse(Schema::hasColumn('customer_account_modification_requests', 'evidence_reference'));
+            $evidenceMigration->up();
+            $fingerprintMigration->up();
+        } finally {
+            if (! Schema::hasColumn('customer_account_modification_requests', 'evidence_reference')) {
+                $evidenceMigration->up();
+            }
+            if (! Schema::hasColumn('customer_wallet_recharge_requests', 'approval_payload_hash')) {
+                $fingerprintMigration->up();
+            }
+        }
+
+        $this->assertEquals($legacy, DB::table('customer_wallet_recharge_requests')->where('id', $id)->firstOrFail());
+        $this->assertEquals($wallet, DB::table('customer_wallets')->where('id', $wallet->id)->firstOrFail());
+        $this->assertEquals($registry, DB::table('wallet_funding_evidence_registry')->where('id', $registry->id)->firstOrFail());
+        $this->assertEquals($journal, DB::table('journal_entries')->where('id', $journal->id)->firstOrFail());
+        $this->assertEquals($journalLines, DB::table('journal_lines')->where('journal_entry_id', $journal->id)->orderBy('id')->get()->all());
+        try {
+            $wallets->approveRechargeRequest($id, (int) $admin->id, 'upgrade-old-approval', receiptVerified: true);
+            $this->fail('Legacy approval without proof must not replay as verified.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('RECHARGE_REQUEST_ALREADY_APPROVED', $e->getMessage());
+        }
+        $this->assertSame('125.0000', DB::table('customer_wallets')->where('id', $wallet->id)->value('balance'));
+        $this->assertDatabaseCount('wallet_funding_evidence_registry', 1);
+        $this->assertDatabaseCount('customer_wallet_transactions', 1);
     }
 
     public function test_concurrent_approval_of_separate_requests_using_same_funding_evidence_credits_only_once(): void

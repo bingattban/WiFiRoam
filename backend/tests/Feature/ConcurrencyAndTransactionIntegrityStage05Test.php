@@ -11,6 +11,7 @@ use App\Modules\Customers\Services\CustomerWalletService;
 use App\Modules\Packages\Services\PackageManagerService;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Settlement\Services\MonthlySettlementService;
+use App\Modules\Settlement\Services\PartnerStatementProjectionService;
 use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
 use App\Modules\Vouchers\Services\CustomerInventoryApprovalService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
@@ -1013,6 +1014,52 @@ PHP;
         $this->assertSame(0, DB::table('outbox_events')->where('status', 'PENDING')->count());
         $this->assertSame(1, DB::table('outbox_events')->where('status', 'COMPLETED')->count());
         $this->assertSame(1, DB::table('partner_entitlements')->count());
+        $this->assertGlobalInvariants();
+
+        // Collect plans from real application SELECTs on this disposable fixture,
+        // not hand-written approximations or arbitrary index assertions.
+        $entitlement = DB::table('partner_entitlements')->firstOrFail();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $wallets->fundWalletByAdmin((int) $customer->id, '1500.0000', 'S05-OUT-F', 's05-out-f', (int) $admin->id);
+            app(UsageBillingService::class)->processAcceptedUsage((int) $entitlement->accepted_usage_id);
+            app(PartnerStatementProjectionService::class)->computeForPartnerPeriod($partnerId, (int) $entitlement->accounting_period_id, 'YER');
+            $queries = DB::getQueryLog();
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $targets = [
+            'wallet' => 'from `customer_wallets`',
+            'accepted_usage' => 'from `accepted_usage_records`',
+            'report' => 'from `partner_entitlements` as `pe`',
+        ];
+        foreach ($targets as $label => $fragment) {
+            $observed = null;
+            foreach ($queries as $query) {
+                $sql = strtolower($query['query']);
+                if (str_starts_with($sql, 'select ') && str_contains($sql, $fragment)) {
+                    $observed = $query;
+                    break;
+                }
+            }
+            $this->assertNotNull($observed, "Missing application query for {$label}");
+            $plan = DB::select('EXPLAIN '.$observed['query'], $observed['bindings']);
+            $this->assertNotEmpty($plan);
+            // Do not log bound values, credentials, or SQL with customer data.
+            fwrite(STDERR, 'R015_QUERY_PLAN '.json_encode([
+                'path' => $label,
+                'elapsed_ms' => $observed['time'],
+                'plan' => array_map(static fn (object $row): array => [
+                    'table' => $row->table,
+                    'access_type' => $row->type,
+                    'key' => $row->key,
+                    'estimated_rows' => $row->rows,
+                ], $plan),
+            ], JSON_THROW_ON_ERROR).PHP_EOL);
+        }
         $this->assertGlobalInvariants();
     }
 }

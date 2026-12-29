@@ -355,7 +355,9 @@ final class FinanceSettlementController extends Controller
                 explanationText: isset($validated['explanation_text']) ? (string) $validated['explanation_text'] : null,
             );
         } catch (DomainException $e) {
-            return ApiResponse::error('ADJUSTMENT_REJECTED', $e->getMessage(), 422, [], $request);
+            $conflict = str_starts_with($e->getMessage(), 'ADJUSTMENT_IDEMPOTENCY_CONFLICT:');
+
+            return ApiResponse::error($conflict ? 'ADJUSTMENT_IDEMPOTENCY_CONFLICT' : 'ADJUSTMENT_REJECTED', $e->getMessage(), $conflict ? 409 : 422, [], $request);
         }
 
         $adjustment = DB::table('statement_adjustments')->where('id', $adjustmentId)->first();
