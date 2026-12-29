@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات تفاصيل حدث التدقيق | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>العودة إلى تفاصيل الحدث</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg max-w-6xl w-full mx-auto">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-on-surface">حالات تفاصيل حدث التدقيق</h1>
+        <p class="font-body text-body-sm text-text-secondary text-pretty">الحالات المعتمدة لحجب الأسرار، رفض الصلاحية، تعذر الجلب وإعادة المحاولة، وضمان عدم قابلية التعديل.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- State 1: Redacted & Unavailable Fields -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm pb-sm border-b border-border">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">حجب الأسرار والحقول غير المتاحة</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">حجب تلقائي</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-pretty">عند احتواء الحدث على رموز جلسات أو مفاتيح تحقق، يُستبدل المحتوى بعلامة الحجب ولا يُكشف أبداً.</p>
+          <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs text-body-sm">
+            <div class="flex justify-between gap-sm">
+              <span class="text-text-secondary">مفتاح الجلسة:</span>
+              <span class="text-text-muted">— (محجوب لحماية الأسرار)</span>
+            </div>
+            <div class="flex justify-between gap-sm">
+              <span class="text-text-secondary">سجل الجهاز المرتبط:</span>
+              <span class="text-text-muted">— (غير متاح: خارج نطاق المستأجر)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 2: Permission Denied (403) -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm pb-sm border-b border-border">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">رفض الصلاحية أو اختلاف النطاق</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm" dir="ltr">403 Forbidden</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-pretty">لا تملك صلاحية عرض تفاصيل هذا الحدث أو أنه ينتمي إلى مستأجر غير مصرح لك بالوصول إليه.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">العودة إلى سجل التدقيق المصفّى</a>
+          </div>
+        </section>
+
+        <!-- State 3: Loading & Fetch Error / Retry -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm pb-sm border-b border-border">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">تعذر جلب الحدث وإعادة المحاولة</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">خطأ اتصال</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-pretty">تعذر استرجاع تفاصيل حدث التدقيق من الخدمة الموثوقة. لم يتم عرض بيانات تخمينية.</p>
+          <div class="flex items-center gap-sm">
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+              <span>إعادة المحاولة</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- State 4: Immutable Audit & Protected Export -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm pb-sm border-b border-border">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">سجل للقراءة فقط والتصدير المقيد</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">غير قابل للتعديل</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-pretty">سجلات التدقيق غير قابلة للتعديل أو الحذف. التصدير المحمي متاح فقط عند تفعيل صلاحية التصدير في الخادم.</p>
+          <div>
+            <button type="button" disabled aria-disabled="true" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-muted font-label text-label-sm cursor-not-allowed">
+              <i data-lucide="shield-off" class="w-4 h-4" aria-hidden="true"></i>
+              <span>التصدير المحمي غير مدعوم لهذا الدور</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

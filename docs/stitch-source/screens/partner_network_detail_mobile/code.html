@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تفاصيل شبكة الشريك | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Partner Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <a aria-label="القائمة الرئيسية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded border border-border bg-surface text-on-surface" aria-disabled="true">
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </a>
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-xs">
+        <a aria-label="English" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded border border-border-strong bg-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="الإشعارات" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" dir="ltr">2</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <!-- Back Link -->
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى شبكاتي</span>
+        </a>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="life-buoy" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>الدعم الفني</span>
+        </a>
+      </div>
+
+      <!-- Title & Own-Network Selector -->
+      <div class="flex flex-col gap-sm">
+        <div class="flex flex-wrap items-center gap-sm">
+          <h1 class="font-headline text-headline-md text-on-surface">تفاصيل شبكة الشريك</h1>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">قراءة فقط</span>
+        </div>
+        <div class="font-label text-label-sm text-text-secondary flex flex-col gap-xs">
+          <span>الشبكة: <strong class="text-on-surface">شبكة المنصورة اللاسلكية</strong> (<span class="tabular-nums" dir="ltr">NET-104</span>)</span>
+          <span>التغطية: المنصورة، عدن (شارع التسعين)</span>
+          <span class="tabular-nums" dir="ltr">As of 2026-12-23 16:55 Asia/Aden</span>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="mobile-net-select" class="font-label text-label-sm text-on-surface">الشبكة المملوكة</label>
+          <select id="mobile-net-select" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface" disabled>
+            <option selected>شبكة المنصورة اللاسلكية (NET-104)</option>
+            <option>شبكة خور مكسر (NET-118)</option>
+          </select>
+        </div>
+
+        <button type="button" class="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>
+          <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>تحديث البيانات</span>
+        </button>
+      </div>
+
+      <!-- Summary KPIs -->
+      <section aria-label="ملخص الشبكة" class="flex flex-col gap-sm">
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-text-secondary">الحالة الصحية</span>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليمة</span>
+          </div>
+          <div class="font-headline text-headline-md text-on-surface tabular-nums" dir="ltr">3 / 4 <span class="font-label text-label-sm text-text-secondary font-normal">متصلة</span></div>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 16:52 AST</span>
+        </div>
+
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-text-secondary">الاستخدام المؤكد (الفترة)</span>
+          <div class="font-headline text-headline-md text-on-surface tabular-nums" dir="ltr">984.10 GB</div>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">1,056,669,368,320 bytes</span>
+        </div>
+
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-text-secondary">المستحق / المدفوع / المحتجز</span>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">محتجز جزئياً</span>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-md">
+            <span class="text-text-secondary">المستحق للدفع:</span>
+            <span class="text-on-surface tabular-nums" dir="ltr">418,240.00 YER</span>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-sm">
+            <span class="text-text-secondary">المدفوع:</span>
+            <span class="text-on-surface tabular-nums" dir="ltr">250,000.00 YER</span>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-sm">
+            <span class="text-text-secondary">المحتجز:</span>
+            <span class="text-on-status-warning tabular-nums" dir="ltr">18,450.00 YER</span>
+          </div>
+          <span class="font-label text-label-sm text-text-muted">إسناد قديم: — (غير مصنف)</span>
+        </div>
+      </section>
+
+      <!-- Routers Cards (Mobile) -->
+      <section aria-label="أجهزة الشبكة" class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">الأجهزة المرتبطة (قراءة فقط)</h2>
+          <a class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface font-label text-label-sm text-on-surface" aria-disabled="true">أجهزتي</a>
+        </div>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <div class="font-label text-label-md text-on-surface">بوابة شارع التسعين الرئيسية</div>
+              <div class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">RTR-104-A</div>
+            </div>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">متصل / سليم</span>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-sm">
+            <span class="text-text-secondary">الاستخدام المؤكد: <strong class="text-on-surface tabular-nums" dir="ltr">412.50 GB</strong></span>
+            <span class="text-text-secondary">الجلسات: <strong class="text-on-surface tabular-nums" dir="ltr">48</strong></span>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <div class="font-label text-label-md text-on-surface">نقطة حي ريمي</div>
+              <div class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">RTR-104-D</div>
+            </div>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">غير معروف</span>
+          </div>
+          <div class="font-label text-label-sm text-text-muted">انتهت مهلة الرصد • الاستخدام: —</div>
+        </article>
+      </section>
+
+      <!-- Statements & Tariffs Quick Links -->
+      <section aria-label="الكشوفات والتعرفة" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface">الكشوفات والتعرفة</h2>
+        <div class="flex items-center justify-between font-label text-label-sm">
+          <span class="text-text-secondary">الاتفاقية: <strong class="text-on-surface tabular-nums" dir="ltr">Rev v4 • 15.00% Fee</strong></span>
+          <span class="tabular-nums text-on-surface" dir="ltr">STM-2026-12</span>
+        </div>
+        <div class="grid grid-cols-2 gap-sm pt-xs">
+          <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح الاستخدام</a>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح الكشوفات</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

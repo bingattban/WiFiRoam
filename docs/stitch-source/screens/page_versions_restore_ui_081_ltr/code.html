@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Page Versions &amp; Restore | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign Out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin Main Navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Vouchers</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">5</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System &amp; Monitor</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">Active Router</div>
+          <div class="font-label text-label-sm text-on-surface tabular-nums mt-0.5">RTR-ADN-01</div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <div class="flex items-center gap-sm flex-wrap">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Page Design</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="send" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Publish Plan</span>
+              </a>
+            </div>
+
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="hard-drive" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Router Baseline Backups</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">Page Versions &amp; Restore</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                Device: <span class="tabular-nums font-medium text-on-surface">RTR-ADN-01</span> • Aden Central Network (<span class="tabular-nums">Hotspot-Main</span>) • As-of: <span class="tabular-nums">2026-12-23 20:15 Asia/Aden</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Manager Tabs -->
+        <nav aria-label="Login Page Manager Tabs" class="flex items-center gap-xs border-b border-border overflow-x-auto">
+          <a class="inline-flex items-center gap-xs min-h-[44px] px-lg border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-md whitespace-nowrap" aria-disabled="true">
+            <i data-lucide="palette" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Design</span>
+          </a>
+          <a class="inline-flex items-center gap-xs min-h-[44px] px-lg border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-md whitespace-nowrap" aria-disabled="true">
+            <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Publish</span>
+          </a>
+          <a aria-current="page" class="inline-flex items-center gap-xs min-h-[44px] px-lg border-b-2 border-primary text-primary font-label text-label-md whitespace-nowrap" aria-disabled="true">
+            <i data-lucide="history" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Versions</span>
+          </a>
+        </nav>
+
+        <!-- Restore Banner -->
+        <div id="restore-result-banner-ltr" class="hidden rounded-lg border border-primary bg-primary-soft p-md flex flex-wrap items-center justify-between gap-md text-on-primary-soft">
+          <div class="flex items-center gap-sm">
+            <i data-lucide="shield-check" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span class="font-body text-body-sm font-medium">Encrypted pre-restore backup created and safe restore with readback verification queued — no whole router reset.</span>
+          </div>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>Dismiss</button>
+        </div>
+
+        <!-- 1. Original Immutable Baseline -->
+        <section aria-label="Immutable Original Baseline" class="bg-surface border border-border-strong rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex items-start gap-sm min-w-0">
+              <div class="w-10 h-10 rounded-lg bg-status-info text-on-status-info flex items-center justify-center shrink-0">
+                <i data-lucide="lock" class="w-5 h-5" aria-hidden="true"></i>
+              </div>
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <div class="flex items-center gap-sm flex-wrap">
+                  <h2 class="font-title text-title-sm text-on-surface">Immutable Original Baseline</h2>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">Locked</span>
+                </div>
+                <p class="font-body text-body-sm text-text-secondary">
+                  Original hotspot directory snapshot only (never triggers a whole-router reset).
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="external-link" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Baseline Archive</span>
+              </a>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                <i data-lucide="git-compare" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Preview Original Restore</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-md pt-md border-t border-border text-body-sm">
+            <div>
+              <div class="font-label text-label-sm text-text-secondary">Snapshot ID</div>
+              <div class="font-medium text-on-surface tabular-nums mt-0.5">BASE-ADN-20260110</div>
+            </div>
+            <div>
+              <div class="font-label text-label-sm text-text-secondary">Cryptographic Hash</div>
+              <div class="font-medium text-on-surface tabular-nums mt-0.5">sha256:9f2c...e104</div>
+            </div>
+            <div>
+              <div class="font-label text-label-sm text-text-secondary">Captured At</div>
+              <div class="font-medium text-on-surface tabular-nums mt-0.5">2026-01-10 09:00 Asia/Aden</div>
+            </div>
+            <div>
+              <div class="font-label text-label-sm text-text-secondary">Integrity</div>
+              <div class="mt-0.5">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Verified</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Version List Table -->
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <header class="px-lg py-md border-b border-border flex items-center justify-between gap-md">
+            <h2 class="font-title text-title-sm text-on-surface">Revision &amp; Snapshot History</h2>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums">3 Revisions</span>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border font-label text-label-sm text-text-secondary">
+                  <th class="py-sm px-lg text-start">Revision</th>
+                  <th class="py-sm px-md text-start">Device / Profile</th>
+                  <th class="py-sm px-md text-start">Hash</th>
+                  <th class="py-sm px-md text-start">Actor &amp; Date</th>
+                  <th class="py-sm px-md text-start">Verified Result</th>
+                  <th class="py-sm px-lg text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr>
+                  <td class="py-md px-lg">
+                    <div class="font-medium text-on-surface tabular-nums">v2.4-draft</div>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-primary-soft text-on-primary-soft font-label text-label-sm mt-1">Active Live</span>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="text-on-surface tabular-nums">RTR-ADN-01</div>
+                    <div class="font-label text-label-sm text-text-secondary">Hotspot-Main</div>
+                  </td>
+                  <td class="py-md px-md tabular-nums text-text-secondary">sha256:4b81...7c92</td>
+                  <td class="py-md px-md">
+                    <div class="text-on-surface">Ahmed Bawazir</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-23 20:11 Asia/Aden</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Verified (Local + Unified)</span>
+                  </td>
+                  <td class="py-md px-lg text-end">
+                    <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                      <i data-lucide="file-diff" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                      <span>Open Diff</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="py-md px-lg">
+                    <div class="font-medium text-on-surface tabular-nums">v1.8-live</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="text-on-surface tabular-nums">RTR-ADN-01</div>
+                    <div class="font-label text-label-sm text-text-secondary">Hotspot-Main</div>
+                  </td>
+                  <td class="py-md px-md tabular-nums text-text-secondary">sha256:8d14...2a19</td>
+                  <td class="py-md px-md">
+                    <div class="text-on-surface">Salem Al-Amri</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-18 14:30 Asia/Aden</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Verified (Local + Unified)</span>
+                  </td>
+                  <td class="py-md px-lg text-end">
+                    <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                      <i data-lucide="file-diff" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                      <span>Open Diff</span>
+                    </button>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td class="py-md px-lg">
+                    <div class="font-medium text-on-surface tabular-nums">v1.7-hotfix</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <div class="text-on-surface tabular-nums">RTR-MKH-02</div>
+                    <div class="font-label text-label-sm text-text-secondary">Hotspot-Guest</div>
+                  </td>
+                  <td class="py-md px-md tabular-nums text-text-secondary">sha256:3e09...5b41</td>
+                  <td class="py-md px-md">
+                    <div class="text-on-surface">Ahmed Bawazir</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-10 11:05 Asia/Aden</div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Prior Auto-Rollback</span>
+                  </td>
+                  <td class="py-md px-lg text-end">
+                    <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                      <i data-lucide="file-diff" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                      <span>Open Diff</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3. Redacted Comparison & Restore Preview -->
+        <section id="redacted-diff-panel-ltr" class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <header class="px-lg py-md border-b border-border flex flex-wrap items-center justify-between gap-md">
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-sm text-on-surface">Redacted Comparison &amp; Restore Preview</h2>
+              <p class="font-body text-body-sm text-text-secondary">
+                Comparing live (<span class="tabular-nums font-medium text-on-surface">v2.4-draft</span>) against selected target (<span id="preview-target-rev-ltr" class="tabular-nums font-medium text-on-surface">v1.8-live</span>)
+              </p>
+            </div>
+            <span class="inline-flex items-center gap-xs px-2.5 py-1 rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+              <i data-lucide="eye-off" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Secrets &amp; RADIUS keys redacted</span>
+            </span>
+          </header>
+
+          <div class="p-lg grid grid-cols-1 lg:grid-cols-3 gap-lg">
+            <div class="lg:col-span-2 flex flex-col gap-sm">
+              <div class="rounded-lg border border-border bg-surface-canvas p-md font-mono text-body-sm overflow-x-auto">
+                <div class="text-text-secondary mb-xs">--- /hotspot/login.html (v2.4-draft)</div>
+                <div class="text-text-secondary mb-sm">+++ /hotspot/login.html (target)</div>
+                <div class="bg-status-danger text-on-status-danger px-2 py-0.5 rounded-sm">- &lt;meta name=&#34;roam-theme&#34; content=&#34;teal-v2&#34;&gt;</div>
+                <div class="bg-status-success text-on-status-success px-2 py-0.5 rounded-sm mt-1">+ &lt;meta name=&#34;roam-theme&#34; content=&#34;teal-v1&#34;&gt;</div>
+                <div class="text-text-secondary px-2 py-0.5 mt-1">  &lt;input type=&#34;hidden&#34; name=&#34;secret&#34; value=&#34;[REDACTED]&#34;&gt;</div>
+                <div class="bg-status-danger text-on-status-danger px-2 py-0.5 rounded-sm mt-1">- &lt;p&gt;Wi-Fi Roam — Express Login&lt;/p&gt;</div>
+                <div class="bg-status-success text-on-status-success px-2 py-0.5 rounded-sm mt-1">+ &lt;p&gt;Welcome to Aden Central Network&lt;/p&gt;</div>
+              </div>
+            </div>
+
+            <div class="flex flex-col justify-between gap-md bg-surface-canvas border border-border rounded-lg p-md">
+              <div class="flex flex-col gap-sm text-body-sm">
+                <h3 class="font-title text-title-sm text-on-surface">Restore Plan Preview</h3>
+                <div class="flex justify-between gap-sm">
+                  <span class="text-text-secondary">Target Hash</span>
+                  <span id="preview-target-hash-ltr" class="tabular-nums font-medium text-on-surface">sha256:8d14...2a19</span>
+                </div>
+                <div class="flex justify-between gap-sm">
+                  <span class="text-text-secondary">Snapshot Date</span>
+                  <span id="preview-target-date-ltr" class="tabular-nums text-on-surface">2026-12-18 14:30 Asia/Aden</span>
+                </div>
+                <div class="flex justify-between gap-sm">
+                  <span class="text-text-secondary">Scope</span>
+                  <span class="font-medium text-on-surface">Hotspot Files Only</span>
+                </div>
+                <div class="pt-xs border-t border-border text-text-secondary">
+                  Takes an encrypted pre-restore backup, then runs readback verification (local + unified) without resetting the router.
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-sm">
+                <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+                  <i data-lucide="rotate-ccw" class="w-4 h-4" aria-hidden="true"></i>
+                  <span>Authorized Restore with Backup</span>
+                </button>
+                <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                  Cancel &amp; Return to Design
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

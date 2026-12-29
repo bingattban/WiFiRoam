@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Partner Statements &amp; Payments | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Partner Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="Open partner navigation menu" class="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <a data-stitch-href="#partner-dashboard" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight">Partner Portal</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-sm lg:gap-md">
+        <button type="button" aria-label="Switch language to Arabic" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </button>
+
+        <a data-stitch-href="#partner-notifications" aria-label="Notifications (2 unread)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums">2</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <a data-stitch-href="#partner-profile" class="hidden sm:flex flex-col items-start rounded px-xs py-xs hover:bg-surface-canvas" aria-disabled="true">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Khalid Al-Awlaqi</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Approved Partner (Read-only)</span>
+          </a>
+          <button type="button" aria-label="Sign out" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="Partner main navigation" class="flex flex-col gap-xs">
+          <a data-stitch-href="#partner-dashboard" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a data-stitch-href="#partner-networks" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Networks</span>
+          </a>
+          <a data-stitch-href="#partner-routers" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="router" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Routers</span>
+          </a>
+          <a data-stitch-href="#partner-sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sessions</span>
+          </a>
+          <a data-stitch-href="#partner-usage" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Usage</span>
+          </a>
+          <a data-stitch-href="#ui-117-partner-entitlements" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="coins" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Entitlements</span>
+          </a>
+          <a data-stitch-href="#partner-statements" aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Statements / Payments</span>
+          </a>
+          <a data-stitch-href="#partner-tariffs" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="percent" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tariffs / Commissions</span>
+          </a>
+          <a data-stitch-href="#partner-notifications" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="bell" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Notifications</span>
+          </a>
+          <a data-stitch-href="#partner-support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Support</span>
+          </a>
+          <a data-stitch-href="#partner-profile" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="user-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Profile</span>
+          </a>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Partner Scope — Read-only</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Asia/Aden (UTC+3)</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">SAMPLE FIXTURE</span>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-lg lg:p-xl flex flex-col gap-xl min-w-0">
+        <!-- Title Row -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Partner Statements &amp; Payments</h1>
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>Read-only access</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-md text-text-secondary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">
+                Authorized Partner: <strong class="text-on-surface font-medium">Khalid Al-Awlaqi</strong> · Scope: <strong class="text-on-surface font-medium">Own Networks (2)</strong>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">
+                As of 2026-12-23 16:55 Asia/Aden
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <a data-stitch-href="#ui-117-partner-entitlements" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+              <i data-lucide="coins" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>Entitlements</span>
+            </a>
+
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" disabled>
+              <i data-lucide="download" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>Download Approved PDF</span>
+            </button>
+
+            <button type="button" class="inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters (No reset button) -->
+        <section aria-label="Filter statements" class="bg-surface border border-border rounded-lg p-lg shadow-sm">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-md items-end">
+            <div class="flex flex-col gap-xs">
+              <label for="ltr-stmt-search" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Statement ID</label>
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-text-muted absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                <input id="ltr-stmt-search" type="search" placeholder="STL-2026-12" class="w-full h-11 ps-9 pe-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="ltr-stmt-network" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Own Network</label>
+              <select id="ltr-stmt-network" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+                <option selected>All Own Networks (2)</option>
+                <option>Al-Mansoura Wireless (NET-104)</option>
+                <option>Khormaksar Wi-Fi (NET-118)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="ltr-stmt-period" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Accounting Period</label>
+              <select id="ltr-stmt-period" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+                <option selected>Q4 2026 (Oct — Dec)</option>
+                <option>Dec 2026</option>
+                <option>Nov 2026</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="ltr-stmt-currency" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Currency</label>
+              <select id="ltr-stmt-currency" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+                <option selected>YER — Yemeni Rial (2 decimals)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Running Balance Summary & Detail Link -->
+        <section aria-label="Running balance summary" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-lg">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-lg flex-1">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Total Statement Net</span>
+              <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums">356,741.50 YER</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Allocated Paid</span>
+              <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-status-success tabular-nums">292,241.50 YER</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Outstanding Balance</span>
+              <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-primary tabular-nums">64,500.00 YER</span>
+            </div>
+          </div>
+
+          <div class="pt-md lg:pt-0 lg:ps-lg border-t lg:border-t-0 lg:border-s border-border flex items-center">
+            <a data-stitch-href="#ui-117-partner-entitlements" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-primary-soft font-label text-label-md" aria-disabled="true">
+              <span>Running Balance &amp; Entitlements</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            </a>
+          </div>
+        </section>
+
+        <!-- Historical Payment / Archive Tabs & Statements Table -->
+        <section aria-label="Statements and payments" class="bg-surface border border-border rounded-lg shadow-sm flex flex-col">
+          <div class="px-lg pt-md border-b border-border flex flex-wrap items-center justify-between gap-md">
+            <div role="tablist" aria-label="Statement views" class="flex items-center gap-xs -mb-px">
+              <button type="button" role="tab" aria-selected="true" class="inline-flex items-center gap-xs min-h-[44px] px-md border-b-2 border-primary text-primary font-label text-label-lg" disabled>
+                <span>Statements</span>
+                <span class="px-sm py-xs rounded-md bg-primary-soft text-on-primary-soft font-label text-label-sm tabular-nums">4</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="inline-flex items-center gap-xs min-h-[44px] px-md border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-lg" disabled>
+                <span>Historical Payments</span>
+                <span class="px-sm py-xs rounded-md bg-surface-canvas text-text-secondary font-label text-label-sm tabular-nums">3</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="inline-flex items-center gap-xs min-h-[44px] px-md border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-lg" disabled>
+                <span>Archive</span>
+                <span class="px-sm py-xs rounded-md bg-surface-canvas text-text-secondary font-label text-label-sm tabular-nums">2025</span>
+              </button>
+            </div>
+
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary pb-sm">Read-only · SAMPLE</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-surface-canvas">
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Statement &amp; Period</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Assigned Bytes</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Net (YER)</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Allocated Paid</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Outstanding (YER)</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Lifecycle &amp; Payment</th>
+                  <th scope="col" class="px-lg py-md text-end font-label text-label-sm text-text-secondary">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border text-body-sm">
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-on-surface tabular-nums">STL-2026-12-15</span>
+                      <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-01 — 2026-12-15</span>
+                      <span class="font-label text-label-sm text-text-muted">Al-Mansoura &amp; Khormaksar</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-on-surface tabular-nums">840.20 GB</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums">902,158,336,000 B</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums">120,000.00</td>
+                  <td class="px-lg py-md font-body text-on-surface tabular-nums">92,400.00</td>
+                  <td class="px-lg py-md font-label text-label-md text-primary tabular-nums">27,600.00</td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-wrap items-center gap-xs">
+                      <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Approved</span>
+                      <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Partially Paid</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md text-end">
+                    <div class="inline-flex items-center justify-end gap-xs">
+                      <button type="button" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-sm" disabled>
+                        <i data-lucide="download" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>PDF</span>
+                      </button>
+                      <a data-stitch-href="#ui-119-partner-statement-detail" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">Open Detail</a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-on-surface tabular-nums">STL-2026-11-30</span>
+                      <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-11-16 — 2026-11-30</span>
+                      <span class="font-label text-label-sm text-text-muted">Al-Mansoura &amp; Khormaksar</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-on-surface tabular-nums">792.55 GB</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums">850,994,085,888 B</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums">87,180.50</td>
+                  <td class="px-lg py-md font-body text-on-surface tabular-nums">87,180.50</td>
+                  <td class="px-lg py-md font-body text-text-secondary tabular-nums">0.00</td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-wrap items-center gap-xs">
+                      <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Closed</span>
+                      <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Paid</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md text-end">
+                    <div class="inline-flex items-center justify-end gap-xs">
+                      <button type="button" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-sm" disabled>
+                        <i data-lucide="download" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>PDF</span>
+                      </button>
+                      <a data-stitch-href="#ui-119-partner-statement-detail" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">Open Detail</a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-on-surface tabular-nums">STL-2026-11-15</span>
+                      <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-11-01 — 2026-11-15</span>
+                      <span class="font-label text-label-sm text-text-muted">Al-Mansoura Wireless (NET-104)</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-on-surface tabular-nums">815.10 GB</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums">875,206,967,296 B</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums">89,661.00</td>
+                  <td class="px-lg py-md font-body text-on-surface tabular-nums">89,661.00</td>
+                  <td class="px-lg py-md font-body text-text-secondary tabular-nums">0.00</td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-wrap items-center gap-xs">
+                      <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Closed</span>
+                      <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Paid</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md text-end">
+                    <div class="inline-flex items-center justify-end gap-xs">
+                      <button type="button" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-sm" disabled>
+                        <i data-lucide="download" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>PDF</span>
+                      </button>
+                      <a data-stitch-href="#ui-119-partner-statement-detail" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">Open Detail</a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-on-surface tabular-nums">STL-2026-12-23-PRV</span>
+                      <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-16 — 2026-12-23</span>
+                      <span class="font-label text-label-sm text-text-muted">Al-Mansoura Wireless (NET-104)</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-on-surface tabular-nums">335.40 GB</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums">360,133,050,368 B</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums">59,900.00</td>
+                  <td class="px-lg py-md font-body text-text-secondary tabular-nums">23,000.00</td>
+                  <td class="px-lg py-md font-label text-label-md text-primary tabular-nums">36,900.00</td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-wrap items-center gap-xs">
+                      <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">Provisional</span>
+                      <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Unpaid</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md text-end">
+                    <div class="inline-flex items-center justify-end gap-xs">
+                      <button type="button" disabled title="PDF available for approved statements only" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded bg-surface-canvas text-text-muted border border-border font-label text-label-sm cursor-not-allowed">
+                        <i data-lucide="lock" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>PDF</span>
+                      </button>
+                      <a data-stitch-href="#ui-119-partner-statement-detail" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">Open Detail</a>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="px-lg py-md border-t border-border flex flex-wrap items-center justify-between gap-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+              Showing <span class="tabular-nums font-medium text-on-surface">1–4</span> of <span class="tabular-nums font-medium text-on-surface">4</span> statements
+            </span>
+            <div class="flex items-center gap-xs">
+              <button type="button" disabled class="inline-flex items-center justify-center min-h-[36px] px-md rounded bg-surface-canvas text-text-muted border border-border font-label text-label-sm cursor-not-allowed">Previous</button>
+              <button type="button" aria-current="page" class="inline-flex items-center justify-center min-w-[36px] min-h-[36px] px-sm rounded bg-primary-soft text-on-primary-soft border border-primary/20 font-label text-label-sm tabular-nums" disabled>1</button>
+              <button type="button" disabled class="inline-flex items-center justify-center min-h-[36px] px-md rounded bg-surface-canvas text-text-muted border border-border font-label text-label-sm cursor-not-allowed">Next</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

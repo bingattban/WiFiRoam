@@ -1,0 +1,17 @@
+(node:577) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> wifi-roam-frontend@0.1.0 build
+> vue-tsc --noEmit && vite build
+
+(node:598) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+vite v5.4.21 building for production...
+transforming...
+✓ 1658 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:   0.33 kB
+dist/assets/index-Be8zFyJu.css   22.54 kB │ gzip:   4.87 kB
+dist/assets/index-DKPWL8LH.js   482.84 kB │ gzip: 158.46 kB
+✓ built in 8.79s

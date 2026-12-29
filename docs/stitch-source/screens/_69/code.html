@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>أرشيف الطباعة — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى الأرشيف</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">أرشيف الطباعة — حالات التشغيل والأمان</h1>
+          <p class="font-body text-body-md text-text-secondary">التحميل، الفراغ، الخطأ وإعادة المحاولة، رفض الصلاحية، البيانات غير المحدثة، انتهاء الملف المؤقت مع بقاء السجل، وتأكيد الحذف المؤقت.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:13 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Loading -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">1. جاري تحميل سجلات الأرشيف</h2>
+            <span class="px-sm py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">تحميل</span>
+          </div>
+          <div class="flex flex-col gap-sm animate-pulse">
+            <div class="h-10 bg-surface-canvas border border-border rounded"></div>
+            <div class="h-10 bg-surface-canvas border border-border rounded"></div>
+            <div class="h-10 bg-surface-canvas border border-border rounded w-3/4"></div>
+          </div>
+        </section>
+
+        <!-- 2. Empty -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">2. لا توجد ملفات طباعة مطابقة</h2>
+            <span class="px-sm py-0.5 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">فارغ</span>
+          </div>
+          <div class="bg-surface-canvas border border-border rounded-lg p-md flex flex-col items-center text-center gap-sm">
+            <i data-lucide="folder-open" class="w-6 h-6 text-text-secondary" aria-hidden="true"></i>
+            <span class="font-label text-label-md text-on-surface">لم يتم العثور على سجلات طباعة ضمن معايير البحث الحالية</span>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>إعادة ضبط المرشحات</button>
+          </div>
+        </section>
+
+        <!-- 3. Error / Retry -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">3. تعذر جلب سجل الطباعة</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">خطأ</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-center justify-between gap-md text-on-status-danger">
+            <span class="font-body text-body-sm">فشل الاتصال بخدمة أرشيف الطباعة؛ لم تتأثر أي ملفات أو سجلات.</span>
+            <button type="button" class="min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm shrink-0" disabled>إعادة المحاولة</button>
+          </div>
+        </section>
+
+        <!-- 4. Permission Denied -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">4. صلاحية مقيدة للتنزيل أو الحذف</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مقيد</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm text-on-status-danger">
+            <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <p class="font-body text-body-sm">يسمح دورك الحالي بعرض البيانات التاريخية للأرشيف فقط؛ تنزيل ملفات PDF المحمية أو حذف النسخ المؤقتة يتطلب تفويضاً إدارياً.</p>
+          </div>
+        </section>
+
+        <!-- 5. Stale / Offline -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">5. بيانات غير محدثة / انقطاع الاتصال</h2>
+            <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">غير محدث</span>
+          </div>
+          <div class="bg-status-warning border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-warning">
+            <span class="font-label text-label-md">تعذر التحقق من توفر ملفات PDF المؤقتة حالياً</span>
+            <p class="font-body text-body-sm tabular-nums" dir="ltr">آخر مزامنة ناجحة: 2026-12-23 18:05 Asia/Aden</p>
+          </div>
+        </section>
+
+        <!-- 6. Expired Artifact with Preserved Metadata -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">6. ملف مؤقت منتهي مع بقاء السجل التاريخي</h2>
+            <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">ملف منتهي</span>
+          </div>
+          <div class="bg-surface-canvas border border-border rounded-lg p-md flex flex-col gap-1 text-body-sm">
+            <div class="flex justify-between"><span class="text-text-secondary">الملف والدفعة</span><span class="tabular-nums" dir="ltr">PDF-2026-1210-01 • BATCH-2026-12-10-01</span></div>
+            <div class="flex justify-between"><span class="text-text-secondary">الباقة / الكمية</span><span class="tabular-nums" dir="ltr">PKG-MONTH-20G (v4) • 250</span></div>
+            <div class="flex justify-between"><span class="text-text-secondary">السجل التاريخي</span><span class="text-on-status-success font-label">محفوظ وغير قابل للتعديل</span></div>
+          </div>
+        </section>
+
+        <!-- 7. Pending / Failed Transient Delete Confirmation -->
+        <section class="lg:col-span-2 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">7. تعليق أو فشل حذف الملف المؤقت بعد التأكيد</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">تعذر التنفيذ</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md text-on-status-danger">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md">فشل حذف الملف المؤقت (PDF-2026-1223-09) من مخزن الملفات</span>
+              <p class="font-body text-body-sm">لم يتم تعديل السجل التاريخي؛ يمكنك إعادة محاولة إزالة النسخة المؤقتة فقط بعد التحقق من سياسة الاحتفاظ المعتمدة.</p>
+            </div>
+            <button type="button" class="min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" disabled>إعادة محاولة حذف المؤقت</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

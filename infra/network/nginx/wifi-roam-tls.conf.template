@@ -1,0 +1,81 @@
+# Wi-Fi Roam | تجوال واي فاي — HTTPS Reverse Proxy Template (Step 25.7)
+# Populate placeholders ONLY during Group G (Phase 26) under explicit owner approval:
+#   <APP_DOMAIN>       e.g. roam.example.com
+#   <TLS_CERT_PATH>    e.g. /etc/letsencrypt/live/roam.example.com/fullchain.pem
+#   <TLS_KEY_PATH>     e.g. /etc/letsencrypt/live/roam.example.com/privkey.pem
+#   <ADMIN_ALLOW_CIDR> e.g. 203.0.113.10/32 (management VPN or static admin IP)
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name <APP_DOMAIN>;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name <APP_DOMAIN>;
+
+    ssl_certificate <TLS_CERT_PATH>;
+    ssl_certificate_key <TLS_KEY_PATH>;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+    ssl_session_timeout 10m;
+    ssl_session_cache shared:WIFI_ROAM_TLS:10m;
+    ssl_session_tickets off;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+
+    client_max_body_size 16m;
+
+    # Block internal RADIUS gateway and Prometheus scrape endpoints from public internet
+    location ^~ /api/internal/ {
+        deny all;
+        return 403;
+    }
+
+    location = /api/v1/admin/monitoring/metrics/prometheus {
+        allow 127.0.0.1;
+        allow <ADMIN_ALLOW_CIDR>;
+        deny all;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    # Optional management-only restriction for updater endpoints
+    location ^~ /api/v1/admin/system/updates/ {
+        allow 127.0.0.1;
+        allow <ADMIN_ALLOW_CIDR>;
+        deny all;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 60s;
+    }
+}

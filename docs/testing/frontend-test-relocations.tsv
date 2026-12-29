@@ -1,0 +1,16 @@
+original_file	consolidated_file
+AdministrativeRecovery.spec.ts	IdentityAndRecovery.spec.ts
+IdentityReadiness.spec.ts	IdentityAndRecovery.spec.ts
+DesignSystemPart1.spec.ts	DesignSystem.spec.ts
+DesignSystemPart2.spec.ts	DesignSystem.spec.ts
+DesignSystemPart3.spec.ts	DesignSystem.spec.ts
+BrandingVisualIdentity.spec.ts	BrandingAndVoucherRendering.spec.ts
+PhaseVis03FunctionalIntegration.spec.ts	BrandingAndVoucherRendering.spec.ts
+CustomerCatalogAndCheckoutStage07.spec.ts	CustomerPortalAndWallet.spec.ts
+CustomerPortalAndAccounting.spec.ts	CustomerPortalAndWallet.spec.ts
+StitchPartnerFinance.spec.ts	PartnerPortal.spec.ts
+StitchPartnerServices.spec.ts	PartnerPortal.spec.ts
+OnboardingPanels.spec.ts	PublicOnboardingAndAccess.spec.ts
+StitchPublicIntegration.spec.ts	PublicOnboardingAndAccess.spec.ts
+Phase21Part1.spec.ts	PortalAuthorizationAndNavigation.spec.ts
+Phase21Part4.spec.ts	PortalAuthorizationAndNavigation.spec.ts

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>طلب فصل الجلسة — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى طلب الفصل</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">طلب فصل الجلسة — حالات التنفيذ والتسوية</h1>
+          <p class="font-body text-body-md text-text-secondary">تم الطلب، تم الإقرار، انتهاء المهلة (استعلام دون تكرار)، بانتظار التسوية، تم التحقق، ورفض الصلاحية.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:17 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Requested -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">1. تم إرسال الطلب (Requested)</h2><span class="px-sm py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">قيد الإرسال</span></div>
+          <p class="font-body text-body-sm text-text-secondary">أُرسل طلب الفصل للجلسة <span dir="ltr">SES-2026-1223-8841</span>؛ الجلسات المحلية لم تتأثر.</p>
+        </section>
+
+        <!-- 2. Acknowledged -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">2. إقرار جهاز التوجيه (Acknowledged)</h2><span class="px-sm py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">تم الإقرار</span></div>
+          <p class="font-body text-body-sm text-text-secondary">أقر <span dir="ltr">RTR-ADEN-04</span> استلام أمر الفصل؛ بانتظار عدادات الإيقاف النهائية.</p>
+        </section>
+
+        <!-- 3. Timeout / Lost Response -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">3. انتهاء المهلة / فقدان الاستجابة</h2><span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">انتهاء المهلة</span></div>
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-center justify-between gap-md text-on-status-warning">
+            <span class="font-body text-body-sm">استعلم عن النتيجة الفعلية من الخادم ولا تكرر إرسال الطلب.</span>
+            <button type="button" class="min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm shrink-0" disabled>استعلام النتيجة</button>
+          </div>
+        </section>
+
+        <!-- 4. Reconciliation Pending -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">4. بانتظار التسوية (Reconciliation Pending)</h2><span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">تسوية معلقة</span></div>
+          <p class="font-body text-body-sm text-text-secondary">لم يُفترض تحرير الحجز (<span dir="ltr">52,428,800 B</span>)؛ تُستكمل التسوية عبر شاشة استثناءات المطابقة.</p>
+        </section>
+
+        <!-- 5. Verified -->
+        <section class="lg:col-span-2 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">5. تم التحقق من الفصل والتسوية (Verified)</h2><span class="px-sm py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مؤكد</span></div>
+          <div class="bg-status-success border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md text-on-status-success">
+            <span class="font-body text-body-sm">تم تأكيد إغلاق الجلسة ومطابقة العدادات وتحرير الرصيد المتبقي الفعلي دون أي تعديل على الجلسات المحلية الأخرى.</span>
+            <a class="min-h-[44px] px-md inline-flex items-center rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" aria-disabled="true">عرض الجلسة</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

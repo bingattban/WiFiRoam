@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات تفاصيل الكرت الموحد | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <div class="flex flex-col">
+          <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+          <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+        </div>
+      </a>
+      <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between">
+        <nav aria-label="القائمة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">تفاصيل الكرت الموحد</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">SAMPLE • CARD-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface">حالات تفاصيل الكرت الموحد</h1>
+            <p class="font-body text-body-sm text-text-secondary">الجلسة غير المحسومة، الأرصاد المكررة أو المتأخرة، المؤقت مقابل المقبول، والأرشيف الثابت.</p>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" class="min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>جلسة غير محسومة</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>رصد مكرر / متأخر</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>مؤقت مقابل مقبول</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>أرشيف ثابت</button>
+          </div>
+        </div>
+
+        <section id="state-unresolved" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="clock" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-warning">جلسة غير محسومة — الحجز المؤقت ما زال نشطاً</span>
+              <span class="font-body text-body-sm text-on-status-warning">الجلسة <span dir="ltr">SESS-9048</span> لم تستلم حزمة <span dir="ltr">Accounting-Stop</span> النهائية. لا يُطلق الرصيد المحجوز إلا بتسوية المنح الموثقة.</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="state-delayed" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-info border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="repeat" class="w-5 h-5 text-on-status-info shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-info">تم تجاهل رصد محاسبة مكرر / متأخر</span>
+              <span class="font-body text-body-sm text-on-status-info">وصل إشعار مكرر للجلسة <span dir="ltr">SESS-9041</span> عند <span class="tabular-nums" dir="ltr">18:40 Asia/Aden</span>؛ تم الحفاظ على الرصيد المحسوم دون خصم مضاعف.</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="state-provisional" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md text-body-sm">
+            <div class="p-md rounded bg-status-success border border-border flex flex-col gap-1">
+              <span class="font-label text-on-status-success">الاستهلاك المقبول (Accepted)</span>
+              <span class="tabular-nums text-on-status-success" dir="ltr">265,027,584 bytes • 4,920 s</span>
+            </div>
+            <div class="p-md rounded bg-status-warning border border-border flex flex-col gap-1">
+              <span class="font-label text-on-status-warning">الاستهلاك المؤقت / المحجوز (Provisional / Held)</span>
+              <span class="tabular-nums text-on-status-warning" dir="ltr">124,518,400 bytes • 2,460 s</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="state-archive" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-unknown border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="lock" class="w-5 h-5 text-on-status-unknown shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-unknown">سجل الكرت مؤرشف وغير قابل للتعديل</span>
+              <span class="font-body text-body-sm text-on-status-unknown">انتهت صلاحية الكرت أو تم تعليقه نهائياً؛ السجل محفوظ للتدقيق ولا يقبل أي تعديل على الرصيد.</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Partner Notifications | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Partner Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="Open partner navigation menu" class="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <a data-stitch-href="#ui-110-partner-dashboard" class="flex items-center gap-md rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight">Partner Portal</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-sm lg:gap-md">
+        <button type="button" aria-label="Switch language to Arabic" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong" disabled>
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-md" class="font-label text-label-md">AR</span>
+        </button>
+
+        <a data-stitch-href="#ui-121-partner-notifications" aria-label="Notifications (2 unread)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-primary-soft text-on-primary-soft border border-primary/30" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums">2</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <a data-stitch-href="#partner-profile" class="hidden sm:flex flex-col items-start rounded px-xs py-xs" aria-disabled="true">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Khalid Al-Awlaqi</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Approved Partner (Read-only)</span>
+          </a>
+          <button type="button" aria-label="Sign out" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Body Shell -->
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="Partner main navigation" class="flex flex-col gap-xs">
+          <a data-stitch-href="#ui-110-partner-dashboard" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a data-stitch-href="#partner-networks" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Networks</span>
+          </a>
+          <a data-stitch-href="#partner-routers" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="router" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Routers</span>
+          </a>
+          <a data-stitch-href="#partner-sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sessions</span>
+          </a>
+          <a data-stitch-href="#partner-usage" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Usage</span>
+          </a>
+          <a data-stitch-href="#ui-117-partner-entitlements" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="coins" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Entitlements</span>
+          </a>
+          <a data-stitch-href="#ui-118-partner-statements" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Statements / Payments</span>
+          </a>
+          <a data-stitch-href="#ui-120-partner-tariffs" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="percent" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tariffs / Commissions</span>
+          </a>
+          <a data-stitch-href="#ui-121-partner-notifications" aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="bell" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Notifications</span>
+          </a>
+          <a data-stitch-href="#ui-122-partner-support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Support</span>
+          </a>
+          <a data-stitch-href="#partner-profile" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="user-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Profile</span>
+          </a>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Partner Scope — Read-Only</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Asia/Aden (UTC+3)</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">SAMPLE FIXTURE</span>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-lg lg:p-xl flex flex-col gap-xl min-w-0">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Partner Notifications</h1>
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>Own Scope Only</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-md text-text-secondary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">
+                Partner: <strong class="text-on-surface font-medium">Khalid Al-Awlaqi</strong> · Unread: <strong class="text-on-surface font-medium tabular-nums">2</strong> of <strong class="text-on-surface font-medium tabular-nums">4</strong>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">
+                As of 2026-12-23 16:55 Asia/Aden
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <a data-stitch-href="#ui-122-partner-support" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+              <i data-lucide="life-buoy" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>Support</span>
+            </a>
+
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" disabled>
+              <i data-lucide="check-check" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+              <span>Mark All Read</span>
+            </button>
+
+            <button type="button" class="inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Toolbar -->
+        <section aria-label="Filter notifications" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-md items-end">
+            <div class="flex flex-col gap-xs">
+              <label for="en-notif-search" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Search Notice or Reason</label>
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-text-muted absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                <input id="en-notif-search" type="search" placeholder="NTF-2026" class="w-full h-11 ps-9 pe-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted" disabled>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="en-notif-net" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Owned Network Scope</label>
+              <select id="en-notif-net" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+                <option selected>All My Networks (2)</option>
+                <option>Al-Mansoura Wireless (NET-104)</option>
+                <option>Khormaksar Wi-Fi (NET-118)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="en-notif-sev" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Severity</label>
+              <select id="en-notif-sev" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+                <option selected>All Severities</option>
+                <option>Warning</option>
+                <option>System Info</option>
+                <option>Confirmation</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="en-notif-state" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Read State</label>
+              <select id="en-notif-state" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+                <option selected>All (4)</option>
+                <option>Unread (2)</option>
+                <option>Read (2)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-sm border-t border-border flex items-center gap-xs text-text-secondary">
+            <i data-lucide="info" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">
+              Marking a notice read updates your personal display state only and does not resolve or mutate admin incidents.
+            </span>
+          </div>
+        </section>
+
+        <!-- Notices List -->
+        <section aria-label="Partner notifications list" class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div class="p-lg border-b border-border flex flex-wrap items-center justify-between gap-md">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Permitted Notices &amp; Alerts</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">4 Notices · Own Scope Only</span>
+          </div>
+
+          <div class="divide-y divide-border">
+            <article class="p-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md bg-primary-soft/30">
+              <div class="flex flex-col gap-xs min-w-0">
+                <div class="flex flex-wrap items-center gap-sm">
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>Warning</span>
+                  </span>
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">Unread</span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">NTF-2026-1223-01</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Al-Mansoura Wireless (NET-104)</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+                  Sub-router R2 heartbeat interrupted for more than 15 consecutive minutes.
+                </p>
+                <div class="flex flex-wrap items-center gap-md text-text-secondary">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Source: Router Telemetry</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">2026-12-23 15:40 Asia/Aden</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-sm shrink-0">
+                <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" disabled>
+                  <i data-lucide="check" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+                  <span>Mark Read</span>
+                </button>
+                <a data-stitch-href="#ui-110-partner-dashboard" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+                  <span>Open Record</span>
+                </a>
+              </div>
+            </article>
+
+            <article class="p-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md bg-primary-soft/30">
+              <div class="flex flex-col gap-xs min-w-0">
+                <div class="flex flex-wrap items-center gap-sm">
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>System Notice</span>
+                  </span>
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">Unread</span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">NTF-2026-1222-04</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Khormaksar Wi-Fi (NET-118)</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+                  Approved statement snapshot published for period ending Dec 15 (Rev #4).
+                </p>
+                <div class="flex flex-wrap items-center gap-md text-text-secondary">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Source: Billing Snapshot</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">2026-12-22 18:10 Asia/Aden</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-sm shrink-0">
+                <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" disabled>
+                  <i data-lucide="check" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+                  <span>Mark Read</span>
+                </button>
+                <a data-stitch-href="#ui-110-partner-dashboard" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+                  <span>Open Record</span>
+                </a>
+              </div>
+            </article>
+
+            <article class="p-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+              <div class="flex flex-col gap-xs min-w-0">
+                <div class="flex flex-wrap items-center gap-sm">
+                  <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                    <span>Confirmation</span>
+                  </span>
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">Read</span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">NTF-2026-1218-02</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Al-Mansoura Wireless (NET-104)</span>
+                </div>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+                  A new bank settlement allocation was recorded on your approved statement.
+                </p>
+                <div class="flex flex-wrap items-center gap-md text-text-secondary">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Source: Settlement Engine</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">2026-12-18 11:25 Asia/Aden</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-sm shrink-0">
+                <a data-stitch-href="#ui-122-partner-support" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+                  <span>Contact Support</span>
+                </a>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

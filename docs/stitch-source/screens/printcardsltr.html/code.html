@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Print Voucher Cards | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight" data-design-text-token="title-sm">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" data-design-text-token="label-sm">Admin Operations</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">AR</span>
+        </a>
+
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">Operations Manager</div>
+          </div>
+          <a aria-label="Sign out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Sidebar -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin main navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Partners &amp; Networks</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface-canvas text-text-secondary font-label text-label-sm tabular-nums">24</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-current="page" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Unified Vouchers</span>
+            </span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Finance</span>
+          </a>
+        </nav>
+
+        <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+          <div class="flex items-center gap-xs text-on-status-success">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">Print Engine: Ready</span>
+          </div>
+          <p class="font-label text-label-sm text-text-secondary tabular-nums" data-design-text-token="label-sm">SAMPLE • PRINT-01</p>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 min-w-0 p-lg lg:p-xl flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-xs text-text-secondary font-label text-label-sm">
+            <a class="hover:text-primary rounded px-1" aria-disabled="true">Funded Stock Inventory</a>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <a class="hover:text-primary rounded px-1 tabular-nums" aria-disabled="true">STK-2026-12-A</a>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span class="text-on-surface">Print Voucher Cards</span>
+          </nav>
+
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <div class="flex flex-wrap items-center gap-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Print Voucher Cards</h1>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm" data-design-text-token="label-sm">Funded &amp; Approved</span>
+              </div>
+              <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">
+                Batch: <span class="tabular-nums">STK-2026-12-A</span> • Verified: <span class="tabular-nums">2026-12-23 14:35 (Asia/Aden)</span> • SAMPLE
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+                <i data-lucide="archive" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Print Archive</span>
+              </a>
+              <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+                <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">Preview Layout</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <section id="pdf-status-banner" hidden class="bg-surface border border-border rounded-lg shadow-sm p-lg flex items-center justify-between gap-md">
+          <div class="flex items-start gap-sm">
+            <i data-lucide="file-check-2" class="w-5 h-5 text-on-status-success shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Secure PDF generated after approval</span>
+              <span class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">Artifact <span class="tabular-nums">PRT-2026-0412</span> • Duplicate retry will not issue new vouchers.</span>
+            </div>
+          </div>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">Download Secure Artifact</a>
+        </section>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-lg items-start">
+          <section class="xl:col-span-5 bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Print Job Configuration</h2>
+            <div class="flex flex-col gap-xs">
+              <label for="en-prt-batch" class="font-label text-label-sm text-on-surface">Funded Batch / Quantity / Package</label>
+              <select id="en-prt-batch" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface" disabled>
+                <option>STK-2026-12-A • 265 available • 2 GB Package (v3.2)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-md">
+              <div class="flex flex-col gap-xs">
+                <label for="en-prt-qty" class="font-label text-label-sm text-on-surface">Quantity</label>
+                <input id="en-prt-qty" type="number" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface tabular-nums" disabled>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <label for="en-prt-cols" class="font-label text-label-sm text-on-surface">Columns per Page</label>
+                <select id="en-prt-cols" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface" disabled>
+                  <option>3 Columns</option>
+                  <option>2 Columns</option>
+                  <option>4 Columns</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="en-prt-policy" class="font-label text-label-sm text-on-surface">Code Policy</label>
+              <select id="en-prt-policy" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface" disabled>
+                <option>Single-use full code in approved PDF (masked in preview)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="en-prt-art" class="font-label text-label-sm text-on-surface">Approved Artwork</label>
+              <select id="en-prt-art" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface" disabled>
+                <option>Wi-Fi Roam Standard A4 Template</option>
+              </select>
+            </div>
+            <div class="pt-md border-t border-border flex flex-col gap-sm">
+              <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>Generate PDF After Approval Once</button>
+              <div class="grid grid-cols-2 gap-sm">
+                <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>Reprint Same Batch</button>
+                <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">Download Artifact</a>
+              </div>
+            </div>
+          </section>
+
+          <section class="xl:col-span-7 bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+            <div class="flex items-center justify-between border-b border-border pb-md">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Page-Size Print Preview (A4)</h2>
+              <span class="font-label text-label-sm text-text-secondary">Masked SAMPLE</span>
+            </div>
+            <div class="bg-surface-canvas border border-border-strong rounded-lg p-lg grid grid-cols-1 sm:grid-cols-3 gap-md">
+              <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+                <div class="flex items-center justify-between"><span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Wi-Fi Roam</span><span class="font-label text-label-sm text-text-secondary tabular-nums">VCH-90412</span></div>
+                <div class="font-body text-body-sm text-text-secondary">2 GB • 7 Days</div>
+                <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums">WR-****-4821</div>
+                <div class="font-label text-label-sm text-text-muted tabular-nums">1,500.00 YER</div>
+              </article>
+              <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+                <div class="flex items-center justify-between"><span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Wi-Fi Roam</span><span class="font-label text-label-sm text-text-secondary tabular-nums">VCH-90413</span></div>
+                <div class="font-body text-body-sm text-text-secondary">2 GB • 7 Days</div>
+                <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums">WR-****-4822</div>
+                <div class="font-label text-label-sm text-text-muted tabular-nums">1,500.00 YER</div>
+              </article>
+              <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+                <div class="flex items-center justify-between"><span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Wi-Fi Roam</span><span class="font-label text-label-sm text-text-secondary tabular-nums">VCH-90414</span></div>
+                <div class="font-body text-body-sm text-text-secondary">2 GB • 7 Days</div>
+                <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums">WR-****-4823</div>
+                <div class="font-label text-label-sm text-text-muted tabular-nums">1,500.00 YER</div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

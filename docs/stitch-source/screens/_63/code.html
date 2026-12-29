@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تسجيل سداد كامل أو جزئي (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>كشف الحساب</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:24 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">تسجيل سداد كامل أو جزئي</h1>
+        <p class="font-body text-body-sm text-text-secondary">شبكة الميناء اللاسلكية • <span dir="ltr">STM-2026-12-04 • YER</span></p>
+      </header>
+
+      <div role="note" class="bg-status-info border border-border rounded-lg p-md text-on-status-info font-body text-body-sm">
+        قيد سداد خارجي موثق فقط — وليس بوابة دفع إلكتروني.
+      </div>
+
+      <!-- Impact Summary -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="font-label text-label-md border-b border-border pb-xs">الأثر قبل وبعد السداد</div>
+        <div class="flex justify-between"><span class="text-text-secondary">المستحق المؤهل</span><span class="tabular-nums" dir="ltr">10,000.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">المدفوع بعد التسجيل</span><span class="text-on-status-success tabular-nums" dir="ltr">6,000.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">المحتجز المستبعد</span><span class="text-on-status-danger tabular-nums" dir="ltr">1,250.00 YER</span></div>
+        <div class="flex justify-between pt-xs border-t border-border font-label"><span class="text-on-surface">المتبقي القائم</span><span class="text-primary tabular-nums" dir="ltr">4,000.00 YER</span></div>
+        <div class="flex justify-between text-text-muted"><span>التاريخي المعتمد</span><span class="tabular-nums" dir="ltr">100 GB (ثابت)</span></div>
+      </section>
+
+      <!-- Form -->
+      <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm" data-stitch-element="form">
+        <div class="flex flex-col gap-xs">
+          <label for="mp-amount" class="font-label text-label-sm">المبلغ المسدد (YER)</label>
+          <input id="mp-amount" type="text" class="h-11 rounded border border-border-strong text-body-sm tabular-nums" dir="ltr" disabled>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="mp-ref" class="font-label text-label-sm">المرجع الخارجي</label>
+          <input id="mp-ref" type="text" class="h-11 rounded border border-border-strong text-body-sm tabular-nums" dir="ltr" disabled>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="mp-evidence" class="font-label text-label-sm">مستند الإثبات</label>
+          <input id="mp-evidence" type="text" class="h-11 rounded border border-border-strong text-body-sm tabular-nums" dir="ltr" disabled>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="mp-mfa" class="font-label text-label-sm">رمز MFA</label>
+          <input id="mp-mfa" type="password" placeholder="6 أرقام" class="h-11 rounded border border-border-strong text-body-sm" dir="ltr" disabled>
+        </div>
+        <button type="submit" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" disabled>تأكيد تسجيل السداد</button>
+        <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">إلغاء</a>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

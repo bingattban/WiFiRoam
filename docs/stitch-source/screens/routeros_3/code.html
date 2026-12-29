@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات تأهيل RouterOS | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 18:55 Asia/Aden</span>
+    </header>
+
+    <main class="flex-1 p-xl max-w-6xl mx-auto w-full flex flex-col gap-lg min-w-0">
+      <div class="flex items-center justify-between gap-md flex-wrap">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">حالات تأهيل <span dir="ltr">RouterOS</span></h1>
+          <p class="font-body text-body-sm text-text-secondary">استعراض حالات الأدلة المختبرية فقط مع غياب التمويل، والإصدار غير المدعوم، وطلب إعادة التأهيل.</p>
+        </div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى مصفوفة التأهيل</span>
+        </a>
+      </div>
+
+      <!-- State 1: Lab-only & Missing Funding -->
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between border-b border-border pb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">تفعيل محجوب</span>
+            <h2 class="font-headline text-headline-md text-on-surface">1. دليل مختبر فقط وعدم توفر التمويل يمنع التفعيل</h2>
+          </div>
+          <span class="font-label text-label-sm text-text-secondary" dir="ltr">Router A</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-md text-body-sm">
+          <div class="p-md rounded bg-surface-canvas border border-border flex flex-col gap-1">
+            <span class="font-label text-on-surface">أدلة المختبر لا تكفي للتشغيل الفعلي</span>
+            <span class="text-text-secondary">تم توثيق اختبارات المختبر فقط؛ يتطلب التفعيل دليلاً على الجهاز الفعلي.</span>
+          </div>
+          <div class="p-md rounded bg-status-warning/30 border border-amber-300 flex flex-col gap-1">
+            <span class="font-label text-on-status-warning">غياب التمويل المعتمد (Missing Funding)</span>
+            <span class="text-on-surface">لا يمكن تفعيل الشبكة أو إصدار الكروت قبل اعتماد رصيد الضمان المالي.</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <button type="button" disabled class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-muted cursor-not-allowed font-label text-label-sm">تفعيل على الشبكة (معطل)</button>
+          <a data-stitch-href="#ui-095-release-readiness" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">مراجعة جاهزية الإصدار</a>
+        </div>
+      </section>
+
+      <!-- State 2: Unsupported Build & Failed Gate -->
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between border-b border-border pb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">غير مدعوم / فشل</span>
+            <h2 class="font-headline text-headline-md text-on-surface">2. بناء غير مدعوم وفشل اختبار فصل الجلسة</h2>
+          </div>
+          <span class="font-label text-label-sm text-text-secondary" dir="ltr">RouterOS v6.48.6</span>
+        </div>
+
+        <div class="p-md rounded bg-status-danger/30 border border-danger/30 flex items-start gap-sm text-body-sm">
+          <i data-lucide="x-circle" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-on-status-danger">فشل بوابة CoA / Disconnect</span>
+            <p class="text-on-surface">لم يستجب الجهاز لطلب فصل الجلسة ضمن المهلة المحددة في الإصدار المرصود. يلزم الترقية إلى بناء معتمد ثم طلب إعادة التأهيل.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- State 3: Requalification Pending -->
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between border-b border-border pb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قيد إعادة التأهيل</span>
+            <h2 class="font-headline text-headline-md text-on-surface">3. طلب إعادة التأهيل بانتظار المراجعة</h2>
+          </div>
+        </div>
+
+        <div class="p-md rounded bg-surface-canvas border border-border flex items-center justify-between gap-md text-body-sm">
+          <span>تم إرسال طلب إعادة التأهيل (<span dir="ltr">REQ-QUAL-09</span>) بانتظار تأكيد الخادم لأدلة الجهاز الفعلي.</span>
+          <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">متابعة الربط</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,6 @@
+(node:106) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> wifi-roam-frontend@0.1.0 typecheck
+> vue-tsc --noEmit
+

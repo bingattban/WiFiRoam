@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>طباعة الكروت | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight" data-design-text-token="title-sm">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr" data-design-text-token="label-sm">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" dir="ltr" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">EN</span>
+        </a>
+
+        <a aria-label="التنبيهات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface" data-design-text-token="label-md">أحمد باوزير</div>
+            <div class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">مدير العمليات</div>
+          </div>
+          <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">لوحة التحكم</span>
+          </a>
+
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">الشركاء والشبكات</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface-canvas text-text-secondary font-label text-label-sm tabular-nums" dir="ltr">24</span>
+          </a>
+
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-current="page" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">الكروت الموحدة</span>
+            </span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">الجلسات والاستهلاك</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">المالية</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">صفحات الهوتسبوت</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">التقارير</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">الدعم</span>
+          </a>
+
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="bell-ring" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">التنبيهات والعمليات</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">5</span>
+          </a>
+
+          <div class="my-sm border-t border-border"></div>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">النظام والمراقبة</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="shield" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">الهوية والأدوار</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">الإعدادات</span>
+          </a>
+        </nav>
+
+        <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+          <div class="flex items-center gap-xs text-on-status-success">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">مخرجات الطباعة: نشطة</span>
+          </div>
+          <p class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr" data-design-text-token="label-sm">SAMPLE • PRINT-01</p>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 min-w-0 p-lg lg:p-xl flex flex-col gap-lg">
+        <!-- Breadcrumb & Title Row -->
+        <div class="flex flex-col gap-sm">
+          <nav aria-label="مسار التنقل" class="flex items-center gap-xs text-text-secondary font-label text-label-sm">
+            <a class="hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1" aria-disabled="true">مخزون الكروت الممولة</a>
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <a class="hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1 tabular-nums" dir="ltr" aria-disabled="true">STK-2026-12-A</a>
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span class="text-on-surface">طباعة الكروت</span>
+          </nav>
+
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <div class="flex flex-wrap items-center gap-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">طباعة الكروت</h1>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm" data-design-text-token="label-sm">دفعة ممولة ومعتمدة</span>
+              </div>
+              <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">
+                الدفعة: <span dir="ltr" class="tabular-nums">STK-2026-12-A</span> • آخر تحقق: <span dir="ltr" class="tabular-nums">2026-12-23 14:35 (Asia/Aden)</span> • <span dir="ltr">SAMPLE</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="archive" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">أرشيف الطباعة</span>
+              </a>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">إصدار دفعة جديدة</span>
+              </a>
+              <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-md">معاينة الطباعة</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline PDF Generation Status Banner -->
+        <section id="pdf-status-banner" hidden class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col sm:flex-row sm:items-center justify-between gap-md" aria-live="polite">
+          <div class="flex items-start gap-sm">
+            <i data-lucide="file-check-2" class="w-5 h-5 text-on-status-success shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تم توليد ملف PDF الآمن بعد الاعتماد</span>
+              <span class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">المرجع: <span dir="ltr" class="tabular-nums">PRT-2026-0412</span> • لن تؤدي إعادة المحاولة إلى إصدار كروت إضافية.</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-sm shrink-0">
+            <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+              <span>تنزيل الملف الآمن من الأرشيف</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Split Work Area -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-lg items-start">
+          <!-- Start Column: Print Configuration -->
+          <section aria-label="إعدادات الطباعة" class="xl:col-span-5 bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+            <div class="border-b border-border pb-md">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">إعدادات دفعة الطباعة</h2>
+              <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">اختر الدفعة الممولة وقالب الطباعة المعتمد قبل توليد الملف.</p>
+            </div>
+
+            <div class="flex flex-col gap-md" data-stitch-element="form">
+              <div class="flex flex-col gap-xs">
+                <label for="print-batch" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">الدفعة الممولة والكمية والباقة</label>
+                <select id="print-batch" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                  <option>STK-2026-12-A • 265 كرت متاح • باقة 2 جيجا (v3.2)</option>
+                  <option>STK-2026-12-B • 195 كرت متاح • باقة 5 جيجا (v2.4)</option>
+                </select>
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">الكمية المحددة للطباعة: <span dir="ltr" class="tabular-nums">50</span> كرتاً ضمن الحد الممول.</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+                <div class="flex flex-col gap-xs">
+                  <label for="print-qty" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">الكمية المطلوبة</label>
+                  <input id="print-qty" type="number" min="1" max="265" dir="ltr" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                </div>
+
+                <div class="flex flex-col gap-xs">
+                  <label for="print-cols" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">الأعمدة في الصفحة</label>
+                  <select id="print-cols" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                    <option>عمودان (2)</option>
+                    <option selected>ثلاثة أعمدة (3)</option>
+                    <option>أربعة أعمدة (4)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="print-policy" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">سياسة عرض الكود</label>
+                <select id="print-policy" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                  <option>طباعة الكود الكامل لمرة واحدة في PDF بعد الاعتماد (مقنّع في المعاينة)</option>
+                  <option>معرف مرجعي وكود مقنّع فقط</option>
+                </select>
+                <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">لا تظهر أي بيانات دخول عامة أو أكواد خام في معاينة المتصفح.</span>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="print-artwork" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">التصميم المعتمد</label>
+                <select id="print-artwork" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                  <option>قالب تجوال واي فاي القياسي (A4)</option>
+                  <option>قالب نقاط عدن المعتمد</option>
+                </select>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+                <div class="flex flex-col gap-xs">
+                  <label for="print-pos" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">موضع بيانات الكرت</label>
+                  <select id="print-pos" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                    <option>أسفل البطاقة</option>
+                    <option>وسط البطاقة</option>
+                  </select>
+                </div>
+
+                <div class="flex flex-col gap-xs">
+                  <label for="print-font" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">الخط المعتمد</label>
+                  <select id="print-font" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                    <option>IBM Plex Sans Arabic</option>
+                    <option>Inter (أرقام مجدولة)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="pt-md border-t border-border flex flex-col gap-sm">
+                <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                  <i data-lucide="file-down" class="w-4 h-4" aria-hidden="true"></i>
+                  <span>توليد PDF بعد الاعتماد لمرة واحدة</span>
+                </button>
+                <div class="grid grid-cols-2 gap-sm">
+                  <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                    <span>إعادة طباعة نفس الدفعة</span>
+                  </button>
+                  <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                    <span>تنزيل الملف الآمن</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- End Column: Actual Page-Size Print Preview -->
+          <section aria-label="معاينة الصفحة الفعلية للطباعة" class="xl:col-span-7 bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-sm border-b border-border pb-md">
+              <div>
+                <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">معاينة الصفحة الفعلية (A4)</h2>
+                <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">نماذج مقنّعة بمسافات طباعة حقيقية • <span dir="ltr">SAMPLE</span></p>
+              </div>
+              <span id="preview-status-msg" class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">المعاينة محدثة</span>
+            </div>
+
+            <!-- Simulated A4 Sheet -->
+            <div class="bg-surface-canvas border border-border-strong rounded-lg p-lg flex flex-col gap-md">
+              <div class="flex items-center justify-between text-text-secondary font-label text-label-sm border-b border-border pb-sm">
+                <span>تجوال واي فاي • دفعة <span dir="ltr" class="tabular-nums">STK-2026-12-A</span></span>
+                <span dir="ltr" class="tabular-nums">Page 1 / 2 • SAMPLE</span>
+              </div>
+
+              <div id="preview-cards-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-md">
+                <!-- Masked Voucher Card 1 -->
+                <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">VCH-90412</span>
+                  </div>
+                  <div class="font-body text-body-sm text-text-secondary">باقة 2 جيجا • صالحة 7 أيام</div>
+                  <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4821</div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-text-muted">
+                    <span>السعر المرجعي</span>
+                    <span dir="ltr" class="tabular-nums">1,500.00 YER</span>
+                  </div>
+                </article>
+
+                <!-- Masked Voucher Card 2 -->
+                <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">VCH-90413</span>
+                  </div>
+                  <div class="font-body text-body-sm text-text-secondary">باقة 2 جيجا • صالحة 7 أيام</div>
+                  <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4822</div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-text-muted">
+                    <span>السعر المرجعي</span>
+                    <span dir="ltr" class="tabular-nums">1,500.00 YER</span>
+                  </div>
+                </article>
+
+                <!-- Masked Voucher Card 3 -->
+                <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">VCH-90414</span>
+                  </div>
+                  <div class="font-body text-body-sm text-text-secondary">باقة 2 جيجا • صالحة 7 أيام</div>
+                  <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4823</div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-text-muted">
+                    <span>السعر المرجعي</span>
+                    <span dir="ltr" class="tabular-nums">1,500.00 YER</span>
+                  </div>
+                </article>
+
+                <!-- Masked Voucher Card 4 -->
+                <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">VCH-90415</span>
+                  </div>
+                  <div class="font-body text-body-sm text-text-secondary">باقة 2 جيجا • صالحة 7 أيام</div>
+                  <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4824</div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-text-muted">
+                    <span>السعر المرجعي</span>
+                    <span dir="ltr" class="tabular-nums">1,500.00 YER</span>
+                  </div>
+                </article>
+
+                <!-- Masked Voucher Card 5 -->
+                <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">VCH-90416</span>
+                  </div>
+                  <div class="font-body text-body-sm text-text-secondary">باقة 2 جيجا • صالحة 7 أيام</div>
+                  <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4825</div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-text-muted">
+                    <span>السعر المرجعي</span>
+                    <span dir="ltr" class="tabular-nums">1,500.00 YER</span>
+                  </div>
+                </article>
+
+                <!-- Masked Voucher Card 6 -->
+                <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">VCH-90417</span>
+                  </div>
+                  <div class="font-body text-body-sm text-text-secondary">باقة 2 جيجا • صالحة 7 أيام</div>
+                  <div class="p-sm rounded bg-surface-canvas border border-border text-center font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4826</div>
+                  <div class="flex items-center justify-between font-label text-label-sm text-text-muted">
+                    <span>السعر المرجعي</span>
+                    <span dir="ltr" class="tabular-nums">1,500.00 YER</span>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

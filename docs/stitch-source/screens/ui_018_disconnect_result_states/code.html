@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالة إنهاء الاتصال — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Router-Local Standalone Header -->
+    <header class="bg-surface border-b border-border">
+      <div class="max-w-[440px] mx-auto px-lg py-md flex items-center justify-between gap-sm">
+        <a class="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+        <span class="px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm shrink-0">غير محسوم</span>
+      </div>
+    </header>
+
+    <!-- Main Router-Local Content (max 440px) -->
+    <main class="flex-1 w-full max-w-[440px] mx-auto px-lg py-lg flex flex-col gap-md">
+      <!-- State Switcher -->
+      <nav aria-label="حالات إنهاء الاتصال" class="bg-surface border border-border rounded-lg p-xs grid grid-cols-3 gap-xs">
+        <button type="button" class="min-h-[44px] px-xs rounded bg-primary-soft text-on-primary-soft font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>معلق</button>
+        <button type="button" class="min-h-[44px] px-xs rounded bg-surface text-text-secondary hover:bg-surface-canvas font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>انتهت المهلة</button>
+        <button type="button" class="min-h-[44px] px-xs rounded bg-surface text-text-secondary hover:bg-surface-canvas font-label text-label-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>مُقرّ غير مسوّى</button>
+      </nav>
+
+      <!-- Title & Context / As-of -->
+      <header class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">حالة إنهاء الاتصال</h1>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+          2026-12-23 17:48 Asia/Aden
+        </span>
+      </header>
+
+      <!-- Panel 1: Pending -->
+      <section id="panel-pending" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <div class="flex items-start gap-sm">
+          <span class="w-10 h-10 rounded-lg bg-status-info text-on-status-info inline-flex items-center justify-center shrink-0">
+            
+          </span>
+          <div class="flex flex-col gap-0.5">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">بانتظار تأكيد الراوتر</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+              تم إرسال طلب إنهاء الجلسة ولم يصل رد التأكيد بعد. لا يتم تحرير الجلسة قبل التأكيد الفعلي.
+            </p>
+          </div>
+        </div>
+
+        <dl class="divide-y divide-border border-t border-border">
+          <div class="py-sm flex items-center justify-between gap-sm">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">مرجع الجلسة</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4812</dd>
+          </div>
+          <div class="py-sm flex items-center justify-between gap-sm">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">وقت الطلب</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums" dir="ltr">17:48:10 Asia/Aden</dd>
+          </div>
+          <div class="pt-sm flex items-center justify-between gap-sm">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">حالة التسوية</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm text-on-status-info">قيد الانتظار</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Panel 2: Timeout -->
+      <section id="panel-timeout" hidden class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <div class="flex items-start gap-sm">
+          <span class="w-10 h-10 rounded-lg bg-status-danger text-on-status-danger inline-flex items-center justify-center shrink-0">
+            
+          </span>
+          <div class="flex flex-col gap-0.5">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-status-danger">انتهت مهلة التحقق</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+              لم يرد الراوتر خلال المهلة المحددة. قد لا تزال الجلسة نشطة؛ تحقّق مجدداً قبل مغادرة الشبكة.
+            </p>
+          </div>
+        </div>
+
+        <dl class="divide-y divide-border border-t border-border">
+          <div class="py-sm flex items-center justify-between gap-sm">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">مرجع الجلسة</dt>
+            <dd data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">WR-****-4812</dd>
+          </div>
+          <div class="pt-sm flex items-center justify-between gap-sm">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">التأكيد الفعلي</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm text-on-status-danger">غير مؤكد</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Panel 3: Acknowledged-but-Unresolved -->
+      <section id="panel-unresolved" hidden class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <div class="flex items-start gap-sm">
+          <span class="w-10 h-10 rounded-lg bg-status-warning text-on-status-warning inline-flex items-center justify-center shrink-0">
+            
+          </span>
+          <div class="flex flex-col gap-0.5">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">مُقرّ من الراوتر وبانتظار التسوية</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+              أقرّ الراوتر باستلام الطلب، لكن التسوية المحاسبية النهائية لم تكتمل بعد. لا يُفرج عن الكرت لإعادة الاستخدام إلا بعد اكتمال التسوية.
+            </p>
+          </div>
+        </div>
+
+        <dl class="divide-y divide-border border-t border-border">
+          <div class="py-sm flex items-center justify-between gap-sm">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">التأكيد الفعلي</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm text-on-status-success">تم الإقرار (17:48:12)</dd>
+          </div>
+          <div class="pt-sm flex items-center justify-between gap-sm">
+            <dt data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">التسوية المحاسبية</dt>
+            <dd data-design-text-token="label-sm" class="font-label text-label-sm text-on-status-warning">غير محسومة بعد</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Actions -->
+      <div class="flex flex-col gap-sm">
+        <a class="w-full inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">تحديث وفحص النتيجة</a>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">حالة الاتصال</a>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">اتصال بالدعم</a>
+        </div>
+      </div>
+
+      <!-- Support Footer -->
+      <footer class="pt-sm border-t border-border flex flex-col gap-xs text-center">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+          لا يتم إظهار العودة للدخول إلا بعد التأكيد النهائي لإنهاء الجلسة.
+        </p>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+          SAMPLE: DISCONNECT-STATES-01
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  
+
+
+</body></html>

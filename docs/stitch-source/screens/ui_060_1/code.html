@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>لوحة المالية (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>لوحة التحكم</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:45 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">لوحة المالية</h1>
+        <p class="font-body text-body-sm text-text-secondary">كافة الشبكات المصرح بها • <span dir="ltr">YER • REV-2026-12-23</span></p>
+      </header>
+
+      <!-- Actions -->
+      <div class="flex flex-col gap-sm">
+        <button type="button" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" disabled>تحديث المراجعة الحالية</button>
+        <div class="grid grid-cols-2 gap-sm">
+          <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">كشوف التسوية</a>
+          <a data-stitch-href="#ui-074-ledger" class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">دفتر الأستاذ</a>
+          <a data-stitch-href="#ui-065-network-accounting" class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">محاسبة الشبكات</a>
+          <a data-stitch-href="#ui-076-reconciliation-exceptions" class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">الاستثناءات</a>
+          <a data-stitch-href="#ui-061-tariff-rules" class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">قواعد التعرفة</a>
+          <a data-stitch-href="#ui-063-commission-rules" class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">قواعد العمولة</a>
+        </div>
+      </div>
+
+      <!-- Filter Summary -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex flex-col gap-1">
+          <label for="m-period" class="font-label text-label-sm text-on-surface">الفترة والعملة</label>
+          <select id="m-period" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+            <option selected>ديسمبر 2026 — YER</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 6 Financial Metrics -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="font-label text-label-md border-b border-border pb-xs">ملخص الأرصدة (YER)</div>
+        <div class="flex justify-between"><span class="text-text-secondary">الإجمالي</span><span class="tabular-nums" dir="ltr">42,500.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">العمولة</span><span class="tabular-nums" dir="ltr">4,250.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">الصافي المؤكد</span><span class="font-medium tabular-nums" dir="ltr">38,250.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">المحتجز / المؤقت</span><span class="text-on-status-warning tabular-nums" dir="ltr">3,150.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">المدفوع المخصص</span><span class="tabular-nums" dir="ltr">22,000.00 YER</span></div>
+        <div class="flex justify-between pt-xs border-t border-border font-label"><span class="text-on-surface">المستحق المؤهل القائم</span><span class="text-primary tabular-nums" dir="ltr">16,250.00 YER</span></div>
+      </section>
+
+      <!-- Trend Summary -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm text-body-sm">
+        <div class="font-label text-label-md border-b border-border pb-xs">اتجاه الاستحقاق والسداد (YER)</div>
+        <div class="flex justify-between"><span class="text-text-secondary tabular-nums" dir="ltr">21–23 Dec</span><span class="tabular-nums" dir="ltr">استحقاق 6,500.00 / سداد 6,000.00</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary tabular-nums" dir="ltr">17–20 Dec</span><span class="tabular-nums" dir="ltr">استحقاق 5,850.00 / سداد 1,000.00</span></div>
+      </section>
+
+      <!-- Network Breakdown Cards -->
+      <section class="flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface">تفصيل الشبكات</h2>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-start gap-sm border-b border-border pb-xs">
+            <div>
+              <div class="font-label text-label-md text-on-surface">شبكة الميناء اللاسلكية (الشبكة أ)</div>
+              <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">120 GB تاريخي معتمد</div>
+            </div>
+            <span class="font-label text-label-sm text-primary tabular-nums" dir="ltr">4,000.00 YER</span>
+          </div>
+          <div class="flex justify-between"><span class="text-text-secondary">الصافي المؤكد</span><span class="tabular-nums" dir="ltr">10,000.00 YER</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">المدفوع المخصص</span><span class="tabular-nums" dir="ltr">6,000.00 YER</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">المحتجز</span><span class="text-on-status-warning tabular-nums" dir="ltr">1,250.00 YER</span></div>
+          <a class="mt-xs inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح كشف الحساب</a>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-start gap-sm border-b border-border pb-xs">
+            <div class="font-label text-label-md text-on-surface">إسناد قديم غير معروف</div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">غير معروف</span>
+          </div>
+          <div class="flex justify-between"><span class="text-text-secondary">المستحق القائم</span><span class="text-primary tabular-nums" dir="ltr">4,040.00 YER</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">التاريخي المعتمد</span><span class="tabular-nums" dir="ltr">41 GB</span></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

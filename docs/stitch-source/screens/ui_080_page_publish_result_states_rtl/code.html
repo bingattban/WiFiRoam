@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات نتيجة نشر الصفحة | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        
+        <div class="flex flex-col">
+          <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي — حالات نتيجة نشر الصفحة</span>
+          <span class="font-label text-label-sm text-text-secondary leading-tight">الفشل الجزئي، التراجع قيد الانتظار، وحظر الأهداف غير المحققة</span>
+        </div>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <span>العودة إلى النتيجة</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-xl max-w-6xl w-full mx-auto flex flex-col gap-lg">
+      <h1 class="font-headline text-headline-lg text-on-surface">حالات نتيجة النشر والتحقق</h1>
+
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <!-- State 1: Partial / Rollback Pending -->
+        <article class="bg-surface border border-danger rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">1. تراجع قيد الانتظار (Rollback Pending)</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">قيد الاستعادة</span>
+          </div>
+          <div class="p-md rounded-lg bg-status-warning text-on-status-warning flex items-start gap-sm text-body-sm">
+            <i data-lucide="rotate-ccw" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div>جاري استعادة النسخة الأصلية المشفّرة على <span class="tabular-nums font-medium" dir="ltr">RTR-MKH-02</span>. لا يُسمح بإعادة النشر قبل اكتمال التحقق من الاستعادة.</div>
+          </div>
+        </article>
+
+        <!-- State 2: Unverified Targets Blocked -->
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">2. الأهداف غير المحققة محظورة</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">محظور</span>
+          </div>
+          <div class="p-md rounded-lg bg-status-danger text-on-status-danger flex items-start gap-sm text-body-sm">
+            <i data-lucide="shield-x" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div>الجهاز <span class="tabular-nums font-medium" dir="ltr">RTR-MKH-02</span> لم يجتز فحص القراءة الراجعة (<span dir="ltr">local + unified readback</span>). يبقى الإصدار معزولاً حتى التثبت الفعلي.</div>
+          </div>
+        </article>
+
+        <!-- State 3: No Global Success When Partial -->
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md md:col-span-2">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">3. منع إعلان النجاح الشامل عند وجود نتيجة جزئية</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قاعدة سلامة</span>
+          </div>
+          <div class="p-md rounded-lg bg-status-info text-on-status-info flex items-start gap-sm text-body-sm">
+            <i data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div>تُعرض الأعداد مصنّفة حسب الحالة فقط (<span class="tabular-nums" dir="ltr">1 Verified / 1 Rolled Back / 1 Skipped</span>) ولا تُعرض شارة «نجاح شامل» ما دام هناك هدف فاشل أو غير متحقق.</div>
+          </div>
+          <div class="flex items-center justify-end gap-sm">
+            <div>
+              <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح مركز العمليات</a>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

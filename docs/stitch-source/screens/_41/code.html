@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مركز الإشعارات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" dir="ltr" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>EN</span>
+        </a>
+
+        <a aria-label="مركز الإشعارات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-primary bg-primary-soft text-on-primary-soft" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">أحمد باوزير</div>
+            <div class="font-label text-label-sm text-text-secondary">مدير العمليات</div>
+          </div>
+          <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الكروت الموحدة</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الجلسات والاستهلاك</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">المالية</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">صفحات الهوتسبوت</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">التقارير</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الدعم</span>
+          </a>
+          <a aria-current="page" class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">التنبيهات والعمليات</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">4</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">النظام والمراقبة</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الهوية والأدوار</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الإعدادات</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">نطاق المستأجر</div>
+          <div class="font-label text-label-sm text-on-surface mt-0.5">مستأجر عدن الرئيسي</div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <!-- Title & Context Row -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+              <span>العودة إلى لوحة التحكم</span>
+            </a>
+            <div class="flex items-center gap-sm flex-wrap">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="activity" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>مركز العمليات</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="layers" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>حالات الإشعارات</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">مركز الإشعارات</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                تنبيهات التشغيل المجمّعة ضمن النطاق المصرح • آخر تحديث: <span class="tabular-nums" dir="ltr">2026-12-23 20:24:00 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex items-center gap-sm">
+              <span class="inline-flex items-center gap-xs px-md py-2 rounded-lg bg-status-info text-on-status-info font-label text-label-sm">
+                <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+                <span>مقيّد بنطاق المستأجر • بدون محتوى حساس</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unread & Summary KPI Strip -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+          <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">عدد غير المقروءة</span>
+            <div class="flex items-baseline justify-between">
+              <span class="font-headline text-headline-md text-on-surface tabular-nums" dir="ltr">4</span>
+              <span class="px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">يتطلب مراجعة</span>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">مقروء غير محلول</span>
+            <div class="flex items-baseline justify-between">
+              <span class="font-headline text-headline-md text-on-surface tabular-nums" dir="ltr">3</span>
+              <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">المقروء لا يعني محلولاً</span>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">مُقر باسم المنفّذ</span>
+            <div class="flex items-baseline justify-between">
+              <span class="font-headline text-headline-md text-on-surface tabular-nums" dir="ltr">5</span>
+              <span class="px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قيد المتابعة</span>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">تنبيهات مجمّعة (24س)</span>
+            <div class="flex items-baseline justify-between">
+              <span class="font-headline text-headline-md text-on-surface tabular-nums" dir="ltr">12</span>
+              <span class="font-label text-label-sm text-text-secondary">من أصل 31 حدثاً</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Filters Bar -->
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md">
+            <div class="flex flex-col gap-1">
+              <label for="filter-severity" class="font-label text-label-sm text-text-secondary">الخطورة</label>
+              <select id="filter-severity" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+                <option>الكل</option>
+                <option>حرج</option>
+                <option>تحذير</option>
+                <option>معلومات</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="filter-type" class="font-label text-label-sm text-text-secondary">النوع</label>
+              <select id="filter-type" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+                <option>الكل</option>
+                <option>طابور المهام</option>
+                <option>الراوترات</option>
+                <option>بوابة الدفع</option>
+                <option>التدقيق</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="filter-scope" class="font-label text-label-sm text-text-secondary">النطاق</label>
+              <select id="filter-scope" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+                <option>مستأجر عدن الرئيسي (المصرح)</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="filter-state" class="font-label text-label-sm text-text-secondary">الحالة</label>
+              <select id="filter-state" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+                <option>الكل</option>
+                <option>غير مقروء</option>
+                <option>مقروء غير محلول</option>
+                <option>مُقر</option>
+                <option>محلول</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="filter-time" class="font-label text-label-sm text-text-secondary">الوقت</label>
+              <select id="filter-time" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+                <option>آخر 24 ساعة</option>
+                <option>آخر 7 أيام</option>
+                <option>كل السجل المتاح</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Split Workspace: Notification List + Side Detail Drawer -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-lg items-start">
+          <!-- Notification List (7 cols) -->
+          <section class="xl:col-span-7 bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+            <div class="px-lg py-md border-b border-border flex items-center justify-between gap-sm">
+              <h2 class="font-title text-title-sm text-on-surface">قائمة الإشعارات المجمّعة</h2>
+              <span class="font-label text-label-sm text-text-secondary">اضغط على أي إشعار لعرض التفاصيل الجانبية</span>
+            </div>
+
+            <div class="divide-y divide-border">
+              <!-- Row 1 (Selected by default) -->
+              <button type="button" class="w-full text-start p-lg bg-primary-soft border-s-4 border-primary hover:bg-primary-soft/80 flex flex-col gap-sm transition-colors" disabled>
+                <div class="flex flex-wrap items-center justify-between gap-sm">
+                  <div class="flex items-center gap-xs flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرج</span>
+                    <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">غير مقروء • غير محلول</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NTF-2026-4410</span>
+                  </div>
+                  <span class="font-label text-label-sm text-text-secondary">التكرار: <span class="tabular-nums font-medium text-on-surface" dir="ltr">6</span> • آخر رصد <span class="tabular-nums" dir="ltr">20:21 Asia/Aden</span></span>
+                </div>
+                <div class="font-title text-title-sm text-on-surface">تأخر تفريغ طابور إشعارات الدفع</div>
+                <div class="flex flex-wrap items-center gap-md text-body-sm text-text-secondary">
+                  <span>الكائن المرتبط: <span class="text-on-surface font-medium">طابور المهام (Queue)</span></span>
+                  <span>السبب: بطء بوابة الرسائل الخارجية (محتوى منقّح)</span>
+                </div>
+              </button>
+
+              <!-- Row 2 -->
+              <button type="button" class="w-full text-start p-lg bg-surface hover:bg-surface-canvas flex flex-col gap-sm transition-colors" disabled>
+                <div class="flex flex-wrap items-center justify-between gap-sm">
+                  <div class="flex items-center gap-xs flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرج</span>
+                    <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">مقروء • غير محلول</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NTF-2026-4407</span>
+                  </div>
+                  <span class="font-label text-label-sm text-text-secondary">التكرار: <span class="tabular-nums font-medium text-on-surface" dir="ltr">3</span> • آخر رصد <span class="tabular-nums" dir="ltr">20:10 Asia/Aden</span></span>
+                </div>
+                <div class="font-title text-title-sm text-on-surface">فقدان نبضة راوتر فرع المكلا</div>
+                <div class="flex flex-wrap items-center gap-md text-body-sm text-text-secondary">
+                  <span>الكائن المرتبط: <span class="text-on-surface font-medium" dir="ltr">RTR-MKL-04</span></span>
+                  <span>السبب: انقطاع استجابة منفذ الإدارة الدوري</span>
+                </div>
+              </button>
+
+              <!-- Row 3 -->
+              <button type="button" class="w-full text-start p-lg bg-surface hover:bg-surface-canvas flex flex-col gap-sm transition-colors" disabled>
+                <div class="flex flex-wrap items-center justify-between gap-sm">
+                  <div class="flex items-center gap-xs flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">تحذير</span>
+                    <span class="px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">مُقر • قيد المتابعة</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NTF-2026-4399</span>
+                  </div>
+                  <span class="font-label text-label-sm text-text-secondary">التكرار: <span class="tabular-nums font-medium text-on-surface" dir="ltr">2</span> • آخر رصد <span class="tabular-nums" dir="ltr">19:30 Asia/Aden</span></span>
+                </div>
+                <div class="font-title text-title-sm text-on-surface">تنبيه استثناء مطابقة في دفعة تسوية</div>
+                <div class="flex flex-wrap items-center gap-md text-body-sm text-text-secondary">
+                  <span>الكائن المرتبط: <span class="text-on-surface font-medium" dir="ltr">#STL-2026-884</span></span>
+                  <span>السبب: فارق توقيت إشعار مزود الدفع</span>
+                </div>
+              </button>
+
+              <!-- Row 4 -->
+              <button type="button" class="w-full text-start p-lg bg-surface hover:bg-surface-canvas flex flex-col gap-sm transition-colors" disabled>
+                <div class="flex flex-wrap items-center justify-between gap-sm">
+                  <div class="flex items-center gap-xs flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">معلومات</span>
+                    <span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">محلول</span>
+                    <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NTF-2026-4382</span>
+                  </div>
+                  <span class="font-label text-label-sm text-text-secondary">التكرار: <span class="tabular-nums font-medium text-on-surface" dir="ltr">1</span> • آخر رصد <span class="tabular-nums" dir="ltr">16:05 Asia/Aden</span></span>
+                </div>
+                <div class="font-title text-title-sm text-on-surface">اكتمال التحقق من نسخة صفحة الدخول</div>
+                <div class="flex flex-wrap items-center gap-md text-body-sm text-text-secondary">
+                  <span>الكائن المرتبط: <span class="text-on-surface font-medium">إصدار صفحة الدخول v4.2.1</span></span>
+                  <span>السبب: تمت مطابقة التوقيع بدون أخطاء</span>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          <!-- Side Detail Drawer (5 cols) -->
+          <aside id="detail-drawer" aria-label="لوحة التفاصيل الجانبية" class="xl:col-span-5 bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-sm pb-sm border-b border-border">
+              <div class="flex flex-col gap-1">
+                <span id="drawer-id" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NTF-2026-4410</span>
+                <h2 id="drawer-title" class="font-title text-title-sm text-on-surface">تأخر تفريغ طابور إشعارات الدفع</h2>
+              </div>
+              <button type="button" aria-label="إغلاق لوحة التفاصيل" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas shrink-0" disabled>
+                <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-xs">
+              <span id="drawer-severity" class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرج</span>
+              <span id="drawer-status" class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">غير مقروء • غير محلول</span>
+            </div>
+
+            <div id="drawer-feedback" class="hidden rounded-lg border border-border bg-status-info p-sm text-on-status-info font-body text-body-sm"></div>
+
+            <dl class="grid grid-cols-1 gap-sm text-body-sm bg-surface-canvas border border-border rounded-lg p-md">
+              <div class="flex justify-between gap-sm">
+                <dt class="text-text-secondary">التكرار (مجمّع)</dt>
+                <dd id="drawer-occurrences" class="font-medium text-on-surface tabular-nums">6 مرات (مجمّع)</dd>
+              </div>
+              <div class="flex justify-between gap-sm">
+                <dt class="text-text-secondary">أول رصد</dt>
+                <dd id="drawer-first-seen" class="tabular-nums text-on-surface" dir="ltr">2026-12-23 19:42:00 Asia/Aden</dd>
+              </div>
+              <div class="flex justify-between gap-sm">
+                <dt class="text-text-secondary">آخر رصد</dt>
+                <dd id="drawer-last-seen" class="tabular-nums text-on-surface" dir="ltr">2026-12-23 20:21:10 Asia/Aden</dd>
+              </div>
+              <div class="flex justify-between gap-sm">
+                <dt class="text-text-secondary">النطاق</dt>
+                <dd id="drawer-scope" class="font-medium text-on-surface">مستأجر عدن الرئيسي</dd>
+              </div>
+              <div class="flex justify-between gap-sm">
+                <dt class="text-text-secondary">الكائن المرتبط</dt>
+                <dd id="drawer-object" class="font-medium text-on-surface">طابور المهام (Queue) • node-prod-ye-01</dd>
+              </div>
+              <div class="flex justify-between gap-sm">
+                <dt class="text-text-secondary">المنفّذ الفعلي</dt>
+                <dd id="drawer-actor" class="font-medium text-on-surface">لم يُقر بعد</dd>
+              </div>
+            </dl>
+
+            <div class="flex flex-col gap-1">
+              <div class="font-label text-label-sm text-text-secondary">السبب الآمن (بدون محتوى حساس)</div>
+              <p id="drawer-reason" class="font-body text-body-sm text-on-surface bg-surface-canvas border border-border rounded-lg p-md text-balance">
+                تجاوز زمن الانتظار في طابور الإشعارات عتبة 120 ثانية بسبب بطء بوابة الرسائل الخارجية. المحتوى منقّح بالكامل ولا يتضمن بيانات عملاء أو مفاتيح.
+              </p>
+            </div>
+
+            <div class="flex flex-col gap-sm pt-xs border-t border-border">
+              <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>
+                <i data-lucide="user-check" class="w-4 h-4" aria-hidden="true"></i>
+                <span>إقرار باسم المنفّذ الفعلي</span>
+              </button>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+                <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface hover:bg-surface-canvas text-on-surface font-label text-label-sm" disabled>
+                  <i data-lucide="mail-open" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                  <span>تحديد كمقروء</span>
+                </button>
+                <a id="drawer-object-link" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface hover:bg-surface-canvas text-on-surface font-label text-label-sm" aria-disabled="true">
+                  <i data-lucide="external-link" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                  <span>فتح الكائن المرتبط</span>
+                </a>
+              </div>
+
+              <a id="drawer-retry-link" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface hover:bg-surface-canvas text-on-surface font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="rotate-cw" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>إعادة محاولة آمنة (رابط موثّق)</span>
+              </a>
+
+              <p class="font-body text-body-sm text-text-secondary">
+                ملاحظة: لا يتم تعديل السجلات المالية أو إعدادات الراوترات مباشرة من مركز الإشعارات.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

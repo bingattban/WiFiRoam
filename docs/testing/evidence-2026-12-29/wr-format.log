@@ -1,0 +1,7 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> wifi-roam-frontend@0.1.0 format:check
+> prettier --check "src/**/*.{ts,vue,css}"
+
+Checking formatting...
+All matched files use Prettier code style!

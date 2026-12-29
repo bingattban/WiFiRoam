@@ -1,0 +1,411 @@
+name: Linux Release Pipeline
+
+on:
+  push:
+    branches: [main, 'feat/**']
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Superseded development runs may cancel; main and release tags each retain
+# a unique group so even queued runs are never replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify-backend-tests:
+    name: Release backend functional tests and MariaDB recovery
+    runs-on: ubuntu-24.04
+    # GitHub service options are docker create options, not MariaDB command arguments.
+    # Start the same disposable MariaDB image explicitly so binlog is enabled from first boot.
+    env:
+      MARIADB_CONTAINER: wr-ci-db-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Start disposable MariaDB 10.11.19 with binary logging
+        run: |
+          set -euo pipefail
+          docker run --detach \
+            --name "$MARIADB_CONTAINER" \
+            --publish 127.0.0.1:3307:3306 \
+            --env MARIADB_ROOT_PASSWORD=root \
+            --env MARIADB_DATABASE=wifi_roam_test \
+            --health-cmd="healthcheck.sh --connect --innodb_initialized" \
+            --health-interval=2s --health-timeout=5s --health-retries=30 \
+            mariadb:10.11.19 \
+            --server-id=1 --log-bin=wifi-roam-ci-bin --binlog-format=ROW \
+            --innodb-flush-log-at-trx-commit=1 --sync-binlog=1
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
+          coverage: none
+      - name: Prepare RADIUS and database tools; verify MariaDB readiness
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends freeradius-utils mariadb-client fonts-noto-core fonts-dejavu-core restic rclone
+          command -v radclient
+          command -v mariadb-dump
+          command -v google-chrome || command -v chromium
+          for attempt in {1..60}; do
+            if docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized \
+              && MYSQL_PWD=root mariadb --host=127.0.0.1 --port=3307 --user=root --batch --skip-column-names -e 'SELECT 1' >/dev/null 2>&1; then
+              break
+            fi
+            sleep 2
+          done
+          docker exec "$MARIADB_CONTAINER" healthcheck.sh --connect --innodb_initialized
+          MYSQL_PWD=root mariadb --host=127.0.0.1 --port=3307 --user=root --batch --skip-column-names -e 'SHOW MASTER STATUS' | grep 'wifi-roam-ci-bin'
+          settings="$(MYSQL_PWD=root mariadb --host=127.0.0.1 --port=3307 --user=root --batch --skip-column-names -e 'SELECT @@server_id, @@binlog_format, @@log_bin, @@innodb_flush_log_at_trx_commit, @@sync_binlog')"
+          test "$settings" = "$(printf '1\tROW\t1\t1\t1')"
+      - name: Resolve Composer download cache
+        id: composer-cache
+        working-directory: backend
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer downloads (not vendor)
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php82-composer-files-
+      - name: Install Composer dependencies (pinned lockfile)
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Bootstrap test .env and key
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+      - name: Run PHPUnit against MariaDB
+        working-directory: backend
+        env:
+          DB_CONNECTION: mariadb
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3307
+          DB_DATABASE: wifi_roam_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          # Integration tests use the disposable database identity; production requires scoped backup credentials.
+          DB_BACKUP_USERNAME: ''
+          DB_BACKUP_PASSWORD: ''
+        run: |
+          set -euo pipefail
+          php artisan test --parallel --processes=4 --recreate-databases --exclude-group=serial
+          php artisan test --group=serial
+      - name: Verify isolated MariaDB backup and restore
+        run: WR_RUN_DISPOSABLE_RESTORE_TEST=true bash infra/tests/backup-restore-mariadb.sh
+      - name: Remove only this job's disposable MariaDB container
+        if: ${{ always() }}
+        run: |
+          if docker container inspect "$MARIADB_CONTAINER" >/dev/null 2>&1; then
+            docker rm --force --volumes "$MARIADB_CONTAINER"
+          fi
+
+  verify-backend-static:
+    name: Release backend static analysis and security
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
+          coverage: none
+      - name: Resolve Composer download cache
+        id: composer-cache
+        working-directory: backend
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+      - name: Cache Composer downloads (not vendor)
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-php82-composer-files-
+      - name: Install Composer dependencies (pinned lockfile)
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Bootstrap test .env and key
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+      - name: Code style (Laravel Pint)
+        working-directory: backend
+        run: ./vendor/bin/pint --test -v
+      - name: Identify PHPStan cache inputs
+        id: phpstan-cache
+        run: |
+          echo "backend_tree=$(git rev-parse HEAD:backend)" >> "$GITHUB_OUTPUT"
+          echo "php_version=$(php -r 'echo PHP_VERSION;')" >> "$GITHUB_OUTPUT"
+          echo "dir=$(php -r 'echo sys_get_temp_dir();')/phpstan" >> "$GITHUB_OUTPUT"
+      - name: Cache PHPStan results by source, PHP version and dependency/configuration
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.phpstan-cache.outputs.dir }}
+          key: ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ hashFiles('backend/composer.lock', 'backend/phpstan.neon', 'backend/phpstan.neon.dist') }}-${{ steps.phpstan-cache.outputs.backend_tree }}
+          restore-keys: |
+            ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ hashFiles('backend/composer.lock', 'backend/phpstan.neon', 'backend/phpstan.neon.dist') }}-
+      - name: Static analysis (Larastan Level 5)
+        working-directory: backend
+        run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+      - name: Composer security audit (required before packaging)
+        working-directory: backend
+        run: composer audit --no-interaction
+
+  verify-frontend-tests:
+    name: Release frontend tests and production build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install npm dependencies (pinned lockfile)
+        working-directory: frontend
+        run: npm ci
+      - name: Run Vitest unit tests
+        working-directory: frontend
+        run: npm test
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+      - name: Archive verified frontend build for this run
+        run: |
+          set -euo pipefail
+          test -f frontend/dist/index.html
+          tar -C frontend -czf "$RUNNER_TEMP/frontend-dist.tar.gz" dist
+          cd "$RUNNER_TEMP"
+          sha256sum frontend-dist.tar.gz > frontend-dist.tar.gz.sha256
+      - name: Upload verified frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-frontend-dist-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/frontend-dist.tar.gz
+            ${{ runner.temp }}/frontend-dist.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  verify-frontend-static:
+    name: Release frontend static analysis and dependency security
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install npm dependencies (pinned lockfile)
+        working-directory: frontend
+        run: npm ci
+      - name: Verify pre-paint theme-init.js syntax
+        working-directory: frontend
+        run: node --check public/theme-init.js
+      - name: Prettier format check
+        working-directory: frontend
+        run: npm run format:check
+      - name: ESLint check
+        working-directory: frontend
+        run: npm run lint
+      - name: TypeScript typecheck (vue-tsc)
+        working-directory: frontend
+        run: npm run typecheck
+      - name: npm production security audit (required before packaging)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
+      - name: npm full dependency security audit (including build and test tools)
+        working-directory: frontend
+        run: npm audit --audit-level=high --json > "$RUNNER_TEMP/npm-audit-full.json"
+      - name: Upload full dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-full-${{ github.sha }}
+          path: ${{ runner.temp }}/npm-audit-full.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  verify-infra:
+    name: Release infrastructure and recovery gates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare real backup test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends restic rclone
+      - name: Verify Shell Scripts, VIS Gates & Step 25.7 Network Templates
+        run: |
+          for f in *.sh infra/scripts/*.sh infra/freeradius/*.sh infra/network/*.sh infra/poc-radius-07-9/*.sh; do
+            if [ -f "$f" ]; then
+              bash -n "$f"
+            fi
+          done
+          bash infra/network/verify-templates.sh
+          bash infra/tests/production-env-integrity.sh
+          python3 infra/tests/radius-rest-json-contract.py
+          python3 infra/tests/release-artifact-integrity.py
+          python3 infra/scripts/verify-vis-gates.py
+          python3 infra/scripts/verify-stitch-source.py
+          python3 infra/tests/traceability-path-integrity.py
+          python3 infra/tests/route-contract-integrity.py
+          python3 infra/scripts/verify-openapi-sync.py
+          bash infra/tests/backup-mirror-integrity.sh
+          bash infra/tests/backup-restic-integrity.sh --real
+          bash infra/tests/binlog-shipping-integrity.sh --real
+
+  verify-installer:
+    name: Release real installer and interrupted resume (Step 25.3)
+    # This disposable runner builds/tests the same source independently; no artifact publishing.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify real clean install, repeat and interrupted installer resume (Step 25.3)
+        env:
+          WR_RUN_DISPOSABLE_INSTALLER_TEST: 'true'
+        run: bash infra/tests/production-installer-smoke.sh
+
+  verify-candidate:
+    name: Verify Candidate (Backend + Frontend + Infra Gates)
+    needs: [verify-backend-tests, verify-backend-static, verify-frontend-tests, verify-frontend-static, verify-infra, verify-installer]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every constituent gate to succeed
+        env:
+          RESULT_0: ${{ needs.verify-backend-tests.result }}
+          RESULT_1: ${{ needs.verify-backend-static.result }}
+          RESULT_2: ${{ needs.verify-frontend-tests.result }}
+          RESULT_3: ${{ needs.verify-frontend-static.result }}
+          RESULT_4: ${{ needs.verify-infra.result }}
+          RESULT_5: ${{ needs.verify-installer.result }}
+        run: |
+          set -euo pipefail
+          test "$RESULT_0" = success
+          test "$RESULT_1" = success
+          test "$RESULT_2" = success
+          test "$RESULT_3" = success
+          test "$RESULT_4" = success
+          test "$RESULT_5" = success
+
+  package-and-verify-linux-release:
+    name: Build & Verify Linux Release Artifact (Gated by verify-candidate)
+    needs: [verify-candidate]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Production PHP-FPM Docker image build (root Dockerfile)
+        run: |
+          cmp Dockerfile infra/docker/php/Dockerfile
+          docker build --pull -f Dockerfile -t wifi-roam-php:candidate .
+      - name: Set up Docker Buildx for the frontend build cache
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Validate Production Nginx + Frontend Docker image build
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: infra/docker/nginx/Dockerfile
+          tags: wifi-roam-nginx:candidate
+          pull: true
+          load: true
+          push: false
+          # Always re-run apk upgrade in production; reuse only valid build-stage layers.
+          no-cache-filters: production
+          cache-from: type=gha,scope=wifi-roam-nginx-v1
+          cache-to: type=gha,scope=wifi-roam-nginx-v1,mode=max,ignore-error=true
+      - name: Trivy vulnerability scan on built PHP-FPM image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: wifi-roam-php:candidate
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Trivy vulnerability scan on built Nginx image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: wifi-roam-nginx:candidate
+          # Reuse the scanner and its local database from the preceding PHP-FPM scan.
+          # Trivy still checks database freshness and scans the entire Nginx image.
+          skip-setup-trivy: 'true'
+          cache: 'false'
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Boot and verify production Compose candidate (disposable Linux)
+        env:
+          WR_RUN_DISPOSABLE_COMPOSE_TEST: 'true'
+        run: bash infra/tests/production-compose-smoke.sh
+      - name: Download verified frontend build from this run
+        uses: actions/download-artifact@v4
+        with:
+          name: release-frontend-dist-${{ github.sha }}
+          path: ${{ runner.temp }}/release-frontend-dist
+      - name: Verify and extract frontend build
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release-frontend-dist"
+          sha256sum -c frontend-dist.tar.gz.sha256
+          tar -xzf frontend-dist.tar.gz -C "$GITHUB_WORKSPACE/frontend"
+          test -f "$GITHUB_WORKSPACE/frontend/dist/index.html"
+      - name: Verify captive-portal assets (zero CDN) & assemble Linux release tarball with SHA-256
+        run: |
+          if grep -rnEi 'https?://(cdn\.|unpkg\.com|jsdelivr\.net|cdnjs\.|fonts\.googleapis\.com)' hotspot/; then
+            echo "FAIL: External CDN reference detected in captive-portal assets." >&2
+            exit 1
+          fi
+          find hotspot/v1 -type f | sort | xargs sha256sum > hotspot-templates.sha256
+          tar --exclude='.git' --exclude='backend/vendor' --exclude='frontend/node_modules' \
+              --exclude='backend/.env' --exclude='frontend/.env' --exclude='frontend/.env.*' \
+              --exclude='backend/storage/app/backups' --exclude='backend/storage/app/private' --exclude='backend/storage/app/branding/overrides' --exclude='*.enc' --exclude='__pycache__' --exclude='*.pyc' --exclude='backend/storage/logs/*.log' \
+              -czf wifi-roam-linux-${GITHUB_SHA::7}.tar.gz \
+              backend frontend hotspot hotspot-templates.sha256 infra docs \
+              Dockerfile .dockerignore compose.yaml docker-compose.prod.yml docker-compose.yml .env.example \
+              install.sh update.sh backup.sh restore.sh rollback.sh healthcheck.sh \
+              README.md INSTALL.md DEPLOYMENT.md UPGRADE.md RECOVERY.md DEVELOPMENT.md CHANGELOG.md PROJECT_STATUS.md SECURITY.md LICENSE NOTICE
+          sha256sum wifi-roam-linux-${GITHUB_SHA::7}.tar.gz > wifi-roam-linux-${GITHUB_SHA::7}.tar.gz.sha256
+          sha256sum -c wifi-roam-linux-${GITHUB_SHA::7}.tar.gz.sha256
+          archive="wifi-roam-linux-${GITHUB_SHA::7}.tar.gz"
+          tar -tzf "$archive" > "$RUNNER_TEMP/wr-release-files.txt"
+          for file in frontend/package.json frontend/package-lock.json frontend/src/main.ts frontend/dist/index.html frontend/public/theme-init.js frontend/public/assets/branding/defaults/logo.svg .dockerignore compose.yaml infra/tests/production-compose-smoke.sh; do
+            grep -Fxq "$file" "$RUNNER_TEMP/wr-release-files.txt"
+          done
+      - name: Generate machine-readable release provenance manifest (Steps 25.9-25.10)
+        run: |
+          php_id="$(docker image inspect --format '{{.Id}}' wifi-roam-php:candidate 2>/dev/null || true)"
+          nginx_id="$(docker image inspect --format '{{.Id}}' wifi-roam-nginx:candidate 2>/dev/null || true)"
+          python3 infra/scripts/generate-release-manifest.py \
+            --repo-root . \
+            --artifact "wifi-roam-linux-${GITHUB_SHA::7}.tar.gz" \
+            --source-sha "$GITHUB_SHA" \
+            --signing-authority "EPHEMERAL_CI_LAB_ONLY" \
+            --php-image-id "$php_id" \
+            --nginx-image-id "$nginx_id" \
+            --output "wifi-roam-linux-${GITHUB_SHA::7}.provenance.json"
+      - name: Verify actual Linux package staging with isolated ephemeral signature
+        run: python3 infra/tests/release-artifact-integrity.py --actual "wifi-roam-linux-${GITHUB_SHA::7}.tar.gz" --sha "$GITHUB_SHA"
+      - name: Verify actual host updater, rollback and data preservation (Step 25.4)
+        env:
+          WR_RUN_DISPOSABLE_UPDATER_TEST: 'true'
+        run: bash infra/tests/host-updater-smoke.sh "wifi-roam-linux-${GITHUB_SHA::7}.tar.gz" "$GITHUB_SHA"
+      - name: Upload Linux release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wifi-roam-linux-release-${{ github.sha }}
+          path: |
+            wifi-roam-linux-*.tar.gz
+            wifi-roam-linux-*.tar.gz.sha256
+            wifi-roam-linux-*.provenance.json
+            hotspot-templates.sha256
+          retention-days: 14

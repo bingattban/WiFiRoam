@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Identity\Services;
+
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * R-005 (Step 02): Progressive bounded login backoff with obfuscated canonical identifier,
+ * pair (identifier+IP), and CGNAT-tolerant IP aggregate buckets.
+ *
+ * - Stores only HMAC-SHA256 digests as cache keys (never raw email/username PII or passwords).
+ * - Pair bucket catches single-IP brute force quickly (default threshold: 5 failures, max 300s).
+ * - Identifier aggregate bucket catches distributed stuffing without permanent DoS lockout (threshold: 10, max 300s).
+ * - IP aggregate bucket catches password spraying while tolerating shared CGNAT IPs (threshold: 30, max 120s).
+ */
+final class LoginThrottleService
+{
+    public function canonicalize(?string $email, ?string $username): string
+    {
+        $raw = $username !== null && trim($username) !== ''
+            ? $username
+            : ($email ?? '');
+
+        return strtolower(trim($raw));
+    }
+
+    public function identifierHashPrefix(string $canonicalIdentifier): string
+    {
+        return substr($this->digest('login-id:'.$canonicalIdentifier), 0, 16);
+    }
+
+    public function retryAfterSeconds(string $canonicalIdentifier, string $ip): int
+    {
+        $now = Carbon::now('UTC')->getTimestamp();
+
+        $pairBlockedUntil = $this->blockedUntil($this->pairKey($canonicalIdentifier, $ip));
+        $idBlockedUntil = $this->blockedUntil($this->identifierKey($canonicalIdentifier));
+        $ipBlockedUntil = $this->blockedUntil($this->ipKey($ip));
+
+        $maxBlockedUntil = max($pairBlockedUntil, $idBlockedUntil, $ipBlockedUntil);
+
+        return max(0, $maxBlockedUntil - $now);
+    }
+
+    /**
+     * Record a failed authentication attempt (invalid password, unknown account, inactive account, or invalid MFA)
+     * and return the resulting retry-after delay in seconds (0 if below all thresholds).
+     */
+    public function recordFailure(string $canonicalIdentifier, string $ip): int
+    {
+        $decaySeconds = $this->intConfig('decay_seconds', 900);
+        $baseBackoff = $this->intConfig('base_backoff_seconds', 5);
+
+        $pairDelay = $this->incrementAndComputeBackoff(
+            key: $this->pairKey($canonicalIdentifier, $ip),
+            threshold: $this->intConfig('pair_threshold', 5),
+            baseSeconds: $baseBackoff,
+            maxSeconds: $this->intConfig('max_pair_backoff_seconds', 300),
+            decaySeconds: $decaySeconds,
+        );
+
+        $idDelay = $this->incrementAndComputeBackoff(
+            key: $this->identifierKey($canonicalIdentifier),
+            threshold: $this->intConfig('identifier_threshold', 10),
+            baseSeconds: $baseBackoff,
+            maxSeconds: $this->intConfig('max_identifier_backoff_seconds', 300),
+            decaySeconds: $decaySeconds,
+        );
+
+        $ipDelay = $this->incrementAndComputeBackoff(
+            key: $this->ipKey($ip),
+            threshold: $this->intConfig('ip_threshold', 30),
+            baseSeconds: $baseBackoff,
+            maxSeconds: $this->intConfig('max_ip_backoff_seconds', 120),
+            decaySeconds: $decaySeconds,
+        );
+
+        return max($pairDelay, $idDelay, $ipDelay);
+    }
+
+    /**
+     * Clear identifier-scoped failure counters after a fully authorized login.
+     * The IP aggregate bucket is intentionally not wiped so a single valid login cannot reset an active spray attack.
+     */
+    public function clearOnSuccess(string $canonicalIdentifier, string $ip): void
+    {
+        Cache::forget($this->pairKey($canonicalIdentifier, $ip));
+        Cache::forget($this->identifierKey($canonicalIdentifier));
+    }
+
+    private function incrementAndComputeBackoff(
+        string $key,
+        int $threshold,
+        int $baseSeconds,
+        int $maxSeconds,
+        int $decaySeconds,
+    ): int {
+        $now = Carbon::now('UTC')->getTimestamp();
+        $state = $this->readState($key, $now);
+
+        $attempts = $state['attempts'] + 1;
+        $blockedUntil = $state['blocked_until'];
+        $backoffSeconds = 0;
+
+        if ($attempts >= $threshold) {
+            $exponent = min(10, $attempts - $threshold);
+            $backoffSeconds = min($maxSeconds, $baseSeconds * (1 << $exponent));
+            $blockedUntil = max($blockedUntil, $now + $backoffSeconds);
+        }
+
+        $ttl = max($decaySeconds, ($blockedUntil - $now) + 60);
+        Cache::put($key, [
+            'attempts' => $attempts,
+            'blocked_until' => $blockedUntil,
+            'window_expires_at' => $now + $decaySeconds,
+        ], $ttl);
+
+        return $backoffSeconds;
+    }
+
+    private function blockedUntil(string $key): int
+    {
+        $now = Carbon::now('UTC')->getTimestamp();
+        $state = $this->readState($key, $now);
+
+        return $state['blocked_until'];
+    }
+
+    /**
+     * @return array{attempts: int, blocked_until: int, window_expires_at: int}
+     */
+    private function readState(string $key, int $now): array
+    {
+        $raw = Cache::get($key);
+        if (! is_array($raw)) {
+            return ['attempts' => 0, 'blocked_until' => 0, 'window_expires_at' => 0];
+        }
+
+        $windowExpiresAt = (int) ($raw['window_expires_at'] ?? 0);
+        $blockedUntil = (int) ($raw['blocked_until'] ?? 0);
+
+        if ($windowExpiresAt > 0 && $now >= $windowExpiresAt && $now >= $blockedUntil) {
+            Cache::forget($key);
+
+            return ['attempts' => 0, 'blocked_until' => 0, 'window_expires_at' => 0];
+        }
+
+        return [
+            'attempts' => max(0, (int) ($raw['attempts'] ?? 0)),
+            'blocked_until' => $blockedUntil,
+            'window_expires_at' => $windowExpiresAt,
+        ];
+    }
+
+    private function pairKey(string $canonicalIdentifier, string $ip): string
+    {
+        return 'auth_login_throttle:pair:'.$this->digest('login-pair:'.$canonicalIdentifier.'|'.$ip);
+    }
+
+    private function identifierKey(string $canonicalIdentifier): string
+    {
+        return 'auth_login_throttle:id:'.$this->digest('login-id:'.$canonicalIdentifier);
+    }
+
+    private function ipKey(string $ip): string
+    {
+        return 'auth_login_throttle:ip:'.$this->digest('login-ip:'.$ip);
+    }
+
+    private function digest(string $value): string
+    {
+        $appKey = (string) config('app.key', '');
+        $secret = $appKey !== '' ? $appKey : 'wifi-roam-login-throttle';
+
+        return hash_hmac('sha256', $value, $secret);
+    }
+
+    private function intConfig(string $key, int $default): int
+    {
+        return max(1, (int) config('wifi_roam.login_throttle.'.$key, $default));
+    }
+}

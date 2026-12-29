@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>سجل السداد الخارجي (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>كشف الحساب</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:25 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">سجل السداد الخارجي</h1>
+        <p class="font-body text-body-sm text-text-secondary">صفوف مسجلة غير قابلة للتعديل • لا يوجد سداد مباشر من السجل</p>
+      </header>
+
+      <!-- Filters -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <input type="text" placeholder="بحث بالمعرف أو المرجع (مثال: 4821)" class="h-11 rounded border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+        <div class="grid grid-cols-2 gap-sm">
+          <select class="h-11 rounded border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+            <option>جميع الشبكات</option>
+            <option>شبكة الميناء (أ)</option>
+            <option>شبكة المنصورة (ب)</option>
+          </select>
+          <select class="h-11 rounded border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+            <option>جميع الحالات</option>
+            <option>مخصص بالكامل</option>
+            <option>تخصيص جزئي</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between text-body-sm text-text-secondary pt-xs border-t border-border">
+          <span>السجلات: <strong class="text-on-surface tabular-nums" dir="ltr">3</strong></span>
+          <button type="button" class="min-h-[44px] px-sm font-label text-label-sm text-primary" disabled>إعادة تعيين</button>
+        </div>
+      </section>
+
+      <!-- Card 1 -->
+      <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm text-body-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">PAY-2026-1223-02</span>
+          <span class="px-sm py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مخصص بالكامل</span>
+        </div>
+        <div class="flex justify-between"><span class="text-text-secondary">المبلغ المخصص</span><span class="font-label text-label-md tabular-nums" dir="ltr">6,000.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">الوسيلة</span><span>تحويل بنكي (<span dir="ltr">**** 4821</span>)</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">الشبكة / الكشف</span><span>شبكة أ • <span dir="ltr">STM-2026-12-A</span></span></div>
+        <div class="flex justify-between text-text-secondary"><span>أحمد باوزير</span><span class="tabular-nums" dir="ltr">2026-12-23 19:05</span></div>
+        <div class="grid grid-cols-3 gap-xs pt-xs border-t border-border">
+          <a data-stitch-href="#ui-071-payment-receipt" class="min-h-[44px] inline-flex items-center justify-center rounded border border-border-strong font-label text-label-sm" aria-disabled="true">الإيصال</a>
+          <a class="min-h-[44px] inline-flex items-center justify-center rounded border border-border text-primary font-label text-label-sm" aria-disabled="true">الكشف</a>
+          <a data-stitch-href="#ui-075-financial-correction" class="min-h-[44px] inline-flex items-center justify-center rounded border border-border text-text-secondary font-label text-label-sm" aria-disabled="true">تصحيح</a>
+        </div>
+      </article>
+
+      <!-- Card 2 -->
+      <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm text-body-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">PAY-2026-1220-07</span>
+          <span class="px-sm py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">تخصيص جزئي</span>
+        </div>
+        <div class="flex justify-between"><span class="text-text-secondary">المبلغ المخصص</span><span class="font-label text-label-md tabular-nums" dir="ltr">4,500.00 YER</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">الوسيلة</span><span>إيداع نقدي (<span dir="ltr">**** 1094</span>)</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">الشبكة / الكشف</span><span>متعدد (أ+ب) • <span dir="ltr">STM-2026-12-M</span></span></div>
+        <div class="flex justify-between text-text-secondary"><span>سالم الكاف</span><span class="tabular-nums" dir="ltr">2026-12-20 14:30</span></div>
+        <div class="grid grid-cols-3 gap-xs pt-xs border-t border-border">
+          <a data-stitch-href="#ui-071-payment-receipt" class="min-h-[44px] inline-flex items-center justify-center rounded border border-border-strong font-label text-label-sm" aria-disabled="true">الإيصال</a>
+          <a class="min-h-[44px] inline-flex items-center justify-center rounded border border-border text-primary font-label text-label-sm" aria-disabled="true">الكشف</a>
+          <a data-stitch-href="#ui-075-financial-correction" class="min-h-[44px] inline-flex items-center justify-center rounded border border-border text-text-secondary font-label text-label-sm" aria-disabled="true">تصحيح</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+
+
+</body></html>

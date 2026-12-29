@@ -1,0 +1,40 @@
+# Wi-Fi Roam — Fail-Closed Virtual Server Unlang Policy (Phase 15.1-15.4)
+server wifi_roam {
+    listen {
+        type = auth
+        ipaddr = 127.0.0.1
+        port = 18120
+    }
+
+    listen {
+        type = acct
+        ipaddr = 127.0.0.1
+        port = 18130
+    }
+
+    authorize {
+        # Inject internal bearer header for rlm_rest (FreeRADIUS 3.2.x REST-HTTP-Header)
+        update control {
+            &REST-HTTP-Header := "X-Radius-Internal-Token: $ENV{RADIUS_REST_INTERNAL_TOKEN}"
+        }
+
+        # Fail closed whenever authoritative Laravel decision is unavailable or rejected (A13, A15)
+        rest
+        if (fail || reject || invalid || userlock || notfound) {
+            reject
+        }
+    }
+
+    authenticate {
+        Auth-Type Accept {
+            ok
+        }
+    }
+
+    accounting {
+        update control {
+            &REST-HTTP-Header := "X-Radius-Internal-Token: $ENV{RADIUS_REST_INTERNAL_TOKEN}"
+        }
+        rest
+    }
+}

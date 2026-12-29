@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>قواعد العمولة — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-6xl mx-auto flex flex-col p-xl gap-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between gap-md border-b border-border pb-md">
+      <div class="flex items-center gap-sm">
+        
+        <div>
+          <h1 class="font-headline text-headline-md text-on-surface">قواعد العمولة — حالات التحقق والمنع</h1>
+          <p class="font-body text-body-sm text-text-secondary">ضوابط الرسوم الثابتة، منع إعادة تسعير التاريخ، حالة الفراغ، وتقييد الصلاحية.</p>
+        </div>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة للوضع الافتراضي</a>
+    </header>
+
+    <!-- 1. Fixed Fee Not Repeated Per Interim & No Re-Price History -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">1. ضوابط الرسوم الثابتة ومنع إعادة تسعير السجلات التاريخية</h2>
+      <div class="bg-status-info border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-info">
+          <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">عدم تكرار الرسوم الثابتة في التسويات المرحلية</span>
+            <span class="font-body text-body-sm">العمولة الثابتة (<span class="tabular-nums font-medium" dir="ltr">250.00 YER</span> أو <span class="tabular-nums font-medium" dir="ltr">500.00 YER</span>) تُطبّق مرة واحدة فقط على فترة التسوية النهائية ولا تتكرر في التسويات المرحلية، كما لا يُعاد تسعير أي كشف تاريخي معتمد.</span>
+          </div>
+        </div>
+        <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">مراجعة القواعد</a>
+      </div>
+    </section>
+
+    <!-- 2. Empty Commission Rules -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col items-center text-center gap-sm">
+      <div class="w-11 h-11 rounded-lg bg-surface-canvas border border-border flex items-center justify-center text-text-secondary">
+        <i data-lucide="percent" class="w-5 h-5" aria-hidden="true"></i>
+      </div>
+      <h2 class="font-title text-title-sm text-on-surface">2. لا توجد قواعد عمولة مطابقة للتصفية الحالية</h2>
+      <p class="font-body text-body-sm text-text-secondary max-w-md">لم يتم العثور على قواعد عمولة مخصصة ضمن معايير البحث المحددة (<span dir="ltr">—</span>). يمكنك إضافة قاعدة عمولة جديدة وفق الصلاحية المعتمدة.</p>
+      <div class="mt-xs">
+        <a data-stitch-href="#ui-064-commission-editor" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-sm" aria-disabled="true">إضافة قاعدة عمولة</a>
+      </div>
+    </section>
+
+    <!-- 3. Loading & Permission Denied (No Unapproved Agent Access) -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">3. حالة التحميل وتقييد الصلاحية (منع وصول الوكلاء غير المعتمدين)</h2>
+      <div class="bg-status-danger border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-danger">
+          <i data-lucide="lock" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">تم رفض الوصول — هذه الصفحة مخصصة لمديري المالية المصرح لهم فقط</span>
+            <span class="font-body text-body-sm">لا يُسمح للوكلاء غير المعتمدين بعرض أو تعديل قواعد العمولة الخاصة بالمنصة والشبكات.</span>
+          </div>
+        </div>
+        <button type="button" disabled class="min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary font-label text-label-sm cursor-not-allowed">إضافة قاعدة (غير مصرح)</button>
+      </div>
+
+      <div class="border border-border rounded-lg p-md flex flex-col gap-sm" aria-label="حالة التحميل">
+        <div class="h-4 w-48 bg-border rounded"></div>
+        <div class="h-10 w-full bg-surface-canvas border border-border rounded"></div>
+        <div class="h-10 w-full bg-surface-canvas border border-border rounded"></div>
+      </div>
+    </section>
+  </div>
+
+
+
+</body></html>

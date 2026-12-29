@@ -1,0 +1,633 @@
+WiFiRoam — MASTER SCREEN IMPLEMENTATION PROMPT
+English | Version 3.0 | 23 December 2026
+49 document chapters; original 30 roadmap phases, 91 parts and 275 canonical steps unchanged.
+Repository: https://github.com/bingattban/WiFiRoam.git
+
+INSTRUCTION TO THE IMPLEMENTING AI: Act on the actual authorized repository step, using the following requirements and execution contract as an integrated prompt. Read Chapter 31 first, then Chapters 01–30 for complete existing/new screen requirements and Chapters 32–49 for implementation and acceptance, especially Chapters 35–39 for network-specific settlement and automatic financial synchronization; Chapters 44–49 refine operations, reporting, readiness, UX and future scope. Read Chapter 49 for current release access precedence. Do not claim completion until verified.
+Scope: this is a requested execution specification, not evidence of implemented code. No unauthorized production/router/financial action.
+
+CONTENTS
+01  Document authority, purpose and boundaries
+02  Common layout, navigation and interaction
+03  Local hotspot and unified card login
+04  Hotspot information, directories and support
+05  Connected voucher status and logout
+06  Public website and staff/partner sign-in
+07  Partner application and terms
+08  Partner portal and data change requests
+09  Admin dashboard and network/owner records
+10  Application and change approvals
+11  Unified voucher administration and lifecycle
+12  Package definitions and speed policies
+13  Card printing, print archive and stock
+14  Tariffs and commission rules
+15  Accounting, statements, payouts and reconciliation
+16  Login Page Management
+17  Router inventory and device detail
+18  Automated router enrollment: admin and owner screens
+19  Network Connector automation and safe provisioning
+20  Enrollment progress, qualification and reconnect
+21  Session and consumption monitoring
+22  Backup dashboard and Google Drive
+23  Backup catalog and recovery
+24  System monitor and notifications
+25  Identity, access and audit
+26  Reports and technical support
+27  General settings and system updates
+28  Screen dependencies and acceptance criteria
+29  Reconciliation of original proposals and decisions
+30  Source map and implementation handoff
+31  Execution contract: how to use this prompt
+32  Build the reusable screen system and responsive layout
+33  Implementation instructions for public and partner screens
+34  Implementation instructions for cards, packages and financial configuration
+35  Financial model: separate settlement, payment and usage
+36  Network-specific settlement and payment contract
+37  Accounting screen interaction: full and partial payment
+38  Automatic synchronization: API, Vue state and all affected screens
+39  Financial examples and acceptance test matrix
+40  Router and hotspot implementation and qualification
+41  Sessions, backups, monitor and administrative implementation
+42  Implementation sequence and verification gates
+43  Cross-screen checklist and final instruction to the AI
+44  Operations center and targeted network diagnostics
+45  Voucher timeline, comparative views and drilldown KPIs
+46  Network account statement and running balance
+47  Self-recovery, revisions and release readiness
+48  Low-bandwidth UX, preferences and contextual help
+49  Future extensions and scope/authority safeguards
+
+================================================================================
+01  Document authority, purpose and boundaries
+================================================================================
+
+01.01 This consolidated UI and behavior specification expands the owner's 51-page Arabic screen proposal and adds the missing operations screens, including automated MikroTik enrollment. It specifies intended behavior, not evidence that the current code or hardware is complete.
+
+01.02 Authority: approved owner decisions, mandatory rules v2.3, technical specification v2.3, roadmap v2.3, approved engineering decisions, then the original screen proposal and this proposed supplement. Preserve all canonical 30 phases, 91 parts and 275 steps; do not create or renumber steps. Resolve materially conflicting proposals with the owner before implementation.
+
+01.03 Keep one integrated Linux/Docker, Laravel, Vue/TypeScript/Tailwind, MariaDB, FreeRADIUS and Nginx system. MariaDB is authoritative; do not split duplicated network, billing or page-management services. English implementation artifacts; Arabic and English customer-facing screens.
+
+01.04 No mandatory customer account/app, public purchase/checkout/payment/recharge/refund, unfunded grants, invented tariffs or paid services in this release. Partner portal is read-only except separately authorized enrollment/request workflows; agent/customer account access is not activated under current release constraints. All suggested additions remain subject to approved scope.
+
+
+================================================================================
+02  Common layout, navigation and interaction
+================================================================================
+
+02.01 Use the WiFiRoam logo and Arabic/English names consistently. Admin header: menu on logical start side, logo, title, notification indicator and profile with full first/last display name, sign-out and account settings. Public header: logo, sign-in and Join Us. Use RTL Arabic and LTR English, Western digits 0–9, responsive phone/tablet/desktop layouts and accessible labels, keyboard focus, contrast and meaningful error messages.
+
+02.02 Admin menu groups: Dashboard; Partners & Networks (applications, owners, networks, routers, enrollment, change requests); Unified Cards (cards, packages, stock, print, archive); Sessions & Usage; Finance (tariffs, commissions, settlement, ledger); Hotspot Pages; Reports; Support; Alerts; System (monitoring, backups, updates, audit); Identity & Roles; Settings. Hide prohibited navigation but enforce permissions in every API, query and export.
+
+02.03 Every list has search, relevant filters, sortable columns, pagination, count, loading, verified empty/error/unknown states, last observation timestamp and manual refresh where needed. Never show a fabricated zero or success. Sensitive changes require a summary, confirmation, reason and server authorization; duplicate submissions are idempotent. Display YER to exactly 2 decimal places, retain exact approved internal precision and UTC records with Asia/Aden display.
+
+
+================================================================================
+03  Local hotspot and unified card login
+================================================================================
+
+03.01 Original pages 1–5: when a user joins a participating network on a phone or computer, the existing local hotspot page remains the default. A single managed WiFiRoam button at an approved safe position opens a separate locally hosted WiFiRoam page. The new page shows logo, localized welcome, date/time when trustworthy, and a return-to-local-login control. Preserve all local branding, advertisements, links, local cards, scripts and forms.
+
+03.02 Form supports approved credential modes: username/code only, matching username/password or separate credentials according to configuration. Enter card manually; optional QR camera/gallery input with permission, validation and manual fallback. The owner's recent-three-cards recall control is proposed only with explicit opt-in, masking, secure device-local handling and clear-history action; never store raw credentials in browser history, URLs or logs. The login button submits through qualified RouterOS/central AAA, not a cosmetic success page.
+
+03.03 Display safe localized reasons for invalid/expired/exhausted voucher, existing unresolved session, unavailable central authorization, or technical failure. Do not leak credential existence or other users' data. No general pre-auth Internet or external CDN dependency; only explicitly qualified resources. Local login must work independently.
+
+
+================================================================================
+04  Hotspot information, directories and support
+================================================================================
+
+04.01 Below login retain three information tiles: Supported Networks (search by network name; columns row number, network name, coverage area; list only authorized eligible networks); Packages (row number, package name, data size, validity, price; display configured values only); Card Sales Locations (row number, location name and location description; maintained by authorized administration, no online checkout).
+
+04.02 Contact footer retains call and WhatsApp actions using approved contact details, and a configurable support message. Email opens a client or supported compose flow. The WhatsApp channel is optional and must not require joining; don't promise support response time. Pre-auth links that cannot work offline display an honest explanation; do not widen Internet access merely to make them work.
+
+
+================================================================================
+05  Connected voucher status and logout
+================================================================================
+
+05.01 Original pages 6–8: after actual authorization show logo linked to configured public domain, welcome/thank-you text, remaining data, remaining validity and connected time as distinct values, actual upload/download/use within this session, network name, and last accounting update. Show units and whether observations are provisional or confirmed; offline data is stale, not live.
+
+05.02 Logout requests actual session termination, shows pending until acknowledged and reconciled, then returns to appropriate local/unified login. A disconnect request alone is not proof of final usage or grant release. Show call/WhatsApp with options to contact administration or follow configured channel; no unrelated account or commerce controls.
+
+
+================================================================================
+06  Public website and staff/partner sign-in
+================================================================================
+
+06.01 Original pages 9–13: website header contains logo and Arabic/English name, Sign In and Join Us. Content includes first promotional/introductory paragraph, objectives for owners and ordinary users, how owners earn from confirmed usage, joining instructions and About Us. Use owner-supplied final copy; explain local Internet and central authorization without exposing internal secrets or promising unapproved returns.
+
+06.02 Contact footer: telephone, WhatsApp prefilled inquiry and email compose with approved address; mobile/desktop behavior and accessible labels. Sign-in dialog: close, logo, welcome back, username/email, password, forgot password and sign-in. Recovery uses verified, expiring single-use link/code, rate limits, neutral responses and no account enumeration. MFA required for privileged staff. Redirect by actual role; user card status remains account-free. No public administrator registration.
+
+
+================================================================================
+07  Partner application and terms
+================================================================================
+
+07.01 Original pages 19–27: Join Us form includes full name, username, password/confirmation, email, phone, network name, coverage locations and preferred payout method (named transfer or bank/exchange deposit, institution/account identifier when required). Validate uniqueness only within approved policy, normalize contacts, verify email and use strong passwords rather than the proposed weak six-character rule. Avoid rejecting legitimate people by identical names; collect only necessary payout data.
+
+07.02 Show versioned Terms and Privacy, checkbox and readable dialog. Original proposed topics: authority/accurate records, technical and service obligations, independent local network, cards/package rules, actual-use settlement, commissions, dispute/temporary hold, anti-fraud, confidentiality, liability, amendment/termination and dispute resolution. Preserve as owner draft topics pending formal approval; do not treat specific deadlines or penalties as final legal terms. Record exact accepted version, time and consent. Submit only after review; verification code has expiry/retry limits; display pending approval and send approved notices.
+
+
+================================================================================
+08  Partner portal and data change requests
+================================================================================
+
+08.01 Original pages 13–19: header logo, notifications, photo/name, edit-data request, refresh and logout; welcome with first/last name. Tabs Dashboard, My Networks, My Routers, Sessions, Usage, Entitlements, Statements/Payments, Tariffs/Commissions, Notifications, Support, Profile. Partner sees only authorized own networks and masked customer/voucher details. Display active sessions separately from distinct active vouchers and historical distinct vouchers; never present cards as persons.
+
+08.02 KPI tiles: confirmed unified usage, provisional usage clearly separate, confirmed partner payable in YER, active unified vouchers/sessions, elapsed period and last settlement date. Recent five reconciled settlements: row, date, volume, actual approved net amount and period days. Display active agreement per GB and applicable commission version/basis, not configurable by partner. Payout history and statement exports scoped. No reset of historical totals on settlement; period-to-date counters follow period.
+
+08.03 Profile edit request shows editable authorized fields and old/new comparison, cancel or submit; pending status and notification when approved/rejected. This is a request, not immediate mutation to network, payout or finance. Separate partner-only contact telephone/WhatsApp/email when configured; protect payout data. No router console or admin operations in this portal.
+
+
+================================================================================
+09  Admin dashboard and network/owner records
+================================================================================
+
+09.01 Original pages 27–33: show date/time and YER; KPI totals for confirmed unified usage, confirmed partner payable, platform recognized usage revenue/commission (not fictitious profit), participating networks, routers, connected/disconnected/unknown, active sessions/vouchers, pending applications, alerts and backup health. Click tiles to scoped lists. Graph confirmed daily/weekly/monthly usage, peak sessions and network comparison; no invented data.
+
+09.02 Networks list: row, name, owner, coverage, devices and VPN address summary, observed RouterOS model/version, health with reason and observation time, active unified users, confirmed usage, effective tariff/commission, join date and details. Network status aggregates devices without marking all healthy if one is unknown. Owner list: row, name, networks, phone, email, masked payout method, join date; detail shows approved fields, request and history, multiple networks and devices. No edits to derived facts.
+
+
+================================================================================
+10  Application and change approvals
+================================================================================
+
+10.01 Original pages 33–35: applications list with pending count, applicant/network/contact, requested coverage, submitted time and state. Detail shows entire relevant application and versioned consent, verification result and duplicate checks. Approve, reject with reason, or return for clarification. Explicit confirmation; send configured notice with safe summary. Approval creates linked owner/network records, not qualified hardware or billing entitlement.
+
+10.02 Change requests show owner and old/new differences, validation, affected scope, approval/rejection reason, date and actor. Protect payout changes through stronger verification and audit. Apply only authorized fields once. Link to router enrollment after network acceptance; allocate VPN address per router, not merely per accepted application.
+
+
+================================================================================
+11  Unified voucher administration and lifecycle
+================================================================================
+
+11.01 Original pages 35–38: summary cards total created, unused eligible, used/active, exhausted, expired, suspended/revoked and archived, with clear definitions and no overlapping totals masquerading as distinct counts. Search by masked/authorized exact card lookup, filter package/version, batch, activation and state. Table row, masked card reference, package/version, issue date, activation date, state, funding and detail.
+
+11.02 Add single card or batch only against approved funded stock and active package version. Choose quantity/code policy; enforce uniqueness atomically and strong entropy; validate namespace against local systems. Detail shows first connection/network, remaining data/time, absolute validity, state, sessions and audit. Suspend/revoke only by authorized action with justification and safe session resolution. Never alter historical usage or issue without funding. Expiry archives records; do not hard-delete them after five days or erase settlement evidence.
+
+
+================================================================================
+12  Package definitions and speed policies
+================================================================================
+
+12.01 Original pages 38–39: Add Package screen holds name (AR/EN), data limit including upload/download, unit, calendar validity, connected-time allowance if applicable, download/upload speed separately, unlimited speed flag, commercial price if approved, tariff association, funding and effective version. Validate positive applicable bounds, unit conversion and device enforceability. Support data-only, time-only, combined and data-unlimited models in code; commercial time-only/open plans remain disabled pending approval and qualification.
+
+12.02 Package list includes name, limit, validity, speed, version, effective date, status and usage/issue count. Editing creates new effective-dated version with preview of consequences and confirmation; historical cards retain agreed version unless separately approved safe migration. Retire blocks new issue, not existing lawful grants. Unlimited speed is not unlimited quota or funding.
+
+
+================================================================================
+13  Card printing, print archive and stock
+================================================================================
+
+13.01 Original pages 39–41: Print Cards form chooses funded batch/quantity, package, code length/prefix policy, columns per page, approved card artwork/template, location of code on design and font size. Preview before generate; validate readable printed codes/QR, collision risk and layout. A single approved credential mode can use one code, but do not remove other approved modes. Generate actual PDF securely; preview must not leak other cards. Issuance commits once with linked stock, batch, funding, operator and exact result; retry reprints same authorized batch, not another issuance.
+
+13.02 Print archive lists PDF reference, package/version, batch, quantity, generation date, creator, secure download and retention status. Original proposed 15-day deletion applies only to protected printable transient files if approved; no public links or permanent plaintext secrets. Preserve metadata, issue/stock/financial records and immutable expired-card history. Delete permitted transient assets only after policy and audit.
+
+13.03 Added stock screen: funded attestation/reference, funding approval, batch availability, allocation/delivery evidence, issued/activated/remaining/revoked counters and reconciliation. Separate legitimate external evidence from checkout or sale capture. Agent commission configuration only within approved scope; no agent self-service login or invented sale revenue.
+
+
+================================================================================
+14  Tariffs and commission rules
+================================================================================
+
+14.01 Original pages 41–47: Finance > Prices displays default per-GB tariff and derived per-MB equivalent, YER, currently applicable scope and effective date. Create named financial rule: size conversion using approved byte-unit convention, price as exact decimal, selected eligible network(s) or package scope, effective start, source agreement and approval. Show preview and affected rules, detect ambiguous overlapping tariff versions, and prevent activation when absent or invalid. List row, name, network count, price, created/effective date and details. Remove scope prospectively, falling back to valid default only when policy allows.
+
+14.02 Commission screen mirrors default and scoped rules; support percentage, fixed or combined and agreed basis/liable party, including approved agent/package-specific configuration. Display per-GB/MB equivalent only when mathematically meaningful. A fixed fee must not recur per interim update. Never make up rates or apply edits retroactively. Consumption uses exactly one historical effective tariff and commission version. YER 2 decimals, exact DECIMAL(18,4) or equivalent and approved rounding; no floating-point finance.
+
+
+================================================================================
+15  Accounting, statements, payouts and reconciliation
+================================================================================
+
+15.01 Original pages 47–49: list row, network, confirmed usage, gross entitlement, commission, approved net and period days. Clicking a network shows owner, masked approved payout method, volume, amount and period details. Offer full-period settlement or authorized partial settlement on eligible amounts with a preview calculated from a fixed consistent database snapshot; partial volume selection must map to actual unallocated confirmed usage, never arbitrary bytes or invented amounts. Continue accepting and recording new accounting while the review is open.
+
+15.02 Confirm creates an immutable balanced journal and statement linked to approved confirmed events, idempotency key, tariff/commission versions and actor; generate actual PDF receipt/statement with dates, amounts and references. Cancel before posting changes nothing; correct posted errors via linked balanced reversal/adjustment, not deletion. Separate provisional, confirmed, held, approved, paid and reconciled states; paying records real authorized external evidence, no direct payment gateway. Close period without clearing historical totals, and start new period views after successful closure. Partner portal reflects authorized results.
+
+15.03 Added reconciliation: filter discrepancies, unresolved sessions, counter resets, duplicates, delayed reports and anomalous amounts; inspect source events and quarantine before financial approval. No partner payable or platform usage revenue for unused or expired quota. Audit actual confirmed bytes by serving network only; no fictional sale event or unused-card refund.
+
+
+================================================================================
+16  Login Page Management
+================================================================================
+
+16.01 Original pages 50–51 plus LP-01–LP-07: tabs Design, Publish, Versions & Recovery; router detail links to identical shared service, not another manager. Design shows original files/preview read-only, editable managed WiFiRoam draft, validated phone/desktop preview and local assets. Select an approved upload/design for the unified page, not arbitrary replacement of local login. Validate storage/path, profile isolation, code and safe insertion anchor. Preserve original local page, advertisements and authentication.
+
+16.02 Target selector lists actual devices/profiles, installed vs desired version, eligibility, current button and reasons for skips. Actions: preview, add/update/move/hide/show/remove managed button, publish to one/group/all eligible authorized targets, verify, restore previous revision or original files/settings. Hidden button is display-only, not access suspension. Before write: read-only inventory, authorized exact diff/targets, encrypted independent immutable baseline and pre-operation snapshot verified, lock and compare hashes, stage then activate via qualified adapter. Canary and bounded concurrency, independent readback and actual login tests; detect drift, roll back safely on failure, alert if recovery pending. Never claim fleet success when partially failed. Never reset the whole router.
+
+
+================================================================================
+17  Router inventory and device detail
+================================================================================
+
+17.01 Added screen: tiles total/connected/disconnected/unknown/qualified/pending/attention. Search/filter by owner/network, RouterOS version, VPN and AAA status, qualification and observation time. Table row, device name, network, owner, location, observed model/version, unique NAS ID, tunnel IP, VPN type/status, RADIUS status, active unified session count, confirmed usage, last seen and actions. One network may have several routers; identity is not inferred from public IP alone.
+
+17.02 Device detail tabs Overview, Connectivity, Hotspot Profiles, Sessions, Usage, Page Management, Scoped Settings, Backups, Qualification and Audit. Authorized actions test connectivity/readiness, refresh metadata, inspect profiles/pages, renew or revoke credentials, suspend new unified grants, resume after validation, offboard safely. Distinguish VPN up from AAA working, accounting freshness and commercial eligibility. Do not expose unrestricted command shell, passwords or whole config. Suspension leaves local cards and WAN unchanged; active/unresolved unified grants must be reconciled.
+
+
+================================================================================
+18  Automated router enrollment: admin and owner screens
+================================================================================
+
+18.01 Proposed owner-requested workflow: after accepting a network, authorized admin selects network, device name/site, expected version if known, scope and documented owner consent. Reserve unique enrollment/NAS ID and collision-free tunnel address transactionally, prepare peer on server and separate per-device credentials. Show target, version support, package expiry, issue time and status. Generate one device-specific text/script or .rsc file, copy/download securely, regenerate/revoke unused package and show read-only progress. Never distribute common secrets or add a generic command executor.
+
+18.02 Owner receives a time-limited scoped link after authorization (not a new admin role). Screen: logo, network name, exact intended device, masked enrollment reference, expiration, copy script, download file, instructions and status. Owner opens WinBox, signs in locally, opens New Terminal, pastes the script, executes once and waits for verified status. Never ask for the existing administrator password by email or expose it to the platform. If incompatible or expired, show precise next action and allow authorized reissue; the owner cannot mutate other devices.
+
+18.03 One user-visible script may dispatch to separately tested v6/v7 templates; if a common bootstrap cannot safely detect/version-select, require explicit version selection or block. Preflight checks version, space, conflicts and connectivity first. Obtain consent and a verified recoverable baseline for the portion being changed before bootstrap writes; create only minimum tagged tunnel/management entries. Use version-specific error handling, idempotency and scoped rollback, never reset/upgrade router or overwrite existing routes. Secure one-time enrollment claim binds actual device identity and expected peer; no secret in logs, URLs, source or long-lived printable history. Package possession is sensitive; expire, revoke and rotate if exposed.
+
+
+================================================================================
+19  Network Connector automation and safe provisioning
+================================================================================
+
+19.01 Architecture: central VPS runs VPN endpoint, Laravel/Network Connector, FreeRADIUS and MariaDB. RouterOS v7 WireGuard; v6 independently validated IKEv2/IPsec or approved compatible transport. Router initiates when possible behind NAT; unique authenticated peer/NAS, route only required central control traffic (never default WAN route), preserve local Internet egress/NAT/firewall. Example addresses: server 10.250.0.1, devices .2/.3/.4 under a planned nonoverlapping pool; 10.250.0.0 is network address for /24, not a device. Scale and validate address allocation per router.
+
+19.02 After verified VPN identity, Connector uses least-privilege authenticated management over tunnel with verified host identity, read-only inventory of version/model, interfaces, Hotspot servers/profiles, local User Manager or RADIUS, storage and page dependencies. Capture verified encrypted independent original and per-change backups; build minimal reversible plan and show exact diff/scope to authorized approver. Apply automatically after recorded authorization of that plan, not silently because enrollment succeeded. Use qualified config/file adapters; do not assume RouterOS API transfers files. Bind NAS/client secret and source address; synchronize and verify real FreeRADIUS configuration/reload before allowing authentication.
+
+19.03 RADIUS Authentication UDP 1812, Accounting UDP 1813 and Disconnect on explicitly matched tested port (e.g. 3799; do not assume RouterOS default). Restrict services to approved tunnel; no public management/RADIUS, no broad firewall drops that break existing local RADIUS. Coexistence: namespace alone does not route; qualify Hotspot Users, local User Manager v6/v7 or local RADIUS using proven isolation or explicit independently available local proxy. Preserve original local forms and profiles; block unsafe combinations. Verify actual start/interim/stop, 300 seconds, limits, disconnect, local and unified login and outage independence. Handover/settlement remain governed by quota and ledger services.
+
+
+================================================================================
+20  Enrollment progress, qualification and reconnect
+================================================================================
+
+20.01 Progress statuses: registered, package generated, awaiting execution, tunnel authenticated, discovery, backup verified, plan awaiting approval, applying, verifying, qualified, commercially enabled, connection lost, failure/rollback pending, restored, drift, suspended, offboarded and unknown. Separate independent checks for tunnel, device identity, management, local auth, RADIUS, accounting freshness, original/page version, qualification and funding. Show stage timestamps, safe failure reason, next action, retry button and evidence/reference. No false progress or pass based on a timer.
+
+20.02 Qualification page lists every network/router/profile and approved test matrix: actual local and unified authentication, invalid credential rejection, 300-second updates, locally bounded data/time/speed, accounting/Disconnect correlation, handover, reconnection, backup restoration, original page preservation and VPN/cloud outage. Record model/version/profile/date/actual evidence; test v6/v7 individually. Emulator/integration tests are not physical proof; missing evidence blocks affected commercial activation. Require approved contract/tariff/funding.
+
+20.03 Auto-reconnect under normal power/Internet/VPS restart and recoverable tunnel interruptions; monitor last authenticated contact and last accounting independently; retry bounded with backoff. If factory reset, removed settings, incompatible changes or lost access, display clear re-enrollment/manual recovery. Rotate/revoke old identity on replacement only after safe grant and accounting resolution. Avoid automatically overwriting legitimate owner changes; alert and request diff approval on drift. One initial paste is goal, not guarantee of zero intervention in every failure.
+
+
+================================================================================
+21  Session and consumption monitoring
+================================================================================
+
+21.01 Added screen: active sessions, distinct active unified cards, ended sessions, unresolved grants, rejected requests, confirmed/provisional utilization. Table masked voucher, session ID, network/router/NAS, start, last update, duration, upload/download/total, bounded reservation, remaining, state and termination reason. Drill into ordered Start/Interim/Stop events, duplicates, late events, counter reset, prior network and correlated grant. Exclude purely local sessions and never conflate different vouchers.
+
+21.02 Start/Stop promptly, Interim every 300 seconds; authenticate cumulative counters including supported high words, compute actual deltas once, keep raw and accepted events, quarantine impossible/conflicting evidence. One globally active or unresolved grant per voucher; atomic reservation, locally enforced bounded quotas; new central authorization fails closed during outage. Before handover, safely resolve prior grant; do not let a five-minute report permit overrun. Authorized Disconnect action shows request, actual acknowledgement or timeout and final reconciliation. Do not assume timeout or click means logout. Server authoritative remaining values.
+
+
+================================================================================
+22  Backup dashboard and Google Drive
+================================================================================
+
+22.01 Added mandatory Backup & Recovery section, role restricted and MFA for sensitive actions. Tabs Overview, Local Copies, External Copies, Schedule, Restore & Verification, History. Tiles last verified local and external results separately, next scheduled run, policy interval, retained count, storage usage/available (actual or unknown), job failures and log checkpoint age. Never mark local-only as remote success.
+
+22.02 Policy default automatic encrypted full snapshots every 6 hours, four per day, up to 20 verified full snapshots per destination. Interval/count configurable within cap and recovery goals; naming includes Asia/Aden weekday/date/time plus unambiguous UTC/unique reference. Manual Run Now creates actual tracked job; show queued/running/verified/failed/degraded, bytes, integrity, reason and safe retry. Encrypt before transfer; verify SHA-256 and authenticated encryption, retain old verified copy until replacement verified at that destination. Staging not a successful copy; full storage does not justify destructive pruning.
+
+22.03 Google Drive: connect/change/disconnect authorized OAuth with narrow app-file scope where applicable, state/redirect protection, encrypted tokens, masked account and revocation/invalidation on disconnect, no Google password. Keep old external copies when changing/disconnecting; free quota initially, no purchase. Show provider quota if available, last actual remote verification, retry and reason for missing/failed authorization or capacity. Local backup continues independently.
+
+
+================================================================================
+23  Backup catalog and recovery
+================================================================================
+
+23.01 Catalog: backup ID/name, creation time, bytes, manual/scheduled, encryption and key reference (never key), local status, external status, integrity, checkpoints, retention, creator/job and actions verify, authorized download, restore and policy-safe deletion. Router original/pre-change backups and necessary binlog chain are separate from 20 full database snapshots; never rotate away required baseline. Independent key available to owner outside VPS/GitHub. Preserve MariaDB binary logs continuously or within 15 minutes to verified off-host storage, complete chain and recovery checkpoint.
+
+23.02 Restore workflow: choose backup and recovery point, inspect checksum/key reference/schema/release/binlog chain, authorize isolated restore, run real restore and replay, verify database/app/AAA/keys and compare quota/ledger/session/archives. Show measured RPO and RTO (targets <=15 min and <=60 min, not certified without representative rehearsal). Production restore requires protected confirmation, maintenance/authorization, plan and fresh backup where possible, pause new grants while inconsistent, reconcile post-snapshot financial and session activity before reopening. Do not restore arbitrary shell/Docker commands. Missing authorized Drive/VPS evidence remains pending, not simulated success.
+
+
+================================================================================
+24  System monitor and notifications
+================================================================================
+
+24.01 Monitor: server CPU/RAM/disk, uptime, Docker services, MariaDB, Laravel, Nginx, FreeRADIUS, VPN, queue failures, TLS expiry, backups, authentication error rates, accounting freshness and router trends. For each show healthy/degraded/down/unknown, time, actual source and scoped diagnostic summary. Historical graphs and threshold configuration under permission. Never expose secrets, arbitrary Docker API/shell or unredacted logs.
+
+24.02 Notifications center: type, severity, scope, occurrence/last observation, unread/read, acknowledged/resolved, linked object and safe reason. Notify application/change requests, disconnected routers, stale accounting, unresolved disconnect, anomalies, low storage, backup failure, updates, suspicious login and settlement review. Filters, mark read, acknowledgment with actor, retry or open relevant screen; marking read does not resolve issue. Rate limit and deduplicate notifications; keep scoped delivery to approved contacts and exclude sensitive voucher/payout data.
+
+
+================================================================================
+25  Identity, access and audit
+================================================================================
+
+25.01 Admin users list: name, role, scoped networks, status, MFA enrollment, last login and actions. Super admin, network ops, finance, card inventory, support, system operator and read-only reviewer are proposed presentation groups aligned with actual authorized RBAC, not automatically assigned privileges. Create/disable/invite eligible staff with server-provisioned initial admin, no public installer/admin registration. Role permission matrix read/create/update/export/approve/execute; deny by default and separate high-risk finance, router, backup and update actions; enforce tenant isolation and MFA. Strong password policy, rate limits, secure recovery, session revocation, protect against lockout of last privileged administrator.
+
+25.02 Audit list: unique action/correlation ID, actor/role, scope, object, timestamp, operation, authorization, redacted old/new values, reason, result and linked evidence/job. Filter by actor/action/date/target, export only authorized subset. Record enrollment, configuration, page changes, issuance, funding, tariffs, commissions, settlements, permission changes, backup/restore/update failures and support operations. Append-only protected records; audit access is audited, secrets never stored, no deletion/edit to conceal history.
+
+
+================================================================================
+26  Reports and technical support
+================================================================================
+
+26.01 Reports screen: date range and timezone, owner/network/router/package/version/batch/state filters, confirmed vs provisional criteria, metric definitions and data freshness. Usage by serving network, session counts/distinct vouchers, package/card lifecycle, stock/funding, tariffs/commissions, financial statements and payouts, router availability and backup history. Real totals from authorized source, stable consistent snapshots for export and PDF/CSV when supported; no cross-tenant leakage, no mixing local traffic or unpaid quota with confirmed use.
+
+26.02 Support workspace: ticket list subject/requester (masked if required), network/card/session reference, priority, date, assignee, state New/Review/Waiting/Processing/Resolved/Closed. Detail conversation, redacted diagnostics, related sessions and actual events, replies, scoped approved action with reason, review and reopen if permitted. Optional guest contact flow without account; no arbitrary balance editing or credential disclosure, no false closure on technical failure. Financial complaints link to review/adjustment, not customer refund workflow.
+
+
+================================================================================
+27  General settings and system updates
+================================================================================
+
+27.01 Settings: bilingual name/logo, public domain, public vs partner support numbers, WhatsApp/channel/email, website copy, versioned terms/privacy, language/timezone/currency display, directories/locations, message templates, alerts, approved business policy references and Hotspot release defaults. Validate, preview, authorize, audit and publish; operational secrets via protected references, never plain UI. Changes propagate to intended views without duplicating data. Router-local assets require qualified versioned publish, not direct remote dependency.
+
+27.02 Updater: installed exact release/SHA, trusted eligible release, manifest/checksum/signature policy, change log, compatibility and preflight results, verified backup, migration plan, authorization, job status, post-update health and rollback result. Initiate only protected approved updater; no caller-supplied matching hashes as proof, no arbitrary scripts. Verify actual release/artifacts, real backup, migrations, health, preserved quota/ledger, rollback compatible image plus data recovery/replay if required. Failed or stale candidate cannot publish. CLI installer protected and not publicly available after bootstrap.
+
+
+================================================================================
+28  Screen dependencies and acceptance criteria
+================================================================================
+
+28.01 Application approval -> owner/network record -> router enrollment -> authenticated VPN -> discovery -> verified baseline -> authorized plan -> actual RADIUS/page configuration -> per-device qualification -> commercial activation. Package version + approved funding -> batch/print -> voucher grant -> bounded router usage -> authenticated accounting -> confirmed usage -> historical tariff/commission -> balanced journal -> statement/payout evidence -> scoped partner reports. Never bypass dependencies; each screen reads its owning backend service and links related records by stable ID.
+
+28.02 Technical linkage: phases 04/05 define services and schema; 08/09 jobs/settings/roles; 10 partner/network inventory and Connector; 11–19 voucher/session/RADIUS/billing/finance according to canonical IDs, including 15 for actual RouterOS/FreeRADIUS qualification; 20/21 hotspot and SPA; 22/23 operational services and verification; 24 backup and recovery; 25 trusted Linux release; 26–29 authorized VPS, device, pilot and production gates. Keep Phase 06.4 before 06.1–06.3 and 12.5 before 12.2–12.4. Do not reconstruct phase contents or replace exact step acceptance criteria.
+
+28.03 Acceptance per screen: real end-to-end UI/API/DB permissions, validation, empty/error/pending states, atomic duplicates and concurrent changes, safe retry, bilingual RTL/LTR mobile/desktop, local coexistence, relevant positive and negative tests, regression preservation, trace screen ID to canonical requirement/step/file/test/SHA/PR/CI. From phase 07 Linux Core and Release parallel; tests before packaging, exact candidate checks and actual integration before merge. Mark unavailable hardware/provider/production proof blocked; no simulated completion. No code, infrastructure or commercial changes are authorized by this document alone.
+
+
+================================================================================
+29  Reconciliation of original proposals and decisions
+================================================================================
+
+29.01 Preserve the original design intent while resolving these points: per-application sequential 10.250.0.0 becomes per-router collision-free allocation (18–19); one-code login preserves all approved modes (03); recent cards require safe opt-in (03); six-character password becomes stronger policy (07); expired records archived, not deleted in five days (11); print PDF 15-day retention limited to approved transient artifacts (13).
+
+29.02 Package edits versioned, never blanket retroactive (12); tariffs/commissions effective-dated (14); accounting view is a consistent snapshot, ingest continues; closure resets only period views, never historical records; partial settlement maps to confirmed use (15); hotspot upload is scoped design and reversible patch, not replacing local page; auto-publish after verified backup, exact consent and tests (16–20). Partner read-only requests and secure enrollment delivery are not admin access; commercial activation is separate.
+
+29.03 New proposed UI organization, screen IDs and enrollment link/temporary package policy are design proposals, not new canonical roadmap IDs or decisions overriding owner approvals. Exact retention of print files, public copy/contacts, terms, credential policy, actual tariffs/funding and VPN/environment parameters require approved configuration. Any material divergence needs owner resolution. Original PDF is preserved unchanged; this is a consolidated rewrite, not a verbatim transcript or legal agreement.
+
+
+================================================================================
+30  Source map and implementation handoff
+================================================================================
+
+30.01 Owner screen proposal: Arabic PDF, 51 pages: 1–8 hotspot login/directories/status; 9–13 website/sign-in; 13–19 partner portal; 19–27 application and draft terms; 27–35 admin/dashboard/networks/applications; 35–41 cards/packages/print/archive; 41–49 finance; 50–51 hotspot management. Chapters 03–16 preserve these functions with reconciled rules; 17–27 expand missing operational screens. Original document is the source for the detailed proposed wording; final public terms and copy need owner approval.
+
+30.02 Governing bundle Wi-Fi-Roam-Complete-Updated-Sources-EN-v1.4.zip (SHA-256 manifest verified): Technical Specification v2.3, Master Development Roadmap v2.3, Mandatory AI Development Rules v2.3, Owner Decisions EN v1.2, Hotspot Page Management EN v1.1, Detailed Guide and nested Execution Steps EN v1.4. Repository: https://github.com/bingattban/WiFiRoam.git. Supplied code archive contains initial v6/v7 templates and Connector service; their existence does not prove automatic end-to-end enrollment.
+
+30.03 Supporting references for implementation qualification: official RouterOS Configuration Management and Scripting (manual.mikrotik.com/docs/getting-started/configuration-management/ and /docs/developer-guides/scripting/), WireGuard and IPsec manuals, local project RADIUS RFC 2865/2866/5176 and MikroTik dictionary; captive portal RFC 8908/8910 as applicable. Verify exact versions and actual lab behavior before coding; no ready-to-paste live credentials are supplied. This document is a dual-language screen specification for review, not a new release or code mutation.
+
+
+================================================================================
+31  Execution contract: how to use this prompt
+================================================================================
+
+31.01 You are the lead full-stack engineer, RouterOS/RADIUS integration engineer, finance engineer, security reviewer and QA engineer for WiFiRoam. Implement rather than merely describe the screens. Treat chapters 01–30 as binding UI functional targets subject to approved requirements; chapters 31–43 specify execution and verification. These are document sections, never new roadmap steps. Read AGENTS.md and the authoritative ZIP, extract nested archives, verify manifest, identify the exact authorized phase/step and its dependencies. Inspect actual main SHA, branches, PRs, CI, architecture, installed dependencies, migrations, OpenAPI, controllers, services, Vue routes, i18n and tests before writing. Never assume attached archive equals main. Record discrepancies and request resolution before changing conflicting policies.
+
+31.02 For each authorized screen produce a route/component inventory and a vertical slice: Vue presentation and interactions -> typed HTTP client -> Laravel validation/authorization/controller -> owning service/transaction -> MariaDB constraints and query -> serialized resource -> UI state -> focused feature and browser tests. Reuse established modules; only add endpoints or columns when existing contracts cannot supply the required behavior and after checking migration/backward compatibility. Update actual OpenAPI and translations, not only documentation. Preserve existing working routes/fields and feature tests; do not implement the whole roadmap in one unreviewable PR.
+
+31.03 Derive one traceability row per screen and action: screen ID (this document), canonical step/requirement ID, role and tenant scope, route, backend source, data fields, API mutation, dependencies, evidence and status. Open a dedicated branch and PR per authorized cohesive step, compare baseline and regression; no destructive, production, paid or live-router action without explicit authorization. Required Linux Core and Release run concurrently from Phase 07; Release tests precede final packaging, merge exact candidate only after mandatory checks and reviews succeed.
+
+
+================================================================================
+32  Build the reusable screen system and responsive layout
+================================================================================
+
+32.01 Implement the shared administration shell and existing role portals using the actual Vue/TypeScript/Tailwind conventions. At 360px, 768px and desktop widths, header/menu/profile/notifications must be reachable; sidebar becomes a drawer on small screens, tables either scroll with pinned essential identity/action or render accessible records. Keep all requested columns accessible, even if collapsed. RTL operates logically rather than hard-coded left/right; English digits, locale-sensitive dates, explicit timezone, exact YER formatting and consistent byte/time units. Use the owner's original branding, not a replica of third-party UI.
+
+32.02 Build shared components for KPI tile (label, value, unit, scope, as-of timestamp, state and click-through filter), list/table (search debounce, pagination, validated sorting, filters reset, empty, error, unknown, retry and stale indicator), detail drawer/view, field errors, confirmation dialog (target, expected effect, reason, sensitive re-auth if required), and real job status (pending/running/verified/failed/rollback). Keep keyboard and screen reader paths usable; visible focus, labels, and reduced motion. No hardcoded sample KPI, inert buttons, arbitrary command forms or fake success.
+
+32.03 Every query is scoped server-side, server filters paginate consistently, clients discard late responses after filter/tenant/account switch, and clear sensitive cached values on logout. Display actual 401/403 safely, 422 field errors, conflicts with reload/resolution, service unavailable with stale read-only state, never fabricated zeros. For all sensitive mutations disable duplicate submit without assuming client lock is a security control; preserve idempotency and confirm only authoritative response. Test direct URL, hidden menu plus direct API, empty/malformed/error/retry, Arabic/English and mobile navigation.
+
+
+================================================================================
+33  Implementation instructions for public and partner screens
+================================================================================
+
+33.01 Implement chapters 03–06 using actual existing hotspot templates/assets, guest voucher status and public routes. Screen flow: local login -> managed button -> separate router-local unified page -> RADIUS decision -> real connected state -> disconnect request -> verified end. Build manual entry, approved modes, optional QR with camera denied/manual fallback, masked errors, local returns; do not make captive portal depend on Vue bundle or Internet. Directory/package/contact data are authorized configured snapshots or safely reachable resources; label unavailable when unqualified rather than expanding walled garden. Tests: original local page and credentials unchanged, no preauth third-party dependency, bad/expired/exhausted credential, duplicate/unresolved grant, successful approved modes and actual accounting, disconnect timeout/retry.
+
+33.02 Implement chapters 07–10 using existing enrollment, owner/network models and partner read-only projections. Form UI must preserve entered non-secret values after validation failure, never passwords, and allow versioned terms view before consent. Submit returns pending request ID, approval uses exact latest version and old/new diff, creates owner/network once, rejects duplicate and cross-scope edits. Verify email and rate-limit, mask payout details, send notices only after durable commit. Partner home loads scoped snapshot, routers, recent statements, payments and alerts; link details by stable IDs. Tests: same name legitimate, duplicate identifier, expired email token, double approval, approved/rejected change, access to another partner by direct URL/API denied, live new-use and financial sync after Chapter 38.
+
+
+================================================================================
+34  Implementation instructions for cards, packages and financial configuration
+================================================================================
+
+34.01 Implement chapters 11–14: bind card issue UI to funded issuance transaction, package version, exact quantity and unique credentials. Require server confirmation for funded stock and prevent unfunded issue or concurrent over-allocation. Secure print job accepts approved layout/template, validates size/columns/QR and returns protected PDF and batch reference; repeated download is not reissue. List/filter/archive by immutable identifiers; do not delete ledger evidence. Test batch replay, insufficient funding, two simultaneous requests, revoked/expired rows, printing multi-page PDF, incorrect template and permission-denied export.
+
+34.02 Build package/tariff/commission forms with preview of exact applicable version, start date, scope, affected network/package agreements, precision, units and activation prerequisites. Persist new effective version without rewriting previous cards or accounting. Prevent overlapping ambiguous applicable rules, missing price/funding, deferred unlimited/time-only commercial plans, fixed-fee duplication and invalid unit conversion. Tests must include tariff change during session and period, old and new usage attributed by approved policy, decimal rounding, missing rule and no spurious sale event.
+
+
+================================================================================
+35  Financial model: separate settlement, payment and usage
+================================================================================
+
+35.01 Implement automatic financial and accounting synchronization as a mandatory cross-screen behavior. First inventory actual accepted usage, partner_entitlements, statements, statement_lines, settlement_payments, holds, journal entries and projections. In the attached candidate, SettlementEngineService already performs duplicate-reference, idempotency and payable-ceiling protection and records statement-level payments; PartnerStatementProjectionService has per-network accepted-use breakdown and partner/statement-level paid/outstanding. Do not treat a partner-level payment as proof every network was paid. FinanceSection.vue currently records payment and sets feedback; it does not itself reload all dashboard projections, AdminOperationsPortal.vue and PartnerPortal.vue use separate refresh paths. Reinspect exact current main before modifying; this observation is not live test evidence.
+
+35.02 Keep four independent concepts: accepted cumulative bytes (immutable historical aggregate); provisional/held usage (excluded from payable until resolved); usage allocated to a verified statement/settlement (no double inclusion); actual approved externally evidenced payment allocated to network/entitlement or statement line (reduces payable, not bytes). A reconciled statement may remain unpaid; a full or partial payment must not itself close an accounting period, erase history, alter remaining voucher quota, negate platform revenue or fabricate a new usage event. Label all counters by state and scope; do not label statement-assigned usage as paid usage if only partially paid.
+
+35.03 Use authoritative DECIMAL(18,4) or approved exact equivalent and two-decimal YER display; store byte counters as integers, time as integer seconds and UTC timestamps. For each network and common time/snapshot define confirmed gross/commission/net, eligible payable, held amount, posted adjustments, payment allocations, outstanding and statement-assigned/unassigned bytes. Compute payable from ledger plus reconciled entitlements, with currency and scope explicit. Negative/reversal/overpayment anomalies show as reconciliation exception, not silently clamped away in authoritative records. Do not recompute an old usage event using current rate/commission, nor derive paid GB by dividing a payment by current tariff. Only track paid bytes if exact approved allocation to actual eligible usage line or a valid documented partial-line split exists; otherwise show monetary paid/outstanding and bytes assigned/unassigned separately.
+
+
+================================================================================
+36  Network-specific settlement and payment contract
+================================================================================
+
+36.01 Inspect whether the existing statement lines and payment model can safely record a selected network/entitlement allocation. Reuse them if they have sufficient granularity; otherwise design an additive migration and immutable allocation records connecting payment ID, statement ID, network ID, entitlement/statement-line ID, exact amount/currency, effective source event/cutoff, actor and idempotency. Enforce foreign keys and tenant/network consistency, unique allocation identity and aggregate sums. Do not create a second ledger or double-post the parent payment. A partner with networks A and B may pay A alone; B must remain unchanged. A partner-wide payout must be fully distributed by explicitly approved allocations, not arbitrary proportional allocation by bytes. Historical partner-only payments without verified attribution stay clearly marked unallocated; provide controlled reconciliation/backfill only with evidence and approval, never invent per-network past payouts.
+
+36.02 Design server-side quote/preview using exact scope (partner, authorized network IDs, statement/period and eligible immutable usage/statement references), cutoff/revision, confirmed/held amounts, accrued usage excluded after cutoff, already allocated amounts, proposed amount and resulting balance. Preview returns short-lived opaque ID/revision and expiry; no money movement or grants changed. Partial payment accepts exact approved currency amount, not client-supplied computed price or invented volume. If owner requests volume-based accounting, select eligible source usage lines at historical net valuation with explicit allocation and separately record actual payment. Reject ambiguous split, mixed currency, unresolved holds and unauthorized target. Do not promise transfer through the platform; record actual external payment reference and evidence.
+
+36.03 Confirmation re-authorizes network/statement and actor, requires payment amount, approved source/reference, reason/evidence and stable idempotency key. Within one DB transaction use canonical lock order from actual services, lock statement/entitlements/holds/prior payments and allocations, recheck eligibility and authoritative remaining balances against preview, ensure sum of allocations equals parent amount and no line/network exceeds payable. Reject stale financial data with conflict response and fresh preview; new actual usage after cutoff must not be lost or automatically included. Post exactly one balanced journal, immutable payment and allocations, update derived statement status and audit, commit then publish invalidation/durable outbox if needed. On failure rollback all financial mutations; if actual transfer happened externally but recording fails, show unresolved reconciliation and look up reference before retry, never instruct another transfer.
+
+
+================================================================================
+37  Accounting screen interaction: full and partial payment
+================================================================================
+
+37.01 Build Finance > Network Accounting: filters owner/network, currency, period/date range, statement/settlement status, payment status, holds and search. Row fields: network, period, accepted usage, assigned usage, newly unassigned usage, gross, commission, net confirmed, held, prior allocated paid, outstanding eligible, last verified payment, as-of and actions. Clicking owner/network opens same projection in detail with source statement lines, payments, linked journals, provisional usage, holds, corrections and archived statements. Totals share scope and snapshot; if legacy allocation is unknown display partner-level unresolved attribution, never 0 for every affected network.
+
+37.02 Choose Full Eligible Settlement or Partial Amount; show eligible amount and selected source lines, real external payment method/reference, evidence, notes and reason. Preview clearly shows before/after paid/outstanding by exact network, excluded holds and usage cutoff; full means selected eligible balance at that snapshot, not future traffic/held balance. Confirm with role/MFA policy; cancel before submit no mutation. Show submitting/pending, conflict, failed/rollback, recorded, and recorded-but-projection-refresh-pending as distinct states. On success show committed transaction ID, payment reference, exact timestamp and verified receipt/report; open scoped history. If HTTP response is lost, query by idempotency/reference and reuse key, not a second payment. Disable repeated clicks but enforce server dedup.
+
+37.03 Statement lifecycle independent of payment status: draft/open -> under review -> approved/closed/archive only according to actual approved transitions; unpaid/partial/paid calculated from eligible net and allocated payment. A statement archive remains immutable; late usage or correction uses linked approved adjustment/new statement according to period policy. Do not automatically reopen archived statements or delete lines when paid. Provide a secure PDF receipt with network, period, actual paid amount, remaining, references, before/after and approval/date; label external payment record (not payment gateway). Provide correction via linked reversal and refresh all affected views using same synchronization path.
+
+
+================================================================================
+38  Automatic synchronization: API, Vue state and all affected screens
+================================================================================
+
+38.01 Implement one authoritative read projection service (reuse existing ledger/statement/entitlement services) with a consistent snapshot/revision and as_of timestamp. Expose typed authorized responses for platform overview, owner, network, statement details, finance, reports, and audit; reuse same definitions and aggregation. Return exact decimal strings, integer byte counts, scope, period, currency, data freshness, confirmed/provisional/held amounts, allocated paid and outstanding; distinguish all-time from selected-period metrics. A partner totals query must sum distinct network allocations without multiplying totals by joined sessions, payments or routers. Aggregate by currency and authorized target before joins. Query current main and use indexed scopes, avoid N+1; no separate persistent UI counters or client-side finance arithmetic.
+
+38.02 Mutation response after commit returns payment ID, affected owner/network IDs, statement ID, payment state, canonical revision and updated scoped snapshot if practical. Implement typed invalidation hooks/store using the established Vue architecture (no second competing financial cache). Payment, reversal, adjustment, hold changes, statement approval and accepted new usage all invalidate appropriate scoped aggregates. In FinanceSection, after successful committed response call authoritative refresh for current statement and finance ledger, and notify parent/shared store to reload platform KPIs, entitlement table, network/owner detail, reports and history. On route mount/focus fetch fresh revision; for already-open partner/admin sessions provide authorized event/polling or existing real-time channel with bounded interval/backoff; choose approved operational latency and test it. Do not broadcast financial details cross-tenant; event may carry only scope/revision and clients refetch permitted data. No full browser reload required, no fake live indicators.
+
+38.03 Coordinate queries by revision, discard out-of-order/stale responses and coalesce refresh bursts; avoid overwriting newer revision with cached previous one. If committed payment succeeded but reload/notification fails, keep payment as recorded, show data-stale status and timestamp, automatically retry/refetch, disable risky stale financial confirmation server-side, never repeat payment to fix read failure. Transactional durable outbox where appropriate, idempotent delivery, retries and monitoring. Do not block accounting ingestion during payment; fresh accepted events after cutoff create new payable on subsequent projections. Set testable as-of freshness and identical totals across views at same scope/revision; keep historical usage/commission/paid totals preserved. Ensure public voucher remaining balance never changes merely because partner is paid.
+
+
+================================================================================
+39  Financial examples and acceptance test matrix
+================================================================================
+
+39.01 Synthetic test fixture only (not a tariff decision): network A, 100 GB confirmed and assigned to a verified statement, net payable 10,000.00 YER, no holds/previous payments. At full external payment recorded and allocated 10,000.00: historical accepted bytes remain 100 GB, assigned bytes remain 100 GB, paid monetary total 10,000.00, outstanding 0.00. If 20 GB new confirmed usage is worth synthetic 2,000.00, historical 120 GB; prior assigned remains 100 GB, unassigned 20 GB until a valid statement, payable accrues 2,000.00 if eligible. Never reallocate 100 GB or charge again. With partial 6,000.00 payment on same statement, outstanding 4,000.00, paid 6,000.00, historical and statement-assigned bytes unchanged; new 2,000.00 accrual yields combined 6,000.00 eligible if no holds. Only display paid data volume if traceable exact allocation exists.
+
+39.02 Multi-network test: same owner A 10,000.00 and B 7,000.00 outstanding, platform total 17,000.00 for same currency/scope. Allocate full A only -> A 0, B 7,000.00, owner/platform 7,000.00; partner open view and admin dashboards converge to same revision; histories unchanged. Allocate partial B 3,000.00 -> B/owner 4,000.00; verify one parent journal and allocation sums. Include separate owner C to prove no cross-tenant broadcast, read or mutation. Test legacy partner-only payment without per-network attribution: block invented network zero, show unallocated and require documented reconciliation. Test holds, fee/version changes, mixed currency and exact rounding; test all-time vs period and late accounting adjustment after closure.
+
+39.03 Concurrency and failure cases: two users confirm same preview -> one committed or valid bounded distinct allocations, never double post; retry same idempotency -> same result, different payload with same key -> conflict; duplicate external reference -> no duplicate; overpay or held amount -> reject; stale preview/new hold/reversal -> conflict; new usage after cutoff -> retained, no loss or duplicate; DB exception halfway -> no partial payment/journal/allocation; response lost -> lookup; notification/read failure -> recorded but stale state, retry reading only; old async response -> discarded. Verify correction journal and all affected projections. Run real MariaDB transactions/locks and browser multi-session integration; SQLite/mock alone insufficient for concurrency proof.
+
+
+================================================================================
+40  Router and hotspot implementation and qualification
+================================================================================
+
+40.01 Implement chapters 16–20 using the one shared Connector. Inspect actual RouterOsConnectorService, router registration, current templates and transports; templates are not full automation. Build secure enrollment issue/claim/revoke lifecycle, per-device secrets protected, one scoped initial paste and server-side VPN peer setup. Version-aware script validates and records tagged bootstrap entries, snapshots scope before changing and has qualified reversible retry; no generic terminal command input. Discovery read-only first; verify actual authenticated device/profile identity, actual file/config adapters and RADIUS client sync, create independent original baseline, exact plan/diff and recorded scope approval, then apply automatically. Verify actual readback, try real local/unified credentials and accounting, rollback/reverify on failure. If unsupported, block rather than guess.
+
+40.02 Tests: one script replay without duplicates, expired/claimed/revoked package, wrong device or version, VPN key mismatch, overlapping addresses, interrupted apply, insufficient storage, profile drift, baseline missing/bad hash, unauthorized target, each page action, original local access during center outage, distinct v6/v7 supported cases, successful reconnect after reboot, scoped offboard preserving unrelated NAT/Hotspot. Separate mocked/unit, isolated real services/CHR and actual qualified hardware. Show actual pending statuses for missing physical evidence; no live router changes without authorized device and scope.
+
+
+================================================================================
+41  Sessions, backups, monitor and administrative implementation
+================================================================================
+
+41.01 Implement chapter 21 from trusted session/accounting source and reservation, not estimated dashboard totals. Filter by router, network, state, voucher reference and time; each row drilldown to actual accepted/raw events with masked credentials. Authorized Disconnect goes through actual transport/ack/timeout and reconciled status; preserve local sessions. Test duplicate/out-of-order/missing interim, cumulative counter rollover/reset, reconnect/handover and 300-second accounting; no grant while unresolved, no double spending.
+
+41.02 Implement chapters 22–24 with actual Backup & Recovery phase gates: scheduler, job runner, catalog, key references, local/remote checks, narrow OAuth and provider capacity, binlog checkpoints, integrity and restore API. In phase 21 when runner genuinely pending per phase 24, render disabled action and reason rather than placeholder success; complete phase 24. Test encrypted local/authorized Drive upload/download, no authorization, expired token, full disk/quota, verify-before-prune, changed account retention, wrong checksum, isolated restoration and measured RPO/RTO including quota/finance reconciliation. Monitor service probes and stale/failed jobs with honest states, scoped alert dedup, recovery retry and correlation.
+
+41.03 Implement chapters 25–27: scoped RBAC/identity protection and immutable audit; reports from authoritative read services at same revision, safe export, support linked to real operations rather than arbitrary edits; typed settings, public vs private scopes and effective versions; updater trusted artifact/preflight/backup/real install and health/rollback. Tests: direct API unauthorized, role escalation and cross-tenant access denied, redaction, expired session, CSV formula injection, failed export, true error on missing service, duplicate sensitive action, update bad digest and failed migration with real rollback evidence. Installer must not remain public.
+
+
+================================================================================
+42  Implementation sequence and verification gates
+================================================================================
+
+42.01 Within the authorized roadmap dependency order: (1) baseline screen/route/API/permissions inventory and failing targeted regression tests; (2) shared shell/components and typed adapter contracts; (3) required backend invariants/projections and additive migrations; (4) implement vertical slices for relevant existing routes and screens, first complete public/partner/auth/card/network prerequisites then sessions/finance; (5) finance network allocation and synchronization once approved backend prerequisites exist, then reports/partner views; (6) Connector/pages/backup/updater according to their canonical phases; (7) integrate test and review regression/no lost functions; (8) packaging and merge gates. This is a dependency explanation, not permission to skip exact step order.
+
+42.02 Required deliverables per authorized slice: actual changed code and migrations, API/schema and role changes, translations, complete UI including loading/empty/error/confirmation/real result, backend unit and feature tests, real database integration where required, browser journey and screenshots/accessible behavior evidence, list of preserved and tested existing functions, exact commands and results, SHA and PR checks. Run relevant existing test suites and build without redundant full work. For finance verify equal per-network/owner/platform totals for same currency/scope/revision, ledger balances, historical usage conservation, exact allocations, no double charge and no lost new usage.
+
+42.03 At completion report per chapter and screen: VERIFIED, PARTIAL, BLOCKED or NOT AUTHORIZED with references, no invented percentages or claims. Include actual real-vs-mock evidence, outstanding external conditions and exact next canonical step. Never mark production/device/Google Drive recovery passed without actual authorized tests. No scope expansion by prompt. If ambiguous allocation, privacy, legal, tariff/funding or hardware policy materially affects correctness, ask owner before proceeding, not invent behavior.
+
+
+================================================================================
+43  Cross-screen checklist and final instruction to the AI
+================================================================================
+
+43.01 For every named screen from chapters 01–30, demonstrate that navigation, fields, list columns, actions, role requirements, linked drilldowns and states are implemented end-to-end and preserved from v1.0. Admin home, Finance, network detail, partner home and reports must agree after full/partial/reversed payments and new usage; audit and archives remain intact. Card balance/status and local vouchers unaffected by partner payout. Network A payout never resets network B. Historical usage remains cumulative; selected-period/unassigned usage is distinct; invoice/statement lifecycle independent of payment. Keep last updated/as-of and unknown on unallocated legacy records.
+
+43.02 This revised prompt preserves the full consolidated v1.0 content, including the owner's original proposals reconciled to approved rules. Owner's new instruction approves automatic dashboard/financial synchronization as a requested target; technical implementation must preserve agreed accounting controls, not create direct payment capture or a new price/commission. The proposed per-network allocation schema is a design requirement to inspect and approve if material, not a claim that schema exists. Example amounts are only test fixtures. Do not change commercial terms, prices, contract or release boundary. Start only with actual authorized step and document unresolved prerequisites.
+
+
+================================================================================
+44  Operations center and targeted network diagnostics
+================================================================================
+
+44.01 Implement an operations action center as a view of existing Monitor, Support, alerts, Router Connector, accounting reconciliation and backup status; do not create competing sources. List incidents with type/severity, affected network/device/profile or job, first/last observation, recurrence count, assigned owner, current state (open, acknowledged, investigating, resolved, blocked), evidence, permitted next action and direct link. Correlate repeated alerts by scoped stable incident fingerprint and time; acknowledge is not resolve. Preserve audit and link recovery/verification to resolution. Display unknown when a probe is missing or stale. Admin only unless a limited scoped read is separately authorized. Protect secrets and isolate tenants.
+
+44.02 Add Check Network Now / Check Router Now to authorized details. Start read-only diagnostic job with explicit scope, timeout, bounded rate and actual progress; inspect authenticated VPN, management identity, FreeRADIUS configuration/runtime, last authenticated accounting and 300s freshness, Hotspot profile and observed asset hash, enabled credential/limits support, baseline backup integrity and held/unresolved accounting. Return per-check pass/fail/unknown/not-run, reason, time, evidence and suggested permitted next step. Never issue real test voucher or terminate local sessions merely because an admin clicked check; actual local/unified login tests require qualified authorized test inputs/device, mark physical evidence pending when unavailable. Distinguish connectivity from service readiness. Retry only safe operations; config changes require existing diff/approval/backup gate.
+
+44.03 Acceptance: duplicate probes/alerts correlate rather than duplicate, simultaneous diagnostic jobs respect lock/rate, RBAC and tenant direct API denial, stale heartbeat does not pass, missing physical access remains not-run, failure -> incident -> permitted retry -> independently observed recovery. Document actual service checks separately from mocks. Link to Chapters 17–24, 40–41 and approved phases 10, 14, 15, 21, 22, 24 and 27–28.
+
+
+================================================================================
+45  Voucher timeline, comparative views and drilldown KPIs
+================================================================================
+
+45.01 Add an authorized masked voucher timeline in existing Voucher Detail and Support: issuance/funded batch, print and delivery metadata, first-use activation, network/session transitions, accepted and provisional accounting, reservation/deduction/release, expiry/suspension, ledger/entitlement references and archive. Render ordered source events with UTC/Aden display, stable IDs, as-of state, cause/actor if allowed and links scoped to role; show gaps/late/duplicate observations distinctly. No duplicate event creation for the timeline, no raw passwords, no invented sale or identifiable people from vouchers. Partner sees only its authorized serving-network activity, not full cross-network voucher history; guest sees only verified own status.
+
+45.02 Add Compare Networks as an admin report/filter on the authoritative projections, not separate counters. Select two or more authorized networks with same period, currency, metric definition and as-of revision; show accepted bytes, distinct active vouchers and sessions separately, confirmed net payable/allocated/outstanding, verified authentication success/failure denominator, actual downtime or unknown time and peak usage. Do not present unequal observation windows as comparable; explain missing data and avoid charts if no measurements. Drill down every KPI to scoped filtered source list preserving snapshot/filter and return navigation. Ensure multiple routers per network and networks per partner aggregate once; distinct counts across scopes are not summed naively.
+
+45.03 Acceptance: one voucher across A/B with duplicate/delayed accounting produces one reconciled history; cross-partner ID denied; compare A/B with multiple routers/one shared voucher preserves integer usage and distinct-count semantics; KPI totals agree with drilldown for exact snapshot and return path; no data renders unknown/empty not zero. Preserve existing searches, detail pages and exports.
+
+
+================================================================================
+46  Network account statement and running balance
+================================================================================
+
+46.01 Extend Chapter 35–39 projection, not a new ledger. Network Account Statement shows selected period, opening balance (authoritative as of start), confirmed accrued net entitlements, separate provisional/held amount, signed approved adjustments/reversals, actual allocated payments, closing outstanding balance and historical accepted/assigned/unassigned bytes. Derive running balance in deterministic posting order (timestamp plus immutable sequence/ID), link each row to source event, journal/statement/payment/allocation, reason and scope. Filter daily/weekly/monthly/custom/all-time; use exact currency arithmetic and stable cutoff; export protected PDF/approved formats with opening/closing totals, as-of time, currency and statement references. Reconciled statement remains immutable; late usage enters authorized adjustment according to period policy.
+
+46.02 Reconciliation exceptions view: confirmed not assigned, payment attribution unresolved, ledger/projection mismatch, duplicate/late counter reports, unresolved grants and held entitlement. Show distinct money vs bytes, source references, severity, actual evidence state, safe review/resolve/adjustment action restricted by role. Hold only affected eligible amount under approved policy; do not automatically change accepted bytes, quota or posted journal, or assume missing payment attribution is zero. Example synthetic opening 5,000 + new 15,000 - allocated 12,000 = 8,000 YER; every row and total must agree across admin/partner/network/report at same revision. Include two networks under one owner, partial payment, late usage, hold, reversal, replay and concurrent posting; verify no paid usage is re-billed, no new usage lost, no unrelated network affected. Example is not tariff or cash evidence.
+
+
+================================================================================
+47  Self-recovery, revisions and release readiness
+================================================================================
+
+47.01 Add bounded automatic retry/backoff for recoverable VPN reconnect, idempotent job retries, verified RADIUS runtime checks and failed backup upload retry. Never auto-reset RouterOS, broaden firewall, change local auth or reissue a payment to solve read errors; detect/review drift, exact approved plan and verified encrypted baseline/pre-change snapshots before any config write. Store tagged per-device revision metadata: desired/observed revision/hash, actor/job, date, authorized diff, verification, rollback evidence; reuse page-management and Connector records, do not store secrets or duplicate manager. Restore only approved owned scope and preserve owner edits, block conflict. Audit every automation, show ongoing/pending/failed, report exhaustion to operations center, no claim recovery without actual observation.
+
+47.02 Readiness dashboard is a read-only evidence projection for actual release/phase/step, exact SHA and environment: Linux Core/Release, trusted artifact, VPS/DNS/TLS, per-profile v6/v7 actual tests, local/central login, roaming/quotas/accounting/financial integrity, RBAC/security, backup/Drive restore RPO/RTO, pilot and production owner authorization. Columns requirement, applicable scope, environment, evidence ref, timestamp/SHA, VERIFIED/PARTIAL/BLOCKED/NOT AUTHORIZED/STALE, blocker/next step. Local/mocked proof cannot satisfy physical/prod requirement; invalidate or requalify stale evidence on changed SHA/config/target; no invented readiness percentage or automatic launch. Tests show missing Drive/hardware/CI blocks affected gate, safe retry under network failure, drift rollback and owner change preservation. No production actions without explicit approved scope.
+
+
+================================================================================
+48  Low-bandwidth UX, preferences and contextual help
+================================================================================
+
+48.01 Optimize existing Vue and router-local assets: audit bundle sizes and requests, lazy-load routes and long lists, use lightweight approved local fonts/images, paginate and debounce/abort stale queries, avoid full-page reload on mutation, minimize polling with bounded backoff and visibility awareness. Distinguish cached last confirmed data from current values, use honest stale/offline/error indicator and safe retry; do not cache credentials or private financial data in shared/public storage or allow offline mutations. Hotspot remains router-local, no mandatory external CDN. Measure under representative slow links and modest devices; do not invent numerical performance targets without baseline.
+
+48.02 Optional personal display preferences only: tile ordering/visibility of optional widgets, table optional columns, saved filters, light/dark theme and language. Use scoped user preferences or safe device-local non-sensitive state, reset defaults, logout isolation; never hide critical pending/security/financial warning, identity/action columns required for workflow, or change RBAC, data or commercial settings. Contextual help per screen (meaning of metrics, state definitions, expected inputs, errors, safe next action) localized and versioned, no secret instructions or arbitrary shell. Read-only partner preferences cannot mutate business data. Tests: slow link/timeout/reconnect, mobile keyboard/RTL, saved-filter isolation, required warning visible, no persisted secrets, help in both languages. Prioritize base functionality over cosmetic optional extras.
+
+
+================================================================================
+49  Future extensions and scope/authority safeguards
+================================================================================
+
+49.01 Record a future backlog, not a condition to finish approved release: optional coverage map based on owner-approved public locations (no precise private addresses or new paid map service); network reliability assessment from verified measurements, not subjective ranking; usage peak/capacity trends and storage forecasting with uncertainty labels; customizable reports with approved scoped columns; bulk device registration/maintenance with per-target consent, compatibility, canary, bounded concurrency and independent results; anomaly detection as explainable review signals, never automatic punishment/financial mutation; optional public coarse service-status page with no private device/tenant/financial data. Use existing modules, validate cost/privacy and obtain material scope approval before activation. No blocking essential release with unapproved extras.
+
+49.02 Authority clarification for all chapters: OD-20261221-RELEASE-ACCESS supersedes optional agent/customer login and partner business-data mutation proposals. Partner business portal remains read-only; profile/business change and enrollment requests may be handled by authorized admin or separately approved public/scoped process, not partner-admin permission. OD-20261221-STOCK-FUNDING governs issuance; no customer sale, checkout, recharge, refund or agent writes/access. The latest approved enhancement target is screen/projection/operational improvement within canonical requirements; no new canonical IDs, finance policy, production authorization, paid provider, or hardware acceptance. Preserve original UI intent, all v2.0 clauses, exact canonical bodies and required phase gates; where conflict exists the owner decision/mandatory source prevails. Mark future or materially undecided items explicitly and do not treat them as accepted runtime features.
+
+
+
+OWNER-REQUESTED v4.0 ENHANCEMENT INTEGRATION (2026-12-23, Asia/Aden)
+These eight targets refine implementation and verification of existing approved requirements. Chapters 50–57 are supplemental technical guidance, Chapter 58 is the execution/evidence contract, NOT new canonical steps. Preserve original v2.3 governing sources, owner decisions v1.2 and later dated decisions, 30 phases/91 logical parts/275 canonical IDs, direct prerequisites and required gates. No material commercial, architectural or authorization changes. Resolve any conflict or new policy/schema decision with owner before implementation. Prioritize safety-critical work; re-use existing services, APIs, UI and tests. Apply within each bounded authorized step only; earlier design hands off to owning implementation, later independent verification checks the real result. Existing accepted work gets evidence-based no-op or focused corrective PR, not a rewrite. No execution, payment, live-device, production, expenditure or test authorization implied by packaging.
+
+================================================================================
+50  Quota integrity and safe roaming
+================================================================================
+
+Use the existing authoritative MariaDB quota, voucher, reservation and session modules. Document the conservation rule for each finite allowance dimension using the approved model: issued/authorized allowance and permitted corrections must reconcile to accepted consumption, outstanding bounded reservation and available balance without double counting; show terminal/expired quantities distinctly. Never infer balance from payment, a cached UI or a RADIUS packet alone. A voucher has at most one active OR unresolved grant globally. A timeout, missing Stop, lost response, clock jump, reboot or VPN outage must not release an uncertain old reservation or authorize a second grant. Deduct only authenticated accepted upload/download deltas; preserve immutable raw observations, unique canonical session identity, per-device/boot context when supported, accepted-event idempotency and serving-network attribution. Apply deterministic transaction locks and bounded retry with idempotency on real InnoDB. Require local bounded enforcement, prompt Start/Stop, 300-second Interim-Update and safe confirmed handover; do not treat accounting interval as enforcement. Retain local egress and independent local cards. No unfunded authorization, deferred commercial plans, invented prices or new account requirement.
+Verification: build seeded, reproducible model/property scenarios against real persistence for two concurrent routers, duplicated/reordered/delayed accounting, lost Stop, disconnect timeout, counter rollover/reset, process restart, expiry and replay after restore. Assert conservation, one unresolved grant, no negative/duplicate deductions, no network misattribution, and safe local coexistence. Reconcile at a consistent watermark; display discrepancy and pending state, never silently repair. Physical v6/v7 enforcement is separately required.
+
+Canonical implementation/verification handoffs: 04.06, 05.04, 05.05, 07.02, 07.07, 12.01, 12.05, 12.02, 12.03, 12.04, 12.06, 12.07, 12.08, 12.09, 13.01, 13.02, 13.03, 13.04, 13.05, 13.06, 13.07, 13.08, 14.01, 14.02, 14.03, 14.04, 14.05, 14.06, 14.07, 14.09, 15.02, 15.03, 15.04, 15.05, 21.03, 23.03, 23.05, 24.08, 28.01, 28.02, 28.03, 28.04, 28.06. Exact per-step instructions in 05-SAFETY-AND-QUALIFICATION-MAP-v4.0.txt.
+
+================================================================================
+51  Independent read-only financial verification
+================================================================================
+
+Extend existing reconciliation, not a second ledger, billing authority or commercial policy. At a documented consistent cutoff (including stable source sequence and versions), independently recompute expected accepted usage attribution, entitlement, tariff/commission basis, exact decimal rounding, balanced journal, statement allocation, actual recorded payment allocation and remaining liability from authenticated source evidence and immutable historical versions. The verifier must not obtain its expected totals from the same calculated projection or call the same billing calculation for expected results; share only approved domain definitions, precision and immutable inputs. Use explicit network/partner/currency/period dimensions; no fictional sales, refunds, unused-allowance revenue or implied paid bytes. Compare journal debit/credit equality, source-to-posting cardinality, duplicates, missing lines, unapplied/unknown legacy allocation, late corrections and shared dashboard/statement projections. Emit a scoped exception with source IDs, expected/actual exact amounts, cutoff, version, difference, explanation and review state. Restrict review/export to authorized admin; partners see only authorized own-network read-only results. Never mutate journals, rates, balances, or post corrections from a verifier; authorized existing hold/reconciliation/correction process handles discrepancies, without blocking unrelated legitimate usage. No new approval role or payment mechanism. Re-run same snapshot deterministically; later usage gets a new cutoff.
+Verification: synthetic known-answer independent fixture and adversarial duplicate, dropped event, incorrect network, rounding boundary, tariff change, partial/full payment, held and reversed entry, cross-month and restored replay. Prove balanced journals, no double payout, no paid-byte assumption, unchanged historical records, no verifier writes and coherent projections. Document exact arithmetic and evidence; material policy ambiguity remains owner-decision-required.
+
+Canonical implementation/verification handoffs: 04.03, 04.06, 05.03, 05.05, 05.06, 05.09, 07.02, 07.07, 16.02, 16.03, 16.05, 16.06, 16.07, 16.08, 16.09, 17.01, 17.02, 17.03, 17.04, 17.05, 17.06, 17.07, 17.08, 17.09, 19.02, 19.04, 19.05, 19.06, 19.07, 19.08, 19.09, 19.10, 21.06, 22.03, 22.07, 23.06, 24.08, 28.06, 28.07. Exact per-step instructions in 05-SAFETY-AND-QUALIFICATION-MAP-v4.0.txt.
+
+================================================================================
+52  Controlled fault injection and real disaster recovery
+================================================================================
+
+Use disposable isolated Linux with representative synthetic data and actual MariaDB/FreeRADIUS/Compose where applicable. Prepare a versioned scenario manifest: initial state, fault location, bounded duration, expected invariant and recovery, exact release/config identity, timestamps, evidence and cleanup. Inject only authorized laboratory faults: application/worker crash around commit or event delivery, DB rollback/deadlock, network/VPN loss, duplicate/delayed accounting, missing Stop, low storage, unavailable backup provider, invalid/corrupt snapshot, migration interruption and source-host loss. Protect secrets and original data; no production injection, destructive live testing, or fake provider success. Verify idempotent retries, fail-closed new grants, durable accepted usage, correct uncertainty, independent local operation and no duplicate postings. Exercise actual encrypted full backup and off-host binlog recovery with independent key and verified chain; prove restored state by reconciliation and source-loss scenario, including consumed quota, active/unresolved grant, immutable ledger and late payment events. Measure RPO and RTO including reconciliation against existing <=15 min and <=60 min objectives; actual provider and representative restore proof required; local-only tests cannot certify Drive. Preserve existing 6h/20 snapshot defaults, verified replacement before deletion and no paid account without approval. Test upgrade/rollback with actual two eligible artifacts, migration failure and verified data recovery.
+Evidence: before/after database assertions, sanitized logs, release SHA/artifact hash, scenario seed, actual timestamps, failure/recovery result, no loss or duplicated spend beyond approved recovery boundary, no invented external proof. Keep actual failures and blockers. Schedule recurring isolated recovery rehearsal only within approved operations policy.
+
+Canonical implementation/verification handoffs: 04.09, 07.02, 07.05, 07.07, 07.08, 12.09, 13.06, 14.09, 23.05, 23.06, 23.07, 23.10, 24.01, 24.05, 24.06, 24.07, 24.08, 24.09, 24.10, 25.03, 25.04, 25.05, 25.08, 25.09, 25.10, 28.04, 28.09, 29.05. Exact per-step instructions in 05-SAFETY-AND-QUALIFICATION-MAP-v4.0.txt.
+
+================================================================================
+53  RouterOS v6/v7 independent capability qualification
+================================================================================
+
+Keep per-device exact version/build/model/architecture, adapter, transport, Hotspot profile, authentication modes and supported enforcement capability in sanitized qualification records. Verify official version-specific MikroTik, RFC 2865/2866/5176 and provided dictionary, FreeRADIUS config and actual packet semantics before commands or adapter selection. Use capability discovery and explicit allow-list; do not infer compatibility from major version or CHR alone; WireGuard where supported, validated compatible fallback for v6, no insecure fallback or open management/RADIUS exposure. Independently exercise real v6 and v7 devices/profile variants for actual authentication, accepted attributes, total upload/download bounded quota and time/validity, Interim-Update 300 seconds, Start/Stop, real Disconnect request/result/timeout, counter reset/rollover, secure tunnel reconnect, existing local cards, original pages and local egress. Use version-specific test matrix with unsupported/not-run/failed/verified state; unqualified hardware/profile cannot activate commercially or publish an unverified change. No new router commands guessed; document source revisions and tested script checksum.
+Evidence: lab actual FreeRADIUS and packet exchange distinguished from physical device traces; repeat independently per version with actual counters and reconciled usage. Record router model/version, anonymized device/profile ID, approved topology, observed outcomes, release SHA and limitations. Requalify affected capability after relevant firmware, profile or adapter changes.
+
+Canonical implementation/verification handoffs: 02.03, 04.07, 04.08, 06.04, 06.08, 07.05, 07.09, 10.03, 10.05, 10.08, 15.01, 15.02, 15.03, 15.04, 15.05, 15.06, 15.07, 15.08, 15.09, 15.10, 21.05, 23.05, 25.07, 27.03, 27.04, 27.05, 27.06, 27.07, 27.08, 27.09, 28.01, 28.02, 28.04, 28.05, 28.10. Exact per-step instructions in 05-SAFETY-AND-QUALIFICATION-MAP-v4.0.txt.
+
+================================================================================
+54  Advanced network diagnostics and evidence-driven incident triage
+================================================================================
+
+Extend existing Network Connector, Monitor, Support and operational metrics; no duplicate monitoring service. Build a scoped read-only diagnostic chain for reachability and last authenticated VPN handshake, management transport, RADIUS runtime/auth/accounting availability, latest verified NAS configuration revision, actual last accounting freshness, disconnect outcome, clock offset/uncertainty and service health. Distinguish measured unavailable, stale, unknown, blocked permission and not applicable; use authenticated probes, bounded timeouts/backoff, rate limit/concurrency and no broad scanning, arbitrary commands or credential collection. Correlate only evidence-backed causes with timestamp, network/device/profile/session ID, recent authorized changes and incident history; mark hypotheses explicitly, never infer outage from absence of traffic alone. Recommend scoped next checks; retry safe read-only operations, mutation only through existing approved plan/confirmation workflow. Show concise bilingual cause, evidence age, impact on unified vs local access, related incident and status; protect private partner data. Sanitize diagnostic exports by allow-list, remove credentials, tunnel private keys, voucher secrets, personal identifiers and unneeded addresses; log access.
+Verification: stale/empty/delayed samples, tunnel reachable but RADIUS unavailable, no sessions vs delayed events, mismatched revision, ambiguous cause, concurrent diagnostics, unauthorized direct API, redaction and slow-link UI. Ensure measurements do not create customer sessions, consume allowance or post money; synthetic protocol probes only with isolated test identity/authorization.
+
+Canonical implementation/verification handoffs: 04.07, 04.09, 10.06, 10.07, 10.08, 13.07, 14.08, 15.08, 21.01, 21.07, 21.08, 21.10, 21.11, 22.01, 22.08, 23.07, 24.01, 24.02, 24.03, 24.04, 24.09, 26.08, 27.08, 28.08, 28.09. Exact per-step instructions in 05-SAFETY-AND-QUALIFICATION-MAP-v4.0.txt.
+
+================================================================================
+55  Configuration drift with scoped and reversible resolution
+================================================================================
+
+Use the existing Connector and immutable original baseline/pre-change backup. Capture only qualified allow-listed platform-owned or dependent settings (per-device NAS identity, approved tunnel/RADIUS, managed button/assets/profile binding, required local coexistence dependencies). Normalize semantically relevant fields by adapter/version; exclude volatile metrics, ordering noise and plaintext secrets. Store protected baseline/desired revision and verified observed revision/hash/time with scoped diff and provenance; original local page/settings remain a distinct protected baseline. Never equate a saved desired configuration with observed device state. Detect drift through authorized bounded reads after onboarding/change/reconnect and approved periodic check. Distinguish intentional local owner change, approved pending deployment, unknown/unreachable, platform-affecting drift and unsupported parse. Do not overwrite local settings, route Internet centrally, auto-repair or expose raw secrets; disallow publish/activation if an applicable hard qualification gate no longer holds. Present redacted before/after diff, affected capability and actionable verification plan; remediation requires authorization, fresh validated preflight, verified encrypted backup, exact target/diff and scoped apply, readback and local/unified regression, safe rollback on failure.
+Verification: benign volatile variation not incident, material change detected, no false healthy on missing sample, stale/changed plan rejected, cross-device confusion rejected, backup/rollback failure visible and scoped. No source overwrite or live mutation as a diagnostic.
+
+Canonical implementation/verification handoffs: 04.05, 04.07, 05.07, 10.03, 10.05, 10.06, 10.08, 15.07, 21.05, 21.08, 21.10, 21.11, 22.08, 23.07, 24.02, 25.07, 27.04, 27.09, 28.05, 28.09. Exact per-step instructions in 05-SAFETY-AND-QUALIFICATION-MAP-v4.0.txt.
+
+================================================================================
+56  Guided secure MikroTik enrollment and repair
+================================================================================
+
+Extend one shared Network Connector and existing admin onboarding. Wizard: authorized partner/network/router selection -> collision-safe per-device identity/address allocation -> capability discovery/version-specific VPN plan -> generate minimal device-specific terminal artifact with scoped expiring bootstrap material -> secure delivery to authorized operator without logging secrets -> operator explicitly applies only with live authorization -> verify authenticated identity/tunnel and desired vs observed revision -> inspect original Hotspot/local auth/files/profile -> verified encrypted original backup -> show exact redacted patch and consent -> staged apply and readback -> actual local/unified tests and per-version qualification -> authorized activation only after all gates. Never use generic untested scripts, overwrite WAN/local routes, share secrets among devices, accept public RADIUS/admin ports, embed long-lived secrets in downloadable/logged text, or silently configure a device merely because enrolled. Securely rotate/revoke bootstrap material, protect repeated enrollment, reject replay/expired/foreign token and identity/profile/address collision. Resumable state and bounded retries distinguish prepared, waiting operator, connected, discovered, backed up, pending consent, applied, verified, failed/rollback and qualified; lost response must read back exact revision before retry. No partner business mutation or agent/customer account under release-access decision; authorized admin operates and approved out-of-band operator applies. No vendor API command until verified against exact device/official docs/lab.
+Verification: v6/v7 adapters, CGNAT/reconnection, expired/replayed token, duplicate enrollment, partial upload/apply, wrong device, no backup, local customization, lost acknowledgement, unauthorized role and only actual readback can advance status. Record rendered artifact digest/version without sensitive content, outcome and evidence; if lab/operator unavailable remain pending.
+
+Canonical implementation/verification handoffs: 04.07, 05.02, 10.01, 10.02, 10.03, 10.04, 10.05, 10.06, 10.08, 15.06, 15.07, 15.09, 21.01, 21.05, 21.10, 21.11, 23.07, 25.07, 26.06, 27.03, 27.04, 27.05, 27.06, 27.08, 27.09, 28.05. Exact per-step instructions in 05-SAFETY-AND-QUALIFICATION-MAP-v4.0.txt.
+
+================================================================================
+57  Security and least-privilege authorization
+================================================================================
+
+Apply existing RBAC, tenant membership and current RELEASE-ACCESS/STOCK-FUNDING rules to all eight enhancements. Maintain only approved admin and read-only partner authenticated layers; guest voucher status separate, deferred agent/customer access disabled with existing tokens rejected. Build action/role/tenant/target matrix covering read diagnostics, redacted export, enrollment, configuration preview/apply/restore, key rotation, audit, settlement, backup/restore and financial exception review. Enforce server-side every endpoint, job, export, event and object reference; scope rechecked on execution, deny by default. Use existing MFA/re-auth and explicit scoped confirmation for sensitive actions; if temporary support permissions are needed only within approved roles and owner-approved lifetime, automatically expire/revoke and audit, no invented role or persistent escalation. Protect secrets using approved references/encryption, rotate per-device credentials with safe staged verification and rollback, invalidate revoked tokens/sessions, avoid plaintext artifacts/public links, rate-limit authenticated probes and guest validation. Redact logs/diagnostic exports; separate recovery keys; audit actor, scope, reason, version, outcome and evidence without secrets. Prevent arbitrary shell, SSRF, direct Docker access, cross-tenant enumeration, CSRF, injection, unsafe template/file paths and replay; no remote mutation without consent or paid provider.
+Verification: negative permission matrix including direct API/object/job/export, partner read-only, revoked membership/token during queued job, MFA/confirmation, duplicate/replayed requests, stale preview, secret redaction, tenant isolation and unchanged local voucher access. Include focused automated regression after each correction and verified exact-SHA CI; no gate bypass.
+
+Canonical implementation/verification handoffs: 04.04, 04.05, 04.09, 05.07, 07.06, 09.01, 09.02, 09.03, 09.04, 09.05, 09.06, 09.07, 09.08, 09.09, 10.04, 10.05, 10.08, 21.01, 21.02, 21.03, 21.05, 21.06, 21.07, 21.08, 21.10, 21.11, 22.07, 23.04, 23.07, 24.02, 24.06, 25.02, 25.04, 26.05, 26.06, 26.07, 27.04, 28.07, 29.04. Exact per-step instructions in 05-SAFETY-AND-QUALIFICATION-MAP-v4.0.txt.
+
+================================================================================
+58  Execution and independent evidence contract
+================================================================================
+58.01 Before an authorized change, inspect the exact repository main SHA, AGENTS, statuses, candidate, phase overview, actual contracts, prior accepted evidence, applicable primary sources and exact versions. Derive a focused trace row from chapter -> approved requirement -> canonical step -> actual file/API/module -> test -> evidence. Do not create new roadmap IDs or substitute a UI mock for backend proof.
+58.02 For each chapter verify real data ownership and permissions, positive/negative/boundary/concurrent/error recovery and regression of working functions. Separate lab/simulation, actual MariaDB/FreeRADIUS, verified provider and physical v6/v7/production evidence. Seed reproducible tests; record expected and actual, status, timestamps, source SHA/PR/CI/artifact hash, real provider/device data redacted, limits and operator authorization. If no evidence, show pending/blocked, not pass. Qualify only tested scope.
+58.03 From Phase 07 run Linux Core and Linux Release concurrently; required tests precede final packaging, verify artifacts and exact candidate checks, current main integration, protections and reviews before merge; verify merged SHA and main checks. Automatically retest focused changes, no fake success or excessive duplicated tests. Do not move to downstream closure with unmet required gate. UI English/Arabic RTL/LTR, English digits, actual backend state, stale/unknown/error feedback, no inactive placeholders masquerading as real. Owner-approved provider and device/field evidence is still required.
+58.04 Finish with scoped evidence, actual defect resolution or documented blocker, no new mandatory report outside canonical records. Treat any new operational procedure that needs material policy, privileged action, provider or cost as approval-gated. No direct customer purchase, recharge, checkout, refund, agent access, new account requirement or new commercial rate; preserve local egress, local vouchers and protected historical evidence.

@@ -1,0 +1,21 @@
+{
+  "before_cases": 108,
+  "after_cases": 109,
+  "before_assertions": 659,
+  "after_assertions": 679
+}
+TEST_EVIDENCE_PASS (counts only; inspect source, isolation and timings separately)
+{
+  "before_cases": 108,
+  "after_cases": 109,
+  "before_assertions": 659,
+  "after_assertions": 679
+}
+TEST_EVIDENCE_PASS (counts only; inspect source, isolation and timings separately)
+{
+  "before_cases": 108,
+  "after_cases": 109,
+  "before_assertions": 659,
+  "after_assertions": 679
+}
+TEST_EVIDENCE_PASS (counts only; inspect source, isolation and timings separately)

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات إدارة حساب وصلاحيات موظف | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى محرر الحساب</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-xl flex flex-col gap-lg">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-on-surface">حالات إدارة حساب وصلاحيات موظف</h1>
+        <p class="font-body text-body-sm text-text-secondary">
+          حالات التحقق من الخادم، منع تصعيد الصلاحيات، وحماية آخر مدير عام نشط • <span class="tabular-nums" dir="ltr">2026-12-23 21:05:00 Asia/Aden</span>
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <!-- Pending Mutation State -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قيد التنفيذ (Pending)</span>
+            <span class="font-label text-label-sm text-text-secondary">بانتظار رد الخادم</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">جاري حفظ تعديلات الدور ونطاق الشبكات</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">يتم التحقق من صلاحيات النطاق وتسجيل العملية في سجل التدقيق قبل اعتماد التغيير.</p>
+          <div class="flex flex-col gap-xs animate-pulse">
+            <div class="h-10 bg-surface-canvas rounded border border-border"></div>
+            <div class="h-10 bg-surface-canvas rounded border border-border"></div>
+          </div>
+        </section>
+
+        <!-- Escalation / Last Admin Blocked -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">محجوب أمنياً (Blocked)</span>
+            <span class="font-label text-label-sm text-text-secondary">حماية الهوية</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">لا يمكن تعطيل آخر مدير عام أو إضعاف MFA</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">تم رفض الطلب من الخادم: يجب وجود مدير عام نشط واحد على الأقل مع تفعيل التحقق متعدد العوامل.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">مراجعة الحساب</a>
+          </div>
+        </section>
+
+        <!-- Permission Denied -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">رفض الصلاحية (403)</span>
+            <span class="font-label text-label-sm text-text-secondary">RBAC + Scope</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">ليس لديك صلاحية تعديل هذا الموظف</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">حساب الموظف يتبع نطاق شبكة أو دور أعلى من صلاحياتك الحالية في المستأجر.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">العودة إلى مستخدمي الإدارة</a>
+          </div>
+        </section>
+
+        <!-- Verified Success -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">تم التحقق والاعتماد</span>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">AUD-88412</span>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface text-balance">تم تحديث الحساب والنطاقات بنجاح</h2>
+          <p class="font-body text-body-sm text-text-secondary text-balance">تم اعتماد التغييرات من الخادم وتوثيقها في سجل التدقيق برقم مرجعي <span class="tabular-nums" dir="ltr">AUD-88412</span>.</p>
+          <div>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">عرض سجل التدقيق</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

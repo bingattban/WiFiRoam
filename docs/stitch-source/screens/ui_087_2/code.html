@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>جدولة النسخ الاحتياطي — الجوال | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm min-w-0">
+        <a aria-label="العودة إلى النسخ الاحتياطي" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface shrink-0" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+        <div class="min-w-0">
+          <div class="font-title text-title-sm text-on-surface truncate">جدولة النسخ الاحتياطي</div>
+          <div class="font-label text-label-sm text-text-secondary truncate" dir="ltr">2026-12-23 20:30 Asia/Aden</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-xs shrink-0">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="الإشعارات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <nav aria-label="أقسام النسخ الاحتياطي" class="flex items-center gap-xs border-b border-border overflow-x-auto">
+        <a class="inline-flex items-center min-h-[44px] px-sm border-b-2 border-transparent text-text-secondary font-label text-label-sm whitespace-nowrap" aria-disabled="true">نظرة عامة</a>
+        <a class="inline-flex items-center min-h-[44px] px-sm border-b-2 border-transparent text-text-secondary font-label text-label-sm whitespace-nowrap" aria-disabled="true">Drive</a>
+        <a aria-current="page" class="inline-flex items-center min-h-[44px] px-sm border-b-2 border-primary text-primary font-label text-label-sm whitespace-nowrap" aria-disabled="true">الجدولة</a>
+        <a class="inline-flex items-center min-h-[44px] px-sm border-b-2 border-transparent text-text-secondary font-label text-label-sm whitespace-nowrap" aria-disabled="true">سجل المهام</a>
+      </nav>
+
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <h1 class="font-title text-title-sm text-on-surface">إعدادات الجدولة المعتمدة</h1>
+          <span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">محقّق</span>
+        </div>
+
+        <div class="flex flex-col gap-md" data-stitch-element="form">
+          <div class="flex flex-col gap-1">
+            <label for="m-interval" class="font-label text-label-md text-on-surface">1. الفاصل الزمني</label>
+            <select id="m-interval" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+              <option selected>كل 6 ساعات (6h)</option>
+              <option>كل 12 ساعة (12h)</option>
+              <option>كل 24 ساعة (24h)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="m-cap" class="font-label text-label-md text-on-surface">2. حد النسخ الكاملة المحقّقة</label>
+            <input id="m-cap" type="number" dir="ltr" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface tabular-nums" disabled>
+            <span class="font-body text-body-sm text-text-secondary">لكل وجهة (محلي + Drive)</span>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="m-next" class="font-label text-label-md text-on-surface">3. التشغيل القادم والمنطقة الزمنية</label>
+            <input id="m-next" type="text" readonly dir="ltr" class="h-11 rounded border border-border bg-surface-canvas px-sm text-body-sm text-on-surface tabular-nums" disabled>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="m-policy" class="font-label text-label-md text-on-surface">4. سياسة النسخ المحلي والخارجي</label>
+            <select id="m-policy" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+              <option selected>محلي إلزامي دائماً + رفع Google Drive</option>
+              <option>محلي إلزامي فقط</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="m-binlog" class="font-label text-label-md text-on-surface">5. هدف حماية السجل الثنائي (Binlog)</label>
+            <input id="m-binlog" type="number" dir="ltr" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface tabular-nums" disabled>
+            <span class="font-body text-body-sm text-text-secondary">900 ثانية (15 دقيقة)</span>
+          </div>
+
+          <div class="rounded-lg border border-border bg-status-info p-sm flex items-start gap-sm text-on-status-info">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true"></i>
+            <p class="font-body text-body-sm">تنبيه التحقق قبل التقليم: لا تُحذف أي نسخة قبل التحقق من وجود بديل محقّق.</p>
+          </div>
+
+          <div class="flex flex-col gap-sm pt-sm border-t border-border">
+            <button type="button" class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>
+              <i data-lucide="check-circle-2" class="w-4 h-4" aria-hidden="true"></i>
+              <span>معاينة ثم حفظ الإعداد المعتمد</span>
+            </button>
+            <button type="button" class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>
+              <span>استعادة الافتراضي المعتمد</span>
+            </button>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+              إلغاء
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

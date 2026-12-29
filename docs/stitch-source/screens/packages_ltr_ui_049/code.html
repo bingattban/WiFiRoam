@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Packages | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin primary navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Cards</span>
+          </a>
+          <a data-stitch-href="#sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a data-stitch-href="#finance" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a data-stitch-href="#hotspot" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">5</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-1">
+          <span class="font-label text-label-sm text-text-secondary">Approved Stock &amp; Packages</span>
+          <span class="font-label text-label-sm text-text-muted tabular-nums">SAMPLE • PKG-CATALOG</span>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex flex-wrap items-center gap-md">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Back to Operations</span>
+            </a>
+            <nav aria-label="Breadcrumb" class="flex items-center gap-xs font-label text-label-sm text-text-secondary">
+              <a class="hover:text-on-surface" aria-disabled="true">Admin</a>
+              <span>/</span>
+              <a class="hover:text-on-surface" aria-disabled="true">Unified Cards</a>
+              <span>/</span>
+              <span class="text-on-surface">Packages</span>
+            </nav>
+          </div>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-23 19:07 Asia/Aden</span>
+        </div>
+
+        <div class="flex flex-wrap items-start justify-between gap-md">
+          <div class="flex flex-col gap-xs max-w-3xl">
+            <h1 class="font-headline text-headline-lg text-on-surface">Packages</h1>
+            <p class="font-body text-body-md text-text-secondary text-pretty">
+              Manage unified card package catalog versions, data quotas, connected time, and up/down speeds, with prospective retirement that leaves previously issued cards untouched.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-sm">
+            <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+              <i data-lucide="ticket" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Issue Voucher / Batch</span>
+            </a>
+            <a data-stitch-href="#ui-050-package-editor" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" aria-disabled="true">
+              <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Add Package</span>
+            </a>
+          </div>
+        </div>
+
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-md" aria-label="Commercial policy">
+          <div class="flex items-start gap-sm">
+            <i data-lucide="info" class="w-5 h-5 text-on-status-info shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-label-md text-on-surface">Approved Commercial Models</span>
+              <p class="font-body text-body-sm text-text-secondary">
+                Time-only and open commercial models are disabled by current policy. Unlimited speed is configured independently from unlimited data quota.
+              </p>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-xs px-sm py-1 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">
+            <i data-lucide="lock" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>Time-Only / Open Commercial: Disabled</span>
+          </span>
+        </section>
+
+        <!-- Filters Toolbar -->
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm" aria-label="Filter packages">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-md items-end" data-stitch-element="form">
+            <div class="md:col-span-4 flex flex-col gap-xs">
+              <label for="ltr-search" class="font-label text-label-md text-on-surface">Search name or code</label>
+              <input id="ltr-search" type="search" placeholder="Search Arabic or English name..." class="w-full h-11 px-md rounded border border-border-strong bg-surface text-on-surface text-body-md" disabled>
+            </div>
+            <div class="md:col-span-2 flex flex-col gap-xs">
+              <label for="ltr-status" class="font-label text-label-md text-on-surface">Status</label>
+              <select id="ltr-status" class="h-11 px-md rounded border border-border-strong bg-surface text-on-surface text-body-md" disabled>
+                <option>All statuses</option>
+                <option>Active</option>
+                <option>Retired prospectively</option>
+              </select>
+            </div>
+            <div class="md:col-span-3 flex flex-col gap-xs">
+              <label for="ltr-model" class="font-label text-label-md text-on-surface">Model</label>
+              <select id="ltr-model" class="h-11 px-md rounded border border-border-strong bg-surface text-on-surface text-body-md" disabled>
+                <option>All allowed models</option>
+                <option>Data + Calendar validity</option>
+                <option>Data + Connected time</option>
+                <option disabled>Time-only (Disabled)</option>
+                <option disabled>Open commercial (Disabled)</option>
+              </select>
+            </div>
+            <div class="md:col-span-2 flex flex-col gap-xs">
+              <label for="ltr-version" class="font-label text-label-md text-on-surface">Version</label>
+              <select id="ltr-version" class="h-11 px-md rounded border border-border-strong bg-surface text-on-surface text-body-md" disabled>
+                <option>Latest only</option>
+                <option>All versions</option>
+              </select>
+            </div>
+            <div class="md:col-span-1 flex items-center justify-end">
+              <button type="reset" class="w-full min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Reset</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Packages Table -->
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden" aria-label="Packages table">
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead class="bg-surface-canvas border-b border-border">
+                <tr class="font-label text-label-md text-text-secondary">
+                  <th scope="col" class="py-md px-md text-start font-medium">Bilingual Name</th>
+                  <th scope="col" class="py-md px-md text-start font-medium">Data Limit</th>
+                  <th scope="col" class="py-md px-md text-start font-medium">Calendar Validity</th>
+                  <th scope="col" class="py-md px-md text-start font-medium">Connected Time</th>
+                  <th scope="col" class="py-md px-md text-start font-medium">Up / Down Speed</th>
+                  <th scope="col" class="py-md px-md text-start font-medium">Version / Effective</th>
+                  <th scope="col" class="py-md px-md text-start font-medium">Issue Count</th>
+                  <th scope="col" class="py-md px-md text-end font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm text-on-surface">
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="flex flex-col gap-0.5">
+                      <div class="flex items-center gap-xs">
+                        <span class="font-label text-label-md text-on-surface">Daily Roam 1GB</span>
+                        <span class="px-1.5 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">Active</span>
+                      </div>
+                      <span class="text-text-secondary">باقة التجوال اليومية 1 جيجا • PKG-DAY-1G</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md tabular-nums">
+                    <div class="font-label text-on-surface">1,073,741,824 bytes</div>
+                    <div class="text-text-secondary">1 GB</div>
+                  </td>
+                  <td class="py-md px-md tabular-nums">1 day (24h)</td>
+                  <td class="py-md px-md tabular-nums">21,600 s</td>
+                  <td class="py-md px-md tabular-nums">2 / 10 Mbps</td>
+                  <td class="py-md px-md tabular-nums">
+                    <div class="font-label text-on-surface">v3</div>
+                    <div class="text-text-secondary">2026-12-01 00:00</div>
+                  </td>
+                  <td class="py-md px-md tabular-nums font-label">4,820</td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center justify-end gap-xs">
+                      <a data-stitch-href="#ui-051-package-version-history" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Versions</a>
+                      <a data-stitch-href="#ui-050-package-editor" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Edit as New Version</a>
+                      <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-danger hover:bg-status-danger font-label text-label-sm" disabled>Retire Prospectively</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="flex flex-col gap-0.5">
+                      <div class="flex items-center gap-xs">
+                        <span class="font-label text-label-md text-on-surface">Business Fast 5GB</span>
+                        <span class="px-1.5 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">Active</span>
+                      </div>
+                      <span class="text-text-secondary">باقة الأعمال السريعة 5 جيجا • PKG-BIZ-5G</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md tabular-nums">
+                    <div class="font-label text-on-surface">5,368,709,120 bytes</div>
+                    <div class="text-text-secondary">5 GB (Capped quota)</div>
+                  </td>
+                  <td class="py-md px-md tabular-nums">7 days</td>
+                  <td class="py-md px-md tabular-nums">86,400 s</td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex px-1.5 py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">Unlimited Speed</span>
+                  </td>
+                  <td class="py-md px-md tabular-nums">
+                    <div class="font-label text-on-surface">v2</div>
+                    <div class="text-text-secondary">2026-11-15 00:00</div>
+                  </td>
+                  <td class="py-md px-md tabular-nums font-label">1,945</td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center justify-end gap-xs">
+                      <a data-stitch-href="#ui-051-package-version-history" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Versions</a>
+                      <a data-stitch-href="#ui-050-package-editor" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Edit as New Version</a>
+                      <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-danger hover:bg-status-danger font-label text-label-sm" disabled>Retire Prospectively</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md">
+                    <div class="flex flex-col gap-0.5">
+                      <div class="flex items-center gap-xs">
+                        <span class="font-label text-label-md text-on-surface">Monthly Open Quota 4M</span>
+                        <span class="px-1.5 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">Active</span>
+                      </div>
+                      <span class="text-text-secondary">الباقة الشهرية المفتوحة 4 ميجا • PKG-MON-4M</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md">
+                    <span class="inline-flex px-1.5 py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">Unlimited Quota</span>
+                  </td>
+                  <td class="py-md px-md tabular-nums">30 days</td>
+                  <td class="py-md px-md text-text-secondary">Unbounded (within validity)</td>
+                  <td class="py-md px-md tabular-nums">1 / 4 Mbps (Capped)</td>
+                  <td class="py-md px-md tabular-nums">
+                    <div class="font-label text-on-surface">v1</div>
+                    <div class="text-text-secondary">2026-10-01 00:00</div>
+                  </td>
+                  <td class="py-md px-md tabular-nums font-label">612</td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center justify-end gap-xs">
+                      <a data-stitch-href="#ui-051-package-version-history" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Versions</a>
+                      <a data-stitch-href="#ui-050-package-editor" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Edit as New Version</a>
+                      <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-danger hover:bg-status-danger font-label text-label-sm" disabled>Retire Prospectively</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="px-md py-md border-t border-border flex flex-wrap items-center justify-between gap-sm">
+            <span class="font-body text-body-sm text-text-secondary tabular-nums">Showing 1–3 of 14 approved packages (SAMPLE)</span>
+            <div class="flex items-center gap-xs">
+              <button type="button" disabled class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary cursor-not-allowed font-label text-label-sm">Previous</button>
+              <span class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-primary bg-primary-soft text-on-primary-soft font-label text-label-sm tabular-nums">1</span>
+              <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Next</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

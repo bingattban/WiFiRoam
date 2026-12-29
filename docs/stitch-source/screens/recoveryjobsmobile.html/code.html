@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>وظائف إعادة الاتصال والاستعادة — جوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+        <a class="flex items-center gap-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-xs">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="التنبيهات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+      </div>
+    </header>
+
+    <div id="mobile-nav-drawer" hidden class="bg-surface border-b border-border p-lg flex flex-col gap-xs">
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded text-text-secondary" aria-disabled="true">لوحة التحكم</a>
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">الشركاء والشبكات</a>
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded text-text-secondary" aria-disabled="true">التنبيهات والعمليات</a>
+    </div>
+
+    <main class="flex-1 min-w-0 p-lg flex flex-col gap-lg">
+      <div class="flex flex-col gap-sm">
+        <a class="inline-flex w-fit items-center gap-1 min-h-[44px] font-label text-label-sm text-text-secondary hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span data-design-text-token="label-sm">العودة إلى تفاصيل الجهاز</span>
+        </a>
+
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">وظائف إعادة الاتصال والاستعادة</h1>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">آخر رصد: <span dir="ltr" class="tabular-nums">2026-12-23 14:25 (Asia/Aden)</span> • <span dir="ltr">SAMPLE</span></p>
+        </div>
+
+        <div class="flex flex-col gap-sm pt-xs">
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">تحديث</span>
+          </button>
+          <div class="grid grid-cols-2 gap-sm">
+            <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">تشخيص الشبكة</a>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">مركز العمليات</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stacked Job Cards -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">قائمة الوظائف</h2>
+
+        <article class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">إعادة ربط النفق المدار</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm" data-design-text-token="label-sm">قيد الانتظار</span>
+          </div>
+          <dl class="grid grid-cols-2 gap-sm font-body text-body-sm">
+            <div><dt class="font-label text-label-sm text-text-secondary">الهدف</dt><dd class="text-on-surface tabular-nums" dir="ltr">Router A</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">المحاولة / التراجع</dt><dd class="text-on-surface tabular-nums">2 / 5 (120s)</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">التشغيل القادم</dt><dd class="text-text-secondary tabular-nums" dir="ltr">14:28</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">آخر رصد</dt><dd class="text-text-secondary tabular-nums" dir="ltr">14:25</dd></div>
+          </dl>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>إلغاء آمن</button>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">استعادة إعداد معتمد</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm" data-design-text-token="label-sm">استنفد المحاولات</span>
+          </div>
+          <dl class="grid grid-cols-2 gap-sm font-body text-body-sm">
+            <div><dt class="font-label text-label-sm text-text-secondary">الهدف</dt><dd class="text-on-surface tabular-nums" dir="ltr">Router B</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">المحاولة</dt><dd class="text-on-surface tabular-nums">5 / 5</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">التشغيل القادم</dt><dd class="text-text-secondary">—</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">آخر رصد</dt><dd class="text-text-secondary tabular-nums" dir="ltr">not observed</dd></div>
+          </dl>
+          <div class="grid grid-cols-2 gap-sm">
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>إعادة المحاولة</button>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">فتح الحادثة</a>
+          </div>
+        </article>
+      </section>
+
+      <!-- Timeline & Related Incident -->
+      <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">الخط الزمني والحوادث المرتبطة</h2>
+        <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">قراءة استباقية (Readback) — <span dir="ltr" class="tabular-nums">14:25</span></span>
+          <span class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">تعذر تأكيد استقرار النفق؛ مجدول للمحاولة 3.</span>
+        </div>
+        <div class="p-md rounded-lg bg-status-warning border border-border flex flex-col gap-1">
+          <span class="font-label text-label-sm text-on-status-warning tabular-nums" dir="ltr" data-design-text-token="label-sm">INC-9042</span>
+          <span class="font-body text-body-sm text-on-status-warning" data-design-text-token="body-sm">انقطاع متكرر لنفق الإدارة على Router A.</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

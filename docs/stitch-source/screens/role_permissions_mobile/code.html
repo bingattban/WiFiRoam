@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مصفوفة الأدوار والصلاحيات — الجوال | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm min-w-0">
+        <a aria-label="العودة" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface shrink-0" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+        <div class="min-w-0">
+          <div class="font-title text-title-sm text-on-surface truncate">مصفوفة الأدوار والصلاحيات</div>
+          <div class="font-label text-label-sm text-text-secondary truncate tabular-nums" dir="ltr">2026-12-23 21:10 Asia/Aden</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-xs shrink-0">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <label for="m-role-select" class="font-label text-label-sm text-on-surface">الدور المحدد</label>
+        <select id="m-role-select" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface" disabled>
+          <option selected>مدير عمليات (دور فعلي معتمد)</option>
+          <option>مدير عام (دور فعلي معتمد)</option>
+          <option>مدير مالي (دور فعلي معتمد)</option>
+          <option>مجموعة مقترحة (غير مفعّلة)</option>
+        </select>
+        <label for="m-scope-select" class="font-label text-label-sm text-on-surface">نطاق الشبكة</label>
+        <select id="m-scope-select" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface" disabled>
+          <option selected>عدن الرئيسي (NET-101)</option>
+          <option>المنصورة (NET-104)</option>
+        </select>
+        <div class="flex flex-wrap gap-xs pt-xs">
+          <span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">دور فعلي</span>
+          <span class="inline-flex px-2 py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">الرفض الافتراضي مفعّل</span>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-sm">
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface">الشبكات والأجهزة</span>
+            <span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span>
+          </div>
+          <div class="font-label text-label-sm text-text-secondary">قراءة • إنشاء • تعديل • تصدير • تنفيذ (بتأكيد)</div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface">الكروت الموحدة</span>
+            <span class="inline-flex px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسموح</span>
+          </div>
+          <div class="font-label text-label-sm text-text-secondary">قراءة • إنشاء • تصدير (بدون تعديل أو اعتماد)</div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface">المالية والتسويات</span>
+            <span class="inline-flex px-2 py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض</span>
+          </div>
+          <div class="font-label text-label-sm text-text-secondary">مقتصر على الدور المالي والمدير العام فقط</div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface">بوابة الشركاء</span>
+            <span class="inline-flex px-2 py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">قراءة فقط</span>
+          </div>
+          <div class="font-label text-label-sm text-text-secondary">محظور: الكتابة التجارية أو دخول الوكلاء</div>
+        </article>
+      </section>
+
+      <section class="flex flex-col gap-sm pt-xs">
+        <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">الانتقال إلى محرر موظف</a>
+        <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">عرض سجل التدقيق</a>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

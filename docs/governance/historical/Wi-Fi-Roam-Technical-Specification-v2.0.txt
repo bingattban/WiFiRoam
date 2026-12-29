@@ -1,0 +1,1624 @@
+================================================================================
+                         Wi-Fi Roam | تجوال واي فاي
+                PROJECT CONCEPT AND TECHNICAL SPECIFICATION
+================================================================================
+Document version : 2.0 (A13 correction; C-series governance alignment)
+Document date    : 2026-12-19
+Document status  : Owner-approved project concept and technical decisions A01-A46
+                   (implementation, field validation and remaining parameters pending)
+Repository name  : wifi-roam
+Repository type  : Public GitHub repository
+Document language: English (official Arabic brand retained)
+Product type     : Centralized cloud-based Wi-Fi roaming and settlement platform
+Development model: AI-assisted, mobile-managed, incremental development
+Deployment model : Initially one self-hosted cloud server; provider selected later
+Companions       : Wi-Fi-Roam-Master-Development-Roadmap-v2.0.txt (30 phases, 00-29)
+                   Wi-Fi-Roam-Mandatory-AI-Development-Rules-v2.0.txt (38 rules, four appendices)
+Revision scope   : Approved A-series technical scope unchanged; cross-document
+                   alignment with approved B/C decisions on 2026-12-19.
+================================================================================
+
+TABLE OF CONTENTS
+
+00. Project concept, objectives and implementation principles
+01. Approved core technical components
+02. Project-specific software components
+03. Mobile-based development and AI-led GitHub workflow
+04. Code quality assurance and testing
+05. Security and protection
+06. Quota, usage and session management
+07. Financial and accounting system
+08. Monitoring, backup and recovery
+09. User interface components
+10. Approved dashboards and portals
+11. Complete technical architecture
+12. Implementation roadmap and release gates
+13. Decisions requiring approval and reference projects
+14. Owner decision register and requirements traceability (A01-A46)
+
+================================================================================
+00. PROJECT CONCEPT, OBJECTIVES AND IMPLEMENTATION PRINCIPLES
+================================================================================
+
+0.1 Product vision
+
+Wi-Fi Roam is a centralized platform that enables independent Wi-Fi hotspot
+networks, primarily operating with MikroTik RouterOS devices, to accept a common
+Internet voucher. A customer can purchase a Wi-Fi Roam voucher and use its
+remaining data allowance, connection time and validity across participating
+networks. Each network continues to provide Internet access through its own
+local Internet connection and must retain independent operation of its existing
+local voucher system. Participating networks may already use paid cards and/or
+locally granted free credits; Wi-Fi Roam is an additional service, not a
+replacement or a compulsory migration of local customers or balances.
+
+The cloud platform controls shared voucher authorization, quota accounting,
+session records, partner-specific usage reports and financial settlements. It
+does not carry ordinary customer Internet traffic through the cloud server.
+
+The initial roaming experience means re-authentication on another participating
+hotspot with the same remaining entitlement. It does not promise seamless
+Layer 2 roaming, uninterrupted IP sessions or automatic Wi-Fi association.
+
+Owner-approved scope: support RouterOS v6 and v7 without compulsory upgrades;
+support many independent partners, networks and routers; permit direct voucher
+use without registration or a customer account; enforce one voucher, one
+concurrent user/session and one network at any moment. The customer can
+re-authenticate on another participating network after the previous grant is
+safely resolved. Local vouchers and local customer accounts are unaffected.
+
+0.2 Example of the business process
+
+A customer purchases a unified 10 GB voucher:
+
+  Network       Consumed         Remaining         Credited usage
+  A              3 GB             7 GB              3 GB
+  B              2 GB             5 GB              2 GB
+  C              5 GB             0 GB              5 GB
+  D              0 GB             0 GB              0 GB (access rejected)
+
+The platform records the verified usage against the network that delivered the
+service. Each partner receives financial credit according to its approved tariff
+or revenue-sharing agreement. Once the voucher has no remaining data or time,
+or has expired, the platform must reject new sessions and enforce the applicable
+limit on active sessions. The example assumes sequential, successfully reconciled
+sessions; real network interruptions require the policies in Section 06.
+
+0.3 Business and operational requirements
+
+- Centralized administration of partners, networks, routers, customers and guest voucher users,
+  packages, vouchers, promotional allowances, sessions and financial records.
+- Each partner may own multiple networks, each containing multiple routers.
+  Device identity, partner ownership and the network serving each session must
+  be explicit, including historical attribution after ownership changes.
+- Customers may use a valid unified voucher directly without creating an account.
+  Registration and optional secure voucher-to-account association are voluntary,
+  never prerequisites for voucher authentication, activation, balance inspection
+  or roaming. An unlinked voucher is a valid guest entitlement, not a bypass.
+  Do not create a hidden or compulsory customer account for guest use.
+- Manage voucher creation, batches, approved sale/issue, first-use activation,
+  suspension, cancellation, exhaustion, expiry, printing and controlled export.
+- Independent partner accounts. A partner can view only its own network usage,
+  current sessions, customer counts, financial entitlements and monthly records.
+- Partner access is read-only for operational and financial records. Partners
+  cannot alter tariffs, balances, usage, settlements, archives or platform settings.
+- A separate monthly statement is maintained for each partner (with per-network
+  breakdowns when a partner owns several networks). A period remains open until
+  the administration closes and archives it; a new calendar month must not
+  automatically finalize the previous statement.
+- The system supports centrally managed paid vouchers and funded free or
+  promotional vouchers/data allowances with explicit funding and settlement
+  rules. Local free credits remain in the local system and are not automatically
+  converted into Wi-Fi Roam liabilities.
+- Customers can view their own remaining balances, connection time, expiration
+  and history. Partners can inspect only their own networks and statements.
+- Network owners, customers, agents and all administrators receive only the
+  permissions appropriate to their roles. Finance, support and monitoring are
+  role-restricted sections of the same administrative application.
+- Complete Arabic and English interfaces, RTL/LTR, English digits (0-9) in both
+  languages, responsive mobile/desktop usability and centralized security.
+- Low operating cost, reliable accounting and a clear path to expansion.
+
+0.4 Build Wi-Fi Roam from scratch
+
+Wi-Fi Roam shall be an independently designed application, with its own repository,
+architecture, domain models, database migrations, user interfaces, API contracts,
+security policies, quota logic and financial ledger. It shall not be created by
+renaming, blindly forking or combining the complete PHPNuxBill and RADIUSdesk
+applications. Standard frameworks, packages and infrastructure are encouraged;
+there is no requirement to reinvent existing, reliable general-purpose software.
+
+The following open-source projects are starting technical references and potential
+sources of carefully selected reusable functionality; they are not an exclusive
+list:
+
+  PHPNuxBill
+  https://github.com/hotspotbilling/phpnuxbill
+
+  RADIUSdesk (rdcore)
+  https://github.com/RADIUSdesk/rdcore
+
+These projects may be studied to understand how voucher generation, hotspot
+management, FreeRADIUS configuration, RADIUS attributes, accounting, router
+integration, reporting and related features are implemented. A feature can be
+implemented independently from documented behavior, or a compatible component
+can be adapted or transferred in whole or in part when justified and legally
+permitted. FreeRADIUS itself is a core runtime service; RADIUSdesk and PHPNuxBill
+are not mandatory runtime dependencies.
+
+The reference analysis must actively seek other relevant open-source hotspot,
+RADIUS AAA, voucher, multi-tenant ISP management and usage-based settlement
+projects, together with version-specific protocol and vendor documentation.
+Compare multiple suitable approaches where available against Wi-Fi Roam's
+requirements, security, maintainability, license, testability, operating costs
+and fit with the approved Laravel/FreeRADIUS architecture. Do not adopt a project
+merely because it appears similar; never assume its counters, credentials,
+accounting policy or local-voucher behavior are correct for Wi-Fi Roam.
+Additional reference projects are research candidates, not approved imports.
+
+Reuse procedure:
+  1. Define the Wi-Fi Roam requirement and acceptance criteria first.
+  2. Review the relevant upstream feature, dependencies, version, security and
+     licensing, including license compatibility and notices for the actual files.
+  3. Decide whether to implement the behavior independently, adapt a small
+     component or reuse a complete compatible feature behind a defined interface.
+  4. Preserve the required copyright notices, license text and attribution;
+     record source URL, upstream commit/version, imported files and modifications.
+  5. Adapt the component to Wi-Fi Roam's data model, Laravel conventions,
+     authorization, translations, tests and error handling.
+  6. Test the resulting integration and document how it will be maintained.
+
+Do not copy an entire application merely to obtain a single feature. Do not
+assume that public source code can be relicensed, stripped of notices or combined
+with any other code without obligations. Review applicable copyleft obligations
+before importing or distributing code. If licensing is unresolved, do not import
+that code. Use a compatible alternative or implement independently from public
+specifications. Keep third-party dependencies isolated where appropriate; a
+separate directory alone does not establish legal independence.
+
+0.5 Cost and development principles
+
+- Use the owner's phone to manage the project and a public GitHub repository to
+  store source code, documentation, tasks, test results and releases.
+- Prefer free and open-source software, free standard public-repository CI runners
+  where available, and free development quotas. Avoid paid services until needed.
+- Do not rent the production cloud server or buy a domain or equipment during
+  initial source development unless an explicit technical need is approved.
+- Develop a modular monolith rather than a distributed microservice platform.
+- Start with one low-cost cloud server plus independent encrypted backup storage;
+  scale vertically or add services/servers only in response to measured demand.
+  Customer traffic must continue to exit through each local ISP.
+- Establish the quota, authorization and financial invariants before expanding
+  the UI or optional commercial features. Validate a small integrated RADIUS
+  authorization/accounting/roaming proof of concept early in development, before
+  expensive scope expansion; do not confuse simulation with field certification.
+- Run focused automated tests throughout development; reserve actual cloud
+  deployment, physical MikroTik validation and end-to-end field acceptance for
+  the final release stages. Simulated integration checks should occur earlier.
+- Do not mark the application production-ready based only on successful CI.
+- Keep the repository the source of truth, rather than relying on chat history.
+
+================================================================================
+01. APPROVED CORE TECHNICAL COMPONENTS
+================================================================================
+
+The following is the approved baseline stack. Do not replace core choices without
+an owner-approved technical reason. Specific supported versions and optional
+dependencies are selected and verified during setup.
+
+Component                         Technology / decision
+--------------------------------  --------------------------------------------
+English project name              Wi-Fi Roam
+Arabic project name               تجوال واي فاي
+Repository / technical slug       wifi-roam
+Application architecture          Modular Monolith
+Backend language                  PHP
+Backend framework                 Laravel
+Frontend framework                Vue.js
+Frontend programming language     TypeScript (JavaScript runtime)
+UI styling                        Tailwind CSS
+Frontend build tooling            Vite
+Relational database               MariaDB
+Database storage engine           InnoDB
+ORM / schema management            Laravel Eloquent, migrations, transactions
+Network authentication            FreeRADIUS (RADIUS AAA)
+RADIUS policy language            Unlang
+Reference projects                PHPNuxBill, RADIUSdesk and suitable additional
+                                  open-source references (reference only)
+Background job framework          Laravel Queue
+Task scheduling                   Laravel Scheduler
+Cache / queue accelerator         Redis, optional until justified
+Initial queue/cache driver        Laravel database driver where appropriate
+Secure router connectivity        WireGuard where supported; validated secure
+                                  VPN adapter for other supported devices
+Supported network devices         MikroTik routers
+Router operating system           RouterOS v6 and v7 (validated version matrix)
+Router configuration language     RouterOS Script
+Cloud server operating system     Ubuntu Server 24.04 LTS or supported compatible LTS
+Web server                        Nginx
+PHP execution                     PHP-FPM
+Container runtime                 Docker Engine
+Container orchestration           Docker Compose
+Web application API               REST API + JSON
+API contract documentation        OpenAPI / Swagger
+Character encoding                UTF-8 / utf8mb4
+Interface languages               Arabic and English
+Text direction                    RTL / LTR
+Interface layout                  Responsive, mobile-first
+Authorization                     RBAC + Multi-Tenancy
+Voucher management                Centralized Voucher Management
+Usage accounting                  Centralized Usage-Based Accounting
+Financial billing                 Centralized Usage-Based Billing
+Partner settlement                Monthly Network Settlement
+Source code license               Pending compatibility review and owner approval
+
+Version and dependency policy:
+- Select maintained, mutually compatible versions of PHP, Laravel, Node.js,
+  Vue, TypeScript, MariaDB, FreeRADIUS, Nginx and base container images during
+  environment setup. RouterOS compatibility must be verified in the field.
+- Commit Composer and npm lockfiles. Pin container image versions and important
+  CI actions (prefer immutable digests or commit SHAs where practical).
+- Record version choices, support windows and upgrade procedures in the repository.
+- Review Redis licensing for the selected version if it is enabled. Use a
+  compatible alternative only when documented and approved.
+- Node.js is needed primarily for building frontend assets; a separate Node.js
+  production service is not required for the baseline client-side frontend.
+
+Router compatibility policy:
+- Preserve the common domain and RADIUS contract for RouterOS v6 and v7. Transport
+  adapters must not create separate quota, session or billing implementations.
+- Use WireGuard for compatible RouterOS v7 devices. For v6 or other incompatible
+  devices, evaluate an authenticated, encrypted VPN supported by the actual device
+  and host (e.g. an appropriate IPsec-based design, subject to verification). No
+  protocol is declared supported until interoperability and security are tested.
+- Maintain a device/version capability matrix covering HotSpot login modes, RADIUS
+  attributes, disconnects, local enforcement, interim accounting, safe tunneling,
+  credential security, local voucher arrangements and recovery behavior. Resolve
+  incompatible features by a safe supported adapter or report the blocker; do
+  not silently downgrade security or require a production RouterOS upgrade.
+
+================================================================================
+02. PROJECT-SPECIFIC SOFTWARE COMPONENTS
+================================================================================
+
+The following logical modules shall form Wi-Fi Roam. Their product-facing names
+use the Wi-Fi Roam identity. Internal identifiers use consistent English code
+naming conventions. Modules are boundaries in the application, not a requirement
+for separate repositories, processes or containers.
+
+Module                             Primary responsibility
+---------------------------------  -------------------------------------------
+Wi-Fi Roam Core                    Application foundation and shared services
+Wi-Fi Roam Authentication Engine   Network authorization and policy decisions
+Wi-Fi Roam Roaming Engine          Cross-network voucher access and transitions
+Wi-Fi Roam Quota Engine            Atomic quota allocation, reservation, debit
+Wi-Fi Roam Accounting Engine       RADIUS accounting ingestion and reconciliation
+Wi-Fi Roam Billing Engine          Tariff calculation and financial accruals
+Wi-Fi Roam Settlement Engine       Monthly statements and partner settlement
+Wi-Fi Roam Voucher Manager         Voucher generation, activation, suspension
+Wi-Fi Roam Package Manager         Plans, quota, validity and speed policies
+Wi-Fi Roam Network Manager         Networks, routers, tariffs and network status
+Wi-Fi Roam Network Connector       Secure router provisioning and configuration
+Wi-Fi Roam Session Manager         Session lifecycle and disconnect handling
+Wi-Fi Roam User Manager            Customer profiles and access entitlements
+Wi-Fi Roam Partner Manager         Partner ownership and tenant administration
+Wi-Fi Roam Agent Manager           Agents, authorized stock and commissions
+Wi-Fi Roam Sales Manager           Sales, activations and sales reconciliation
+Wi-Fi Roam Rewards Manager         Promotional and sponsored quota management
+Wi-Fi Roam Archive Manager         Period closure and immutable statements
+Wi-Fi Roam Reports                 Tenant-scoped reporting and exports
+Wi-Fi Roam Notifications           Localized alerts and delivery preferences
+Wi-Fi Roam Security                Access policies and security controls
+Wi-Fi Roam Audit                   Append-only application audit records
+Wi-Fi Roam Fraud Detection         Usage anomalies and settlement review flags
+Wi-Fi Roam Backup Manager          Backup orchestration and restore procedures
+Wi-Fi Roam System Monitor          Health, operational metrics and alerts
+Wi-Fi Roam Installer               Initial provisioning and configuration checks
+Wi-Fi Roam Updater                 Controlled upgrades and migration procedures
+
+Implementation boundaries:
+- FreeRADIUS handles the network protocol; Laravel domain services own the
+  business authorization policy and authoritative balance decisions.
+- The Quota Engine is the only business writer of voucher quota and reservations.
+  The Accounting Engine validates usage and requests idempotent quota debits.
+- The Billing Engine posts financial effects for confirmed usage; the Settlement
+  Engine aggregates those effects and handles approved payouts and adjustments.
+- Other modules call these services rather than manipulating balances directly.
+- Authentication for administrative web accounts and customer accounts is separate
+  from hotspot voucher authentication. Valid voucher credentials and entitlement
+  are sufficient for direct guest use; customer registration and association
+  are optional. All three credential modes use the same quota/session rules.
+- Wi-Fi Roam Fraud Detection identifies suspicious usage and settlement holds;
+  it never invents usage or modifies the authoritative ledger directly.
+- Wi-Fi Roam Updater coordinates versioned releases via a restricted operational
+  service; authorized administrators initiate and monitor updates from Admin.
+- The initial commercial release requires the core networking, account-optional customer access,
+  voucher lifecycle and printing, funded sales/free allowances, accounting,
+  settlements, partner/admin and customer access, essential agent/commission
+  handling, operational audit and anomaly review, monitoring, backup/recovery
+  and secure administration-panel updates. Advanced agent, marketing, campaign
+  and automation functions can be implemented incrementally. Native mobile apps,
+  Passpoint and advanced electronic payments remain future enhancements, not
+  prerequisites for the first commercial release.
+
+================================================================================
+03. MOBILE-BASED DEVELOPMENT AND AI-LED GITHUB WORKFLOW
+================================================================================
+
+3.1 Development tools
+
+Component                         Tool / practice
+--------------------------------  --------------------------------------------
+Owner's management device         Mobile phone (web browser / GitHub app)
+Source hosting                    Public GitHub repository
+Version control                   Git
+Browser editor                    GitHub.dev (manual review / small edits)
+Cloud development environment     GitHub Codespaces, within free allowance
+Reproducible development setup    Dev Containers
+Continuous integration            GitHub Actions (standard hosted runners)
+Task tracking                     GitHub Issues / GitHub Projects
+Change review                     Pull Requests
+Release management                GitHub Releases / Git tags
+PHP package manager               Composer
+Frontend package manager          npm
+Release numbering                 Semantic Versioning
+Commit convention                 Conventional Commits
+Documentation format              Markdown and plain text
+AI coding agent                   Authorized repository-capable AI tooling
+Secret storage for CI             GitHub Secrets (only when necessary)
+
+Free-tier availability and usage limits must be checked at setup. Disable paid
+overages where possible and stop idle cloud workspaces. CI must not depend on a
+paid service without owner approval.
+
+3.2 Responsibilities and access
+
+The desired workflow is AI-led: an authorized coding agent reads the repository,
+plans the change, writes or updates code, creates a new branch, pushes commits,
+opens a pull request, runs or triggers automated tests, reviews the results,
+fixes failures and merges the compatible change when all acceptance conditions
+and repository rules are satisfied. The owner manages this workflow from the
+phone, approves scope and significant decisions, and retains repository ownership.
+
+A public repository URL grants public read access, not write permission. This
+workflow requires a repository-capable agent or integration that has been granted
+appropriate access by the owner. A chat without that integration cannot push,
+open pull requests, run remote workflows or merge changes by itself. In that case,
+provide a patch or complete changed files and exact owner-operated instructions;
+never claim that remote work has been done unless GitHub confirms it.
+
+Use narrowly scoped repository permissions, short-lived or revocable credentials,
+and GitHub's supported authorization mechanisms. Never paste personal access
+tokens, passwords or private keys into chat, source files or public logs. Keep
+production credentials out of the development workflow. The owner may revoke
+access at any time.
+
+3.3 Branches and AI change lifecycle
+
+  main                 Stable, reviewed and verified integration branch
+  feature/<task>       New functionality
+  fix/<task>           Defect corrections
+  docs/<task>          Documentation changes
+  release/<version>    Release preparation, only when needed
+
+Execute the owner's explicit bounded authorization (one or multiple roadmap
+units) according to Mandatory AI Development Rules v2.0. Continue through
+authorized dependent units only when their gates hold; safe independent work
+may proceed in parallel. Stop at the authorization boundary, not every internal
+step; disclose conflicts, missing permissions and blockers. No routine separate
+completion report is obligatory (C42 declined); actual status and evidence in
+the repository remain mandatory. For each task, the AI agent shall:
+  1. Read the current main branch, relevant documentation, AGENTS.md, existing
+     tests and open issues; confirm the task scope and acceptance criteria.
+  2. Create or continue the dedicated task branch from up-to-date main. Never
+     develop directly on main after the genuine Phase 00 bootstrap exception;
+     do not reuse unrelated branches merely for convenience.
+  3. Implement the smallest coherent change consistent with the architecture.
+     Reuse existing modules, migrations, helpers, UI components and tests.
+  4. Add only necessary tests for new behavior or newly exposed regression risks;
+     update affected existing tests to reflect legitimate approved improvements.
+  5. Run the relevant checks locally or in an authorized cloud environment, when
+     available. Commit the changes with a clear message, push the branch and
+     open a pull request describing the change, tests and risks.
+  6. After Phase 07 establishes CI, run Linux Core and Release paths concurrently,
+     with dependency-aware jobs. Release required tests/checks must succeed before
+     final Linux/container packaging; preliminary builds required for tests are
+     allowed. Verify actual SHA-matched results from both paths; rerun affected
+     required checks when the candidate or base invalidates prior evidence.
+  7. Review the diff for compatibility, security, license compliance, migrations,
+     unrelated modifications, documentation and any impact on financial history.
+  8. Merge only when required checks pass, the branch is compatible with current
+     main, the acceptance criteria are met, and required owner/reviewer approval
+     is present. Auto-merge may be enabled only within those repository policies.
+  9. Confirm the merged commit and main-branch CI result. Record the outcome in
+     PROJECT_STATUS.md / CHANGELOG.md as applicable and close the issue.
+ 10. Remove the merged task branch when appropriate; use a revert pull request
+     or documented recovery procedure if a regression is discovered.
+
+The AI must not bypass required checks, force-push main, disable security checks,
+remove valid tests to manufacture a green build, or invent successful test results.
+Destructive migrations, licensing decisions, billing rule changes, credential
+changes and production actions require explicit owner approval. A failed or
+blocked task remains unmerged until required checks are satisfied. Pending work
+may be recorded or deferred by the owner, but required checks cannot be waived
+or presented as passed. A verified already-existing function needs no sham PR.
+
+3.4 Repository and documentation conventions
+
+Keep README.md, AGENTS.md, ROADMAP.md, PROJECT_STATUS.md, CHANGELOG.md,
+CONTRIBUTING.md, SECURITY.md and .env.example at accessible repository locations.
+Maintain technical documentation under docs/, including PROJECT_SPEC.md,
+TECHNICAL_STACK.md, ARCHITECTURE.md, MODULES.md, DATABASE.md, RADIUS.md,
+MIKROTIK.md, BILLING.md, UI_GUIDELINES.md, DEVELOPMENT.md, TESTING.md,
+DEPLOYMENT.md, DECISIONS.md and LICENSES.md. Avoid duplicating the same source of
+truth in multiple documents. Use architecture decision records where beneficial.
+
+PROJECT_STATUS.md should identify the current phase, verified work, known issues,
+remaining tasks and next action. Do not publish fake completion percentages.
+AGENTS.md should describe the AI workflow, module boundaries and testing policy.
+
+================================================================================
+04. CODE QUALITY ASSURANCE AND TESTING
+================================================================================
+
+Component                         Tool / approach
+--------------------------------  --------------------------------------------
+PHP automated tests                Pest (PHPUnit-based) or PHPUnit; one suite
+PHP static analysis                PHPStan + Larastan
+PHP code formatting                Laravel Pint
+TypeScript validation              TypeScript / vue-tsc
+Frontend linting                   ESLint
+Frontend formatting                Prettier
+Vue unit/component tests           Vitest
+Browser end-to-end tests           Playwright, focused critical flows
+Database integration tests         Laravel tests using MariaDB for critical logic
+RADIUS integration tools           radtest / radclient and protocol fixtures
+Router simulation                  MikroTik CHR where available
+Performance/load testing           k6 for web APIs; RADIUS-specific load harness
+Dependency vulnerability checks    Composer Audit / npm Audit
+Dependency updates                 Dependabot with review
+Container vulnerability scans      Trivy
+Secret scanning                    Gitleaks
+Automated CI                       GitHub Actions
+
+Lean testing policy (explicit project requirement):
+- Do not expand the test suite indiscriminately, introduce duplicate test cases,
+  create redundant frameworks or add tests just to increase a coverage number.
+- Add focused tests for newly introduced functionality and essential regressions
+  that are not already protected. Prefer extending existing suites, reusable
+  fixtures, parameterized tests and shared test helpers where they fit.
+- Update existing tests when approved behavior changes. Do not weaken valid
+  security, accounting or data integrity assertions to accommodate broken code.
+- Remove obsolete or redundant tests only with a documented reason and retained
+  coverage of the applicable requirement. No fixed artificial test-count target.
+- Use unit tests for business rules and integration tests for actual database
+  transactions, authorization, concurrency and RADIUS interactions. Use a small
+  number of end-to-end tests for complete critical journeys.
+- Do not rely exclusively on SQLite to validate MariaDB locking, concurrency,
+  uniqueness, numeric precision or migration behavior.
+- Run a fast, relevant set of checks on each change and the required regression
+  suite before merge. Reserve resource-intensive load tests and expanded device
+  matrices for relevant changes or release gates.
+- CI should check formatting, static analysis, dependency installation, frontend
+  build, automated tests, relevant security checks and container/config validation.
+  Run heavier scans periodically or for relevant files to conserve resources.
+- Use synthetic test data, deterministic test fixtures and isolated test databases.
+  Tests must not depend on a production account, live voucher or public secret.
+
+- Early compatibility proof: exercise the actual FreeRADIUS policy path and MariaDB
+  reservation/usage transactions with synthetic NAS fixtures when those services
+  are available, and isolated CHR instances where feasible. If essential services
+  are not available (C26), identify the unverified checks and block affected
+  acceptance until the required evidence can be obtained; partial fixtures never
+  stand in for real service or real-device qualification. Explicitly check credentials, accounting, local
+  voucher routing and both RouterOS generations. Record unsupported or unverified
+  device behavior rather than claiming a hardware pass. Controlled physical
+  qualification remains a separate release gate.
+
+Critical acceptance scenarios include direct unregistered voucher use, optional
+account association without requiring registration, protected guest balance view; all
+three credential modes; first-successful-use activation (never sale or a failed
+login); configured time, data and speed enforcement; sequential multi-network
+roaming; quota exhaustion; time expiry; global single-session authorization;
+duplicate, delayed and
+out-of-order accounting; counters exceeding 32 bits; router reboot; missing Stop
+records; local voucher coexistence; cross-tenant access attempts; financial ledger
+balance; statement closure and corrections; and backup/restore. Cover these with
+the smallest reliable set of complementary tests. Actual MikroTik and cloud
+acceptance remains a final release gate, not a substitute for earlier CI.
+
+================================================================================
+05. SECURITY AND PROTECTION
+================================================================================
+
+Component                         Technology / policy
+--------------------------------  --------------------------------------------
+Web transport encryption           HTTPS / TLS
+Public TLS certificates            Let's Encrypt or equivalent trusted CA
+Router transport                   WireGuard or validated encrypted VPN,
+                                   separate peer/device identities
+Host firewall                      UFW / nftables with verified Docker rules
+Application request throttling      Laravel Rate Limiting
+Host abuse protection              Fail2ban where relevant
+Web account authentication         Laravel authentication and secure cookies
+API authentication                 Laravel Sanctum where appropriate
+Privileged account MFA             TOTP-based two-factor authentication
+Password hashing                   Argon2id or bcrypt for web account passwords
+Sensitive data at rest              Application-level encryption where required
+Secret management                  Runtime environment / protected secret files
+Role authorization                  RBAC with explicit Laravel policies
+Tenant isolation                    Scoped queries, ownership checks, DB constraints
+Audit logging                       Append-only records, restricted access
+Session security                    Secure, HttpOnly cookies, CSRF defenses
+Web security baseline               OWASP guidance and secure defaults
+Principle of access                 Least privilege, deny by default
+Router RADIUS authentication        Separate strong shared secret per router
+
+Mandatory controls:
+- Only trusted application endpoints may access domain operations. Restrict
+  MariaDB, Redis, FreeRADIUS and internal authorization APIs to private interfaces
+  and authorized containers or VPN peers; expose only necessary public services.
+- Verify the effective firewall rules after Docker port publishing; do not assume
+  a host UFW rule alone protects a published container port.
+- Use VPN isolation so one participating router cannot reach another router's
+  management network or the cloud's administrative services. Permit only the
+  required RADIUS/control destinations through the VPN; never replace a site's
+  default Internet route or alter its WAN load balancing, NAT or firewall policy
+  without an expressly approved, backed-up change and rollback plan. Disable broad
+  router management access; provisioning requires explicitly authorized actions.
+  Validate tunnel source identity, route scoping, peer isolation and behavior
+  behind NAT/CGNAT or after WAN failover as applicable.
+- Bind RADIUS identity to the authenticated VPN peer/NAS configuration. Do not
+  accept a partner or network identity based only on a caller-supplied identifier.
+- Verify applicable RADIUS hardening, including Message-Authenticator requirements
+  and compatibility with supported RouterOS versions. Reject unauthorized clients.
+- Protect hotspot credential submission using the validated HTTPS login flow;
+  never log voucher credentials. Web password hashing rules are not automatically
+  suitable for every RADIUS authentication method. Select and test a compatible
+  protocol/credential-storage design; avoid recoverable secrets where possible.
+- Generate unpredictable voucher codes with a cryptographically secure generator.
+  Limit guessing and replay; mask codes in administrative views. Store retrievable
+  printing material only if justified, encrypted and subject to access controls.
+  The three voucher modes (username only, matching username/password and distinct
+  username/password) require protocol-specific tests. Username-only and matching
+  modes treat the code as the secret; never allow an empty-password bypass or
+  confuse username visibility with permission to expose a reusable secret.
+- Authenticate the voucher itself for direct guest access and protect access to
+  its balance and history with valid voucher credentials or a securely established
+  limited voucher session. Do not require a customer account, personal identifier
+  or registration flow. If a customer voluntarily creates an account or claims
+  a voucher, protect registration, recovery and association against account
+  takeover and unauthorized reassignment. Neither guest nor registered access
+  permits unauthenticated general Internet access.
+- Enforce tenant isolation for every read, write, export, background job and API.
+  Never rely on hidden buttons or an untrusted tenant ID in a request.
+- Partners cannot access other partners' customer identities, detailed sessions,
+  account statements, router credentials or administration endpoints.
+- Require elevated approval for financial settlement and sensitive changes.
+- Minimize personal data, define retention rules, redact logs and test recovery.
+- Audit all material administrative create/update/cancel actions, access and role
+  changes, router onboarding, voucher lifecycle, tariff revisions, statement
+  reconciliation, closure/archival, settlements/payments, adjustments, backup/
+  restore and update actions. Record actor, scope, time, action, outcome and
+  correlation/reference; restrict audit access and redact secrets. Audit records
+  are append-only through normal application roles.
+- Public source repositories must never contain live vouchers, production .env
+  files, private keys, router secrets, customer records or production backups.
+- Review applicable telecom, resale, privacy and contractual requirements before
+  commercial launch; requirements depend on the deployment jurisdiction.
+
+================================================================================
+06. QUOTA, USAGE AND SESSION MANAGEMENT
+================================================================================
+
+Component                         Technology / policy
+--------------------------------  --------------------------------------------
+Network AAA                        FreeRADIUS (Authentication, Authorization,
+                                   Accounting)
+Authoritative quota store          MariaDB / InnoDB
+Data allowance storage             Integer bytes, 64-bit counters
+Connection time storage            Integer seconds
+GB convention                      1 GB = 1,000,000,000 bytes
+Usage measurement                  Upload + download (approved)
+Periodic accounting                 RADIUS Interim-Update
+Session start / end                 Accounting-Start / Accounting-Stop
+Session identity                    Trusted NAS + stable session identity
+Data enforcement                    Mikrotik-Total-Limit and applicable Gigawords
+Time enforcement                    Session-Timeout
+Speed enforcement                   Mikrotik-Rate-Limit
+Session termination                 RADIUS Disconnect-Request, where supported
+Atomic quota changes                Database transactions and row-level locking
+Quota allocation                    Reservation of available entitlement
+Duplicate protection                Idempotent operations and unique constraints
+Usage history                       Append-only Usage Ledger
+Session recovery                    Session Reconciliation
+Delayed reporting                   Accounting Reconciliation
+Concurrent access                   One user/session/network per voucher globally;
+                                    one active or unresolved reserved session
+New sessions during outage          Fail closed for unified vouchers
+Local voucher coexistence           Separate local authentication or RADIUS routing
+
+6.1 Voucher and package model
+
+A voucher belongs to a versioned package with expressly configurable data and/or
+cumulative connection-time allowances, validity window, upload/download speed
+policy, price and other approved restrictions. Support data-based packages (GB),
+time-based packages (online seconds), and combined packages consistent with the
+original specification. Each configured limit is enforced independently; the
+first exhausted applicable limit or absolute expiry ends entitlement. A time-only
+package still records bytes for reporting and approved usage-based settlement;
+a data-only package still records online time. Speed limits are configurable for
+each package. An unlimited speed option, if enabled, must be represented explicitly
+and must not mean unlimited data, time, or financial exposure. Do not introduce
+unrestricted commercial plans without approved funding and operational terms.
+
+The validity period starts at FIRST SUCCESSFUL USE, not generation, sale, issue,
+registration or unsuccessful login. Preserve the activation timestamp once
+established; switching networks, retries, disconnects and re-login never restart
+validity. Define and test the protocol evidence for first successful network
+admission; use a conservative bounded provisional grant during authorization,
+link it atomically to the confirmed first-use event, and reconcile missing or
+delayed Accounting-Start without creating a second activation or extending
+entitlement. Store elapsed connected seconds separately from the absolute expiry
+instant. A package edit must not silently modify the terms of an already sold
+voucher. Represent absence of a limit explicitly; zero means exhausted for a
+configured entitlement, not unlimited.
+
+Every purchaser/user may use a Wi-Fi Roam voucher directly without registration,
+an account, phone number, email, or other mandatory personal identifier. Valid
+voucher credentials and entitlement, not a customer-account record, determine
+eligibility for network access. A customer may optionally create an account
+and associate vouchers through a secure claim or authorized sales workflow.
+Account association must not turn a valid voucher into a registration-only
+login or disable ordinary voucher authentication. Never manufacture a
+customer account for a guest. Authorize account-level access separately;
+possession of one voucher must not reveal other vouchers or private account data.
+The system shall permit all three voucher credential modes without any account:
+username only; username and password identical; or username and password
+different. A voucher and its durable session/reservation records identify guest
+usage for quota and financial attribution. Do not claim that a voucher
+identifier establishes the unique real-world identity of its holder.
+
+Voucher lifecycle: generated, available for sale, sold/issued and awaiting first
+use, active, exhausted, expired, suspended or revoked/cancelled, as appropriate.
+Only authorized state transitions are permitted; record the actor, timestamp and
+reason. Paid, free and promotional vouchers use the same quota controls with
+separate documented funding and entitlement records. No voucher is eligible for
+activation or new network authorization unless its sale/issue/funding eligibility
+and voucher credentials/status are valid. Missing customer-account association
+is not grounds for refusal. Support central generation, batches,
+controlled print/reprint and export, sale, issue, activation, suspension,
+cancellation, expiration, support lookup and qualified audit history.
+
+6.2 Authorization and quota reservation
+
+1. A customer, registered or not, connects to a participating hotspot and submits
+   the Wi-Fi Roam voucher credentials in its configured mode. No account signup
+   or account password is required for voucher access.
+2. MikroTik sends an Access-Request to FreeRADIUS over the secured VPN.
+3. FreeRADIUS identifies the trusted router and invokes the Wi-Fi Roam policy
+   service through an authenticated private interface with bounded timeouts.
+4. The Quota Engine checks router/network eligibility, authenticated voucher
+   credentials, funding eligibility, voucher status, remaining allowance, time, expiration and global single-session policy
+   in an atomic transaction. Duplicate authentication attempts must not reserve
+   twice; distinguish true protocol retries from another device/network/session.
+5. If allowed, the engine reserves the grant and returns the applicable limits.
+   FreeRADIUS translates those limits into compatible RADIUS reply attributes.
+6. MikroTik enforces the granted bytes, time and speed locally. If authorization
+   is rejected, the response contains no usable grant and the user sees an
+   appropriate localized message through the hotspot flow.
+7. Accounting-Start links the actual session to its reservation; use a server-issued
+   opaque correlation token (e.g. RADIUS Class where verified) and trusted NAS plus
+   stable session identity. Confirm first use according to the tested evidence
+   contract. Unconfirmed reservations are reconciled conservatively; a timeout
+   alone does not prove that an Access-Accept was never received or used.
+
+A reservation is an earmarking of allowance, not a second usage debit. Consuming
+reserved bytes decreases the remaining entitlement and the outstanding reserved
+amount atomically. Available unreserved quota equals remaining entitlement minus
+outstanding reservations. The same allowance cannot be allocated to two routers
+at the same time. Apply equivalent controls to cumulative time grants where
+required. Enforce one global outstanding active or uncertain grant per voucher,
+not merely one per NAS. Use database-backed unique/invariant enforcement under
+concurrency, not in-process locks or a cache alone. No second device, customer
+or network may use the voucher concurrently.
+
+6.3 Accounting and usage ledger
+
+FreeRADIUS receives Start, Interim-Update and Stop packets. Persist accepted
+accounting evidence durably before acknowledging it or hand it to a durable,
+replayable ingestion mechanism; if persistence fails, follow the protocol's retry
+behavior. Do not treat an in-memory queue as the sole copy of billable usage.
+
+The Accounting Engine shall:
+- Link each record to the authenticated router, historical network/partner,
+  session, voucher and applicable package/tariff version; include the optional
+  customer-account ID only where available and authorized.
+- Reconstruct 64-bit input/output counters from octet and Gigawords attributes
+  where applicable, using validated counter values and reset/reboot handling.
+- Process cumulative counters as differences from the last accepted session
+  checkpoint, not as fresh usage on every report. For example, 100 MB followed
+  by 150 MB produces a total of 150 MB and a second debit of only 50 MB.
+- Handle duplicate, delayed and out-of-order updates, lost packets, late Stop
+  messages and router restarts without repeated usage charges. Retain sufficient
+  evidence to investigate counter resets rather than treating them as new usage.
+- Within a transaction, update checkpoints, quota, usage ledger and reservation
+  state, and enqueue durable billing work (for example, via an outbox). Billing
+  retries must not post the same event twice.
+- Record excess or suspicious usage separately for investigation; never silently
+  manufacture balance or charge the same entitlement twice.
+- Provide accurate reporting with a clear distinction between confirmed usage,
+  outstanding reservations and provisional estimates.
+
+Use unique event identities and independent validated cumulative checkpoints for
+bytes and time. Account for counters beyond 32 bits, reordered/duplicate Start,
+Interim and Stop packets, router reboots and session-ID reuse. Authenticate the
+NAS and correlate the reported session; quarantine conflicting or impossible
+observations. Store durable ingestion and billing replay state; retry safely
+without a second debit or payable. Do not treat an encrypted tunnel as proof
+that all reported usage is truthful.
+
+6.4 Roaming transitions and disconnected networks
+
+A unified voucher may be used with or without a customer account and may have
+only one active or uncertain reserved session on one network at any time, regardless
+of the number of devices or networks attempting access. Do not silently allow
+parallel use. When switching networks, finalize the prior session when possible
+or request its disconnection and reconcile the remaining grant before issuing
+a new one. A missing Stop record must not automatically release all reserved
+bytes or seconds. Use bounded local session grants, automatic stale-session
+detection, retry/reconciliation jobs, safe expiry/disconnection evidence and
+operator-visible unresolved states. A grant timeout, successful disconnect
+acknowledgment or router reboot alone does not establish final consumption.
+If the old router cannot be reached and reliable termination plus a safe
+remaining-balance determination cannot be established, temporarily deny the
+new grant until reconciliation under an approved policy. Never manufacture a
+usage deduction, credit or release to force handover. This may temporarily
+delay roaming but protects customer balances and partner entitlements.
+
+Set a tested Interim-Update interval (initial candidate: 60-120 seconds) and
+appropriate local session limits. The cloud may request disconnects, but local
+limits must remain effective when the VPN or cloud is unavailable. New unified
+voucher logins fail closed during loss of authorization. Active sessions may
+continue only within their locally enforced grants. Measure enforcement accuracy
+on supported devices; zero-byte overshoot cannot be assumed without testing.
+
+6.5 Local voucher coexistence and network onboarding
+
+Existing local voucher systems must be evaluated per network. Protect all three
+target arrangements: RouterOS HotSpot Users, local User Manager (including v6
+where applicable), and local FreeRADIUS. The local system retains its own local
+vouchers, free credits, users, packages, credentials, accounting and Internet
+routing. It must remain independent of Wi-Fi Roam authorization availability.
+A reserved namespace such as WR- may distinguish unified vouchers, but a prefix
+alone does not route RADIUS requests. Use a proven local HotSpot arrangement or
+explicit local RADIUS routing/proxy with an independently available local path;
+verify actual device/version behavior and avoid collisions or local-side bypass
+of central grants. Do not assume automatic failover after Access-Reject or make
+local authentication dependent on the cloud. Local voucher logins must continue
+under the existing local policy during a Wi-Fi Roam outage; no new unified
+voucher logins are allowed without authoritative authorization.
+
+Wi-Fi Roam Network Connector shall provide safe preflight validation, version-
+aware configuration, audit, explicit approval for applying changes, preservation
+of local routing/NAT/firewall/authentication and a documented rollback. Use
+isolated experiments, not unsolicited production changes. Test both local and
+unified logins, namespace collisions, local outage independence, local free
+credits and VPN disconnect/reconnect. Local traffic and local-voucher usage
+are not automatically included in centralized roaming settlements.
+
+================================================================================
+07. FINANCIAL AND ACCOUNTING SYSTEM
+================================================================================
+
+Component                         Technology / policy
+--------------------------------  --------------------------------------------
+Partner compensation               Usage-based billing
+Financial recording                Double-entry accounting
+Financial source of truth          Append-only Financial Ledger
+Monetary precision                 DECIMAL or fixed-point integers, never floats
+Default currency                   YER (approved configurable default)
+Currency support                   Currency-aware schema; no implicit conversion
+Tariffs                            Configurable per-GB / revenue-share rules
+Partner pricing                    Partner/network-specific, shared or
+                                   network-specific versioned tariffs
+Platform fee                       Configurable commission or agreed fee
+Sales commission                   Configurable agent commission
+Historical pricing                 Tariff Versioning and immutable snapshots
+Accounting periods                 Monthly Accounting Periods
+Monthly reports                    Partner statements with network breakdowns
+Archive policy                     Immutable Financial Archives
+Post-close corrections              Adjustment / reversal entries
+Reconciliation                     Usage-to-ledger and ledger-to-payment checks
+Payment protection                 Idempotent posting and unique references
+Promotional quota                  Sponsored Quota Accounting
+Payout authorization               Approval Workflow and restricted roles
+Payment records                    Amount, date, method, reference, evidence
+
+7.1 Financial model
+
+Separate the sale of a voucher, outstanding unconsumed entitlement, verified
+usage, partner payable accrual, platform revenue/fees, agent commission, refunds,
+expiry treatment and actual cash payments. The chart of accounts and timing of
+recognition must be validated with an accountant and local requirements before
+commercial launch. All financial entries must balance within the applicable
+currency; store exact amounts and use documented rounding rules. Preserve any
+rounding residuals in a defined account or settlement rule.
+
+The price of a voucher does not automatically determine the partner tariff.
+Support explicit contracts: a fixed compensation per GB, a proportional share
+of the voucher's eligible sale proceeds, a shared standard tariff, or a versioned
+partner/network-specific tariff. Each partner may have multiple networks and
+several routers; count only accepted usage of the unified service, attributed
+to the specific serving network and the applicable historical ownership.
+Choose one compatible rule for a given usage event and preserve its applicable
+rate, commission, currency, effective time and source agreement. A tariff change
+must not retroactively recalculate previous posted records.
+
+Illustrative example only (not an approved tariff):
+  10 GB voucher sold for YER 1,000; platform retains 20% of consumed value;
+  no agent fee, taxes, discounts or other costs are included.
+  Network A: 3 GB x YER 80 = YER 240 payable.
+  Network B: 2 GB x YER 80 = YER 160 payable.
+  Network C: 5 GB x YER 80 = YER 400 payable.
+  Total partner payable: YER 800. Platform share: YER 200.
+  The total allocation equals the voucher price in this complete-use example.
+
+For each paid or promotional voucher, specify the valid sale/issue funding or
+funding party, available coverage, maximum funded liability where applicable,
+and the approved settlement agreement. Free service to a customer does not
+automatically mean the partner works without compensation. Record funded
+liabilities and enforce approved budgets, including the worst-case exposure
+consistent with the package and eligible tariffs. Before the first activation
+and subsequent grants, reject unfunded or otherwise ineligible vouchers; do
+not treat administrative review as permission to issue unfunded service. Block
+unapproved negative margins and arbitrary tariff overrides. Use transactional
+budget checks so concurrent grants cannot oversubscribe promotional funds.
+
+Platform and agent commissions must be configurable and versioned; do not
+hard-code the illustrative 20% rate or any commercial amount. Keep the voucher
+face value, actual sale proceeds, compensation, platform revenue, commission,
+refunds, discounts and sponsored costs distinct. Define the funding and pricing
+rules for time-only, data-only, combined and any subsequently approved open
+plans, including an appropriate compensation basis and financial exposure limit.
+Actual usage is still measured even if a particular allowance is not a quota
+limit. Before financial implementation, record owner-approved policies for sale
+recognition, unused entitlement at expiry, refunds/chargebacks, discount funding,
+rounding, agent commissions, payout approval and exception handling. The
+questionnaire approves defining these rules, not any unprovided commercial
+rate, legal/accounting outcome or loss-making arrangement. Until applicable
+funding and tariff rules are approved, such commercial plans cannot be activated.
+
+All posted journal entries must balance for each currency. Correct a posted entry
+by an authorized linked reversal or adjustment, never by silent editing or
+deletion. Preserve exact historical tariff/package/commission versions, partner
+ownership and the source usage event. A retry must never create a second journal
+entry, entitlement, adjustment or payment.
+
+7.2 Monthly statement lifecycle
+
+  OPEN -> UNDER REVIEW -> RECONCILED -> ARCHIVED
+
+Payment status is separate from statement status:
+  UNPAID -> PARTIALLY PAID -> PAID (as confirmed payments are posted)
+
+- Open a new calendar period automatically for every partner. Do not automatically
+  archive or finalize the previous open period merely because a new month begins.
+  The partner's statement includes its own network breakdown, usage and distinct
+  counts, entitlement, adjustments, total payable and linked payment history.
+- Attribute usage to the agreed accounting period and historical serving network.
+  Use the approved default business/accounting timezone Asia/Aden (configurable)
+  and UTC for stored instants. Define exact month boundaries, session usage that
+  crosses a boundary, and late events before financial implementation. Use a
+  boundary accounting checkpoint where supported; do not invent exact within-
+  interval measurements. Any allocation/estimation and late-record correction
+  rule must be approved, explicit, traceable and distinguish estimated from
+  confirmed usage. A timezone change applies prospectively under a documented
+  policy; it must not silently move posted historical records.
+- Only authorized administration can move a statement through review, reconciled
+  and archived states. OPEN collects eligible postings; UNDER REVIEW initiates
+  checks; RECONCILED records verified ledger/usage matching; ARCHIVED is an
+  immutable closed snapshot. Require review of unresolved sessions, missing
+  usage, settlement holds and discrepancies. If material new evidence arrives
+  before archive, invalidate reconciliation and return the statement to review
+  under a documented audited transition. Reconcile and archive atomically or
+  with equivalent concurrency protection so new eligible postings cannot be
+  omitted silently. The new calendar month alone is not approval to archive.
+- Generate an immutable statement snapshot containing the period, partner,
+  network breakdown, usage, applicable tariffs, credits, adjustments and total
+  payable. Store statement version, closure actor, time and integrity metadata.
+- Do not overwrite archived financial records. Corrections use linked reversals
+  or adjustment entries in an appropriate open period. Partner access to old
+  statements remains read-only and available subject to retention rules.
+- A statement can be archived without being paid. Payments are separate ledger
+  events and support approved partial and full payments, with unique payment
+  references, evidence, allocation and audit. Compute payment status separately
+  from immutable statement content. Late approved corrections go to a linked
+  adjustment/reversal in an appropriate open period; later payment status may
+  update without rewriting the archived statement.
+- Financial approvals and payouts require authorized administrative roles;
+  network owners may inspect only their own records and download statements.
+
+7.3 Fraud, disputes and reconciliation
+
+Wi-Fi Roam Fraud Detection shall detect and expose anomalous router/session
+behavior using explainable, configurable rules: implausible bytes relative to
+elapsed time and configured speed, counter resets and spikes, repeated or
+conflicting sessions, identity mismatches, missing records, duplicate or
+replayed events and unexpected financial discrepancies. Authenticated device
+identity is necessary but does not establish truthful measurement. Preserve
+raw evidence, distinguish technical errors from suspected fraud, associate
+flags with the affected session/network/partner and avoid unsupported claims
+of misconduct.
+
+Hold affected disputed or unverified amounts from payout until authorized
+review. Record the reason, evidence, reviewer, outcome and release/rejection
+or linked correction. Clear a hold only by an approved reviewed decision;
+never change an unrelated partner's payable or invent usage. Critical quota,
+identity and eligibility checks remain synchronous; anomaly analytics and
+settlement review may run asynchronously on durable events. Provide usage-to-
+quota, usage-to-ledger, statement-to-ledger and ledger-to-payment reconciliation
+reports. Separate role permissions for technical support, finance review and
+payout approval.
+
+================================================================================
+08. MONITORING, BACKUP AND RECOVERY
+================================================================================
+
+Component                         Tool / approach
+--------------------------------  --------------------------------------------
+Application logs                   Laravel Logging / Monolog
+Log rotation                       Logrotate or container log rotation
+Service readiness                  Health and readiness checks
+Basic availability monitoring      Lightweight local/external health checks
+Metrics collection                 Prometheus, optional as scale requires
+Monitoring dashboards              Grafana, optional as scale requires
+Availability dashboard             Uptime Kuma, optional as scale requires
+Queue monitoring                   Laravel Horizon if Redis is enabled
+Database backups                   MariaDB Backup or consistent logical dumps
+Encrypted backup storage           Restic or compatible encrypted backup tool
+Backup scheduling                  Automatic scheduled encrypted backups with
+                                   independent monitoring (cron / scheduler)
+Recovery                           Documented disaster recovery and restore tests
+Clock synchronization              Chrony or supported NTP service
+Stored timestamps                  UTC
+Default business/display timezone  Asia/Aden (configurable)
+
+Production operations shall monitor authentication success and latency, RADIUS
+accounting backlog, duplicate reports, uncertain reservations, router reachability,
+database health, queue failures, financial reconciliation differences, disk space,
+backup completion and certificate expiry. Alerts must exclude voucher passwords,
+private keys, and unnecessary personal or financial details.
+
+Keep automatic, encrypted, access-controlled backups outside the primary server.
+Include the authoritative database, durable accounting/billing evidence, required
+configuration and separately protected keys. Independently monitor successful
+backup completion, integrity and retention. Define retention, recovery point
+objective (RPO) and recovery time objective (RTO) before commercial deployment;
+consider durable event replay/point-in-time recovery where required to meet
+financial and quota integrity. Test restores in isolation and confirm that ledger,
+balances, optional customer-voucher associations, session grants, historical pricing, payments
+and archives remain consistent. A restore must reconcile sessions and events
+that occurred after the backup timestamp before accepting fresh grants or payment
+postings. Do not return service to normal if duplicate spending, repeated
+financial postings or unresolved missing data could result.
+
+Use a simple single-server deployment initially, with documented recovery and
+external backups. Add replicas, failover or a second application server only when
+measured availability requirements and budget justify them. Do not claim high
+availability for a single VPS. Optional dashboards and monitoring services should
+not consume resources needed by core authorization and accounting.
+
+8.1 Wi-Fi Roam Installer and administration-panel Updater
+
+Provide a reproducible versioned installer, configuration validation and a
+secure Updater that authorized administrators can operate from the Wi-Fi Roam
+Admin panel without repeating a full installation. This capability is part of
+the initial commercial release. Use a narrowly scoped authenticated operational
+service with an explicit allowlist of approved update operations; do not give
+the web application arbitrary shell, host administrator access or unrestricted
+Docker socket access. Authorize updates using an appropriate privileged role,
+record the actor and prevent concurrent runs. The owner retains authority over
+production releases and operational changes.
+
+Update flow:
+  1. Verify the current installed version, supported upgrade path, compatibility,
+     available finalized release, immutable artifact identity and trusted checksum/
+     signature or equivalent release provenance before executing anything.
+  2. Present change details, preflight health, required resources and relevant
+     maintenance impact. A privileged administrator approves the update.
+  3. Create and verify a consistent encrypted backup and recovery prerequisites.
+     Quiesce or safely coordinate accounting and authorization during changes;
+     preserve durable pending events and existing local-session limits.
+  4. Apply approved versioned migrations and deploy the verified application
+     artifacts/configuration without deleting data or overwriting local secrets.
+  5. Verify application, database, FreeRADIUS, background workers, scheduler,
+     accounting backlog and version/health. Resume only when safe; show actual
+     result and preserve redacted diagnostics and audit history.
+  6. On failure, stop safely and use the compatible application rollback or
+     documented migration/restore recovery. Restoring an old database is not
+     an automatic harmless rollback: reconcile intervening usage and financial
+     events before allowing new grants or postings.
+
+Preserve customers, vouchers, packages and history, quota reservations, usage
+ledger, tariffs, journals, settled and outstanding amounts, archives, account
+permissions, keys and configuration throughout upgrades. Exercise a clean
+installation, upgrade from a supported prior version, simulated failed update,
+rollback/recovery and isolated backup restoration before deploying commercially.
+No update operation may pull and execute an arbitrary branch or unverified
+script; publish only versions with the required verification evidence.
+
+The main deployment stays one low-cost server initially, with external backup
+storage. Select hosting based on measured authorization latency, accounting
+throughput, expected sessions, disk/backup growth and regional connectivity.
+Expand capacity/replicas/failover only when measured demand and an owner-approved
+budget justify it; a single-server service must not be described as highly
+available.
+
+================================================================================
+09. USER INTERFACE COMPONENTS
+================================================================================
+
+Component                         Technology / approach
+--------------------------------  --------------------------------------------
+Frontend framework                 Vue.js + TypeScript
+UI styling                         Tailwind CSS
+Build pipeline                     Vite
+Shared state                       Pinia when required
+Page navigation                    Vue Router if using an SPA
+Translation                        Vue I18n + Laravel Localization as applicable
+Icons                              Lucide Icons
+Charts                             Chart.js
+Arabic typeface                    Tajawal or Cairo, license checked
+Maps                               Leaflet + approved tile/data provider (optional)
+Voucher labels                     Printable templates and QR codes
+Spreadsheet exports                Laravel Excel or compatible library
+PDF exports                        Library with verified Arabic/RTL font shaping
+Responsive layout                  Mobile-first web application
+Installable web app                PWA (future enhancement)
+Accessibility target               WCAG 2.2 AA
+
+Design principles:
+- Use Wi-Fi Roam and تجوال واي فاي consistently in every project-facing name,
+  module, portal, document, print template, support page and release identity.
+  Keep technical slug wifi-roam and English code identifiers separate from the
+  official display names.
+- Support full Arabic RTL and English LTR layouts, including tables, forms,
+  navigation, graphs, print templates, error messages and financial statements.
+- Keep translations in language resources, not embedded throughout the code.
+- Use one shared design system with reusable inputs, buttons, navigation,
+  dialogs, alerts, validation states, loading indicators and empty states.
+- Format dates, currencies, bytes and durations consistently. Display English
+  digits 0-9 in Arabic and English interfaces, reports, charts, print templates
+  and number fields, with correct RTL/LTR layout. Display confirmed balances and
+  distinguish pending accounting updates when necessary.
+- Make partner, customer and admin dashboards usable from small mobile screens
+  and desktop browsers; ensure table columns, filters, reports and actions remain
+  readable and accessible.
+- Verify accessibility using automated checks and manual review; do not claim
+  formal compliance based solely on an automated scanner.
+- Do not expose private voucher credentials in URLs, analytics, QR previews or
+  public logs. QR codes must be protected before sale and used only as intended.
+- Keep the HotSpot login page lightweight and compatible with captive portal
+  browsers; avoid dependence on external JavaScript CDNs or assets that require
+  Internet access before authentication. Test required walled-garden resources.
+- Begin with essential web interfaces. Native apps, maps, advanced visualization,
+  PWA and automated payments are optional and subject to actual demand and cost.
+  Native mobile applications, Passpoint and advanced electronic payment
+  integration are deliberately deferred to a future approved release, not
+  removed from the long-term project scope.
+
+================================================================================
+10. APPROVED DASHBOARDS AND PORTALS
+================================================================================
+
+10.1 Wi-Fi Roam Admin
+
+The central administrative dashboard. It manages partners, their multiple networks
+and routers, optional customer accounts, guest voucher users, vouchers and batches,
+packages and speed policies,
+sales, free/promotional funding, sessions, tariffs, commissions, permissions,
+financial periods, approvals, reconciliations, archives, payments, anomaly holds,
+audit records, backup status, monitoring, authorized updates and system settings.
+Access is segmented by administrative role, not given universally to all staff.
+
+10.2 Wi-Fi Roam Partners
+
+The read-only partner portal. A partner sees only its own permitted network(s):
+current connected users, distinct user/voucher counts with clear definitions,
+session summaries, confirmed data/time consumption, period-to-date entitlements,
+monthly statements, archive history and payment records. For each month show
+per-network and partner totals with clear status and the distinction between
+confirmed and provisional usage and amounts. Count current distinct vouchers separately from active sessions and historical
+unique vouchers. Report known distinct registered customers separately where
+authorized; guest vouchers are not verified unique people. Exclude local-only
+voucher sessions. It cannot modify usage, quota, tariffs, settlements,
+settings, another partner's data or the underlying system or administration.
+Expose masked identifiers and only the minimum customer data necessary.
+
+10.3 Wi-Fi Roam Users
+
+The customer portal provides direct, account-free voucher status access after
+verification of the voucher credentials or a securely established voucher session.
+Display only that voucher's remaining data, connected time, activation and
+absolute expiry, usage history, package information and support options. A
+customer may voluntarily create an account to manage associated vouchers, but
+must never be required to register or sign in to an account to use a voucher
+or check its status. Authorize access on every request, including direct APIs
+and exports; a guest voucher must not expose another voucher or private
+customer-account information. Secure optional registration, account recovery
+and voucher association are supported separately from guest access. Central
+administration manages customers where known and all voucher/session status
+without inventing personal identities for guest users. Customer self-service
+purchase, recharge and a partner network directory may be added incrementally.
+
+10.4 Wi-Fi Roam Agents
+
+A role-specific sales portal or administrative section for authorized agents
+and points of sale; essential sales, inventory and commission workflows are
+part of the initial commercial scope. Advanced agent features may follow. It
+supports assigned voucher inventory, approved sales/activation, printable cards,
+commission
+records and agent reconciliation. Agent access must be scoped and must not allow
+arbitrary generation of unfunded vouchers or modification of financial entries.
+
+10.5 Wi-Fi Roam Hotspot
+
+The captive-portal login experience for unified vouchers. It supports Arabic and
+English, voucher entry (username only, matching username/password, or distinct
+username/password as configured), optional QR input, connection status, remaining
+balance, localized denial messages and links to the independent local voucher
+login. Accept valid eligible vouchers directly, with or without an account;
+never redirect a guest to mandatory registration. Optional registration may be
+offered separately, without unauthenticated general Internet access. The
+router and FreeRADIUS enforce the actual access policy; the web page alone
+does not grant Internet access.
+
+10.6 Wi-Fi Roam Finance
+
+An administrative financial workspace for tariffs, double-entry ledger review,
+partner payable balances, commissions, statement review, closure, adjustments,
+payout approval and payment reconciliation. Separate financial privileges and
+approval requirements from routine network administration.
+
+10.7 Wi-Fi Roam Support
+
+A restricted administrative support workspace for customer and partner issues,
+masked voucher lookup, session troubleshooting and authorized support actions.
+Sensitive actions require justification and are recorded in the audit log.
+
+10.8 Wi-Fi Roam Monitor
+
+An administrative operational workspace for server health, router status,
+authentication and accounting health, queue failures, backups and alerts. It
+must not reveal secrets and is not directly available to ordinary partners.
+
+10.9 Wi-Fi Roam Installer
+
+A controlled installation and configuration tool, initially implemented as
+validated command-line scripts and documentation. It checks prerequisites,
+creates configuration securely, runs migrations, provisions the initial admin,
+validates FreeRADIUS and verifies service health. Do not leave a public web-based
+installer enabled after setup.
+
+10.10 Wi-Fi Roam Website
+
+An optional public information website containing the product description,
+partner onboarding information, support contacts, service terms and privacy
+information. The public site must not expose administrative functionality.
+
+10.11 Wi-Fi Roam Updater
+
+An authorized administrative workspace integrated into Wi-Fi Roam Admin. It
+checks the installed version and eligible release, displays update preflight and
+backup state, allows a privileged operator to initiate an approved update, and
+reports verified result/recovery status through a restricted backend service.
+The update policy and technical safety requirements are defined in Section 08.
+
+All web functions are routes and role-specific sections of one Laravel/Vue
+application. Finance, Support and Monitor are integrated into Admin with explicit
+separate permissions. Installer and Updater are controlled operational utilities;
+only the restricted update workflow is exposed to authorized administrators,
+never to the public or network owners. The first commercial release requires
+Admin, Partners, guest and optional-account Users, Hotspot, essential sales/funding and agent
+commission functions, Finance/Support/Monitor and secure backup/recovery and
+Updater. Advanced optional portal functions, public website enhancements and
+future integrations remain on the roadmap; they must not substitute for core
+working services.
+
+================================================================================
+11. COMPLETE TECHNICAL ARCHITECTURE
+================================================================================
+
+11.1 Logical architecture
+
+  PUBLIC / AUTHORIZED WEB CLIENTS
+  Admin | Partners | Users | Agents | Hotspot | Public Website
+                           |
+                        HTTPS
+                           |
+                   Nginx reverse proxy
+                  /                    \
+     Vue + TypeScript + Tailwind     Laravel / PHP-FPM
+                                       |
+                          Wi-Fi Roam Modular Monolith
+         +-----------------------------+-----------------------------+
+         | Identity & tenancy          | Networks & routers          |
+         | Vouchers & packages         | Roaming, quota & sessions    |
+         | Accounting & usage          | Billing & financial ledger  |
+         | Statements & settlement     | Reports, audit & operations |
+         +-----------------------------+-----------------------------+
+                           |                          |
+                      MariaDB / InnoDB         Laravel Queue/Scheduler
+                Authoritative business data   DB driver or optional Redis
+                           |                          |
+                           +---------- Private -------+
+                                      service interfaces
+                                             |
+                                       FreeRADIUS
+                              AAA + durable accounting input
+                                             |
+                            WireGuard / validated secure VPN
+                           +-----------------+-----------------+
+                           |                 |                 |
+                      MikroTik A        MikroTik B        MikroTik C
+                           |                 |                 |
+                      Hotspot A         Hotspot B         Hotspot C
+                           |                 |                 |
+                      Local ISP A       Local ISP B       Local ISP C
+
+  Customer Internet traffic: customer -> local hotspot/router -> local ISP.
+  Cloud control traffic: router <-> secure VPN <-> FreeRADIUS <-> Wi-Fi Roam.
+  RouterOS v6/v7 transport adapters preserve the same central business contracts.
+  Local voucher traffic/authentication stays on its independently available path.
+  Repository/CI: GitHub -> tested source and release artifacts -> future server.
+  Backup flow: primary server -> encrypted independent backup storage.
+
+PHPNuxBill, RADIUSdesk and other suitable open-source projects are upstream
+technical references outside the mandatory runtime architecture. An explicitly approved, compatible imported component may
+appear within a Wi-Fi Roam module or behind an integration interface, with its
+license and provenance documented.
+
+11.2 Service and deployment boundaries
+
+Use one Laravel application codebase with separate runtime processes as needed:
+Nginx, PHP-FPM, MariaDB, FreeRADIUS, queue worker and scheduler. These may be
+managed with Docker Compose; WireGuard and the approved compatible VPN transport
+may run at host level or in a specifically hardened configuration. Redis and observability containers are optional.
+Use private service networks, persistent database volumes, health checks and
+restricted privileges. Build immutable release images or reproducible artifacts.
+Do not expose database, cache or internal authorization endpoints publicly.
+
+The FreeRADIUS integration should define a narrow synchronous authorization
+contract and a durable accounting ingestion contract. For example, use a suitable
+FreeRADIUS REST/SQL integration with versioned schemas. Authorization must not
+wait on asynchronous billing. Set explicit timeout, retry and idempotency behavior.
+Do not let third-party management tools modify the authoritative quota or ledger.
+The exact integration method is an architecture decision to validate early with
+protocol fixtures and later with physical routers.
+
+11.3 Proposed database domains
+
+Domain                   Representative entities (final names via migrations)
+-----------------------  -----------------------------------------------------
+Identity and access      users, customer profiles, roles, permissions, role
+                         assignments, optional authenticated customer-voucher associations
+Partner tenancy          partners, networks, routers, partner memberships,
+                         historical network ownership, device capabilities
+Catalog and vouchers     packages, package_versions, vouchers, voucher_batches,
+                         credential modes and immutable first-use activation
+Quota and roaming        voucher_balances, quota_reservations, sessions
+Accounting               accounting_events, session_checkpoints, usage_records
+Financial configuration  network_tariffs, tariff_versions, commission_rules
+Financial ledger         accounts, journal_entries, journal_lines, outbox_events
+Settlements              accounting_periods, monthly_statements, statement_lines,
+                         settlements, payments, adjustment references
+Sales and rewards        agents, sales, promotional_grants, funding_sources,
+                         funding authorizations/limits and commission versions
+Operations               audit_logs, notifications, system_settings, jobs,
+                         anomaly flags, payout holds, review and update records
+RADIUS integration       nas, radacct, radpostauth and other protocol tables
+                         only where required by the selected integration
+
+Use foreign keys, unique constraints, tenant-aware indexes, immutable business
+identifiers, explicit status transitions and transactional migrations. Historical
+financial and usage references must survive changes to network ownership or
+configuration. RADIUS tables such as radcheck, radreply and radacct are protocol
+integration structures, not independent competing sources of business balances.
+Store secrets separately from ordinary display data. Allow a nullable/optional
+customer-account association on vouchers and sessions; a guest must not need a
+user row or fabricated identity. Enforce voucher eligibility and the global
+active/uncertain reservation invariant using atomic MariaDB transactions and
+suitable constraints/unique keys. Optional account association cannot be a
+prerequisite in the voucher authentication, reporting or billing path. Keep
+financial and usage writes under the approved domain services, including
+recovery and asynchronous jobs. Use exact arithmetic and immutable historical
+references for ownership, tariffs and statements. Define data retention and
+partitioning only where measurable scale requires them.
+
+11.4 Proposed repository structure
+
+wifi-roam/
+  .github/workflows/        CI, security checks and release workflows
+  .devcontainer/            Reproducible mobile-accessible development environment
+  backend/                  Laravel application, domain modules and migrations
+    app/                    Application code and domain boundaries
+    database/               Migrations, seeders and synthetic fixtures
+    tests/                  PHP unit, feature and database integration tests
+  frontend/                 Vue, TypeScript, Tailwind and frontend tests
+  radius/                   FreeRADIUS policies, config templates and fixtures
+  mikrotik/                 RouterOS configuration templates and onboarding docs
+  hotspot/                 Lightweight captive portal assets and templates
+  integrations/            Approved adapters and provenance records
+  docker/                   Container build files and operational configuration
+  scripts/                  Installation, maintenance and recovery helpers
+  tests/                    Cross-service and end-to-end checks, only as needed
+  docs/                     Project specifications and technical documentation
+  monitoring/               Optional monitoring configuration
+  compose.yaml              Reproducible service definitions
+  .env.example              Non-secret configuration template
+  .gitignore                Excluded local and secret files
+  README.md                 Project overview and development instructions
+  AGENTS.md                 AI coding agent instructions
+  ROADMAP.md                Approved implementation phases
+  PROJECT_STATUS.md         Verified progress and remaining work
+  CHANGELOG.md              User-visible changes and release notes
+  CONTRIBUTING.md           Contribution and review policy
+  SECURITY.md               Security reporting and baseline policy
+  LICENSE                   Added after license decision is approved
+
+The directory tree is a proposed layout, not a reason to create empty folders.
+Use Laravel's existing conventions and avoid duplicating its database/test
+folders at the repository root. Keep one authoritative location per feature.
+
+================================================================================
+12. IMPLEMENTATION ROADMAP AND RELEASE GATES
+================================================================================
+
+The companion Master Development Roadmap is the execution-sequence authority.
+Its current 30 phases (00-29) are retained; this document describes requirements,
+not a second competing set of phase numbers. The roadmap and Mandatory AI
+Development Rules will be synchronized in their own approved revisions; this
+specification revision does not approve the separate B or C questionnaires,
+change the authorized progression policy, or permit unapproved work.
+
+Concept-to-roadmap coverage (current companion roadmap groups):
+  00-05  Foundation, requirements, references, business/operational rules,
+         architecture and database design.
+  06-09  Development environment, CI/quality, common core and identity/security.
+  10-15  Networks/partners, account-optional users, packages/vouchers, quota, roaming,
+         sessions, durable accounting, FreeRADIUS and MikroTik integration.
+  16-19  Ledger, billing, sales/agents/rewards, settlement and immutable archives.
+  20-22  Design system, dashboards, reporting and supporting services.
+  23-25  Integrated security/quality, monitoring, backup/recovery, installer,
+         administration-panel Updater and versioned release packaging.
+  26-29  Infrastructure, device integration, field/pilot verification and launch.
+
+Maintain the original coverage of all workstreams and the future backlog.
+Map the A-series requirements to the companion roadmap and verification records
+when the roadmap is revised. In particular, make the RouterOS v6/v7 connector,
+local voucher coexistence, direct guest voucher use and optional accounts, first-use validity,
+three login modes, funding and fraud controls, four-state statements,
+administration-panel updates and operational recovery traceable. Do not interpret
+implementation sequencing as permission to omit approved requirements.
+
+Phases are incremental. Implement and test small vertical slices when this
+reduces risk; for example, validate the RADIUS policy contract before completing
+all UI or accounting features. Keep expensive production infrastructure and
+physical field testing for the final stages, but do not postpone protocol design,
+reproducible builds or automated regression checks until the end.
+
+Pre-deployment gate:
+- Required CI checks pass; reviewed source and lockfiles are reproducible.
+- License inventory and owner-approved project license are complete.
+- Critical security, tenant isolation, guest voucher authorization and optional account access, three
+  voucher modes, first-use activation, global single-session/quota, durable
+  accounting, funding and financial tests pass.
+- Installation, administration-panel update, backup, migration and rollback
+  procedures are documented and verified in isolated compatible environments.
+- Known limitations, compatibility assumptions and unresolved risks are recorded.
+
+Final cloud and field acceptance gate:
+- Choose a provider and server after cost, availability, regional connectivity,
+  latency and capacity measurements; configure public IP, TLS and VPN.
+- Deploy the release candidate from GitHub, using production secrets outside Git.
+- Connect at least three independent MikroTik networks and test the exact
+  3 GB + 2 GB + 5 GB example with a fourth-network denial attempt.
+- Test RouterOS v6 and v7 across the supported capability matrix, all three
+  credential modes without an account, optional account association, first-use activation,
+  remaining time, expiry, configured speeds, local voucher/free-credit
+  coexistence and independence, competing logins from different devices/networks,
+  outage/reboot handling, delayed accounting, counters and local quota limits.
+- Verify partner-only read access, multi-network attribution, paid and sponsored
+  funding, financial calculations, anomaly holds, four-state monthly closure,
+  immutable archived reports, adjustment entries, partial/full payments and
+  payout reconciliation with test transactions.
+- Perform load and recovery tests on the intended deployment, review actual
+  device compatibility and verify administration-panel installation/update
+  compatibility, failed-update recovery and external backup restoration, with
+  post-recovery quota, usage and financial reconciliation.
+- Run a limited partner pilot and resolve release-blocking defects. Obtain owner
+  approval and satisfy applicable legal/contractual requirements before launch.
+
+Suggested release sequence: v0.1.0 (foundation), incremental v0.x releases,
+v1.0.0-alpha (integrated candidate), v1.0.0-beta (field pilot), v1.0.0-rc.1
+(release candidate), and v1.0.0 (approved production release). No version number
+alone is evidence of readiness.
+
+================================================================================
+13. DECISIONS REQUIRING APPROVAL AND REFERENCE PROJECTS
+================================================================================
+
+13.1 Decisions and limitations
+
+This specification records the owner's approved A-series concept, technical and
+functional decisions on 2026-12-19. It is not an implemented or tested software
+release. This revision itself does not create a GitHub repository, import source,
+grant AI write access, select a paid provider or verify a cloud or MikroTik
+deployment. Commercial launch still requires the approved release gates. The
+B-series roadmap and C-series governance decisions are now separately approved
+and aligned. The owner approved C01-C41 (C26 subject to service availability)
+and C43-C47; C42 was declined. No implementation authority, expenditure or
+production action is granted merely by approving these documents.
+
+The following decisions must be recorded before their relevant implementation
+or release stages:
+- Repository URL, owner-approved AI integration, access permissions, branch
+  protection and merge approval rules.
+- Exact framework, language, container and infrastructure versions; licensing
+  of each dependency and any imported upstream component; final project license.
+- Technical protocol evidence for the approved FIRST-USE activation rule,
+  package-specific limits/speed values, grant duration, safe handover and
+  uncertain reservation reconciliation. No decision may reintroduce sale-time
+  activation or simultaneous voucher sessions without explicit owner approval.
+- Optional customer registration, recovery and voucher association details;
+  direct voucher use without registration is the approved mandatory capability.
+  Verify all three voucher modes for guests and optional account holders, and
+  enforce access to only the authorized voucher/account information.
+- RouterOS v6/v7 exact supported versions, secure VPN adapter for incompatible
+  devices, HotSpot/local-voucher arrangements, FreeRADIUS integration method
+  and device-specific enforcement accuracy. Support for both generations is
+  approved; exact interoperability is not yet field-verified.
+- Actual contract tariffs, configurable currency policies, commissions, free-
+  quota funding budgets, rounding, refunds/expiry recognition, settlement holds
+  and payout approval policies. YER is the approved configurable default; the
+  monetary example is illustrative, not a commercial rate.
+- Exact cross-period allocation/late-event policy; Asia/Aden is the approved
+  configurable default accounting timezone, with UTC storage.
+- Hosting provider, capacity, domain, operational budget, retention, RPO/RTO,
+  applicable regulations and partner/customer agreements.
+- Specific optional features, tools, dependencies and future enhancements; core
+  approved commercial requirements in Sections 00, 02 and 10 cannot be silently
+  deferred or removed.
+
+The approved decisions are the configurable YER and Asia/Aden defaults, decimal
+GB and both traffic directions, direct voucher use without compulsory account
+registration, first-use activation, and one concurrent user/network/session
+per voucher at any time. These are
+requirements, not unapproved assumptions. The candidate 60-120 second interim
+interval, exact VPN transport for v6, exact implementation choices and financial
+parameters still require appropriate validation/approval. The owner may revise
+approved decisions explicitly; changes must be reviewed, versioned and reflected
+in affected requirements, code, documentation and focused tests.
+
+13.2 Technical reference entry points
+
+Initial upstream projects (non-exclusive reference list):
+  PHPNuxBill: https://github.com/hotspotbilling/phpnuxbill
+  RADIUSdesk: https://github.com/RADIUSdesk/rdcore
+
+Research additional relevant projects in the same technical direction: open-source
+RADIUS/HotSpot administration, ISP billing, vouchers, partner portals, distributed
+usage accounting and settlement. Compare relevant features, upstream maintenance,
+actual implementation, licensing and architecture; document selection, rejection
+and reuse rationale. Upstream code is never the source of authority for Wi-Fi
+Roam's business rules. Review a specific pinned revision before adopting code.
+
+Additional primary documentation entry points for implementation review:
+  FreeRADIUS: https://www.freeradius.org/
+  MikroTik RouterOS: https://manual.mikrotik.com/docs/
+  MikroTik legacy documentation: https://help.mikrotik.com/docs/
+  Laravel: https://laravel.com/docs
+  Vue.js: https://vuejs.org/
+  TypeScript: https://www.typescriptlang.org/
+  Tailwind CSS: https://tailwindcss.com/
+  MariaDB: https://mariadb.com/docs/
+  WireGuard: https://www.wireguard.com/
+  Docker: https://docs.docker.com/
+  GitHub: https://docs.github.com/
+  OWASP: https://owasp.org/
+  WCAG: https://www.w3.org/WAI/standards-guidelines/wcag/
+
+These links are reference entry points, not evidence that a specific upstream
+release, implementation or license has been audited. Verify the exact sources,
+versions, feature compatibility and terms when making implementation decisions.
+
+================================================================================
+14. OWNER DECISION REGISTER AND REQUIREMENTS TRACEABILITY
+================================================================================
+
+Authority: owner responses to the Technical Specification questionnaire
+A01-A46, confirmed on 2026-12-19. The owner subsequently corrected A13 on the
+same date: a customer account is OPTIONAL; a valid voucher must be usable
+directly without any registration. This supersedes the earlier mandatory account
+clarification throughout the specification. A17 specifies time-based and GB-based
+packages with speed settings; A18 specifies activation on first use only.
+A21 reinforces one voucher, one user, one network and one simultaneous active
+session even when attempts originate from multiple networks. A44 explicitly
+encourages reviewing additional projects in the same direction.
+
+The following register summarizes the accepted requirement and identifies the
+sections that implement it in this document. Requirements are not claims of
+implemented features. The separately governed roadmap/acceptance records must
+map these IDs to implementation steps and actual verification evidence; no
+approval of B/C amendments or actual deployment is implied.
+
+ID     Approved requirement                                       Section(s)
+-----  ---------------------------------------------------------  ----------
+A01    Preserve all original approved requirements and functions  00, 12, 14
+A02    Wi-Fi Roam / تجوال واي فاي official identity                  00, 01, 09
+A03    Preserve architecture and core stack unless approved        01, 02, 11
+A04    Cloud control/accounting, not customer Internet transit     00, 11
+A05    RouterOS v6 and v7; no forced device upgrade                 01, 05, 12
+A06    WireGuard plus validated secure compatible VPN adapter      01, 05, 11
+A07    Preserve HotSpot Users, User Manager, local FreeRADIUS      00, 06.5
+A08    Local service independent; new unified logins fail closed   06.4-06.5
+A09    Existing grants remain bounded when cloud is unreachable    06.2-06.4
+A10    Multi-partner, multi-network and multi-router ownership     00, 10, 11
+A11    Partner-only read-only usage, sessions and financial view   00, 07, 10
+A12    Deny other tenants and central administration access        05, 10.2
+A13    Direct voucher use without account; registration optional   00, 05, 06, 10
+A14    Customer-owned remaining bytes/time, expiry and history      06, 10.3
+A15    Three voucher credential modes, securely implemented        05, 06, 10.5
+A16    Full central voucher lifecycle, batches, print and export   02, 06, 10
+A17    Time and GB packages with configurable speed; preserve
+       original combined-limit/validity capability                 06.1
+A18    Validity starts at first successful use, never sale         06.1-06.2
+A19    Upload plus download, decimal GB                             06
+A20    Connected time distinct from calendar validity              06.1
+A21    One concurrent user/network/session per voucher globally    06.2, 06.4
+A22    Automatic conservative stale-session reconciliation        06.3-06.4
+A23    Duplicate/out-of-order/delayed event handling                06.3
+A24    Funded central free/promotional vouchers; preserve local     06.5, 07
+A25    Configurable shared and partner/network-specific tariffs    07.1
+A26    Configurable platform/agent commissions, no fixed rate      07.1
+A27    Balanced double-entry ledger, no silent historical edits    07.1
+A28    Immutable historical tariff and package terms                06.1, 07
+A29    Block unfunded activation and unsafe financial exposure     06, 07.1
+A30    Define open/time-only, unused expiry, discount/refund rules
+       before financial implementation; actual terms still pending 07.1, 13
+A31    Partner monthly statements, network detail, admin archive   07.2, 10.2
+A32    OPEN / UNDER REVIEW / RECONCILED / ARCHIVED                  07.2
+A33    Separate unpaid, partially paid and paid status              07.2
+A34    Immutable archive; linked corrections/reversals             07.2
+A35    Define cross-month allocation and late-event handling       07.2, 13
+A36    Configurable YER and Asia/Aden defaults; UTC storage         07, 08
+A37    Explainable anomalies, fraud review and settlement holds    07.3, 10
+A38    Administrative append-only audit trail                       05, 10
+A39    Central router, session, auth, error and backup monitoring   08, 10.8
+A40    Automatic encrypted off-server backup and safe recovery     08
+A41    Secure update from administration panel in v1                08.1, 10.11
+A42    One role-scoped web application for admin/finance/support/
+       monitoring, not separate redundant applications             02, 10, 11
+A43    Arabic/English, RTL/LTR, English digits, responsive UI       09
+A44    Broader open-source reference review, lawful selective reuse 00.4, 13.2
+A45    Prioritize essential first release; future apps/Passpoint/
+       advanced electronic payments retained                       02, 09, 10
+A46    Initial low-cost single cloud server, measured scaling      00.5, 08, 11
+
+Revision control:
+- Changes in this revision apply to the technical specification only.
+- Retain the prior source document for history. The roadmap and mandatory rules
+  require their own owner-approved revisions to incorporate these requirements.
+- Unresolved commercial, implementation, compatibility and infrastructure
+  details are listed in Section 13.1 and must not be guessed or represented as
+  proven or commercially approved.
+- A01-A46 are the approved product requirements, subject to the explicit
+  clarifications above. Acceptance requires actual implementation and evidence
+  at the appropriate stage, not the existence of this register.
+
+================================================================================
+END OF DOCUMENT
+Wi-Fi Roam | تجوال واي فاي
+One Card. Multiple Networks.
+================================================================================

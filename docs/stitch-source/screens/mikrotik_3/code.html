@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>أجهزة MikroTik (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <button type="button" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>إدارة الشبكات</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">18:25 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">أجهزة MikroTik</h1>
+        <p class="font-body text-body-sm text-text-secondary">الهوية تعتمد على الإدارة والنفق لا على العنوان العام.</p>
+      </header>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-sm">
+        <a data-stitch-href="#ui-034-router-enrollment" class="flex-1 inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">
+          <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+          <span>إضافة جهاز MikroTik</span>
+        </a>
+        <button type="button" aria-label="تحديث" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>
+          <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Compact Status Counts -->
+      <section class="grid grid-cols-2 gap-sm">
+        <div class="bg-surface border border-border rounded-lg p-sm shadow-sm flex items-center justify-between">
+          <span class="font-label text-label-sm text-text-secondary">الإجمالي</span>
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">28</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg p-sm shadow-sm flex items-center justify-between">
+          <span class="font-label text-label-sm text-on-status-success">متصل ومؤهل</span>
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">21</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg p-sm shadow-sm flex items-center justify-between">
+          <span class="font-label text-label-sm text-on-status-danger">غير متصل</span>
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">4</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg p-sm shadow-sm flex items-center justify-between">
+          <span class="font-label text-label-sm text-text-secondary">غير مرصود</span>
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">3</span>
+        </div>
+      </section>
+
+      <!-- Compact Search -->
+      <section class="bg-surface border border-border rounded-lg p-sm shadow-sm flex flex-col gap-sm">
+        <input type="search" placeholder="بحث بالجهاز، NAS، أو النفق..." class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+        <div class="grid grid-cols-2 gap-xs">
+          <select aria-label="الشبكة" class="h-10 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+            <option>كل الشبكات</option>
+            <option>المعلا نت</option>
+          </select>
+          <select aria-label="الحالة" class="h-10 px-sm rounded border border-border-strong bg-surface text-body-sm text-on-surface" disabled>
+            <option>كل الحالات</option>
+            <option>متصل</option>
+            <option>غير متصل</option>
+            <option>غير مرصود</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Router Cards (All Essential Fields Preserved) -->
+      <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <div class="flex items-center justify-between border-b border-border pb-xs">
+          <a data-stitch-href="#ui-033-router-detail" class="font-title text-title-sm text-primary" dir="ltr" aria-disabled="true">Router A</a>
+          <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">WireGuard · متصل</span>
+        </div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الشبكة / المالك</span><span class="text-on-surface">المعلا نت · المعلا</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الموديل / الإصدار</span><span class="text-on-surface tabular-nums" dir="ltr">CCR2004 / v7.14.2</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">NAS / النفق</span><span class="text-on-surface tabular-nums" dir="ltr">nas-mualla-01 · 10.200.12.4</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">RADIUS / الجلسات</span><span class="text-on-surface tabular-nums" dir="ltr">متصل · 142</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الاستهلاك / آخر رصد</span><span class="text-on-surface tabular-nums" dir="ltr">640.25 GB · 18:22</span></div>
+        <div class="flex items-center gap-xs pt-xs border-t border-border">
+          <a data-stitch-href="#ui-033-router-detail" class="flex-1 inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تفاصيل</a>
+          <a data-stitch-href="#ui-040-network-diagnostics" class="flex-1 inline-flex items-center justify-center min-h-[44px] rounded border border-border bg-surface text-text-secondary font-label text-label-sm" aria-disabled="true">فحص قراءة</a>
+        </div>
+      </article>
+
+      <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <div class="flex items-center justify-between border-b border-border pb-xs">
+          <a data-stitch-href="#ui-033-router-detail" class="font-title text-title-sm text-primary" dir="ltr" aria-disabled="true">Router C</a>
+          <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">L2TP · غير متصل</span>
+        </div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الشبكة / المالك</span><span class="text-on-surface">عدن المركزية · عدن تيليكوم</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الموديل / الإصدار</span><span class="text-on-surface tabular-nums" dir="ltr">RB3011 / v6.49.10</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">NAS / النفق</span><span class="text-on-surface tabular-nums" dir="ltr">nas-aden-03 · 10.200.24.11</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">RADIUS / الجلسات</span><span class="text-on-surface tabular-nums" dir="ltr">متعطل · 0</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الاستهلاك / آخر رصد</span><span class="text-on-surface tabular-nums" dir="ltr">128.40 GB · 14:05</span></div>
+        <div class="flex items-center gap-xs pt-xs border-t border-border">
+          <a data-stitch-href="#ui-033-router-detail" class="flex-1 inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تفاصيل</a>
+          <a data-stitch-href="#ui-040-network-diagnostics" class="flex-1 inline-flex items-center justify-center min-h-[44px] rounded border border-border bg-surface text-text-secondary font-label text-label-sm" aria-disabled="true">فحص قراءة</a>
+        </div>
+      </article>
+
+      <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <div class="flex items-center justify-between border-b border-border pb-xs">
+          <a data-stitch-href="#ui-033-router-detail" class="font-title text-title-sm text-primary" dir="ltr" aria-disabled="true">Router D</a>
+          <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">WireGuard · غير مرصود</span>
+        </div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الشبكة / المالك</span><span class="text-on-surface">خور مكسر · خور مكسر نت</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الموديل / الإصدار</span><span class="text-text-secondary">غير مرصود</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">NAS / النفق</span><span class="text-text-secondary tabular-nums" dir="ltr">nas-khor-01 · 10.200.31.2</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">RADIUS / الجلسات</span><span class="text-text-secondary">غير مرصود · —</span></div>
+        <div class="flex justify-between text-body-sm"><span class="text-text-secondary">الاستهلاك / آخر رصد</span><span class="text-text-secondary">0.00 GB · لم يُرصد بعد</span></div>
+        <div class="flex items-center gap-xs pt-xs border-t border-border">
+          <a data-stitch-href="#ui-033-router-detail" class="flex-1 inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تفاصيل</a>
+          <a data-stitch-href="#ui-040-network-diagnostics" class="flex-1 inline-flex items-center justify-center min-h-[44px] rounded border border-border bg-surface text-text-secondary font-label text-label-sm" aria-disabled="true">فحص قراءة</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+
+</body></html>

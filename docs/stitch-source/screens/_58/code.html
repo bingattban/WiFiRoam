@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات استهلاك شبكات الشريك | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-md" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+      <div class="flex items-center gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى الاستهلاك</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto p-lg lg:p-xl flex flex-col gap-lg">
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">حالات شاشة استهلاك شبكات الشريك</h1>
+        <p class="font-body text-body-sm text-text-secondary">الحالات التشغيلية لتقارير الاستهلاك: بيانات قديمة، فراغ مؤكد، خطأ في الجلب، ومنع الوصول خارج النطاق.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Stale Observation -->
+        <section aria-label="حالة البيانات القديمة" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">بيانات الاستهلاك غير محدثة</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">بيانات قديمة</span>
+          </div>
+          <div class="p-md rounded bg-status-warning text-on-status-warning font-body text-body-sm">
+            آخر تجميع فعلي لعدادات الاستهلاك المقبولة كان في <span class="tabular-nums font-medium" dir="ltr">2026-12-23 12:00 Asia/Aden</span>.
+          </div>
+          <div>
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-sm" disabled>إعادة التحديث</button>
+          </div>
+        </section>
+
+        <!-- 2. Confirmed Empty -->
+        <section aria-label="حالة عدم وجود استهلاك" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">لا يوجد استهلاك مسجل في هذه الفترة</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">فارغ مؤكد</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance">القيمة الصفرية المؤكدة (<span dir="ltr">0.00 GB</span>) تعني عدم مرور أي جلسات تجوال معتمدة على شبكاتك خلال النطاق الزمني المحدد.</p>
+          <div>
+            <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تغيير الفترة الزمنية</a>
+          </div>
+        </section>
+
+        <!-- 3. Error / Retry -->
+        <section aria-label="حالة خطأ في الاستعلام" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">تعذر تحميل السلسلة الزمنية للاستهلاك</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">خطأ</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance">حدث خطأ مؤقت أثناء استرجاع بيانات المراجعة المحاسبية. القيم غير المتاحة تُعرض كـ (—) ولا تُحسب كصفر.</p>
+          <div>
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-sm" disabled>إعادة المحاولة</button>
+          </div>
+        </section>
+
+        <!-- 4. Permission Denied -->
+        <section aria-label="حالة منع الصلاحية" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface text-balance">طلب خارج نطاق شبكات الشريك</h2>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">مرفوض</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary text-balance">لا يمكن عرض إجمالي استهلاك الشركاء الآخرين أو أسرار البطاقات الأصلية من بوابة الشريك.</p>
+          <div>
+            <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">العودة إلى لوحة الشريك</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

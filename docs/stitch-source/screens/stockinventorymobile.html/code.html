@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مخزون الكروت الممولة — جوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+        <a class="flex items-center gap-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تجوال واي فاي</span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-xs">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="التنبيهات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+      </div>
+    </header>
+
+    <div id="mobile-nav-drawer" hidden class="bg-surface border-b border-border p-lg flex flex-col gap-xs">
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded text-text-secondary" aria-disabled="true">لوحة التحكم</a>
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded text-text-secondary" aria-disabled="true">الشركاء والشبكات</a>
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">الكروت الموحدة</a>
+      <a class="flex items-center gap-sm min-h-[44px] px-md rounded text-text-secondary" aria-disabled="true">التنبيهات والعمليات</a>
+    </div>
+
+    <main class="flex-1 min-w-0 p-lg flex flex-col gap-lg">
+      <!-- Title & Actions -->
+      <div class="flex flex-col gap-sm">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">مخزون الكروت الممولة</h1>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">آخر مطابقة: <span dir="ltr" class="tabular-nums">2026-12-23 14:30 (Asia/Aden)</span> • <span dir="ltr">SAMPLE</span></p>
+        </div>
+
+        <div class="flex flex-col gap-sm pt-xs">
+          <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="file-plus-2" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md">تسجيل تمويل معتمد</span>
+          </button>
+          <div class="grid grid-cols-2 gap-sm">
+            <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">مراجعة الإصدار</a>
+            <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">طباعة الدفعات</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inline Mobile Funding Form -->
+      <section id="mobile-funding-panel" hidden class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">سجل تمويل معتمد</h2>
+          <button type="button" aria-label="إغلاق" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" disabled>
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="m-fnd-ref" class="font-label text-label-sm text-on-surface">مرجع التمويل</label>
+          <input id="m-fnd-ref" type="text" placeholder="FND-2026-089" dir="ltr" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface" disabled>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="m-fnd-apr" class="font-label text-label-sm text-on-surface">رقم الاعتماد</label>
+          <input id="m-fnd-apr" type="text" placeholder="APR-FIN-4410" dir="ltr" class="h-11 rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface" disabled>
+        </div>
+        <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>حفظ للمراجعة</button>
+      </section>
+
+      <!-- Stock Counts -->
+      <section class="grid grid-cols-2 gap-sm">
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-md flex flex-col gap-0.5">
+          <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">المُصدر</span>
+          <span class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr" data-design-text-token="metric-lg">1,240</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-md flex flex-col gap-0.5">
+          <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">المُفعّل</span>
+          <span class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr" data-design-text-token="metric-lg">557</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-md flex flex-col gap-0.5">
+          <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">المتبقي</span>
+          <span class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr" data-design-text-token="metric-lg">640</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-md flex flex-col gap-0.5">
+          <span class="font-label text-label-sm text-text-secondary" data-design-text-token="label-sm">الملغى</span>
+          <span class="font-metric text-metric-lg text-on-surface tabular-nums" dir="ltr" data-design-text-token="metric-lg">43</span>
+        </div>
+      </section>
+
+      <!-- Mobile Filter Card -->
+      <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <label for="m-stk-search" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">الدفعة أو مرجع التمويل</label>
+          <input id="m-stk-search" type="search" placeholder="STK-2026-12-A أو FND-2026-084" dir="ltr" class="h-11 w-full rounded border-border-strong bg-surface px-md font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+        </div>
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-xs">
+            <label for="m-stk-pkg" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">الباقة</label>
+            <select id="m-stk-pkg" class="h-11 w-full rounded border-border-strong bg-surface px-sm font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <option>الكل</option>
+              <option>2 جيجا</option>
+              <option>5 جيجا</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="m-stk-status" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">الحالة</label>
+            <select id="m-stk-status" class="h-11 w-full rounded border-border-strong bg-surface px-sm font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <option>الكل</option>
+              <option>ممول ومعتمد</option>
+              <option>موقوف</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stacked Stock Batch Cards -->
+      <section class="flex flex-col gap-md">
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">دفعات المخزون</h2>
+
+        <article class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <div>
+              <div class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr" data-design-text-token="title-sm">STK-2026-12-A</div>
+              <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">FND-2026-084 • APR-FIN-4392</div>
+            </div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm" data-design-text-token="label-sm">ممول ومعتمد</span>
+          </div>
+          <dl class="grid grid-cols-2 gap-sm font-body text-body-sm">
+            <div><dt class="font-label text-label-sm text-text-secondary">الباقة</dt><dd class="text-on-surface">باقة 2 جيجا (v3.2)</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">التخصيص</dt><dd class="text-on-surface">نقاط عدن</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">التغطية</dt><dd class="text-on-surface tabular-nums" dir="ltr">750,000.00 YER</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">المتبقي / المُصدر</dt><dd class="text-on-surface tabular-nums" dir="ltr">265 / 500</dd></div>
+          </dl>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح تفاصيل الدفعة</a>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <div>
+              <div class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr" data-design-text-token="title-sm">STK-2026-12-D</div>
+              <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">FND-2026-088</div>
+            </div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm" data-design-text-token="label-sm">غير ممول</span>
+          </div>
+          <dl class="grid grid-cols-2 gap-sm font-body text-body-sm">
+            <div><dt class="font-label text-label-sm text-text-secondary">الباقة</dt><dd class="text-on-surface">باقة 2 جيجا (v3.2)</dd></div>
+            <div><dt class="font-label text-label-sm text-text-secondary">الاعتماد</dt><dd class="text-on-status-danger">بانتظار إثبات التمويل</dd></div>
+          </dl>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح تفاصيل الدفعة</a>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

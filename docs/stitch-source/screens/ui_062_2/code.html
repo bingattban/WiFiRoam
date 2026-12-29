@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إضافة وتعديل التسعيرة — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col p-xl gap-lg max-w-6xl mx-auto" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between gap-md border-b border-border pb-md">
+      <div class="flex items-center gap-sm">
+        
+        <div>
+          <h1 class="font-headline text-headline-md text-on-surface">إضافة وتعديل التسعيرة — حالات التحقق والسلامة</h1>
+          <p class="font-body text-body-sm text-text-secondary">التداخل الغامض، السعر غير الصالح، غياب الاتفاقية المصدرية، وحفظ الاستهلاك التاريخي.</p>
+        </div>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة للمحرر</a>
+    </header>
+
+    <!-- 1. Ambiguous Overlap -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">1. تداخل زمني غير محسوم (Ambiguous Overlap)</h2>
+      <div class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-sm text-on-status-warning">
+        <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+        <div class="flex flex-col gap-0.5">
+          <span class="font-label text-label-md">تاريخ البدء <span class="tabular-nums" dir="ltr">2026-12-20 00:00 Asia/Aden</span> يتداخل مع الإصدار النشط v2</span>
+          <span class="font-body text-body-sm">يجب أن يكون تاريخ البدء الفعلي بعد إغلاق الإصدار السابق أو تحديد تاريخ مستقبلي غير متداخل.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Invalid Pricing -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">2. قيمة تسعير غير صالحة (Invalid Pricing)</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+        <div class="flex flex-col gap-1">
+          <label for="err-price" class="font-label text-label-md text-on-surface">السعر لكل جيجابايت (YER)</label>
+          <input id="err-price" type="text" class="h-11 rounded border border-danger bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" dir="ltr" disabled>
+          <span class="font-label text-label-sm text-danger">يجب أن يكون السعر رقماً موجباً بدقة منزلتين عشريتين (YER).</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Missing Source Agreement -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">3. غياب الاتفاقية المصدرية (Missing Source Agreement)</h2>
+      <div class="bg-status-danger border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-danger">
+          <i data-lucide="file-warning" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">لا توجد اتفاقية سارية للشبكة المختارة (NET-0190)</span>
+            <span class="font-body text-body-sm">الاعتماد معطل حتى توثيق اتفاقية الشراكة المصدرية.</span>
+          </div>
+        </div>
+        <button type="button" disabled class="min-h-[44px] px-md rounded border border-border bg-surface-canvas text-text-secondary font-label text-label-sm cursor-not-allowed">اعتماد (معطل)</button>
+      </div>
+    </section>
+
+    <!-- 4. Historical Usage Unchanged -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm text-on-status-info">
+        <i data-lucide="shield-check" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+        <span class="font-body text-body-sm">تأكيد السلامة: أي تعديل مستقبلي للتسعيرة لا يُعيد احتساب الاستهلاك التاريخي المعتمد (<span class="tabular-nums font-medium" dir="ltr">120 GB</span>) ولا يغير القيود المرحلة.</span>
+      </div>
+    </section>
+  </div>
+
+
+
+</body></html>

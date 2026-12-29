@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>السجل المالي (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>لوحة المالية</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:55 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">السجل المالي</h1>
+        <p class="font-body text-body-sm text-text-secondary">للقراءة فقط • غير قابل للتعديل أو الحذف</p>
+      </header>
+
+      <div class="flex flex-col gap-sm">
+        <button type="button" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" disabled>تصدير النطاق المصفّى</button>
+        <div class="grid grid-cols-2 gap-sm">
+          <a data-stitch-href="#ui-076-reconciliation-exceptions" class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">استثناءات المطابقة</a>
+          <a data-stitch-href="#ui-075-financial-correction" class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تصحيح مالي</a>
+        </div>
+      </div>
+
+      <!-- Filter -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex flex-col gap-1">
+          <label for="m-ledger-cutoff" class="font-label text-label-sm text-on-surface">تاريخ القطع (Asia/Aden)</label>
+          <input id="m-ledger-cutoff" type="text" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm tabular-nums" dir="ltr" disabled>
+        </div>
+        <select aria-label="المصدر" class="h-11 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm px-sm" disabled>
+          <option selected>جميع المصادر</option>
+          <option>تسوية استهلاك</option>
+          <option>سداد خارجي</option>
+        </select>
+      </section>
+
+      <!-- Journal Group Cards -->
+      <section class="flex flex-col gap-sm">
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-center border-b border-border pb-xs">
+            <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">JRN-2026-12041</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">متوازن</span>
+          </div>
+          <div class="flex justify-between"><span class="text-text-secondary">المصدر</span><span>تسوية استهلاك</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">مدين: ذمم الشبكة أ</span><span class="font-medium tabular-nums" dir="ltr">48,500.00 YER</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">دائن: إيرادات + عمولة</span><span class="font-medium tabular-nums" dir="ltr">48,500.00 YER</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">الوقت</span><span class="tabular-nums" dir="ltr">2026-12-23 18:30</span></div>
+          <a class="mt-xs inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح كشف التسوية</a>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-center border-b border-border pb-xs">
+            <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">JRN-2026-12031</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">استثناء مطابقة</span>
+          </div>
+          <div class="flex justify-between"><span class="text-text-secondary">مدين: ذمم معلقة</span><span class="font-medium tabular-nums" dir="ltr">1,250.00 YER</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">دائن: تسوية قيد الفحص</span><span class="font-medium tabular-nums" dir="ltr">1,250.00 YER</span></div>
+          <a data-stitch-href="#ui-076-reconciliation-exceptions" class="mt-xs inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">مراجعة الاستثناء</a>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

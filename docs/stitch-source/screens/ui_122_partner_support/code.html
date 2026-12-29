@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>دعم الشريك | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Partner Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="فتح قائمة تنقل الشريك" class="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <a data-stitch-href="#ui-110-partner-dashboard" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-sm lg:gap-md">
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-md" class="font-label text-label-md" dir="ltr">EN</span>
+        </button>
+
+        <a data-stitch-href="#ui-121-partner-notifications" aria-label="الإشعارات (2 غير مقروءة)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" dir="ltr">2</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <a data-stitch-href="#ui-123-partner-profile" class="hidden sm:flex flex-col items-start rounded px-xs py-xs hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">خالد العولقي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">شريك معتمد (للقراءة فقط)</span>
+          </a>
+          <button type="button" aria-label="تسجيل الخروج" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Body Shell: 240px Logical-Start Partner Sidebar + Main Content -->
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="القائمة الرئيسية للشريك" class="flex flex-col gap-xs">
+          <a data-stitch-href="#ui-110-partner-dashboard" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">لوحة الشريك</span>
+          </a>
+          <a data-stitch-href="#partner-networks" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">شبكاتي</span>
+          </a>
+          <a data-stitch-href="#partner-routers" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="router" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">أجهزتي</span>
+          </a>
+          <a data-stitch-href="#partner-sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الجلسات</span>
+          </a>
+          <a data-stitch-href="#partner-usage" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الاستخدام</span>
+          </a>
+          <a data-stitch-href="#ui-117-partner-entitlements" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="coins" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الاستحقاقات</span>
+          </a>
+          <a data-stitch-href="#ui-118-partner-statements" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الكشوفات والمدفوعات</span>
+          </a>
+          <a data-stitch-href="#ui-120-partner-tariffs" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="percent" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">التعرفة والعمولات</span>
+          </a>
+          <a data-stitch-href="#ui-121-partner-notifications" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="bell" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الإشعارات</span>
+          </a>
+          <a data-stitch-href="#ui-122-partner-support" aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الدعم الفني</span>
+          </a>
+          <a data-stitch-href="#ui-123-partner-profile" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="user-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">الملف الشخصي</span>
+          </a>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">نطاق شريك — قراءة فقط</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">Asia/Aden (UTC+3)</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">SAMPLE FIXTURE</span>
+        </div>
+      </aside>
+
+      <!-- Main Workspace (24px desktop padding) -->
+      <main class="flex-1 p-lg lg:p-xl flex flex-col gap-xl min-w-0">
+        <!-- Title Row + Context + As-Of + Actions -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">دعم الشريك</h1>
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>نطاق الشريك فقط</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-md text-text-secondary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">
+                الشريك المعتمد: <strong class="text-on-surface font-medium">خالد العولقي</strong> · الشبكات المشمولة: <strong class="text-on-surface font-medium tabular-nums" dir="ltr">2</strong>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums" dir="ltr">
+                As of 2026-12-23 16:56 Asia/Aden
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <a data-stitch-href="#ui-123-partner-profile" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <i data-lucide="user-circle" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>الملف الشخصي</span>
+            </a>
+
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>تحديث</span>
+            </button>
+
+            <button type="button" id="open-scoped-request-btn" class="inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="message-square-plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>فتح طلب دعم مقيد</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Section 1: Approved Contact Channels -->
+        <section aria-label="قنوات التواصل المعتمدة" class="flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">قنوات التواصل المعتمدة</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+              لا يتضمن أي التزام بزمن استجابة محدد أو تعديل مالي مباشر
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+            <!-- Phone Channel -->
+            <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+              <div class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary-soft text-on-primary-soft">
+                    <i data-lucide="phone" class="w-5 h-5" aria-hidden="true"></i>
+                  </span>
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مهيأ</span>
+                </div>
+                <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">الاتصال الهاتفي المباشر</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  للاستفسارات التشغيلية العاجلة المتعلقة بأجهزة التوجيه أو انقطاع الربط.
+                </p>
+                <div class="pt-xs flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">الرقم المعتمد (نموذج)</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">+967 2 350 000</span>
+                </div>
+              </div>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="phone-call" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span>اتصال هاتفي</span>
+              </a>
+            </article>
+
+            <!-- WhatsApp Channel -->
+            <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+              <div class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary-soft text-on-primary-soft">
+                    <i data-lucide="message-circle" class="w-5 h-5" aria-hidden="true"></i>
+                  </span>
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مهيأ</span>
+                </div>
+                <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">واتساب دعم الشركاء</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  لتوثيق البلاغات وإرسال لقطات حالة الجهاز أو معرف الشبكة.
+                </p>
+                <div class="pt-xs flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">رقم واتساب المعتمد (نموذج)</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums" dir="ltr">+967 770 000 122</span>
+                </div>
+              </div>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="external-link" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span>فتح واتساب</span>
+              </a>
+            </article>
+
+            <!-- Email Channel -->
+            <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+              <div class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary-soft text-on-primary-soft">
+                    <i data-lucide="mail" class="w-5 h-5" aria-hidden="true"></i>
+                  </span>
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مهيأ</span>
+                </div>
+                <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">البريد الإلكتروني الرسمي</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  للمراجعات المستندية أو طلبات التعديل التي تخضع لموافقة مستقلة.
+                </p>
+                <div class="pt-xs flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">العنوان المعتمد (نموذج)</span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface break-all" dir="ltr">support-sample@wifiroam.example</span>
+                </div>
+              </div>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span>إرسال بريد</span>
+              </a>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 2: Filter Toolbar + Own Permitted Support History -->
+        <section aria-label="سجل طلبات الدعم الخاصة بالشريك" class="flex flex-col gap-md">
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-md items-end">
+              <div class="flex flex-col gap-xs">
+                <label for="sup-search" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">بحث برقم الطلب أو الموضوع</label>
+                <div class="relative">
+                  <i data-lucide="search" class="w-4 h-4 text-text-muted absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                  <input id="sup-search" type="search" placeholder="SUP-2026" class="w-full h-11 ps-9 pe-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="sup-network" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">النطاق (شبكاتي المملوكة)</label>
+                <select id="sup-network" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+                  <option selected>جميع شبكاتي (2 شبكة)</option>
+                  <option>شبكة المنصورة اللاسلكية (NET-104)</option>
+                  <option>شبكة خور مكسر (NET-118)</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="sup-status" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">حالة الطلب</label>
+                <select id="sup-status" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+                  <option selected>جميع الحالات (3)</option>
+                  <option>قيد المراجعة (1)</option>
+                  <option>بانتظار رد الشريك (1)</option>
+                  <option>مغلق (1)</option>
+                </select>
+              </div>
+
+              <div class="flex items-center justify-end">
+                <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                  <i data-lucide="rotate-ccw" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+                  <span>إعادة ضبط</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Support History Table -->
+          <div class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+            <div class="p-lg border-b border-border flex flex-wrap items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">سجل طلبات الدعم المصرح بها</h2>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+                  تُعرض الطلبات المرتبطة بنطاق شبكاتك فقط؛ لا يمكن تعديل الأرصدة أو صلاحيات الحساب من هذه الشاشة.
+                </span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">3 Tickets · Own Scope Only</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-start border-collapse">
+                <thead>
+                  <tr class="bg-surface-canvas border-b border-border text-text-secondary">
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">رقم الطلب</th>
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">النطاق</th>
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">الموضوع</th>
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">التاريخ (Asia/Aden)</th>
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">الحالة</th>
+                    <th scope="col" class="py-md px-lg text-end font-label text-label-md">الإجراء</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr class="hover:bg-surface-canvas/60">
+                    <td class="py-md px-lg font-label text-label-md text-on-surface tabular-nums whitespace-nowrap" dir="ltr">SUP-2026-1221-04</td>
+                    <td class="py-md px-lg font-body text-body-sm text-text-secondary whitespace-nowrap">
+                      المنصورة اللاسلكية (<span class="tabular-nums" dir="ltr">NET-104</span>)
+                    </td>
+                    <td class="py-md px-lg font-body text-body-md text-on-surface">
+                      مراجعة تذبذب اتصال جهاز التوجيه الفرعي R2 بعد الصيانة
+                    </td>
+                    <td class="py-md px-lg font-label text-label-sm text-text-secondary tabular-nums whitespace-nowrap" dir="ltr">2026-12-21 14:20</td>
+                    <td class="py-md px-lg whitespace-nowrap">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>قيد المراجعة</span>
+                      </span>
+                    </td>
+                    <td class="py-md px-lg text-end whitespace-nowrap">
+                      <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                        <span>عرض التفاصيل</span>
+                      </button>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-canvas/60">
+                    <td class="py-md px-lg font-label text-label-md text-on-surface tabular-nums whitespace-nowrap" dir="ltr">SUP-2026-1215-02</td>
+                    <td class="py-md px-lg font-body text-body-sm text-text-secondary whitespace-nowrap">
+                      خور مكسر (<span class="tabular-nums" dir="ltr">NET-118</span>)
+                    </td>
+                    <td class="py-md px-lg font-body text-body-md text-on-surface">
+                      استفسار حول مطابقة توقيت إغلاق جلسات الكشف الدوري
+                    </td>
+                    <td class="py-md px-lg font-label text-label-sm text-text-secondary tabular-nums whitespace-nowrap" dir="ltr">2026-12-15 10:05</td>
+                    <td class="py-md px-lg whitespace-nowrap">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                        <i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>بانتظار رد الشريك</span>
+                      </span>
+                    </td>
+                    <td class="py-md px-lg text-end whitespace-nowrap">
+                      <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                        <span>عرض التفاصيل</span>
+                      </button>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-canvas/60">
+                    <td class="py-md px-lg font-label text-label-md text-on-surface tabular-nums whitespace-nowrap" dir="ltr">SUP-2026-1128-01</td>
+                    <td class="py-md px-lg font-body text-body-sm text-text-secondary whitespace-nowrap">
+                      المنصورة اللاسلكية (<span class="tabular-nums" dir="ltr">NET-104</span>)
+                    </td>
+                    <td class="py-md px-lg font-body text-body-md text-on-surface">
+                      التحقق من ظهور اسم الشبكة في دليل الشبكات العامة
+                    </td>
+                    <td class="py-md px-lg font-label text-label-sm text-text-secondary tabular-nums whitespace-nowrap" dir="ltr">2026-11-28 09:30</td>
+                    <td class="py-md px-lg whitespace-nowrap">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>مغلق</span>
+                      </span>
+                    </td>
+                    <td class="py-md px-lg text-end whitespace-nowrap">
+                      <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                        <span>عرض التفاصيل</span>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="p-lg border-t border-border flex flex-wrap items-center justify-between gap-md">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">Showing 1–3 of 3</span>
+              <div class="flex items-center gap-xs">
+                <a data-stitch-href="#ui-110-partner-dashboard" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                  العودة إلى لوحة الشريك
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Scoped Contact Policy & Separate Approval Notice -->
+        <section aria-label="سياسة الطلبات المقيدة" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+          <div class="flex items-start gap-md">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-status-info text-on-status-info shrink-0">
+              <i data-lucide="lock" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">التواصل المقيد وطلبات التعديل المعتمدة</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                يقتصر الدعم الفني على متابعة شبكاتك المصرح بها عبر القنوات المذكورة أو فتح طلب دعم مقيد. أي تغييرات مالية أو تعديلات في التعرفة أو الصلاحيات تتم فقط عبر مسار موافقة إداري مستقل.
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-sm shrink-0">
+            <a data-stitch-href="#ui-123-partner-profile" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              بيانات التواصل في الملف الشخصي
+            </a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Scoped Support Request Dialog (Hidden by default; opened via #open-scoped-request-btn) -->
+  <div id="scoped-request-dialog" role="dialog" aria-modal="true" aria-labelledby="scoped-dialog-title" hidden class="fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-lg">
+    <div class="bg-surface border border-border rounded-lg shadow-lg w-full max-w-lg p-xl flex flex-col gap-lg">
+      <div class="flex items-center justify-between gap-md">
+        <h2 id="scoped-dialog-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">فتح طلب دعم مقيد</h2>
+        <button type="button" id="close-scoped-request-btn" aria-label="إغلاق" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-md" data-stitch-element="form">
+        <div class="flex flex-col gap-xs">
+          <label for="req-scope" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">الشبكة المشمولة بالنطاق</label>
+          <select id="req-scope" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+            <option>شبكة المنصورة اللاسلكية (NET-104)</option>
+            <option>شبكة خور مكسر (NET-118)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="req-subject" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">موضوع الطلب <span class="text-danger">*</span></label>
+          <input id="req-subject" type="text" required placeholder="مثال: مراجعة حالة جهاز التوجيه R2" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="req-details" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">وصف الملاحظة ضمن النطاق</label>
+          <textarea id="req-details" placeholder="أدخل التفاصيل والوقت التقريبي بتوقيت Asia/Aden دون إرفاق كلمات مرور أو بيانات سرية." class="p-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled></textarea>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">يتم تسجيل الطلب بعد تأكيد الخادم الفعلي ولا يترتب عليه أي تعديل مالي مباشر.</span>
+        </div>
+
+        <div class="pt-md border-t border-border flex items-center justify-between gap-sm">
+          <button type="button" id="cancel-scoped-request-btn" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            إلغاء
+          </button>
+          <button type="submit" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            إرسال الطلب المعتمد
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+
+
+</body></html>
