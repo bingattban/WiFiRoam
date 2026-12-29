@@ -175,14 +175,29 @@ final class FreeRadiusClientSyncService
 
         $changed = $existing !== $rendered['content'];
         $backupWritten = is_file($backupFile) ? $backupFile : null;
-        if ($changed) {
-            $this->atomicPrivateWrite($targetFile, $rendered['content']);
-        } elseif (! @chmod($targetFile, 0600)) {
-            throw new DomainException('Unable to enforce private FreeRADIUS clients file permissions.');
+        $previousBackup = $backupWritten !== null ? @file_get_contents($backupFile) : null;
+        if ($previousBackup === false) {
+            throw new DomainException('Failed to read existing FreeRADIUS rollback snapshot.');
         }
 
+        // Persist last-known file bytes before exposing a replacement. An
+        // unchanged reconciliation must not overwrite the rollback generation.
+        $backupChanged = false;
+        $targetChanged = false;
         $binaryValidated = false;
         try {
+            if ($changed && $existing !== null) {
+                $this->atomicPrivateWrite($backupFile, $existing);
+                $backupChanged = true;
+                $backupWritten = $backupFile;
+            }
+            if ($changed) {
+                $this->atomicPrivateWrite($targetFile, $rendered['content']);
+                $targetChanged = true;
+            } elseif (! @chmod($targetFile, 0600)) {
+                throw new DomainException('Unable to enforce private FreeRADIUS clients file permissions.');
+            }
+
             if ($validateWithBinary) {
                 $binary = (string) config('wifi_roam.radius.freeradius_binary', 'freeradius');
                 $proc = new Process([$binary, '-CX', '-d', $configDir]);
@@ -193,19 +208,19 @@ final class FreeRadiusClientSyncService
                 }
                 $binaryValidated = true;
             }
-
-            // An unchanged reconciliation must preserve the previous rollback
-            // snapshot. Do not replace it with an identical current generation.
-            if ($changed && $existing !== null) {
-                $this->atomicPrivateWrite($backupFile, $existing);
-                $backupWritten = $backupFile;
-            }
         } catch (Throwable) {
-            if ($changed) {
+            if ($targetChanged) {
                 if ($existing !== null) {
                     $this->atomicPrivateWrite($targetFile, $existing);
                 } elseif (! @unlink($targetFile)) {
                     throw new DomainException('FreeRADIUS validation failed and candidate removal failed.');
+                }
+            }
+            if ($backupChanged) {
+                if ($previousBackup !== null) {
+                    $this->atomicPrivateWrite($backupFile, $previousBackup);
+                } elseif (! @unlink($backupFile)) {
+                    throw new DomainException('FreeRADIUS validation failed and rollback snapshot removal failed.');
                 }
             }
             // Process output and exceptions can contain client secrets.
