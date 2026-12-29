@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Exports\Services;
 
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -231,14 +232,29 @@ HTML;
             );
         }
 
-        $rendered = $this->renderWithChromium($chromium, $html);
-        if ($rendered === null || ! str_starts_with($rendered, '%PDF-') || strlen($rendered) < 512) {
-            throw new RuntimeException(
-                "PDF_RENDERING_FAILED: Headless Chromium failed to render valid PDF output for '{$fallbackTitle}'."
-            );
+        // A transient Chromium startup/exit failure must not lose an otherwise
+        // valid export. Retry once with a new private profile, within the
+        // original 30-second process budget; never retry indefinitely or fake output.
+        $startedAt = hrtime(true);
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            $remaining = 30.0 - (hrtime(true) - $startedAt) / 1_000_000_000;
+            if ($remaining <= 0.0) {
+                break;
+            }
+
+            $rendered = $this->renderWithChromium($chromium, $html, $remaining, $attempt);
+            if ($rendered !== null && str_starts_with($rendered, '%PDF-') && strlen($rendered) >= 512) {
+                return $rendered;
+            }
+
+            if ($rendered !== null) {
+                Log::warning('PDF rendering produced invalid output.', ['attempt' => $attempt]);
+            }
         }
 
-        return $rendered;
+        throw new RuntimeException(
+            "PDF_RENDERING_FAILED: Headless Chromium failed to render valid PDF output for '{$fallbackTitle}'."
+        );
     }
 
     public function findChromiumBinary(): ?string
@@ -260,12 +276,14 @@ HTML;
         return null;
     }
 
-    private function renderWithChromium(string $binary, string $html): ?string
+    private function renderWithChromium(string $binary, string $html, float $timeout, int $attempt): ?string
     {
         // A private directory protects both source and generated financial/voucher
         // exports, including temporary Chromium profile files, until cleanup.
         $directory = sys_get_temp_dir().'/wr_pdf_'.bin2hex(random_bytes(16));
         if (! mkdir($directory, 0700)) {
+            Log::warning('PDF rendering could not create private workspace.', ['attempt' => $attempt]);
+
             return null;
         }
 
@@ -274,6 +292,8 @@ HTML;
 
         try {
             if (file_put_contents($htmlPath, $html, LOCK_EX) === false || ! chmod($htmlPath, 0600)) {
+                Log::warning('PDF rendering could not prepare private source.', ['attempt' => $attempt]);
+
                 return null;
             }
 
@@ -294,14 +314,34 @@ HTML;
                 '--no-pdf-header-footer',
                 'file://'.$htmlPath,
             ]);
-            $process->setTimeout(30);
+            $process->setTimeout($timeout);
             $process->disableOutput();
             $process->run();
 
-            $pdf = $process->isSuccessful() && is_file($pdfPath) ? file_get_contents($pdfPath) : false;
+            if (! $process->isSuccessful()) {
+                // Never log Chromium output, commands, HTML, titles, or voucher data.
+                Log::warning('PDF rendering process exited unsuccessfully.', [
+                    'attempt' => $attempt,
+                    'exit_code' => $process->getExitCode(),
+                ]);
 
-            return is_string($pdf) && $pdf !== '' ? $pdf : null;
-        } catch (\Throwable) {
+                return null;
+            }
+
+            $pdf = is_file($pdfPath) ? file_get_contents($pdfPath) : false;
+            if (! is_string($pdf) || $pdf === '') {
+                Log::warning('PDF rendering produced no readable artifact.', ['attempt' => $attempt]);
+
+                return null;
+            }
+
+            return $pdf;
+        } catch (\Throwable $exception) {
+            Log::warning('PDF rendering process failed.', [
+                'attempt' => $attempt,
+                'exception_type' => $exception::class,
+            ]);
+
             return null;
         } finally {
             File::deleteDirectory($directory);
