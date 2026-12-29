@@ -94,7 +94,7 @@ final class RadiusDisconnectAdapter
      * @param  null|callable(array<string, mixed>): string  $transport  Returns 'ACK' | 'NAK' | 'TIMEOUT'
      * @return array{coa_status: string, session_state: string, quota_released: bool, reason_code: string, target_endpoint: string, transport_mode: string}
      */
-    public function dispatch(int $coaRequestId, ?callable $transport = null, ?int $actorUserId = null): array
+    public function dispatch(int $coaRequestId, ?callable $transport = null, ?int $actorUserId = null, ?string $attemptUuid = null): array
     {
         $packet = $this->buildDisconnectPacket($coaRequestId);
         $transportMode = $transport !== null ? 'INJECTED_CALLABLE' : 'RADCLIENT_RFC5176';
@@ -102,7 +102,7 @@ final class RadiusDisconnectAdapter
             ? strtoupper((string) $transport($packet))
             : $this->sendViaRadclient($packet);
 
-        $correlation = $this->handover->recordDisconnectResult($coaRequestId, $outcome);
+        $correlation = $this->handover->recordDisconnectResult($coaRequestId, $outcome, attemptUuid: $attemptUuid);
 
         $session = DB::table('coa_requests')
             ->join('roaming_sessions', 'coa_requests.roaming_session_id', '=', 'roaming_sessions.id')
@@ -146,8 +146,8 @@ final class RadiusDisconnectAdapter
     public function sendViaRadclient(array $packet): string
     {
         $binary = (string) config('wifi_roam.radius.radclient_binary', 'radclient');
-        $retries = max(1, (int) config('wifi_roam.radius.disconnect_retries', 2));
-        $timeout = max(1, (int) config('wifi_roam.radius.disconnect_timeout_seconds', 3));
+        $retries = min(3, max(1, (int) config('wifi_roam.radius.disconnect_retries', 2)));
+        $timeout = min(10, max(1, (int) config('wifi_roam.radius.disconnect_timeout_seconds', 3)));
 
         $endpoint = trim($packet['target_endpoint']);
         if (! preg_match('/^[0-9a-zA-Z.\-:\[\]]+:\d{1,5}$/', $endpoint)) {

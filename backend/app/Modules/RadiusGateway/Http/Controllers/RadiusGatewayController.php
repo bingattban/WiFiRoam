@@ -9,6 +9,7 @@ use App\Modules\Roaming\Services\SafeHandoverService;
 use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Throwable;
 
 final class RadiusGatewayController
@@ -106,6 +107,27 @@ final class RadiusGatewayController
             $counters[$field] = (int) $raw;
         }
 
+        $wireTimestamp = $request->input('event_timestamp_epoch');
+        $wireDelay = $request->input('acct_delay_time');
+        foreach ([$wireTimestamp, $wireDelay] as $wireValue) {
+            if ($wireValue !== null && $wireValue !== ''
+                && ((! is_int($wireValue) && (! is_string($wireValue) || ! ctype_digit($wireValue)))
+                    || (float) $wireValue < 0 || (float) $wireValue > 4_294_967_295)) {
+                return response()->json([
+                    'accepted' => false,
+                    'deduplicated' => false,
+                    'delta_bytes' => 0,
+                    'anomaly_flag' => 'MALFORMED_PACKET',
+                    'receipt_uuid' => null,
+                    'processing_status' => 'REJECTED_MALFORMED',
+                ], 422);
+            }
+        }
+        $eventTimestamp = $request->input('event_timestamp_utc') ? (string) $request->input('event_timestamp_utc') : null;
+        if ($wireTimestamp !== null && $wireTimestamp !== '' && (int) $wireTimestamp > 0) {
+            $eventTimestamp = Carbon::createFromTimestampUTC((int) $wireTimestamp)->toIso8601String();
+        }
+
         $result = $this->accounting->ingest(
             nasIdentifier: (string) $request->input('nas_id', ''),
             acctSessionId: (string) $request->input('acct_session_id', ''),
@@ -117,8 +139,9 @@ final class RadiusGatewayController
             sessionTimeSeconds: $counters['session_time'],
             classToken: $this->normalizeClassToken($request->input('class_token')),
             terminateCause: $request->input('terminate_cause') ? (string) $request->input('terminate_cause') : null,
-            eventTimestampUtc: $request->input('event_timestamp_utc') ? (string) $request->input('event_timestamp_utc') : null,
+            eventTimestampUtc: $eventTimestamp,
             nasSourceIp: $nasSourceIp,
+            acctDelayTimeSeconds: $wireDelay === null || $wireDelay === '' ? null : (int) $wireDelay,
         );
 
         $statusCode = ($result['anomaly_flag'] ?? null) === 'MALFORMED_PACKET' ? 422 : 200;

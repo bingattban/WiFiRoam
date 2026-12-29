@@ -199,4 +199,30 @@ echo "$OUT_HO" | grep -q "Received Access-Accept"
 echo "$OUT_HO" | grep -q "Mikrotik-Total-Limit = 800000000"
 echo "  [OK] Handover to nas-live-b accepted with exact remaining 800MB (800000000 bytes)!"
 
+echo "==> 8. Verifying timestamped NAS lifecycle identity via real UDP Accounting..."
+BOOT_A=$(date +%s)
+BOOT_B=$((BOOT_A + 1))
+for stamp in "$BOOT_A" "$BOOT_B" "$BOOT_B"; do
+    printf 'NAS-Identifier = "nas-live-a"\nAcct-Status-Type = Accounting-On\nEvent-Timestamp = %s\nAcct-Delay-Time = 0\n' "$stamp" \
+        | /usr/bin/radclient -x "127.0.0.1:${RAD_ACCT_PORT}" acct "$NAS_SECRET" | grep -q "Received Accounting-Response"
+done
+(
+    cd "$BACKEND_DIR"
+    DB_CONNECTION=mariadb DB_HOST=127.0.0.1 DB_PORT=3307 DB_DATABASE=wifi_roam_test DB_USERNAME=root DB_PASSWORD="" \
+        php -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$rows = Illuminate\Support\Facades\DB::table("raw_accounting_observations")
+    ->where("status_type", "Accounting-On")->orderBy("event_timestamp_utc")->get();
+if ($rows->count() !== 2 || $rows[0]->event_timestamp_utc === null || $rows[1]->event_timestamp_utc === null
+    || $rows[0]->event_timestamp_utc === $rows[1]->event_timestamp_utc || $rows[0]->acct_delay_time_seconds === null
+    || $rows[1]->acct_delay_time_seconds === null) {
+    fwrite(STDERR, "NAS lifecycle wire timestamp/dedup verification failed\n");
+    exit(1);
+}
+'
+)
+echo "  [OK] Two distinct NAS boots and one replay persisted as two timestamped receipts."
+
 echo "==> PHASE 15.8 & 15.10 LIVE PROTOCOL SLICE PASSED (Software/FreeRADIUS evidence; physical MikroTik hardware pending Phases 27-28)."

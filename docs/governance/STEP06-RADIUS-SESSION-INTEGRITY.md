@@ -1,0 +1,12 @@
+# Closure step 06 — RADIUS session integrity
+
+Baseline: merge of PR #78, 52a6d6ff2b1c3ee8b3da4c68b63b73851a7114f2. The PR's Core and Release checks passed; post-merge checks run independently.
+Scope: R-016, R-017, R-018 from 08-Step-06-Radius-Session-Integrity.md (canonical 13.04–13.08, 14.01–14.09, 15.04–15.05).
+
+- R-016 IMPLEMENTED, verification pending: pending Disconnect requests dispatched by the existing Compose scheduler using the existing radclient adapter. A durable bounded per-request lease and attempt UUID fence stale results; recovery after an expired lease is bounded. Target checks reject obsolete/reused identities, and ACK never releases quota. The pending count and oldest age are exposed through existing operations metrics. Legacy direct internal callback cannot overwrite claimed or completed requests. Actual MikroTik behavior and Class support still require isolated RouterOS v6/v7 qualification.
+- R-017 IMPLEMENTED, verification pending: both FreeRADIUS REST adapters forward Event-Timestamp (Unix seconds) and Acct-Delay-Time; original delay is retained in accounting evidence. Delay alone is not a boot identity. Unknown/future timestamp is quarantined and open grants are conservatively held. Dated older events do not hold grants created after the event; same-second order is uncertain. The existing isolated wire verification script now checks two boots and replay.
+- R-018 IMPLEMENTED, verification pending: exact Class on the authenticated router remains authoritative. Class-less correlation considers historical and current sessions; ambiguous identifiers are quarantined before any ledger or session mutation. Router serialization protects correlation against concurrent authorization. Existing regression coverage extended for same-card and cross-card reuse.
+
+Sources: RFC 2865 §5.25 (Class), RFC 2866 §5.2 (Acct-Delay-Time), RFC 2869 §5.3 (Event-Timestamp), RFC 5176 (dynamic authorization), FreeRADIUS 3.x xlat integer expansion. No changes to CI gate definitions or production financial rules.
+
+Evidence: local PHP/Composer/MariaDB/FreeRADIUS runtimes unavailable; shell syntax check only. Candidate checks and actual wire/RouterOS qualification remain pending. The wire script is not an existing mandatory CI step. No live router was contacted. No production readiness claim. Do not mark completed until the relevant tests and physical qualification pass.

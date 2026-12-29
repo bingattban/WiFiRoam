@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Modules\RadiusGateway\Services\RadiusDisconnectAdapter;
+use App\Modules\RadiusGateway\Services\RadiusDisconnectDispatcher;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Roaming\Services\SafeHandoverService;
 use App\Modules\Routers\Services\RouterOsConnectorService;
@@ -12,6 +12,7 @@ use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
 
@@ -123,21 +124,52 @@ final class RadiusAccountingDisconnectVpnTest extends TestCase
 
         $roaming = app(QuotaRoamingEngine::class);
         $handover = app(SafeHandoverService::class);
-        $adapter = app(RadiusDisconnectAdapter::class);
+        $dispatcher = app(RadiusDisconnectDispatcher::class);
 
         // Voucher 1: Disconnect ACK via adapter -> keeps DISCONNECT_REQUESTED, quota NOT released
         $roaming->authorize('nas-r155-a', $batch[0]['username'], $batch[0]['username'], 'sess-dc-1');
         $ho1 = $handover->initiateHandover($batch[0]['id'], $routerB);
-        $ackRes = $adapter->dispatch((int) $ho1['coa_request_id'], function (array $packet): string {
+        $requestId = (int) $ho1['coa_request_id'];
+        $previousAttempt = Str::uuid()->toString();
+        // Simulate a worker that died after claiming the request.
+        DB::table('coa_requests')->where('id', $requestId)->update([
+            'dispatch_attempt_count' => 1,
+            'dispatch_attempt_uuid' => $previousAttempt,
+            'dispatch_lease_until_utc' => now('UTC')->addMinute(),
+        ]);
+        $this->assertSame(0, $dispatcher->dispatchPending(1, function (): string {
+            $this->fail('A live lease must not be dispatched again.');
+        }));
+        DB::table('coa_requests')->where('id', $requestId)->update([
+            'dispatch_lease_until_utc' => now('UTC')->subSecond(),
+        ]);
+
+        $this->assertSame(1, $dispatcher->dispatchPending(1, function (array $packet) use ($dispatcher, $handover, $requestId, $previousAttempt): string {
             $this->assertSame('10.250.11.1:3799', $packet['target_endpoint']);
             $this->assertSame('sess-dc-1', $packet['attributes']['Acct-Session-Id']);
             $this->assertSame('nas-r155-a', $packet['attributes']['NAS-Identifier']);
+            $this->assertSame(0, $dispatcher->dispatchPending(1));
+            $stale = $handover->recordDisconnectResult($requestId, 'NAK', attemptUuid: $previousAttempt);
+            $this->assertSame('DISCONNECT_RESULT_NOT_CURRENT', $stale['reason_code']);
 
             return 'ACK';
-        });
-        $this->assertSame('ACK', $ackRes['coa_status']);
-        $this->assertFalse($ackRes['quota_released']);
-        $this->assertSame('DISCONNECT_REQUESTED', $ackRes['session_state']);
+        }));
+        $this->assertDatabaseHas('coa_requests', [
+            'id' => $requestId,
+            'status' => 'ACK',
+            'dispatch_attempt_count' => 2,
+            'dispatch_lease_until_utc' => null,
+        ]);
+        $this->assertDatabaseHas('roaming_sessions', [
+            'acct_session_id' => 'sess-dc-1',
+            'state' => 'DISCONNECT_REQUESTED',
+        ]);
+        $this->assertDatabaseHas('quota_reservations', [
+            'voucher_id' => $batch[0]['id'],
+            'state' => 'ACTIVE',
+            'reserved_bytes' => 1_000_000_000,
+        ]);
+        $this->assertSame(0, $dispatcher->dispatchPending(1));
 
         // Voucher 2: Disconnect NAK via internal callback endpoint -> locks UNCERTAIN
         $roaming->authorize('nas-r155-a', $batch[1]['username'], $batch[1]['username'], 'sess-dc-2');
