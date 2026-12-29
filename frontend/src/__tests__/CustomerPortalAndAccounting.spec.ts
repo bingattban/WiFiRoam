@@ -631,10 +631,13 @@ describe('Customer Accounts, Wallets, Card Purchasing & Consumption-Only Financi
     await wrapper
       .get('[data-testid="recharge-review-notes-42"]')
       .setValue('Verified bank deposit of 1500 YER');
+    expect(wrapper.get('[data-testid="approve-recharge-42"]').attributes('disabled')).toBeDefined();
+    await wrapper.get('[data-testid="recharge-receipt-verified-42"]').setValue(true);
     await wrapper.get('[data-testid="approve-recharge-42"]').trigger('click');
     await flushPromises();
 
     expect(captured.body).toBeTruthy();
+    expect(captured.body?.receipt_verified).toBe(true);
     expect(captured.body?.approved_amount).toBe('1500.00');
     expect(captured.body?.review_notes).toBe('Verified bank deposit of 1500 YER');
   });

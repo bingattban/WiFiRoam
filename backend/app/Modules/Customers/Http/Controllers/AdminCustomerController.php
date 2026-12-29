@@ -450,7 +450,7 @@ final class AdminCustomerController extends Controller
             'approved_amount' => ['nullable', 'regex:/^\d{1,14}(\.\d{1,4})?$/', 'gt:0'],
             'review_notes' => ['nullable', 'string', 'max:1000'],
             'financial_transaction_reference' => ['nullable', 'string', 'max:128'],
-            'receipt_verified' => ['nullable', 'boolean'],
+            'receipt_verified' => ['required', 'accepted'],
             'acknowledge_suspicious_flags' => ['nullable', 'boolean'],
         ]);
 
@@ -463,7 +463,7 @@ final class AdminCustomerController extends Controller
                 reviewNotes: isset($validated['review_notes']) ? (string) $validated['review_notes'] : null,
                 request: $request,
                 financialTransactionReference: isset($validated['financial_transaction_reference']) ? (string) $validated['financial_transaction_reference'] : null,
-                receiptVerified: array_key_exists('receipt_verified', $validated) ? (bool) $validated['receipt_verified'] : true,
+                receiptVerified: $request->boolean('receipt_verified'),
                 acknowledgeSuspiciousFlags: (bool) ($validated['acknowledge_suspicious_flags'] ?? false),
             );
         } catch (DomainException $e) {

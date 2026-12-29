@@ -296,6 +296,7 @@ final class WalletRechargeEvidenceTest extends TestCase
         Sanctum::actingAs($financeAdmin);
         $this->postJson("/api/v1/admin/wallet-recharge-requests/{$bankReqId}/approve", [
             'idempotency_key' => 'fin-no-ev-1',
+            'receipt_verified' => true,
         ])->assertStatus(422);
         $this->assertSame('0.0000', DB::table('customer_wallets')->where('user_id', $customer->id)->value('balance'));
 
@@ -326,6 +327,16 @@ final class WalletRechargeEvidenceTest extends TestCase
             'idempotency_key' => 'fin-unverified-1',
             'receipt_verified' => false,
         ])->assertStatus(422);
+
+        foreach ([[], ['receipt_verified' => 'forged']] as $unverified) {
+            $this->postJson("/api/v1/admin/wallet-recharge-requests/{$bankReqId}/approve", [
+                'idempotency_key' => 'fin-unverified-1',
+                ...$unverified,
+            ])->assertStatus(422);
+        }
+        $this->assertSame('0.0000', DB::table('customer_wallets')->where('user_id', $customer->id)->value('balance'));
+        $this->assertDatabaseMissing('customer_wallet_transactions', ['reference_id' => (string) $bankReqId, 'transaction_type' => 'RECHARGE_APPROVAL']);
+        $this->assertDatabaseMissing('wallet_funding_evidence_registry', ['recharge_request_id' => $bankReqId]);
 
         // Finance admin approves UNDER_REVIEW -> APPROVED with verified financial ref
         $approved = $this->postJson("/api/v1/admin/wallet-recharge-requests/{$bankReqId}/approve", [
@@ -390,6 +401,7 @@ final class WalletRechargeEvidenceTest extends TestCase
         // Cannot approve a REJECTED request
         $this->postJson("/api/v1/admin/wallet-recharge-requests/{$rejId}/approve", [
             'idempotency_key' => 'try-approve-rejected',
+            'receipt_verified' => true,
         ])->assertStatus(409);
 
         // Rejected evidence remains downloadable for audit, wallet stays at 4000.0000
@@ -408,6 +420,7 @@ final class WalletRechargeEvidenceTest extends TestCase
         Sanctum::actingAs($financeAdmin);
         $this->postJson("/api/v1/admin/wallet-recharge-requests/{$cashId}/approve", [
             'idempotency_key' => 'cash-approve-101',
+            'receipt_verified' => true,
             'financial_transaction_reference' => 'CASH-VOUCHER-101',
         ])->assertOk()->assertJsonPath('data.wallet.balance', '4500.0000');
 

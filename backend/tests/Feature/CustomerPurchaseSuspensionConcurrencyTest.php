@@ -94,6 +94,160 @@ final class CustomerPurchaseSuspensionConcurrencyTest extends TestCase
         $this->assertPurchaseEffects($customerId, $voucherId, 1);
     }
 
+    public function test_close_committed_first_prevents_funding_on_mariadb(): void
+    {
+        [, $adminId] = $this->preparePurchase();
+        $customerId = $this->registerEmptyCustomer();
+        DB::beginTransaction();
+        $worker = null;
+        try {
+            app(CustomerAccountService::class)->updateCustomerStatus($customerId, 'CLOSED', 'Concurrency test', $adminId);
+            $worker = $this->startWorker('fund', $customerId, $adminId, 0);
+            $this->waitForCustomerRowLock($worker, 'lock in share mode');
+            DB::commit();
+
+            $result = $this->collectWorker($worker);
+            $this->assertSame('domain_error', $result['status']);
+            $this->assertStringContainsString('WALLET_NOT_ACTIVE', $result['message']);
+        } finally {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            $worker?->stop(0);
+        }
+
+        $this->assertSame('CLOSED', User::query()->findOrFail($customerId)->status);
+        $this->assertSame('0.0000', DB::table('customer_wallets')->where('user_id', $customerId)->value('balance'));
+        $this->assertDatabaseMissing('customer_wallet_transactions', ['user_id' => $customerId]);
+        $this->assertDatabaseMissing('wallet_funding_evidence_registry', ['customer_user_id' => $customerId]);
+    }
+
+    public function test_funding_committed_first_prevents_closure_on_mariadb(): void
+    {
+        [, $adminId] = $this->preparePurchase();
+        $customerId = $this->registerEmptyCustomer();
+        DB::beginTransaction();
+        $worker = null;
+        try {
+            app(CustomerWalletService::class)->fundWalletByAdmin($customerId, '100.0000', 'RACE-FUND', 'closure-race-fund', $adminId);
+            $worker = $this->startWorker('close', $customerId, $adminId, 0);
+            $this->waitForCustomerRowLock($worker, 'for update');
+            DB::commit();
+
+            $result = $this->collectWorker($worker);
+            $this->assertSame('domain_error', $result['status']);
+            $this->assertStringContainsString('ACCOUNT_CLOSURE_NONZERO_BALANCE', $result['message']);
+        } finally {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            $worker?->stop(0);
+        }
+
+        $this->assertSame('ACTIVE', User::query()->findOrFail($customerId)->status);
+        $this->assertSame('100.0000', DB::table('customer_wallets')->where('user_id', $customerId)->value('balance'));
+        $this->assertSame(1, DB::table('customer_wallet_transactions')->where('user_id', $customerId)->count());
+        $this->assertDatabaseHas('wallet_funding_evidence_registry', ['customer_user_id' => $customerId, 'status' => 'CONSUMED']);
+    }
+
+    public function test_suspension_committed_first_prevents_recharge_approval_on_mariadb(): void
+    {
+        [, $adminId] = $this->preparePurchase();
+        $customerId = $this->registerEmptyCustomer();
+        $recharge = app(CustomerWalletService::class)->submitRechargeRequest($customerId, '100.0000', 'CASH', 'RACE-RECHARGE');
+        DB::beginTransaction();
+        $worker = null;
+        try {
+            app(CustomerAccountService::class)->updateCustomerStatus($customerId, 'SUSPENDED', 'Concurrency test', $adminId);
+            $worker = $this->startWorker('approve', $customerId, $adminId, (int) $recharge['id']);
+            $this->waitForCustomerRowLock($worker, 'lock in share mode');
+            DB::commit();
+
+            $result = $this->collectWorker($worker);
+            $this->assertSame('domain_error', $result['status']);
+            $this->assertStringContainsString('WALLET_NOT_ACTIVE', $result['message']);
+        } finally {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            $worker?->stop(0);
+        }
+
+        $this->assertSame('0.0000', DB::table('customer_wallets')->where('user_id', $customerId)->value('balance'));
+        $this->assertDatabaseHas('customer_wallet_recharge_requests', ['id' => $recharge['id'], 'status' => 'PENDING']);
+        $this->assertDatabaseMissing('wallet_funding_evidence_registry', ['customer_user_id' => $customerId]);
+    }
+
+    public function test_recipient_closure_committed_first_prevents_gift_on_mariadb(): void
+    {
+        [$senderId, $adminId, $packageId, $voucherId] = $this->preparePurchase();
+        $recipientId = $this->registerEmptyCustomer();
+        app(CustomerCardPurchaseService::class)->purchaseCard($senderId, $packageId, 'gift-race-purchase');
+        $purchaseId = (int) DB::table('customer_card_purchases')->where('voucher_id', $voucherId)->value('id');
+        DB::beginTransaction();
+        $worker = null;
+        try {
+            app(CustomerAccountService::class)->updateCustomerStatus($recipientId, 'CLOSED', 'Concurrency test', $adminId);
+            $worker = $this->startWorker('gift', $senderId, $adminId, $purchaseId);
+            $this->waitForCustomerRowLock($worker, 'lock in share mode');
+            DB::commit();
+
+            $result = $this->collectWorker($worker);
+            $this->assertSame('domain_error', $result['status']);
+            $this->assertStringContainsString('CUSTOMER_NOT_ELIGIBLE', $result['message']);
+        } finally {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            $worker?->stop(0);
+        }
+
+        $this->assertSame('CLOSED', User::query()->findOrFail($recipientId)->status);
+        $this->assertDatabaseHas('customer_card_purchases', ['id' => $purchaseId, 'user_id' => $senderId]);
+        $this->assertDatabaseMissing('voucher_gift_transfers', ['voucher_id' => $voucherId]);
+    }
+
+    public function test_parallel_identical_recharge_approval_replays_original_on_mariadb(): void
+    {
+        [, $adminId] = $this->preparePurchase();
+        $customerId = $this->registerEmptyCustomer();
+        $recharge = app(CustomerWalletService::class)->submitRechargeRequest($customerId, '100.0000', 'CASH', 'RACE-RECHARGE');
+        DB::beginTransaction();
+        $worker = null;
+        try {
+            $approval = app(CustomerWalletService::class)->approveRechargeRequest((int) $recharge['id'], $adminId, 'race-approval', receiptVerified: true);
+            $worker = $this->startWorker('approve', $customerId, $adminId, (int) $recharge['id']);
+            $this->waitForCustomerRowLock($worker, 'for update', 'customer_wallet_recharge_requests');
+            DB::commit();
+
+            $result = $this->collectWorker($worker);
+            $this->assertSame('ok', $result['status']);
+            $this->assertSame('true', $result['replayed']);
+            $this->assertSame((string) $approval['transaction']['journal_entry_id'], $result['journal_id']);
+        } finally {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            $worker?->stop(0);
+        }
+
+        $this->assertSame('100.0000', DB::table('customer_wallets')->where('user_id', $customerId)->value('balance'));
+        $this->assertSame(1, DB::table('customer_wallet_transactions')->where('user_id', $customerId)->count());
+        $this->assertSame(1, DB::table('wallet_funding_evidence_registry')->where('customer_user_id', $customerId)->where('status', 'CONSUMED')->count());
+    }
+
+    private function registerEmptyCustomer(): int
+    {
+        $customer = app(CustomerAccountService::class)->registerCustomer(
+            name: 'Concurrency Empty Customer',
+            email: 'empty.race@example.com',
+            password: 'CustomerPass#2026',
+            phone: sprintf('770%06d', User::query()->count() + 1000),
+        );
+
+        return (int) $customer['user']->id;
+    }
+
     /**
      * @return array{int, int, int, int}
      */
@@ -149,9 +303,23 @@ try {
         app(App\Modules\Customers\Services\CustomerCardPurchaseService::class)->purchaseCard(
             (int) $argv[3], (int) $argv[5], 'suspension-race-purchase'
         );
+    } elseif ($argv[2] === 'fund') {
+        app(App\Modules\Customers\Services\CustomerWalletService::class)->fundWalletByAdmin(
+            (int) $argv[3], '100.0000', 'RACE-FUND', 'closure-race-fund', (int) $argv[4]
+        );
+    } elseif ($argv[2] === 'approve') {
+        $approval = app(App\Modules\Customers\Services\CustomerWalletService::class)->approveRechargeRequest(
+            (int) $argv[5], (int) $argv[4], 'race-approval', receiptVerified: true
+        );
+        echo json_encode(['status' => 'ok', 'replayed' => $approval['idempotent_replay'] ? 'true' : 'false', 'journal_id' => (string) $approval['transaction']['journal_entry_id']], JSON_THROW_ON_ERROR);
+        return;
+    } elseif ($argv[2] === 'gift') {
+        app(App\Modules\Customers\Services\CustomerCardPurchaseService::class)->giftPurchasedCard(
+            (int) $argv[3], (int) $argv[5], 'empty.race@example.com'
+        );
     } else {
         app(App\Modules\Customers\Services\CustomerAccountService::class)->updateCustomerStatus(
-            (int) $argv[3], 'SUSPENDED', 'Concurrency test', (int) $argv[4]
+            (int) $argv[3], $argv[2] === 'close' ? 'CLOSED' : 'SUSPENDED', 'Concurrency test', (int) $argv[4]
         );
     }
     echo json_encode(['status' => 'ok'], JSON_THROW_ON_ERROR);
@@ -179,7 +347,7 @@ WORKER;
         return $worker;
     }
 
-    private function waitForCustomerRowLock(Process $worker, string $lockClause): void
+    private function waitForCustomerRowLock(Process $worker, string $lockClause, string $table = 'users'): void
     {
         // The first transaction already owns the conflicting users row lock.
         // Do not use a timing-only race: observe the second connection's actual
@@ -194,7 +362,7 @@ WORKER;
                         continue;
                     }
                     $query = strtolower((string) $process->Info);
-                    if (str_contains($query, 'from `users`') && str_contains($query, $lockClause)) {
+                    if (str_contains($query, 'from `'.$table.'`') && str_contains($query, $lockClause)) {
                         return;
                     }
                 }
