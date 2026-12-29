@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Exports\Services\ArabicRtlPdfRenderer;
 use App\Modules\Exports\Services\OoxmlSpreadsheetWriter;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -493,6 +496,65 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         ]);
         $res->assertStatus(503)
             ->assertJsonPath('error.code', 'PDF_RENDERER_UNAVAILABLE');
+    }
+
+    public function test_pdf_render_retries_a_transient_process_exit_with_real_chromium(): void
+    {
+        $renderer = app(ArabicRtlPdfRenderer::class);
+        $chromium = $renderer->findChromiumBinary();
+        $this->assertNotNull($chromium);
+
+        $directory = sys_get_temp_dir().'/wr_pdf_retry_test_'.bin2hex(random_bytes(16));
+        $this->assertTrue(mkdir($directory, 0700));
+        $wrapper = $directory.'/chromium-wrapper';
+
+        try {
+            // Only the startup failure is synthetic; the second invocation must
+            // execute the real binary and produce a real Arabic RTL PDF.
+            $script = "#!/bin/sh\nset -eu\n"
+                ."printf 'attempt\\n' >> \"\$0.attempts\"\n"
+                .'if [ "$(wc -l < "$0.attempts")" -eq 1 ]; then exit 75; fi'."\n"
+                .'exec '.escapeshellarg($chromium).' "$@"'."\n";
+            $this->assertNotFalse(file_put_contents($wrapper, $script));
+            $this->assertTrue(chmod($wrapper, 0700));
+            config()->set('wifi_roam.exports.chromium_binary', $wrapper);
+            config()->set('wifi_roam.exports.use_chromium_pdf', true);
+
+            $html = $renderer->renderReportHtml('تقرير تجريبي', 'Synthetic report', ['القيمة'], [['123.45']]);
+            $pdf = $renderer->htmlToPdf($html);
+
+            $this->assertStringStartsWith('%PDF-', $pdf);
+            $this->assertGreaterThanOrEqual(512, strlen($pdf));
+            $this->assertSame("attempt\nattempt\n", file_get_contents($wrapper.'.attempts'));
+        } finally {
+            File::deleteDirectory($directory);
+        }
+    }
+
+    public function test_pdf_render_persistent_process_failure_never_returns_fake_pdf(): void
+    {
+        $renderer = app(ArabicRtlPdfRenderer::class);
+        $directory = sys_get_temp_dir().'/wr_pdf_failure_test_'.bin2hex(random_bytes(16));
+        $this->assertTrue(mkdir($directory, 0700));
+        $wrapper = $directory.'/chromium-wrapper';
+
+        try {
+            $this->assertNotFalse(file_put_contents($wrapper, "#!/bin/sh\nprintf 'attempt\\n' >> \"\$0.attempts\"\nexit 75\n"));
+            $this->assertTrue(chmod($wrapper, 0700));
+            config()->set('wifi_roam.exports.chromium_binary', $wrapper);
+            config()->set('wifi_roam.exports.use_chromium_pdf', true);
+
+            try {
+                $renderer->htmlToPdf('<html lang="ar" dir="rtl"><body>تقرير تجريبي</body></html>');
+                $this->fail('Persistent Chromium failure must not return a PDF.');
+            } catch (RuntimeException $exception) {
+                $this->assertStringStartsWith('PDF_RENDERING_FAILED:', $exception->getMessage());
+            }
+
+            $this->assertSame("attempt\nattempt\n", file_get_contents($wrapper.'.attempts'));
+        } finally {
+            File::deleteDirectory($directory);
+        }
     }
 
     public function test_file012_spreadsheet_formula_injection_safeguards_in_xlsx_and_csv(): void
