@@ -67,6 +67,7 @@ Zero `:latest` tags are permitted in container definitions. Root `Dockerfile` an
 1. **Backend:** Always install from lockfile using `composer install --no-interaction --prefer-dist` (never `composer update` in CI or production).
 2. **Frontend:** Always install from lockfile using `npm ci` (never unpinned `npm install` in CI or production).
 3. **Compatibility Precedence:** Newest upstream versions are not automatically compatible; any major/minor upgrade requires updating lockfiles, verifying Pint + Larastan + PHPUnit + `vue-tsc` + Vitest + `vite build`, and recording the update in `CHANGELOG.md`.
+   Routine npm Dependabot **version** updates are limited to patch/minor releases; major frontend migrations require a coordinated lockfile/toolchain PR, especially Vue Router/Vite, TypeScript/typescript-eslint/vue-tsc, ESLint/Vue plugin and Node runtime types. Security updates and existing dependency audit gates remain active. See [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#update-types-allow).
 4. **Qualification Boundary (Safety Addendum Ch. 53):** Pinning software versions, lockfiles, and isolated container definitions establishes a reproducible development/CI baseline only. It does **not** certify container security scans or RouterOS v6/v7 physical hardware capability qualification, which require independent execution in authorized Docker/CI and physical RouterOS environments.
 
 ---
