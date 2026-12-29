@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إشعارات الشريك — الجوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Partner Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح قائمة تنقل الشريك" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+        <a data-stitch-href="#ui-110-partner-dashboard" class="flex items-center gap-sm rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight">بوابة الشريك</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-xs">
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" dir="ltr" disabled>EN</button>
+        <a data-stitch-href="#ui-121-partner-notifications" aria-label="الإشعارات (2 غير مقروءة)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-primary-soft text-on-primary-soft border border-primary/30" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" dir="ltr">2</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Mobile Content (16px padding, 360px-safe) -->
+    <main class="flex-1 p-lg flex flex-col gap-lg min-w-0">
+      <div class="flex flex-col gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">إشعارات الشريك</h1>
+        <div class="flex flex-wrap items-center gap-xs">
+          <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">غير مقروء: <span class="tabular-nums ms-1" dir="ltr">2</span></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">As of 2026-12-23 16:55 Asia/Aden</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-sm">
+        <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" disabled>
+          <i data-lucide="check-check" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+          <span>تحديد الكل كمقروء</span>
+        </button>
+        <a data-stitch-href="#ui-122-partner-support" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" aria-disabled="true">
+          <i data-lucide="life-buoy" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+          <span>الدعم الفني</span>
+        </a>
+      </div>
+
+      <!-- Filter Controls -->
+      <section aria-label="تصفية الإشعارات" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <label for="m-notif-net" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">النطاق</label>
+          <select id="m-notif-net" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+            <option selected>جميع شبكاتي (2)</option>
+            <option>المنصورة اللاسلكية (NET-104)</option>
+            <option>خور مكسر (NET-118)</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="m-notif-state" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">حالة القراءة</label>
+          <select id="m-notif-state" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+            <option selected>الكل (4)</option>
+            <option>غير مقروء (2)</option>
+            <option>مقروء (2)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Notices Cards -->
+      <section aria-label="قائمة الإشعارات" class="flex flex-col gap-sm">
+        <article class="bg-surface border border-primary/40 rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex flex-wrap items-center justify-between gap-xs">
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+              <span>تحذير تشغيلي</span>
+            </span>
+            <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">غير مقروء</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-balance">
+            انقطاع مؤقت في اتصال جهاز التوجيه الفرعي R2 لأكثر من 15 دقيقة.
+          </p>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+            المنصورة (<span class="tabular-nums" dir="ltr">NET-104</span>) · مراقبة الأجهزة
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">2026-12-23 15:40 Asia/Aden</span>
+          <div class="pt-xs border-t border-border flex items-center justify-between gap-sm">
+            <button type="button" class="font-label text-label-md text-primary min-h-[44px] inline-flex items-center" disabled>تحديد كمقروء</button>
+            <a data-stitch-href="#ui-110-partner-dashboard" class="font-label text-label-md text-on-surface min-h-[44px] inline-flex items-center" aria-disabled="true">فتح السجل</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-primary/40 rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex flex-wrap items-center justify-between gap-xs">
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+              <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+              <span>إشعار نظام</span>
+            </span>
+            <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">غير مقروء</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface text-balance">
+            صدور نسخة الكشف المعتمدة للفترة المنتهية في 15 ديسمبر (Rev #4).
+          </p>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+            خور مكسر (<span class="tabular-nums" dir="ltr">NET-118</span>) · نظام الفوترة
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">2026-12-22 18:10 Asia/Aden</span>
+          <div class="pt-xs border-t border-border flex items-center justify-between gap-sm">
+            <button type="button" class="font-label text-label-md text-primary min-h-[44px] inline-flex items-center" disabled>تحديد كمقروء</button>
+            <a data-stitch-href="#ui-110-partner-dashboard" class="font-label text-label-md text-on-surface min-h-[44px] inline-flex items-center" aria-disabled="true">فتح السجل</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+          <div class="flex flex-wrap items-center justify-between gap-xs">
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">
+              <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+              <span>تأكيد مالي</span>
+            </span>
+            <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">مقروء</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">
+            تم تخصيص دفعة سداد بنكية جديدة على الكشف المعتمد ضمن نطاق شبكتك.
+          </p>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">2026-12-18 11:25 Asia/Aden</span>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

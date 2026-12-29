@@ -1,0 +1,10 @@
+[Unit]
+Description=Poll the approved Wi-Fi Roam update queue
+
+[Timer]
+OnBootSec=60s
+OnUnitInactiveSec=60s
+Unit=wifi-roam-host-updater.service
+
+[Install]
+WantedBy=timers.target

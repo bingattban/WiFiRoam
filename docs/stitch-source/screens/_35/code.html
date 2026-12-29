@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>سجل السداد الخارجي — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى السجل</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">سجل السداد الخارجي — الحالات التشغيلية والتدقيقية</h1>
+          <p class="font-body text-body-md text-text-secondary">تخصيص إرث على مستوى الشريك فقط غير محلول، ثبات الصفوف ومنع السداد المباشر، حالة الفراغ، وتعذر التحميل أو تقييد الصلاحية.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:25 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Partner-only legacy allocation unresolved -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">1. تخصيص إرث على مستوى الشريك فقط (غير محلول)</h2>
+            <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm shrink-0">يتطلب مطابقة</span>
+          </div>
+          <div class="bg-status-warning border border-border rounded-lg p-md flex flex-col gap-sm text-on-status-warning">
+            <div class="flex items-center justify-between font-label text-label-sm">
+              <span dir="ltr">PAY-2025-1102-04</span>
+              <span dir="ltr">3,400.00 YER</span>
+            </div>
+            <p class="font-body text-body-sm">سجل سداد تاريخي مرتبط بمستوى الشريك (شركة الميناء) دون تحديد الشبكة المتأثرة؛ لا يتم التوزيع التلقائي بصمت ويبقى مفتوحاً للمراجعة.</p>
+            <div>
+              <a data-stitch-href="#ui-075-financial-correction" class="inline-flex items-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" aria-disabled="true">فتح التصحيح / التخصيص</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Immutable rows & No direct payment -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">2. صفوف غير قابلة للتعديل ولا يوجد سداد مباشر</h2>
+            <span class="px-sm py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm shrink-0">سجل تدقيق مقفل</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary">لا يُسمح بتعديل أو حذف السداد <span dir="ltr">PAY-2026-1223-02</span> أو إنشاء دفعة مالية مباشرة من شاشة السجل؛ أي تعديل يتم حصراً عبر إشعار تصحيح أو عكس مرتبط بالإيصال.</p>
+          <div class="flex flex-wrap gap-sm">
+            <a data-stitch-href="#ui-071-payment-receipt" class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح الإيصال</a>
+            <a data-stitch-href="#ui-075-financial-correction" class="inline-flex items-center min-h-[44px] px-md rounded border border-border bg-surface text-text-secondary font-label text-label-sm" aria-disabled="true">تصحيح / عكس</a>
+          </div>
+        </section>
+
+        <!-- 3. Empty state -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col items-center text-center gap-sm">
+          <i data-lucide="search-x" class="w-8 h-8 text-text-muted" aria-hidden="true"></i>
+          <h2 class="font-title text-title-sm">3. لا توجد سجلات سداد مطابقة</h2>
+          <p class="font-body text-body-sm text-text-secondary">لم يتم العثور على مدفوعات خارجية مطابقة للفترة أو المرجع المحدد في نطاق الشبكة.</p>
+          <a class="inline-flex items-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">إعادة تعيين التصفية</a>
+        </section>
+
+        <!-- 4. Error / Permission denied -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">4. تعذر التحميل أو صلاحية مقيدة</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm shrink-0">مقيد / خطأ</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-center justify-between gap-md text-on-status-danger">
+            <span class="font-body text-body-sm">دورك الحالي لا يملك صلاحية تصدير الإيصالات أو تعذر الاتصال بإسقاط القراءة المالي.</span>
+            <button type="button" class="min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm shrink-0" disabled>إعادة المحاولة</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,47 @@
+# Wi-Fi Roam | تجوال واي فاي — Central Linux strongSwan IKEv2 Server Template (Step 25.7)
+# Approved alternative VPN gateway for MikroTik RouterOS v6 NAS devices (which lack native WireGuard).
+# Target path on VPS (Group G Phase 26): /etc/swanctl/conf.d/wifi-roam-v6.conf (chmod 0600)
+# Never commit live preshared keys or certificates to version control.
+# Strict /32 traffic selectors ONLY: never route subscriber Internet traffic (0.0.0.0/0) through the central server.
+
+connections {
+    wifi-roam-router-<ROUTER_SLUG> {
+        version = 2
+        local_addrs = <VPS_PUBLIC_IP>
+        remote_addrs = %any
+        proposals = aes256-sha256-modp2048
+        dpd_delay = 30s
+        unique = replace
+        encap = yes
+
+        local {
+            auth = psk
+            id = fqdn:<SERVER_FQDN_ID>
+        }
+
+        remote {
+            auth = psk
+            id = fqdn:<ROUTER_FQDN_ID>
+        }
+
+        children {
+            radius-only {
+                local_ts = 10.250.0.1/32
+                remote_ts = <ROUTER_TUNNEL_IP>/32
+                esp_proposals = aes256-sha256-modp2048
+                dpd_action = clear
+                start_action = trap
+                close_action = trap
+                mode = tunnel
+            }
+        }
+    }
+}
+
+secrets {
+    ike-wifi-roam-<ROUTER_SLUG> {
+        id-1 = fqdn:<SERVER_FQDN_ID>
+        id-2 = fqdn:<ROUTER_FQDN_ID>
+        secret = "<ROUTER_IPSEC_PSK>"
+    }
+}

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>معاينة خطة إعداد الجهاز (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <button type="button" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>متابعة الربط</span>
+        </a>
+        <span class="font-label text-label-sm text-on-status-warning tabular-nums" dir="ltr">تنتهي 19:14</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">معاينة خطة إعداد الجهاز</h1>
+        <p class="font-body text-body-sm text-text-secondary"><span dir="ltr">Router A</span> • <span dir="ltr">REV-2026-12-23-08</span></p>
+      </header>
+
+      <!-- Baseline & Backup -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="flex justify-between"><span>خط الأساس</span><span class="font-label" dir="ltr">RouterOS v7.14.3</span></div>
+        <div class="flex justify-between"><span>النسخة الاحتياطية</span><span class="text-on-status-success tabular-nums" dir="ltr">BACKUP-264-08</span></div>
+      </section>
+
+      <!-- Redacted Diff Cards -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm text-body-sm">
+        <span class="font-title text-title-sm text-on-surface border-b border-border pb-xs">الفروقات المقنّعة</span>
+        <div class="p-sm rounded bg-surface-canvas border border-border">
+          <div class="font-label text-on-surface">النفق الآمن (Tunnel)</div>
+          <div class="text-text-secondary">قبل: غير مُعدّ ← بعد: <span dir="ltr">wg-roam [REDACTED]</span></div>
+        </div>
+        <div class="p-sm rounded bg-surface-canvas border border-border">
+          <div class="font-label text-on-surface">المصادقة (RADIUS)</div>
+          <div class="text-text-secondary">قبل: محلي فقط ← بعد: عميل تجوال موحد <span dir="ltr">[REDACTED]</span></div>
+        </div>
+        <div class="p-sm rounded bg-surface-canvas border border-border">
+          <div class="font-label text-on-surface">أصول الهوتسبوت</div>
+          <div class="text-text-secondary">ربط الجسر الموحد دون مساس بالكروت المحلية و<span dir="ltr">WAN</span></div>
+        </div>
+      </section>
+
+      <!-- Blast Radius & Rollback -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <span class="font-title text-title-sm text-on-surface">نطاق التأثير والتراجع</span>
+        <p class="text-text-secondary">تأثير محصور في النفق والهوتسبوت المدار؛ تراجع تلقائي إلى <span dir="ltr">BACKUP-264-08</span> عند الفشل.</p>
+      </section>
+
+      <!-- Approval Form -->
+      <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm" data-stitch-element="form">
+        <div class="flex flex-col gap-xs">
+          <label for="m-plan-reason" class="font-label text-label-sm text-on-surface">سبب الاعتماد</label>
+          <input id="m-plan-reason" type="text" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="m-plan-reauth" class="font-label text-label-sm text-on-surface">رمز إعادة التوثيق (MFA)</label>
+          <input id="m-plan-reauth" type="text" placeholder="6 أرقام" dir="ltr" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums" disabled>
+        </div>
+        <button type="submit" class="w-full min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" disabled>اعتماد الخطة وبدء التطبيق</button>
+        <a class="w-full inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">إلغاء</a>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

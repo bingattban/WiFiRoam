@@ -1,0 +1,49 @@
+# Wi-Fi Roam — Production Fail-Closed Virtual Server (Docker 0.0.0.0:1812/1813)
+server default {
+    listen {
+        type = auth
+        ipaddr = *
+        port = 1812
+    }
+
+    listen {
+        type = acct
+        ipaddr = *
+        port = 1813
+    }
+
+    authorize {
+        preprocess
+        update control {
+            &REST-HTTP-Header += "X-Radius-Internal-Token: $ENV{RADIUS_REST_INTERNAL_TOKEN}"
+        }
+        rest {
+            fail = 1
+            invalid = 1
+            notfound = 1
+            reject = 1
+        }
+        if (fail || invalid || notfound || reject) {
+            reject
+        }
+        if (&control:Auth-Type == Accept) {
+            ok
+        }
+        else {
+            reject
+        }
+    }
+
+    authenticate {
+        Auth-Type Accept {
+            ok
+        }
+    }
+
+    accounting {
+        update control {
+            &REST-HTTP-Header += "X-Radius-Internal-Token: $ENV{RADIUS_REST_INTERNAL_TOKEN}"
+        }
+        rest
+    }
+}

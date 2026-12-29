@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات متابعة التحديث والتراجع | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">حالات متابعة التحديث والتراجع</span>
+          </div>
+        </a>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى متابعة التحديث</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-xl max-w-6xl w-full mx-auto flex flex-col gap-lg">
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-lg text-on-surface">حالات دورة التحديث والتراجع المعتمد</h1>
+        <p class="font-body text-body-sm text-text-secondary">
+          في الانتظار، قيد التشغيل، فشل التحقق، تراجع قيد التنفيذ، مكتمل ومحقق، وحالة عدم توفر البيانات — <span class="tabular-nums" dir="ltr">2026-12-23 20:58 Asia/Aden</span>
+        </p>
+      </div>
+
+      <div class="rounded-lg border border-border bg-status-info p-md flex items-center gap-sm text-on-status-info">
+        <i data-lucide="shield-check" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+        <span class="font-body text-body-sm font-medium">لا يُغلق التحديث عند التثبيت وحده؛ يلزم تأكيد الخادم لسلامة النظام والحصص والدفتر المالي أو تفعيل خطة تراجع متوافقة.</span>
+      </div>
+
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-md">
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">في قائمة الانتظار (Queued)</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">بانتظار بدء التنفيذ المجدول</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">تم التحقق من البيان وتجهيز خطة التراجع <span dir="ltr">PLAN-RB-4012</span> بانتظار نافذة الصيانة.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تحديث الحالة</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قيد التشغيل (Running)</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">فحص السلامة وسلامة الدفتر المالي</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">اكتمل التثبيت والترحيل، ويجري التحقق من استجابة الخدمات ومطابقة الأرصدة بالبايت و<span dir="ltr">YER</span>.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح الأدلة</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-danger rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">فشل التحديث (Failed)</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">فشل بوابة سلامة الحصص والدفتر</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">رُصد تباين في مطابقة القيود بعد التثبيت؛ يتطلب تراجعاً يدوياً للخطة المعتمدة فقط.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded bg-danger text-on-danger font-label text-label-sm" aria-disabled="true">التراجع للخطة المعتمدة</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">تراجع قيد التنفيذ (Rollback Pending)</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">استعادة <span dir="ltr">v4.0.12</span> وإعادة التشغيل</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">جاري استعادة اللقطة <span dir="ltr">BK-20261223-2045</span> وإعادة تشغيل القيود المعلقة حتى تأكيد الخادم.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">التحقق من الاستعادة</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مكتمل ومحقّق (Verified)</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">اجتياز جميع المراحل وتأكيد الخادم</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">اجتاز الإصدار <span dir="ltr">v4.0.14</span> فحوصات السلامة والحصص والدفتر المالي بنجاح موثّق.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">جاهزية الإصدار</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+          <div class="flex flex-col gap-sm">
+            <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">بيانات غير متاحة / قديمة</span>
+            <h2 class="font-title text-title-sm text-on-surface text-balance">تعذر جلب نبض التنفيذ (<span dir="ltr">—</span>)</h2>
+            <p class="font-body text-body-sm text-text-secondary text-balance">آخر قراءة مؤكدة كانت قبل <span dir="ltr">4</span> دقائق؛ الحالة الفعلية غير معروفة حتى إعادة الاستعلام.</p>
+          </div>
+          <div>
+            <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">إعادة المحاولة</a>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

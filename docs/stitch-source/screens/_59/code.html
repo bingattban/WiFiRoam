@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>أرشيف الطباعة (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a data-stitch-href="#ui-054-print-cards" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>طباعة الكروت</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:13 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">أرشيف الطباعة</h1>
+        <p class="font-body text-body-sm text-text-secondary">
+          توفر ملفات PDF المؤقتة منفصل عن السجل التاريخي غير القابل للتعديل.
+        </p>
+      </header>
+
+      <!-- Search -->
+      <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <label for="mobile-search-archive" class="font-label text-label-sm text-on-surface">بحث عن ملف PDF أو دفعة</label>
+        <input id="mobile-search-archive" type="search" placeholder="PDF-2026-1223-09 أو رقم الدفعة" class="w-full h-11 px-3 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+        <div class="grid grid-cols-2 gap-sm">
+          <select aria-label="الباقة" class="w-full h-11 px-2 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+            <option>كل الباقات</option>
+            <option>PKG-DAY-1G • v3</option>
+          </select>
+          <select aria-label="حالة الاحتفاظ" class="w-full h-11 px-2 rounded border border-border-strong bg-surface text-on-surface font-body text-body-sm" disabled>
+            <option>كل الحالات</option>
+            <option>متاح</option>
+            <option>منتهي</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Card 1: Available -->
+      <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-start justify-between gap-sm border-b border-border pb-xs">
+          <div class="flex flex-col">
+            <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">PDF-2026-1223-09</span>
+            <a class="font-label text-label-sm text-primary tabular-nums" dir="ltr" aria-disabled="true">BATCH-2026-12-23-04</a>
+          </div>
+          <span class="px-sm py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm shrink-0">ملف مؤقت متاح</span>
+        </div>
+        <div class="flex flex-col gap-1 text-body-sm">
+          <div class="flex justify-between"><span class="text-text-secondary">الباقة / الإصدار</span><span class="tabular-nums" dir="ltr">PKG-DAY-1G • v3</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">وقت التوليد</span><span class="tabular-nums" dir="ltr">2026-12-23 18:40</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">المنشئ</span><span>أحمد باوزير</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">الكمية</span><span class="tabular-nums" dir="ltr">500</span></div>
+        </div>
+        <div class="grid grid-cols-2 gap-sm pt-xs">
+          <button type="button" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-sm" disabled>تنزيل محمي</button>
+          <button type="button" class="min-h-[44px] rounded border border-danger text-danger bg-surface font-label text-label-sm" disabled>حذف المؤقت</button>
+        </div>
+      </article>
+
+      <!-- Card 2: Expired Artifact with Preserved History -->
+      <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-start justify-between gap-sm border-b border-border pb-xs">
+          <div class="flex flex-col">
+            <span class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">PDF-2026-1210-01</span>
+            <a class="font-label text-label-sm text-primary tabular-nums" dir="ltr" aria-disabled="true">BATCH-2026-12-10-01</a>
+          </div>
+          <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm shrink-0">منتهي الصلاحية</span>
+        </div>
+        <div class="flex flex-col gap-1 text-body-sm">
+          <div class="flex justify-between"><span class="text-text-secondary">الباقة / الإصدار</span><span class="tabular-nums" dir="ltr">PKG-MONTH-20G • v4</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">وقت التوليد</span><span class="tabular-nums" dir="ltr">2026-12-10 10:05</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">المنشئ</span><span>أحمد باوزير</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">الكمية</span><span class="tabular-nums" dir="ltr">250</span></div>
+        </div>
+        <div class="bg-surface-canvas border border-border rounded p-xs font-label text-label-sm text-text-secondary">
+          انتهى الملف المؤقت؛ السجل التاريخي غير القابل للتعديل محفوظ بالكامل.
+        </div>
+        <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">عرض سجل الدفعة</a>
+      </article>
+    </main>
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,46 @@
+WI-FI ROAM — DOCUMENTATION CONSISTENCY AND STRUCTURE VERIFICATION
+Release: v1.4 | 2026-12-20
+Scope: complete documentation update only; no repository write, deployment, actual software build, GitHub Actions run, router access, Google Drive link, commercial activation, benchmark or field test performed. Actual software correctness, device compatibility and recovery targets require future empirical verification. The review resolves the identified documentation contradictions, tests structural/source consistency and samples/inspects targeted policy procedures; it cannot mathematically guarantee absence of every unforeseen ambiguity.
+Input: Wi-Fi-Roam-Execution-Steps-By-Parts-EN-v1.3.zip and the five approved reference documents, plus the detailed guide and repository-documentation candidates.
+Output: active English sources v2.3 / EN v1.2 / EN v1.1, English detailed guide v1.4 and all step files v1.4. Prior Arabic explanations are replaced by the comprehensive English guide derived from the updated English step files; official Arabic UI/brand labels are kept.
+
+CHECKS (actually executed in this documentation workspace)
+PASS — CRC integrity for v1.3 input and v1.4 execution archive
+PASS — No duplicate ZIP entry names
+PASS — 275 exact canonical step IDs, nothing added or removed
+PASS — Every relative phase/part/step path preserved
+PASS — Original executable step ordering preserved, including 06.4 and 12.5 exceptions
+PASS — 30 phases 00–29 and 91 organizational parts
+PASS — All phase identifiers 00–29 present
+PASS — All 275 direct prerequisite declarations unchanged
+PASS — All 262 direct edges resolve and appear in dependency order (acyclic)
+PASS — All 30 phase prerequisite gates preserved
+PASS — All phase dependency references are earlier phases
+PASS — All 275 files include canonical source, requirements, prerequisites, environment boundary, procedure, deliverable and verification
+PASS — Original direct A-series requirement links preserved
+PASS — All 275 reconciled normative roadmap step bodies match the actual roadmap text
+PASS — All 30 phase overview acceptance gates match the reconciled roadmap
+PASS — 61 prior detailed Login Page Management procedures retained in the same existing steps
+PASS — All 26 placement/implementation clarifications include procedure, deliverable and verification
+PASS — All 275 step files updated (environment and current-source instructions)
+PASS — Five current bundled reference files byte-identical to outer documents
+PASS — Repository documentation candidate archive integrity
+PASS — No obsolete governing-source filename references in active English documents
+PASS — English operative documentation; official short Arabic brand/UI labels retained
+PASS — Targeted semantic regression checks for no direct purchase/refund, actual-use settlement, versioned pricing, early architecture, staged backup, lab/provider and production boundaries
+PASS — All requested central and per-router page controls present in the English feature contract
+PASS — All owner decision groups and key values preserved in English
+PASS — All 308 non-reference text file paths preserved (275 steps, 30 overviews, 3 common files)
+PASS — Direct prerequisite records remain nonempty and valid
+
+CORRECTIONS
+20 base roadmap/procedure/acceptance steps revised: 01.4, 03.1, 03.6, 03.11, 03.12, 11.8, 16.4, 16.9, 17.1, 18.2, 18.3, 18.5, 18.9, 21.4, 29.6, 01.5, 01.7, 18.1, 18.8, 24.10.
+26 step-specific placement/verification sections: 01.10, 01.11, 04.1, 04.3, 04.4, 04.5, 04.7, 05.1, 05.2, 05.7, 05.8, 05.9, 08.2, 08.5, 09.4, 10.5, 21.1, 21.11, 23.7, 24.5, 24.6, 24.7, 24.8, 25.8, 26.7, 28.9.
+61 previous Login Page Management detailed sections retained; all 275 step files have an explicit execution environment and completion boundary.
+
+REMAINING EXTERNAL EVIDENCE (not documentation defects)
+- Actual owner-approved price, tariff, commission, funding/agreements and supported commercial packages before activation.
+- Actual FreeRADIUS/MariaDB and RouterOS v6/v7 qualification, scoped authorized target and original local auth proof.
+- Actual authorized free Google Drive test and production account/capacity, independent key, measured RPO/RTO/restore and complete admin workflow.
+- Actual exact-source CI/artifacts, controlled deployment, pilot, production terms and owner approval. Local preparation is not a gate pass.
+- Existing repository documentation candidates are based on the previously supplied snapshot dc4fd10, NOT a verified current main; reconcile exact current repo before any authorized PR. No automatic replacement of actual repo or previous project source attachment.

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Admin Users | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">Operations Admin</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications Center" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign Out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin Main Navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Cards</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">4</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System &amp; Monitor</span>
+            </a>
+            <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">Tenant Scope</div>
+          <div class="font-label text-label-sm text-on-surface mt-0.5">Aden Primary Tenant</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Back to Dashboard</span>
+            </a>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="layers" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Admin Users States</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">Admin Users</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                Authorized staff directory, network scopes, and MFA state (no public admin registration) • As of: <span class="tabular-nums">2026-12-23 21:00:00 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="key-round" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Role Permissions</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="history" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Audit Log</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" aria-disabled="true">
+                <i data-lucide="user-plus" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Invite Staff</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-end gap-md">
+          <div class="flex-1 min-w-[200px] flex flex-col gap-xs">
+            <label for="search-staff-en" class="font-label text-label-sm text-text-secondary">Search name or contact</label>
+            <input id="search-staff-en" type="search" placeholder="Search staff..." class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+          </div>
+          <div class="w-40 flex flex-col gap-xs">
+            <label for="filter-role-en" class="font-label text-label-sm text-text-secondary">Role</label>
+            <select id="filter-role-en" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+              <option>All Roles</option>
+              <option>Super Admin</option>
+              <option>Operations Manager</option>
+              <option>Finance Auditor</option>
+              <option>Support</option>
+            </select>
+          </div>
+          <div class="w-44 flex flex-col gap-xs">
+            <label for="filter-scope-en" class="font-label text-label-sm text-text-secondary">Network Scope</label>
+            <select id="filter-scope-en" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+              <option>All Scopes</option>
+              <option>All Networks</option>
+              <option>Aden Primary Tenant</option>
+              <option>Al-Mansoura Network</option>
+            </select>
+          </div>
+          <div class="w-36 flex flex-col gap-xs">
+            <label for="filter-status-en" class="font-label text-label-sm text-text-secondary">Status</label>
+            <select id="filter-status-en" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+              <option>All</option>
+              <option>Active</option>
+              <option>Pending Invite</option>
+              <option>Disabled</option>
+            </select>
+          </div>
+          <div class="w-36 flex flex-col gap-xs">
+            <label for="filter-mfa-en" class="font-label text-label-sm text-text-secondary">MFA</label>
+            <select id="filter-mfa-en" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+              <option>All</option>
+              <option>Enabled</option>
+              <option>Not Enabled</option>
+            </select>
+          </div>
+          <div>
+            <button type="reset" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Reset</button>
+          </div>
+        </section>
+
+        <section id="disable-guard-box" class="hidden bg-surface border border-danger rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex items-start gap-sm">
+              <i data-lucide="user-x" class="w-5 h-5 text-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+              <div>
+                <h2 class="font-title text-title-sm text-on-surface">Confirm Staff Disable &amp; Session Revocation</h2>
+                <p class="font-body text-body-sm text-text-secondary mt-0.5">
+                  Disabling <span id="disable-target-name" class="font-medium text-on-surface">Salem Al-Hadrami</span> will immediately revoke all active sessions and record the action in the audit log.
+                </p>
+              </div>
+            </div>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm shrink-0">Guarded Action</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="disable-reason-en" class="font-label text-label-md text-on-surface">Operational Reason <span class="text-danger">*</span></label>
+              <input id="disable-reason-en" type="text" placeholder="e.g., Assignment ended" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="disable-reauth-en" class="font-label text-label-md text-on-surface">Re-authentication (Password or MFA) <span class="text-danger">*</span></label>
+              <input id="disable-reauth-en" type="password" placeholder="Enter verification code" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-sm pt-sm border-t border-border">
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md" disabled>Cancel</button>
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-danger hover:bg-danger-hover text-on-danger font-label text-label-md" disabled>
+              <i data-lucide="user-x" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Confirm Disable &amp; Revoke</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border font-label text-label-sm text-text-secondary">
+                  <th class="py-sm px-md text-start font-medium">User &amp; Masked Contact</th>
+                  <th class="py-sm px-md text-start font-medium">Role</th>
+                  <th class="py-sm px-md text-start font-medium">Network Scope</th>
+                  <th class="py-sm px-md text-start font-medium">Status</th>
+                  <th class="py-sm px-md text-start font-medium">MFA</th>
+                  <th class="py-sm px-md text-start font-medium">Last Login (Asia/Aden)</th>
+                  <th class="py-sm px-md text-end font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr>
+                  <td class="py-md px-md">
+                    <div class="font-medium text-on-surface">Ahmed Bawazir</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">a***@wifiroam.ye • +967 77***104</div>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Super Admin</td>
+                  <td class="py-md px-md text-text-secondary">All Networks</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Active</span></td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Enabled</span></td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">2026-12-23 20:45</td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a class="inline-flex items-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Details</a>
+                      <button type="button" disabled title="Protected: Last active Super Admin" class="inline-flex items-center min-h-[36px] px-sm rounded border border-border bg-surface-canvas text-text-muted cursor-not-allowed font-label text-label-sm">Protected</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md">
+                    <div class="font-medium text-on-surface">Salem Al-Hadrami</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">s***@wifiroam.ye • +967 73***482</div>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Operations Manager</td>
+                  <td class="py-md px-md text-text-secondary">Aden Primary Tenant</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Active</span></td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Enabled</span></td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">2026-12-23 19:12</td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a class="inline-flex items-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Details</a>
+                      <button type="button" class="inline-flex items-center min-h-[36px] px-sm rounded border border-danger text-danger hover:bg-status-danger font-label text-label-sm" disabled>Disable</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md">
+                    <div class="font-medium text-on-surface">Nada Al-Awlaqi</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">n***@wifiroam.ye • +967 71***890</div>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Finance Auditor</td>
+                  <td class="py-md px-md text-text-secondary">Aden Primary Tenant</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Active</span></td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Enabled</span></td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">2026-12-22 14:30</td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a class="inline-flex items-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Details</a>
+                      <button type="button" class="inline-flex items-center min-h-[36px] px-sm rounded border border-danger text-danger hover:bg-status-danger font-label text-label-sm" disabled>Disable</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md">
+                    <div class="font-medium text-on-surface">Tariq Al-Saqqaf</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">t***@wifiroam.ye • +967 77***229</div>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Support</td>
+                  <td class="py-md px-md text-text-secondary">Al-Mansoura Network</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Pending Invite</span></td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">Not Enabled</span></td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">—</td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a class="inline-flex items-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Details</a>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md">
+                    <div class="font-medium text-on-surface">Khaled Al-Maqtari</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">k***@wifiroam.ye • +967 70***611</div>
+                  </td>
+                  <td class="py-md px-md text-on-surface">Support</td>
+                  <td class="py-md px-md text-text-secondary">Al-Mualla Network</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">Disabled (Revoked)</span></td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Enabled</span></td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">2026-12-10 09:15</td>
+                  <td class="py-md px-md text-end">
+                    <div class="inline-flex items-center gap-xs">
+                      <a class="inline-flex items-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Details</a>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="px-lg py-md border-t border-border flex flex-wrap items-center justify-between gap-sm bg-surface-canvas">
+            <span class="font-label text-label-sm text-text-secondary">Showing 5 of 5 admin staff</span>
+            <div class="flex items-center gap-xs">
+              <button type="button" disabled class="min-h-[36px] px-sm rounded border border-border bg-surface text-text-muted cursor-not-allowed font-label text-label-sm">Previous</button>
+              <button type="button" disabled class="min-h-[36px] px-sm rounded border border-border bg-surface text-text-muted cursor-not-allowed font-label text-label-sm">Next</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

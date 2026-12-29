@@ -1,0 +1,190 @@
+# Wi-Fi Roam | تجوال واي فاي — Production Docker Compose Definition (Phase 25.1)
+# - Zero :latest tags; all services pinned
+# - Persistent volumes preserved across upgrades (never run `docker compose down -v` in production)
+# - Database and cache isolated on internal-only network (`wifi_roam_internal`)
+# - Secrets supplied exclusively via host-protected env_file (chmod 0600) outside Git
+# - Email OTP (MAIL_*), Staged Identity Rollout (WIFI_ROAM_REQUIRE_USERNAME_TRANSITION / WIFI_ROAM_REQUIRE_IDENTITY_READINESS), & Landing Theme vars are loaded from WIFI_ROAM_APP_ENV_FILE
+
+services:
+  mariadb:
+    image: mariadb:10.11.19
+    # Preserve all committed changes for coordinated point-in-time recovery.
+    command: ["--server-id=1", "--log-bin=wifi-roam-bin", "--binlog-format=ROW", "--binlog-row-image=FULL", "--sync-binlog=1", "--binlog-expire-logs-seconds=0", "--log-bin-trust-function-creators=0"]
+    restart: unless-stopped
+    env_file:
+      - ${WIFI_ROAM_DB_ENV_FILE:-/etc/wifi-roam/mariadb.env}
+    volumes:
+      - mariadb_prod_data:/var/lib/mysql
+    networks:
+      - wifi_roam_internal
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  valkey:
+    image: valkey/valkey:8.0-alpine
+    restart: unless-stopped
+    profiles: ["optional-cache"]
+    volumes:
+      - valkey_prod_data:/data
+    networks:
+      - wifi_roam_internal
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    restart: unless-stopped
+    env_file:
+      - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
+    volumes:
+      - app_storage_data:/var/www/html/storage
+      - freeradius_clients_d:/var/www/html/storage/app/freeradius/clients.d
+      # ADR-013 / Step 24.5: Least-privilege read-only backup encryption key mount (host file must be root:33 mode 0440/0640).
+      - ${WIFI_ROAM_BACKUP_KEY_FILE:-/etc/wifi-roam/backup.key}:/etc/wifi-roam/backup.key:ro
+    networks:
+      - wifi_roam_internal
+      - wifi_roam_edge
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "database", "--queue=mail,accounting,default", "--sleep=2", "--tries=3", "--max-time=3600"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(str_contains((string) file_get_contents('/proc/1/cmdline'), 'queue:work') ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    env_file:
+      - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
+    volumes:
+      - app_storage_data:/var/www/html/storage
+    networks:
+      - wifi_roam_internal
+      - wifi_roam_edge
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+
+  queue-reports:
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "database", "--queue=reports", "--sleep=5", "--tries=3", "--max-time=3600"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(str_contains((string) file_get_contents('/proc/1/cmdline'), '--queue=reports') ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    env_file:
+      - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
+    volumes:
+      - app_storage_data:/var/www/html/storage
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    networks:
+      - wifi_roam_internal
+
+  scheduler:
+    # Single authoritative backup scheduler in Docker Compose deployments (do NOT simultaneously enable host wifi-roam-backup.timer).
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(str_contains((string) file_get_contents('/proc/1/cmdline'), 'schedule:work') ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    env_file:
+      - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
+    volumes:
+      - app_storage_data:/var/www/html/storage
+      # ADR-013 / Step 24.5: Least-privilege read-only backup encryption key mount (host file must be root:33 mode 0440/0640).
+      - ${WIFI_ROAM_BACKUP_KEY_FILE:-/etc/wifi-roam/backup.key}:/etc/wifi-roam/backup.key:ro
+    networks:
+      - wifi_roam_internal
+      - wifi_roam_edge
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/docker/nginx/Dockerfile
+      target: production
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    networks:
+      - wifi_roam_edge
+    depends_on:
+      app:
+        condition: service_healthy
+
+  freeradius:
+    image: freeradius/freeradius-server:3.2.6-alpine
+    restart: unless-stopped
+    environment:
+      RADIUS_REST_INTERNAL_TOKEN: "${RADIUS_REST_INTERNAL_TOKEN:?RADIUS_REST_INTERNAL_TOKEN must be set}"
+      WIFI_ROAM_RADIUS_CLIENT_SECRET: "${WIFI_ROAM_RADIUS_CLIENT_SECRET:?WIFI_ROAM_RADIUS_CLIENT_SECRET must be set}"
+    ports:
+      - "${WG_BIND_IP:-127.0.0.1}:1812:1812/udp"
+      - "${WG_BIND_IP:-127.0.0.1}:1813:1813/udp"
+    volumes:
+      - ./infra/freeradius/prod/sites-enabled/wifi-roam:/etc/raddb/sites-enabled/default:ro
+      - ./infra/freeradius/prod/mods-enabled/rest:/etc/raddb/mods-enabled/rest:ro
+      - ./infra/freeradius/prod/clients.conf:/etc/raddb/clients.conf:ro
+      - freeradius_clients_d:/etc/raddb/clients.d:ro
+      - freeradius_logs:/var/log/freeradius
+    healthcheck:
+      test: ["CMD-SHELL", "pidof radiusd >/dev/null 2>&1 || ps aux | grep -v grep | grep -q radiusd"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+    networks:
+      - wifi_roam_edge
+    depends_on:
+      nginx:
+        condition: service_healthy
+
+networks:
+  wifi_roam_internal:
+    driver: bridge
+    internal: true
+  wifi_roam_edge:
+    driver: bridge
+
+volumes:
+  mariadb_prod_data:
+  valkey_prod_data:
+  app_storage_data:
+  freeradius_clients_d:
+  freeradius_logs:

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات تشخيص الشبكة والجهاز | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 18:50 Asia/Aden</span>
+    </header>
+
+    <main class="flex-1 p-xl max-w-6xl mx-auto w-full flex flex-col gap-lg min-w-0">
+      <div class="flex items-center justify-between gap-md flex-wrap">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">حالات تشخيص الشبكة والجهاز</h1>
+          <p class="font-body text-body-sm text-text-secondary">استعراض حالات البيانات القديمة، الفشل أو عدم التنفيذ، وحالة الفحص قيد التشغيل.</p>
+        </div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى التشخيص</span>
+        </a>
+      </div>
+
+      <!-- State 1: Stale Data & Hypothetical Cause + Version Not Observed -->
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between border-b border-border pb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">بيانات قديمة</span>
+            <h2 class="font-headline text-headline-md text-on-surface">1. بيانات قديمة مع سبب محتمل وإصدار غير مرصود</h2>
+          </div>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">آخر رصد: 12-23 15:10 Asia/Aden</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-md text-body-sm">
+          <div class="p-md rounded bg-surface-canvas border border-border flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">الجهاز وإصدار النظام</span>
+            <span class="font-label text-on-surface"><span dir="ltr">Router A</span> — غير مرصود</span>
+          </div>
+          <div class="p-md rounded bg-surface-canvas border border-border flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">حالة الفحوصات</span>
+            <span class="font-label text-on-status-warning">لم يُنفذ (تجاوز 3 ساعات)</span>
+          </div>
+          <div class="p-md rounded bg-surface-canvas border border-border flex flex-col gap-1">
+            <span class="font-label text-label-sm text-text-secondary">سبب محتمل (غير مؤكد)</span>
+            <span class="font-label text-on-surface">انقطاع مؤقت في نفق الإدارة أو إعادة تشغيل</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+            <i data-lucide="stethoscope" class="w-4 h-4" aria-hidden="true"></i>
+            <span>تشغيل فحص قراءة فقط</span>
+          </button>
+          <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">فتح سجل الحادث</a>
+        </div>
+      </section>
+
+      <!-- State 2: Fail / Unknown / Not-Run Breakdown -->
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between border-b border-border pb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">فشل حرج</span>
+            <h2 class="font-headline text-headline-md text-on-surface">2. فشل مصادقة النفق وتوقف الفحوصات التابعة</h2>
+          </div>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">18:50 Asia/Aden</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-md text-body-sm">
+          <div class="p-md rounded bg-status-danger/30 border border-danger/30 flex flex-col gap-1">
+            <span class="font-label text-on-status-danger">1. مصادقة النفق: فشل</span>
+            <span class="text-on-surface">لم يتم رصد مصافحة <span dir="ltr">WireGuard</span>.</span>
+          </div>
+          <div class="p-md rounded bg-surface-canvas border border-border flex flex-col gap-1">
+            <span class="font-label text-on-status-unknown">2. هوية الإدارة: لم يُنفذ</span>
+            <span class="text-text-secondary">معتمد على وصول النفق الآمن أولاً.</span>
+          </div>
+          <div class="p-md rounded bg-surface-canvas border border-border flex flex-col gap-1">
+            <span class="font-label text-on-status-unknown">3. تشغيل RADIUS: غير معروف</span>
+            <span class="text-text-secondary">تعذر التحقق دون استقرار الاتصال.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- State 3: Read-only Check Pending -->
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <div class="flex items-center justify-between border-b border-border pb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قيد التنفيذ</span>
+            <h2 class="font-headline text-headline-md text-on-surface">3. جاري تنفيذ فحص قراءة فقط</h2>
+          </div>
+        </div>
+
+        <div class="p-md rounded bg-surface-canvas border border-border flex items-center justify-between gap-md">
+          <div class="flex items-center gap-sm">
+            <i data-lucide="loader-2" class="w-5 h-5 text-primary animate-spin" aria-hidden="true"></i>
+            <span class="font-body text-body-sm text-on-surface">جاري التحقق من طبقات النفق والإدارة والمحاسبة دون أي مسح تخريبي...</span>
+          </div>
+          <button type="button" disabled class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border bg-surface text-text-muted cursor-not-allowed font-label text-label-sm">قيد الفحص...</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

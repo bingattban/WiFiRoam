@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تنبيه الاتصال | Wi-Fi Roam Hotspot Error</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background: #fff;
+        border: 1px solid #fecdd3;
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+      }
+      a.btn {
+        display: inline-block;
+        margin-top: 14px;
+        border-radius: 10px;
+        padding: 10px 18px;
+        background: #0f766e;
+        color: #fff;
+        text-decoration: none;
+        font-weight: 700;
+      }
+
+      /* Stitch visual tokens, local only; all RouterOS actions and substitutions unchanged. */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        line-height: 1.55;
+        font-size: 14px;
+        padding: 16px;
+      }
+      .card {
+        min-width: 0;
+        max-width: 440px;
+        border-color: #e2e8f0;
+        border-top: 4px solid #0f766e;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+        overflow-wrap: anywhere;
+      }
+      .card h1 {
+        line-height: 1.45;
+        letter-spacing: normal;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #0f766e;
+        outline-offset: 2px;
+      }
+      @media (max-width: 360px) {
+        body { padding: 12px; }
+        .card { padding: 16px; }
+      }
+
+      .card h1 {
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        border-radius: 8px;
+        padding: 12px;
+      }
+      a.btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        border-radius: 8px;
+      }
+      a.btn:hover { background: #115e59; }
+
+      .card { border-top-color: #be123c; }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <h1 style="margin: 0 0 8px; font-size: 1.1rem; color: #be123c">تعذر إتمام الاتصال</h1>
+      <p style="font-size: 0.85rem; color: #475569" role="alert">$(error)</p>
+      <a class="btn" href="$(link-login)">العودة لتسجيل الدخول / Back to Login</a>
+    </main>
+  </body>
+</html>

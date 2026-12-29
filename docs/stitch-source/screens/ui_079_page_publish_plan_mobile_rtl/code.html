@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>نشر صفحة التجوال (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>التصميم</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">20:10 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">نشر صفحة التجوال</h1>
+        <p class="font-body text-body-sm text-text-secondary">المطلوب <span class="tabular-nums font-medium text-on-surface" dir="ltr">v2.4-draft</span> • المثبّت <span class="tabular-nums" dir="ltr">v1.9-live</span></p>
+      </header>
+
+      <nav aria-label="تبويبات صفحة الدخول" class="grid grid-cols-3 border-b border-border">
+        <a class="inline-flex items-center justify-center min-h-[44px] border-b-2 border-transparent text-text-secondary font-label text-label-sm" aria-disabled="true">التصميم</a>
+        <a aria-current="page" class="inline-flex items-center justify-center min-h-[44px] border-b-2 border-primary text-primary font-label text-label-sm" aria-disabled="true">النشر</a>
+        <a data-stitch-href="#ui-081-page-versions" class="inline-flex items-center justify-center min-h-[44px] border-b-2 border-transparent text-text-secondary font-label text-label-sm" aria-disabled="true">الإصدارات</a>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex flex-col gap-sm">
+        <a data-stitch-href="#ui-080-page-publish-result" class="inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">تفويض ونشر على 2 أجهزة</a>
+        <div class="grid grid-cols-2 gap-sm">
+          <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">إلغاء</a>
+          <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">خطة التهيئة</a>
+        </div>
+      </div>
+
+      <!-- Target Devices Cards -->
+      <section class="flex flex-col gap-sm">
+        <div class="font-title text-title-sm text-on-surface">الأجهزة المستهدفة (2 مؤهل / 1 متخطى)</div>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-center border-b border-border pb-xs">
+            <span class="font-medium text-on-surface">شبكة عدن (<span class="tabular-nums" dir="ltr">RTR-ADN-01</span>)</span>
+            <span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهل • Canary</span>
+          </div>
+          <div class="flex justify-between"><span class="text-text-secondary">الإصدار</span><span class="tabular-nums" dir="ltr">v1.9 → v2.4-draft</span></div>
+          <div class="flex justify-between"><span class="text-text-secondary">الإجراء</span><span>تحديث الزر الموحد</span></div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between items-center border-b border-border pb-xs">
+            <span class="font-medium text-on-surface">شبكة تعز (<span class="tabular-nums" dir="ltr">RTR-TAZ-03</span>)</span>
+            <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">تم التخطي</span>
+          </div>
+          <div class="text-text-secondary">السبب: ملف غير مؤهل وتضارب بصمة الأصل</div>
+        </article>
+      </section>
+
+      <!-- Encrypted Backup & Rollback -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="font-title text-title-sm text-on-surface border-b border-border pb-xs">التحقق والنسخة الاحتياطية</div>
+        <div class="flex justify-between"><span class="text-text-secondary">التشفير المستقل</span><span class="text-on-status-success font-medium tabular-nums" dir="ltr">AES-256-GCM • محقق</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">التراجع التلقائي</span><span class="tabular-nums" dir="ltr">v1.9-live</span></div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

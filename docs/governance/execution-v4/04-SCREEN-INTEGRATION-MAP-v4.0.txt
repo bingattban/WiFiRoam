@@ -1,0 +1,387 @@
+WI-FI ROAM — SCREEN AND OPERATIONS CROSS-REFERENCE (PACKAGE v3.0)
+Source: attached WiFiRoam-275-Step-Complete-Execution-Prompts-EN.zip SHA256 193cd09c90cb7ab906fc5ea460063623db27c71884c4225eb48bc531c9515459
+Primary integrated prompt: Phase-21-Dashboards-and-Portals/WiFiRoam-Complete-Screen-Implementation-Prompt-EN-v4.0.txt
+Arabic parallel explanation: Phase-21-Dashboards-and-Portals/WiFiRoam-Complete-Screen-Implementation-Prompt-AR-v4.0.pdf
+This is not a canonical roadmap or additional step. Original 30 phases, 91 logical parts, 275 IDs and direct dependencies retained. Draft UI decisions versus official owner decisions: original authorities and OD-20261221-RELEASE-ACCESS / STOCK-FUNDING prevail. New screen content is additive, preserve existing functions and authorized boundaries. Material unresolved decisions must be escalated; future optional topics are backlog only.
+Read by topic (authoritative chapters are in the screen prompt):
+- 01–30: complete v1.0 screen functional inventory reconciled to approved rules.
+- 31–43: implementation contract, network-specific payout, real financial synchronization, exact tests; 35–39 finance, 46 enhances statement projection.
+- 44: operations action center / incident correlation / scoped network check.
+- 45: voucher timeline, compare networks and clickable KPI source drilldown.
+- 46: per-network statement, deterministic running balance, reconciliation exceptions.
+- 47: bounded safe reconnect/retry, observed revision, evidence-based readiness.
+- 48: low-bandwidth/reusable UI, optional personal display and contextual help.
+- 49: future optional map, reliability/peak/capacity, custom reports, bulk registration/maintenance, anomaly review, coarse status; scope/authority precedence.
+
+MAPPED EXISTING STEP | SCREEN CHAPTERS | TARGETED HANDOFF
+Unmapped prompts remain unchanged; they still use existing canonical sources and gates. Each mapping is included in the relevant step prompt, not merely listed here.
+01.02 | 02,09,17–27,44–49 | Inventory central screens, operations center, diagnostic, comparison, running balance and readiness views; map every KPI to its authoritative source and action; classify future extensions rather than first-release scope.
+  Phase-01-Requirements-Engineering/009--Step-02--01.02--Part-01--Inventory-central-administration-functions.txt
+01.03 | 07–08,35–39,45–46,49 | Inventory read-only scoped statement/running balance and own-network timeline; distinguish permitted own security self-service from blocked business-data mutation.
+  Phase-01-Requirements-Engineering/010--Step-03--01.03--Part-01--Inventory-partner-functions.txt
+01.04 | 03–06,45,48 | Specify guest login/status/return, optional qualified QR, low-bandwidth router-local pages and masked own-voucher history; no mandatory account/app.
+  Phase-01-Requirements-Engineering/011--Step-04--01.04--Part-01--Define-the-voucher-user-journey.txt
+01.05 | 11–13,34,45 | Trace issuance, print, first use, reservation, quota, expiry and archives to a single voucher timeline; do not invent sales or delete evidence.
+  Phase-01-Requirements-Engineering/012--Step-05--01.05--Part-02--Inventory-the-voucher-lifecycle.txt
+01.06 | 21,40–41,44–45 | Define source events, diagnostic states, unresolved grant visibility and transition links; separate local sessions from unified.
+  Phase-01-Requirements-Engineering/013--Step-06--01.06--Part-02--Inventory-session-and-roaming-requirements.txt
+01.07 | 14–15,35–39,46 | Specify separate confirmed usage, statement allocation and actual payment allocation per network; running balance and reconciliation exceptions; no repeated settlement or guessed paid-byte conversion.
+  Phase-01-Requirements-Engineering/014--Step-07--01.07--Part-02--Inventory-financial-lifecycle.txt
+01.08 | 22–27,32,44,47–49 | Inventory secure diagnostics, incident correlation, reconnect/retry, readiness, accessibility, low-bandwidth, scope gates and optional UX preferences.
+  Phase-01-Requirements-Engineering/015--Step-08--01.08--Part-02--Inventory-quality-security-and-operations-requirements.txt
+01.09 | 31,43,49 | Record which enhancement targets fit first release and which require authority or are future optional backlog; latest release-access and stock-funding decisions govern, no new phases.
+  Phase-01-Requirements-Engineering/016--Step-09--01.09--Part-03--Define-first-release-scope.txt
+01.10 | 28,31,42–43,49 | Map screen chapter/action to existing REQUIREMENTS and canonical IDs; use subordinate trace labels only, not new canonical steps.
+  Phase-01-Requirements-Engineering/017--Step-10--01.10--Part-03--Assign-requirement-IDs.txt
+01.11 | 28,31,42–49 | Trace data owner, route/API, dependencies, test and evidence for each screen; keep canonical dependency graph and acceptance.
+  Phase-01-Requirements-Engineering/018--Step-11--01.11--Part-03--Build-comprehensive-traceability.txt
+03.04 | 21,35,45–46 | Document authenticated actual usage by serving network, historical total versus unassigned/assigned bytes, no paid-byte inference from monetary payment.
+  Phase-03-Business-and-Operational-Rules/030--Step-04--03.04--Part-01--Define-quota-and-network-accounting-rules.txt
+03.05 | 19–21,44,47–48 | Define bounded safe reconnect/retry, stale data, local independence and outage handling; no automatic destructive changes or new grants when unresolved.
+  Phase-03-Business-and-Operational-Rules/031--Step-05--03.05--Part-01--Design-outage-behavior.txt
+03.06 | 14–15,35–39,46 | Clarify entitlement/payout distinction, holds, approved per-network attribution and no double counting; unresolved historic allocation remains pending.
+  Phase-03-Business-and-Operational-Rules/032--Step-06--03.06--Part-02--Define-entitlement-rules.txt
+03.08 | 12,14,34–35,46 | Version effective tariffs/packages/commissions; preserve archived value and do not reprice past usage.
+  Phase-03-Business-and-Operational-Rules/034--Step-08--03.08--Part-02--Version-tariffs-and-packages.txt
+03.09 | 15,35–39,46 | Design coherent periods, immutable statement/settlement states, actual allocated payments, historical versus period metrics and linked late corrections.
+  Phase-03-Business-and-Operational-Rules/035--Step-09--03.09--Part-02--Define-accounting-periods-and-archives.txt
+03.10 | 14–15,35–39,46 | Specify exact decimals, two-place YER display, per-currency totals and deterministic running-balance order; do not infer paid volume from rate.
+  Phase-03-Business-and-Operational-Rules/036--Step-10--03.10--Part-02--Define-monetary-precision.txt
+03.11 | 01,35–39,49 | Record any consequential policy/material schema ambiguities for owner resolution; no new prices, customer checkout or partner mutation.
+  Phase-03-Business-and-Operational-Rules/037--Step-11--03.11--Part-03--Resolve-interconnected-decisions.txt
+03.12 | 28–30,43,49 | Document reconciled screen policies and scope precedence; preserve original owner decision texts.
+  Phase-03-Business-and-Operational-Rules/038--Step-12--03.12--Part-03--Finalize-approved-business-documents.txt
+04.01 | 02,31–32,38,44–49 | Reuse modular monolith, common projections and existing Connector/Monitor/Support rather than duplicate ledger/router/incident services.
+  Phase-04-Software-Architecture/039--Step-01--04.01--Part-01--Design-the-modular-monolith.txt
+04.03 | 28,35–38,44–47 | Specify service data ownership for usage, entitlements, payments, revisions, incident correlation and UI projections; no client authoritative totals.
+  Phase-04-Software-Architecture/041--Step-03--04.03--Part-01--Define-data-ownership.txt
+04.04 | 02,25,32,45,49 | Plan RBAC/tenant boundary for drilldowns, scoped diagnostics, masked history and read-only partner; reject direct API access.
+  Phase-04-Software-Architecture/042--Step-04--04.04--Part-02--Design-tenant-isolation-and-permissions.txt
+04.05 | 31–32,36–38,44,47 | Define typed preview/confirm/reference/revision, scoped invalidation after durable commits, diagnostic statuses, observed revision and delivery retry.
+  Phase-04-Software-Architecture/043--Step-05--04.05--Part-02--Define-service-and-event-contracts.txt
+04.06 | 36–39,46–47 | Design transaction and outbox/retry boundary, consistent snapshot, lock order, atomic journal/payment allocation, no duplicate payment on lost read response.
+  Phase-04-Software-Architecture/044--Step-06--04.06--Part-02--Design-transactional-handoffs.txt
+04.07 | 18–20,40,44,47 | Design version-aware secure bootstrap, scoped read-only diagnostics, backup and exact plan, observed revision and safe retry preserving local topology.
+  Phase-04-Software-Architecture/045--Step-07--04.07--Part-03--Design-network-integration.txt
+04.09 | 32,39,44,47–49 | Model false healthy, stale revision, replay, cross-tenant leak, drift, slow links and unqualified release; preserve future approvals.
+  Phase-04-Software-Architecture/047--Step-09--04.09--Part-03--Design-threat-failure-and-scaling-response.txt
+05.01 | 35–38,44–47 | Inspect existing data model; design only necessary additive scoped allocation and incident/revision references using existing modules.
+  Phase-05-Database-Architecture/048--Step-01--05.01--Part-01--Design-logical-relational-model.txt
+05.02 | 35–39,44,46 | Specify foreign keys, unique idempotency/ref, scoped indices and deterministic posting order; prove no multiplication of aggregate joins.
+  Phase-05-Database-Architecture/049--Step-02--05.02--Part-01--Design-keys-constraints-and-indexes.txt
+05.03 | 35,38,46 | Specify exact decimal strings/internal precision, integer bytes/time, UTC and currency/period dimensions; never float finance.
+  Phase-05-Database-Architecture/050--Step-03--05.03--Part-01--Define-data-types-and-quantities.txt
+05.05 | 21,35–39,45–46 | Design source usage-to-entitlement-to-statement line attribution and immutable network references; preserve accepted usage under payout.
+  Phase-05-Database-Architecture/052--Step-05--05.05--Part-02--Link-accepted-usage-to-entitlements.txt
+05.06 | 14–15,35–39,46 | Reuse journal/statement schema; if insufficient, design additive per-network payment-allocation relation linked to parent balanced journal, with legacy unknown state and approval.
+  Phase-05-Database-Architecture/053--Step-06--05.06--Part-02--Design-journal-and-statements.txt
+05.07 | 25,32,45,47–49 | Design scoped history, actor/evidence references and masked read projections; do not expose complete cross-network voucher history to partner.
+  Phase-05-Database-Architecture/054--Step-07--05.07--Part-03--Design-scoped-access-and-history.txt
+05.08 | 31,35–39,46 | Plan additive migration and backward compatibility with unknown historical partner-level payments; no destructive reset or invented allocations.
+  Phase-05-Database-Architecture/055--Step-08--05.08--Part-03--Plan-incremental-migrations.txt
+05.09 | 35–39,46 | Validate schema and constraints with multi-router/network, concurrent duplicate, held, reversal and legacy unknown examples before implementation.
+  Phase-05-Database-Architecture/056--Step-09--05.09--Part-03--Validate-model-before-implementation.txt
+07.02 | 39,42,46 | Prepare real MariaDB transaction and exact balance fixture tests; SQLite/mock is insufficient for concurrent allocation proof.
+  Phase-07-CI-and-Early-Protocol-Proof/066--Step-02--07.02--Part-01--Establish-PHP-and-MariaDB-tests.txt
+07.04 | 32,38,42,48 | Configure frontend typecheck/RTL/browser checks, stale responses/offline state and low-bandwidth tests.
+  Phase-07-CI-and-Early-Protocol-Proof/068--Step-04--07.04--Part-01--Configure-frontend-verification.txt
+07.05 | 39–42,44–48 | Plan multi-session UI/protocol journeys, diagnostic and release-evidence gates; record actual vs mock environments.
+  Phase-07-CI-and-Early-Protocol-Proof/069--Step-05--07.05--Part-02--Prepare-E2E-and-protocol-tooling.txt
+07.07 | 34–39,45–46 | Synthetic fixtures include two networks per partner, multiple routers, one roaming voucher, partial/full payments, holds and late reports; never production rates.
+  Phase-07-CI-and-Early-Protocol-Proof/071--Step-07--07.07--Part-02--Prepare-reusable-fixtures.txt
+08.02 | 27,32,48–49 | Implement scoped safe display preferences/locale and supported settings; optional personal presentation only, not business mutation.
+  Phase-08-Shared-Core/076--Step-02--08.02--Part-01--Implement-system-settings.txt
+08.03 | 32,36–38,44 | Standardize typed validation/conflict/stale/unknown/committed-but-refresh-pending and diagnostic responses; do not expose raw secrets.
+  Phase-08-Shared-Core/077--Step-03--08.03--Part-01--Standardize-API-and-error-handling.txt
+08.04 | 35,38,46 | Centralize exact money, integer bytes, reuse locale/time/currency formatting; support snapshot as-of and no float arithmetic.
+  Phase-08-Shared-Core/078--Step-04--08.04--Part-01--Implement-shared-quantity-time-and-money-types.txt
+08.05 | 36–38,44,47 | Use durable committed-event/invalidation, bounded retry/backoff and dedup incident/job messaging; no mutation replay solely for read failure.
+  Phase-08-Shared-Core/079--Step-05--08.05--Part-02--Establish-events-and-background-work.txt
+08.06 | 25,36,44,47 | Record actor, status, incident links, allocation and desired/observed revision with redacted evidence; append-only audit.
+  Phase-08-Shared-Core/080--Step-06--08.06--Part-02--Implement-logs-and-administrative-audit.txt
+08.07 | 02,32,45,48 | Build RTL/LTR reusable KPI drilldown/status/help and responsive low-bandwidth foundation; no fake values.
+  Phase-08-Shared-Core/081--Step-07--08.07--Part-03--Create-bilingual-responsive-UI-foundations.txt
+08.08 | 31–32,36–38,44 | Document typed scoped projection, as-of/revision, preview and conflict contracts in actual OpenAPI; preserve callers.
+  Phase-08-Shared-Core/082--Step-08--08.08--Part-03--Define-API-conventions.txt
+09.04 | 25,32,44–49 | Gate diagnostic, financial allocation, exports, prefs and readiness/actions server side; split read, approve, execute.
+  Phase-09-Identity-Access-and-Security/086--Step-04--09.04--Part-02--Implement-RBAC.txt
+09.05 | 08,25,38,45–46,49 | Protect partner-only read projection; no cross-network timeline, broadcast or mutation; owner/agent/customer release access tests.
+  Phase-09-Identity-Access-and-Security/087--Step-05--09.05--Part-02--Enforce-partner-and-agent-isolation.txt
+09.07 | 25,32,48 | Integrate access-appropriate navigation and optional display prefs/help, keep mandatory warnings and security self-service distinct.
+  Phase-09-Identity-Access-and-Security/089--Step-07--09.07--Part-03--Implement-identity-administration-UI.txt
+09.08 | 25,32,38,44–49 | Test direct API/URL authorization, tenant read/export/invalidation boundaries, existing role/token denial and safe logout cache clearing.
+  Phase-09-Identity-Access-and-Security/090--Step-08--09.08--Part-03--Qualify-identity-and-access.txt
+10.01 | 07–10,18,33,49 | Implement owner/network application & approval via authorized admin/public scoped flows; partner portal read-only; accepted request does not qualify hardware.
+  Phase-10-Network-and-Partner-Management/092--Step-01--10.01--Part-01--Implement-partner-management.txt
+10.02 | 09–10,17,45–46 | Maintain one owner many networks and many routers per network; scope IDs and totals by serving network without double count.
+  Phase-10-Network-and-Partner-Management/093--Step-02--10.02--Part-01--Implement-network-management.txt
+10.03 | 17–20,44,47 | Inventory exact device/profile/version, observed state, diagnostic refs and per-device revision; unknown not healthy.
+  Phase-10-Network-and-Partner-Management/094--Step-03--10.03--Part-01--Implement-router-inventory.txt
+10.04 | 18–19,40,47 | Protect one-time scoped enrollment claim, per-device credentials and revocation/rotation; no shared/public secrets.
+  Phase-10-Network-and-Partner-Management/095--Step-04--10.04--Part-02--Manage-per-device-credentials.txt
+10.05 | 18–20,40,44,47 | Generate one owner-visible device-specific terminal script or compatible version selection, safe bootstrap/rollback and verification; do not imply live automatic hardware acceptance.
+  Phase-10-Network-and-Partner-Management/096--Step-05--10.05--Part-02--Generate-device-specific-configuration.txt
+10.06 | 17,20,44,47 | Implement actual independent VPN/management/AAA/accounting freshness, bounded read-only diagnostics and stale/incidents; safe reconnect only.
+  Phase-10-Network-and-Partner-Management/097--Step-06--10.06--Part-02--Implement-device-availability-status.txt
+10.07 | 08,17,38,45–46,49 | Return scoped own-network inventory/status/history and link authoritative financial projection when prerequisite exists; partner remains read-only.
+  Phase-10-Network-and-Partner-Management/098--Step-07--10.07--Part-03--Implement-partner-network-views.txt
+10.08 | 18–20,40,44,47 | Test enrollment replay/wrong device/expiry, multiple routers, stale heartbeat, diagnostic failure and safe retry; actual field proof in 27–28.
+  Phase-10-Network-and-Partner-Management/099--Step-08--10.08--Part-03--Qualify-partner-network-management.txt
+11.02 | 12,34 | Implement package version forms and effective dates; deferred time-only/open activation remains disabled; no retroactive edits.
+  Phase-11-Users-Packages-and-Vouchers/101--Step-02--11.02--Part-01--Implement-package-management.txt
+11.03 | 03,11,34,45 | Preserve all approved modes, funded issuance boundaries, credential masking and timeline references.
+  Phase-11-Users-Packages-and-Vouchers/102--Step-03--11.03--Part-01--Implement-vouchers-and-three-credential-modes.txt
+11.04 | 05,11,45 | Expose first-use/expiry/status from actual events; timeline not source of new events.
+  Phase-11-Users-Packages-and-Vouchers/103--Step-04--11.04--Part-02--Implement-voucher-status-and-first-successful-use.txt
+11.05 | 11–12,34,45 | Preserve historic package references and audit through archive, no overwritten historical state.
+  Phase-11-Users-Packages-and-Vouchers/104--Step-05--11.05--Part-02--Preserve-historical-package-references.txt
+11.06 | 11–13,32,34,45 | Integrate voucher detail timeline, funding/status and masked drilldown; no unchecked plaintext print/secret exposure.
+  Phase-11-Users-Packages-and-Vouchers/105--Step-06--11.06--Part-02--Implement-voucher-administration-UI.txt
+11.08 | 13,34,45,49 | Use independent funding attestation and pristine batch approval per latest decision; no inferred sale from issue/print.
+  Phase-11-Users-Packages-and-Vouchers/107--Step-08--11.08--Part-03--Implement-funding-before-quota-engine.txt
+12.05 | 21,39,41,45 | Atomic quota and event replay must remain independent of payment; test duplicate and concurrent grant.
+  Phase-12-Quota-Engine/109--Step-02--12.05--Part-01--Implement-atomic-concurrency-before-allocation.txt
+12.08 | 21,35,45 | Provide immutable bounded quota ledger links for masked timeline; payment never changes quota.
+  Phase-12-Quota-Engine/115--Step-08--12.08--Part-03--Implement-quota-ledger.txt
+12.09 | 39,41,45 | Verify duplicate/late handover, voucher balance unaffected by partner payout, no double deduction.
+  Phase-12-Quota-Engine/116--Step-09--12.09--Part-03--Qualify-quota-integrity.txt
+13.01 | 21,45 | Preserve durable correlated session identity for timeline, not transient NAS ID alone.
+  Phase-13-Roaming-and-Session-Engine/117--Step-01--13.01--Part-01--Implement-stable-session-identity.txt
+13.04 | 21,44–45,47 | Expose real session and unresolved states for operations/timeline, no false logout on timeout.
+  Phase-13-Roaming-and-Session-Engine/120--Step-04--13.04--Part-02--Implement-session-state-machine.txt
+13.06 | 05,21,44,47 | Handle actual disconnect outcomes, safe retry and unresolved grant alerts; no automatic release on lost reply.
+  Phase-13-Roaming-and-Session-Engine/122--Step-06--13.06--Part-02--Handle-timeouts-and-disconnection.txt
+13.07 | 21,38,45 | Provide scoped current/historical reads, distinct sessions/vouchers, actual usage and stable drilldown refs.
+  Phase-13-Roaming-and-Session-Engine/123--Step-07--13.07--Part-03--Query-current-and-historical-sessions.txt
+14.02 | 21,45–46 | Persist raw events durably for audit/troubleshoot without exposing secrets to partner UI.
+  Phase-14-Accounting-Engine/126--Step-02--14.02--Part-01--Persist-raw-observations-durably.txt
+14.04 | 21,39,45–46 | Normalize and deduplicate delayed/replayed events; make diagnostics/exception state observable.
+  Phase-14-Accounting-Engine/128--Step-04--14.04--Part-02--Deduplicate-and-order-observations.txt
+14.05 | 21,35,45–46 | Attribute accepted deltas once to trusted serving network and source entitlement; no settlement change to historical bytes.
+  Phase-14-Accounting-Engine/129--Step-05--14.05--Part-02--Attribute-accepted-usage-and-deduct.txt
+14.07 | 35–38,46 | Publish committed actual-use event and durable revision/invalidation to financial projection; no lost post-cutoff usage.
+  Phase-14-Accounting-Engine/131--Step-07--14.07--Part-03--Deliver-events-to-financial-processing.txt
+14.08 | 21,44–46 | Provide accounting freshness/confirmed/provisional/held diagnostic metrics, correlated exceptions and source IDs.
+  Phase-14-Accounting-Engine/132--Step-08--14.08--Part-03--Provide-accounting-metrics-and-diagnostics.txt
+14.09 | 39,45–46 | Extend test fixture with late/duplicate across networks and settled versus new usage, no duplicated events.
+  Phase-14-Accounting-Engine/133--Step-09--14.09--Part-03--Verify-the-cumulative-example.txt
+15.01 | 19,40,44 | Verify actual RADIUS runtime and per-device client sync/reload readiness; report verified or unknown.
+  Phase-15-FreeRADIUS-and-MikroTik-Integration/134--Step-01--15.01--Part-01--Configure-actual-FreeRADIUS-runtime.txt
+15.04 | 19,21,40,44 | Qualify Start/Stop/300s/interim freshness, actual source identity and diagnostic output.
+  Phase-15-FreeRADIUS-and-MikroTik-Integration/137--Step-04--15.04--Part-02--Integrate-RADIUS-Accounting.txt
+15.05 | 21,40,44,47 | Real authenticated Disconnect result/timeout correlation; safe retry not simulated success.
+  Phase-15-FreeRADIUS-and-MikroTik-Integration/138--Step-05--15.05--Part-02--Integrate-remote-disconnect.txt
+15.06 | 18–20,40,44,47 | Verify approved v6/v7 encrypted path, per-device addressing and restricted traffic, bounded reconnect; no default-route disruption.
+  Phase-15-FreeRADIUS-and-MikroTik-Integration/139--Step-06--15.06--Part-02--Implement-secure-VPN-paths.txt
+15.07 | 03,16,19,40,44 | Prove local auth and WAN independent, no automatic broad RADIUS/firewall change; check-local needs actual qualified test.
+  Phase-15-FreeRADIUS-and-MikroTik-Integration/140--Step-07--15.07--Part-03--Preserve-local-voucher-coexistence.txt
+15.08 | 20,40,44 | Run actual protocol checks; diagnostic indicators distinguish test scope and physical evidence.
+  Phase-15-FreeRADIUS-and-MikroTik-Integration/141--Step-08--15.08--Part-03--Exercise-actual-protocol.txt
+15.09 | 20,40,47 | Record device/profile qualification requirements and blockers for readiness display, not hardware pass from simulator.
+  Phase-15-FreeRADIUS-and-MikroTik-Integration/142--Step-09--15.09--Part-03--Identify-physical-qualification-needs.txt
+15.10 | 19–21,40,44–47 | Full safe real vertical slice plus operational evidence; preserve local behavior and report exact scope; no unsupported auto-deployment.
+  Phase-15-FreeRADIUS-and-MikroTik-Integration/143--Step-10--15.10--Part-03--Integrate-full-vertical-slice.txt
+16.02 | 15,35–39,46 | Keep balanced immutable postings, one parent payout journal, no duplicate ledger for running balance.
+  Phase-16-Financial-Ledger/145--Step-02--16.02--Part-01--Implement-double-entry-journal.txt
+16.03 | 35,38,46 | Use exact precision, currency/rounding and no finance arithmetic on Vue; test deterministic balance.
+  Phase-16-Financial-Ledger/146--Step-03--16.03--Part-01--Implement-accurate-monetary-arithmetic.txt
+16.05 | 36–39,46 | Preserve stable idempotency/ref on posting and payment allocation; retry cannot create second entry.
+  Phase-16-Financial-Ledger/148--Step-05--16.05--Part-02--Implement-idempotent-posting.txt
+16.06 | 35–39,46 | Linked reversal/correction, not mutate posted data; invalidate scope after commit; show historical rows.
+  Phase-16-Financial-Ledger/149--Step-06--16.06--Part-02--Implement-reversal-and-corrections.txt
+16.07 | 35–38,45–46 | Query authoritative scoped ledger, opening/closing and running balance, deterministic order and source references.
+  Phase-16-Financial-Ledger/150--Step-07--16.07--Part-02--Implement-ledger-queries.txt
+16.08 | 39,46 | Qualify balance invariants, replay, reversal, concurrency, precision and mixed-currency rejection.
+  Phase-16-Financial-Ledger/151--Step-08--16.08--Part-03--Qualify-the-ledger.txt
+17.01 | 14,34–35,46 | Apply only one approved effective tariff/commission; preserve historic values, no fixed fee per interim.
+  Phase-17-Billing-Engine/153--Step-01--17.01--Part-01--Implement-tariffs-and-commissions.txt
+17.02 | 21,35–38 | Consume confirmed actual deltas once, preserve post-cutoff events while payout in progress.
+  Phase-17-Billing-Engine/154--Step-02--17.02--Part-01--Consume-accepted-usage-events.txt
+17.03 | 35–39,46 | Compute serving-network entitlement, separate confirmed/held/provisional and network attribution.
+  Phase-17-Billing-Engine/155--Step-03--17.03--Part-01--Calculate-network-entitlement.txt
+17.04 | 35,38,46 | Exact aggregate by scope/currency before joins, no summing distinct vouchers naïvely or reprice history.
+  Phase-17-Billing-Engine/156--Step-04--17.04--Part-01--Apply-exact-rounding-and-aggregation.txt
+17.05 | 35–39,46 | Post confirmed entitlement once; payment is separate and no unused quota or fictional revenue.
+  Phase-17-Billing-Engine/157--Step-05--17.05--Part-02--Post-entitlements-through-the-ledger.txt
+17.06 | 35–39,44,46 | Expose real durable reconciliation exceptions, source refs and held amounts; only approved correction resolves.
+  Phase-17-Billing-Engine/158--Step-06--17.06--Part-02--Implement-durable-reconciliation.txt
+17.07 | 35,38,45–46 | Historic queries and selectable period opening/closing balance; separate statement-assigned vs actually paid; no fabricated archive.
+  Phase-17-Billing-Engine/159--Step-07--17.07--Part-02--Implement-historic-billing-views.txt
+17.08 | 39,46 | Synthetic per-network full/partial/new-use/multi-network example and 5,000+15,000-12,000=8,000 running balance; not actual tariffs.
+  Phase-17-Billing-Engine/160--Step-08--17.08--Part-03--Exercise-the-illustrative-financial-example.txt
+17.09 | 35–39,44,46 | Exclude active holds, anomalous/unresolved evidence from eligible payout; show scoped review rather than automatic penalties.
+  Phase-17-Billing-Engine/161--Step-09--17.09--Part-03--Enforce-coverage-and-anomaly-holds.txt
+18.02 | 13,34,45,49 | Render stock/batch/distribution source metadata under release boundary; no server sale or agent writes.
+  Phase-18-Sales-Agents-and-Rewards/163--Step-02--18.02--Part-01--Implement-inventory-and-externally-evidenced-sale-recording.txt
+18.08 | 13,34,45,49 | Admin funded-stock and printing history, retained deferred portal gates false. No current agent access, even old tokens.
+  Phase-18-Sales-Agents-and-Rewards/169--Step-08--18.08--Part-03--Implement-agent-and-sales-views.txt
+19.01 | 15,35–39,46 | Keep period closure and payment independent; no historical resets; correct opening balances and late-use policy.
+  Phase-19-Settlement-and-Archive/171--Step-01--19.01--Part-01--Implement-monthly-periods.txt
+19.02 | 15,35–38,46 | Build partner/network statement line attribution with stable scope/as-of, gross/commission/net/held, assigned usage, preview support.
+  Phase-19-Settlement-and-Archive/172--Step-02--19.02--Part-01--Build-partner-monthly-statements.txt
+19.03 | 15,37,46 | Enforce statement lifecycle independent from payment status and preserve immutable archived lines.
+  Phase-19-Settlement-and-Archive/173--Step-03--19.03--Part-01--Implement-four-statement-states.txt
+19.04 | 35–39,46 | Derive unpaid/partial/paid using actual network allocation, outstanding/held and currency; legacy unknown not zero.
+  Phase-19-Settlement-and-Archive/174--Step-04--19.04--Part-02--Track-payment-status-independently.txt
+19.05 | 35–39,46 | Implement approved per-network full/partial payment preview and commit, idempotent parent journal and allocations; no B payout when A paid, no transfer gateway.
+  Phase-19-Settlement-and-Archive/175--Step-05--19.05--Part-02--Implement-settlement-operations.txt
+19.06 | 15,37,46 | Archive immutable statements/receipts, scope and source refs; no deletion after settlement.
+  Phase-19-Settlement-and-Archive/176--Step-06--19.06--Part-02--Create-immutable-archives.txt
+19.07 | 15,35–39,46 | Handle late/correction via linked adjustment and scope invalidation; do not reopen/delete archived lines implicitly.
+  Phase-19-Settlement-and-Archive/177--Step-07--19.07--Part-03--Apply-corrections-after-archival.txt
+19.08 | 15,35–39,46 | Cross-period actual accepted bytes and historical rates; opening/closing and linked late adjustment without double assignment.
+  Phase-19-Settlement-and-Archive/178--Step-08--19.08--Part-03--Allocate-cross-month-usage.txt
+19.09 | 08,38,45–46,49 | Serve scoped read-only partner network/currency/period statement, allocated vs unresolved attribution and revision, no direct business writes.
+  Phase-19-Settlement-and-Archive/179--Step-09--19.09--Part-03--Provide-read-only-partner-statements.txt
+19.10 | 39,46 | Test real MariaDB complete cycle, A/B payout isolation, partial/reversal/held/retry/concurrency and post-cutoff usage; all-money/byte invariants.
+  Phase-19-Settlement-and-Archive/180--Step-10--19.10--Part-03--Qualify-complete-monthly-cycle.txt
+20.01 | 02,32,48 | Use owner's distinct design, AR/EN identity, consistent typography/units and theme; no third-party clone.
+  Phase-20-Design-System/181--Step-01--20.01--Part-01--Consolidate-visual-identity.txt
+20.02 | 02,32,45,48 | Build reusable source-linked KPI, table, detail, safe confirm, status and help; optional display prefs only.
+  Phase-20-Design-System/182--Step-02--20.02--Part-01--Consolidate-reusable-UI-components.txt
+20.03 | 02,32,38,44,48 | Implement authentic pending/stale/error/unknown/committed-but-refresh-pending, no fake progress.
+  Phase-20-Design-System/183--Step-03--20.03--Part-01--Implement-common-UI-states.txt
+20.04 | 02,32,48 | Complete RTL/LTR translations of status/help, English digits, timezone/units, not hardcoded English errors.
+  Phase-20-Design-System/184--Step-04--20.04--Part-02--Complete-Arabic-and-English-localization.txt
+20.05 | 02,32,48 | Test phone/tablet/desktop layouts, low bandwidth and accessible tables/filters without mandatory reload.
+  Phase-20-Design-System/185--Step-05--20.05--Part-02--Implement-responsive-screens.txt
+20.06 | 32,38,45,48 | Use shared typed utilities, revision invalidation and request coalescing, not duplicate financial cache/client totals.
+  Phase-20-Design-System/186--Step-06--20.06--Part-02--Integrate-frontend-utilities-appropriately.txt
+20.07 | 02,32,48 | Keyboard, labels, focus, contrasts, help, required warning/identity/action visibility for preferences.
+  Phase-20-Design-System/187--Step-07--20.07--Part-03--Improve-accessibility.txt
+20.08 | 02,32,44–48 | Apply common components to actual modules and regression preserve existing actions; no decorative new feature before core.
+  Phase-20-Design-System/188--Step-08--20.08--Part-03--Apply-shared-design-to-existing-modules.txt
+21.01 | 02,09–10,17,35–38,44–48 | Integrate central dashboard real scoped KPI drilldown, network/router detail, incident and readiness view with pending gates. Use authoritative revisions and no duplicate counters.
+  Phase-21-Dashboards-and-Portals/189--Step-01--21.01--Part-01--Complete-central-administration-portal.txt
+21.02 | 07–08,33,38,45–46,49 | Partner own-network read-only statement/running balance, fresh payment/usage and scoped display. No partner business writes.
+  Phase-21-Dashboards-and-Portals/190--Step-02--21.02--Part-01--Complete-partner-portal.txt
+21.03 | 03–05,33,45,48 | Guest voucher-only authorized status/history, lightweight UI, local login return and genuine session outcome; no activated customer account.
+  Phase-21-Dashboards-and-Portals/191--Step-03--21.03--Part-01--Complete-end-user-portal.txt
+21.04 | 13,34,43,49 | Preserve deferred agent portal/tests and code, default false access and no current agent registration/sale/commission writes; admin stock path only.
+  Phase-21-Dashboards-and-Portals/192--Step-04--21.04--Part-02--Complete-agent-portal.txt
+21.05 | 03–05,16,19–20,40,44,47–48 | Implement local page coexistence and unified locally stored assets; one Connector, preflight, exact approval/diff, backup, verify and rollback.
+  Phase-21-Dashboards-and-Portals/193--Step-05--21.05--Part-02--Complete-Hotspot-login-pages.txt
+21.06 | 14–15,35–39,46 | Complete full/partial per-network settlement UI, authorized preview/confirm, discrepancy/running balance and shared revision refresh after commit; no separate ledger.
+  Phase-21-Dashboards-and-Portals/194--Step-06--21.06--Part-02--Complete-central-finance-section.txt
+21.07 | 25–26,33,41,44–45 | Use existing support ticket/real diagnostics and masked timeline, incident linked next action; no arbitrary balances/shell.
+  Phase-21-Dashboards-and-Portals/195--Step-07--21.07--Part-03--Complete-support-section.txt
+21.08 | 22–24,41,44,47 | Monitor actual service/incident/recovery/readiness states. Backup actions only as approved staged 21 to 24; unknown not success.
+  Phase-21-Dashboards-and-Portals/196--Step-08--21.08--Part-03--Complete-monitor-section.txt
+21.09 | 04,06–07,33,48–49 | Public info and approved coverage directory/contact, no paid map or checkout, low-bandwidth assets; optional status/map backlog only.
+  Phase-21-Dashboards-and-Portals/197--Step-09--21.09--Part-03--Complete-public-information-website.txt
+21.10 | 02,31–32,38,44–48 | Unify navigation, data ownership and post-commit invalidation, drilldowns and contextual help; place this complementary screen prompt in this phase.
+  Phase-21-Dashboards-and-Portals/198--Step-10--21.10--Part-04--Integrate-administration-sections.txt
+21.11 | 39–43,44–48 | Real multi-session browser acceptance of payment A/B/partial/new use/reversal/refresh failure, all screens same revision; diagnostics, timeline, slow link and RBAC regression.
+  Phase-21-Dashboards-and-Portals/199--Step-11--21.11--Part-04--Integrate-complete-UI-journeys.txt
+22.01 | 24,38,44,47 | Authorized scoped notification/event invalidation after commit, dedup fingerprint and incident link; no cross-tenant finance payload.
+  Phase-22-Notifications-Reports-and-Supporting-Services/200--Step-01--22.01--Part-01--Implement-notifications.txt
+22.02 | 05,21,24,44 | Actual threshold/expiry/stale accounting alerts per qualified scope, correlate repeats and mask secrets.
+  Phase-22-Notifications-Reports-and-Supporting-Services/201--Step-02--22.02--Part-01--Implement-usage-threshold-and-expiry-alerts.txt
+22.03 | 26,38,45–46,49 | Authoritative reports/compare networks, deterministic account balance and same-snapshot KPI drilldown; no estimated values or unsupported ranking.
+  Phase-22-Notifications-Reports-and-Supporting-Services/202--Step-03--22.03--Part-01--Implement-reports-from-authoritative-data.txt
+22.04 | 02,32,45,48 | Unify filters/pagination and drilldown with saved optional personal presentation; server scoping and stale request rejection.
+  Phase-22-Notifications-Reports-and-Supporting-Services/203--Step-04--22.04--Part-01--Unify-search-and-filter-operations.txt
+22.05 | 15,26,37,46 | Actual Arabic/English protected statement receipt and account running balance PDF/approved export; opening/closing/as-of and source refs; no CSV/formula injection.
+  Phase-22-Notifications-Reports-and-Supporting-Services/204--Step-05--22.05--Part-02--Provide-PDF-and-Excel-exports.txt
+22.06 | 11–13,34,45 | Funded print/QR batch actual files and traceable lifecycle, replay reprints same batch, scoped credentials.
+  Phase-22-Notifications-Reports-and-Supporting-Services/205--Step-06--22.06--Part-02--Provide-card-printing-and-QR-generation.txt
+22.07 | 08,26,38,45–46,49 | Partner read-only scoped reports/export, no full voucher journey crossing tenant; no invented payment allocations.
+  Phase-22-Notifications-Reports-and-Supporting-Services/206--Step-07--22.07--Part-02--Enforce-scoped-partner-exports.txt
+22.08 | 14,21,35–39,44,46 | Expose discrepancy/hold/unresolved attribution review with actual evidence and approved correction only.
+  Phase-22-Notifications-Reports-and-Supporting-Services/207--Step-08--22.08--Part-03--Complete-discovery-and-anomaly-visibility.txt
+22.09 | 26,38,46,49 | Schedule existing report jobs safely, revision/currency/as-of and tenant scope; optional customization later only.
+  Phase-22-Notifications-Reports-and-Supporting-Services/208--Step-09--22.09--Part-03--Schedule-reports-safely.txt
+23.01 | 31,38,44–47 | Review no duplicate router manager/ledger/read cache/incident source; verify ownership and non-regression.
+  Phase-23-Security-Quality-and-Integration-Review/209--Step-01--23.01--Part-01--Review-architecture-and-duplication.txt
+23.03 | 35–39,45–46 | Review actual MariaDB constraints/indices and allocation integrity, immutable accepted events, no duplicate aggregates.
+  Phase-23-Security-Quality-and-Integration-Review/211--Step-03--23.03--Part-01--Review-database-integrity.txt
+23.04 | 25,32,38,44–49 | Audit tenant boundaries, secret redaction, scoped enrollment, diagnostic limits, safe export, preference/cache and deferred access denial.
+  Phase-23-Security-Quality-and-Integration-Review/212--Step-04--23.04--Part-02--Review-security.txt
+23.05 | 21,39–41,44–45 | Review actual roaming/accounting dedup, local independence, stale reporting, timeline trace and bounded grant.
+  Phase-23-Security-Quality-and-Integration-Review/213--Step-05--23.05--Part-02--Review-roaming-and-accounting.txt
+23.06 | 35–39,46 | Audit ledger balance, one parent payment and exact network allocations, unknown legacy, A/B independence, partial/reversal and no stale or repeated payouts.
+  Phase-23-Security-Quality-and-Integration-Review/214--Step-06--23.06--Part-02--Review-financial-integrity.txt
+23.07 | 31–43,44–48 | Verify actual browser journeys and synchronized projections across roles, low bandwidth, error states; staged backup runner only as approved 24.
+  Phase-23-Security-Quality-and-Integration-Review/215--Step-07--23.07--Part-03--Review-integrated-workflows.txt
+23.08 | 32,38,48–49 | Measure representative low bandwidth and server query workload, invalidation storms, N+1 and scoped pagination; baseline-derived targets.
+  Phase-23-Security-Quality-and-Integration-Review/216--Step-08--23.08--Part-03--Measure-performance-under-representative-workload.txt
+23.10 | 42–43,44–49 | Correct actual verified gaps preserving original functions, mark blockers, no speculative rewrite or scope creep.
+  Phase-23-Security-Quality-and-Integration-Review/218--Step-10--23.10--Part-04--Resolve-actual-defects.txt
+24.01 | 22–24,44,47 | Real service checks, incident evidence, bounded retries; stale/unknown not healthy.
+  Phase-24-Monitoring-Backup-and-Recovery/219--Step-01--24.01--Part-01--Complete-health-checks.txt
+24.02 | 24–25,44,47 | Redacted correlated events, bounded log retention and incident/revision audit refs.
+  Phase-24-Monitoring-Backup-and-Recovery/220--Step-02--24.02--Part-01--Implement-log-management.txt
+24.03 | 24,38,44–48 | Operational metrics from actual probes, snapshot freshness, outage unknown duration, release readiness evidence.
+  Phase-24-Monitoring-Backup-and-Recovery/221--Step-03--24.03--Part-01--Provide-operations-metrics.txt
+24.04 | 24,44,47,49 | Reuse justified monitoring, no paid provider or duplicate manager; review capacity forecasts as optional.
+  Phase-24-Monitoring-Backup-and-Recovery/222--Step-04--24.04--Part-01--Select-justified-monitoring-tools.txt
+24.05 | 22–23,41,44,47 | Real encrypted snapshot/Drive path, track status/verify and safe retry; no claimed remote success from local.
+  Phase-24-Monitoring-Backup-and-Recovery/223--Step-05--24.05--Part-02--Implement-encrypted-database-backup.txt
+24.06 | 22–23,41,47 | Independent protected key, offhost binlog and router original backup separate; verified reference no UI secret.
+  Phase-24-Monitoring-Backup-and-Recovery/224--Step-06--24.06--Part-02--Protect-recovery-material.txt
+24.07 | 22–23,41,44,47 | Schedule 6h cap20, verify-before-prune, upload retry bounded; failures surface in center.
+  Phase-24-Monitoring-Backup-and-Recovery/225--Step-07--24.07--Part-02--Schedule-backups-and-retention.txt
+24.08 | 22–23,38–39,41,46–47 | Restore and reconcile quota/journal/payment allocations/archives/projections, no revived spent quota or duplicate payout.
+  Phase-24-Monitoring-Backup-and-Recovery/226--Step-08--24.08--Part-03--Restore-without-reviving-spent-quota.txt
+24.09 | 23–24,44,47–48 | Runbook links diagnostic state to safe action, retry exhaustion/rollback/pending manual recovery; localized help pointers.
+  Phase-24-Monitoring-Backup-and-Recovery/227--Step-09--24.09--Part-03--Write-operational-troubleshooting-runbook.txt
+24.10 | 23,41,47 | Actual measured RPO/RTO with authorized Drive evidence, quota/finance and readiness; do not simulate provider proof.
+  Phase-24-Monitoring-Backup-and-Recovery/228--Step-10--24.10--Part-03--Establish-and-prove-recovery-objectives.txt
+25.04 | 27,41,47 | Trusted updater, verified backup/preflight and real observed result; readiness only after actual checks.
+  Phase-25-Installer-Updater-and-Release-Packaging/232--Step-04--25.04--Part-02--Implement-administration-panel-updater.txt
+25.05 | 27,41,47 | Safe actual rollback with compatible release/data recovery and per-scope configuration revision integrity.
+  Phase-25-Installer-Updater-and-Release-Packaging/233--Step-05--25.05--Part-02--Implement-safe-rollback-and-recovery.txt
+25.08 | 27,39,41,47 | Qualify actual upgrade with existing allocations/legacy unknown, sessions/quota/ledger/archives preserved and recovery measured.
+  Phase-25-Installer-Updater-and-Release-Packaging/236--Step-08--25.08--Part-03--Qualify-complete-upgrade-with-existing-data.txt
+25.09 | 27,42,47 | Package after required tests; include new UI assets, translations and compatible migrations; exact artifact checks and Linux Release, no fake readiness.
+  Phase-25-Installer-Updater-and-Release-Packaging/237--Step-09--25.09--Part-04--Package-the-initial-Alpha-candidate.txt
+25.10 | 42,47 | Record exact candidate SHA/CI/artifact evidence and readiness source; no production gate inference.
+  Phase-25-Installer-Updater-and-Release-Packaging/238--Step-10--25.10--Part-04--Record-artifact-identity-and-evidence.txt
+26.01 | 24,48–49 | Size real representative workload and storage growth from evidence, no speculative paid capacity; forecasting optional.
+  Phase-26-Cloud-Infrastructure/239--Step-01--26.01--Part-01--Estimate-actual-server-requirements.txt
+26.08 | 24,44,47 | Enable authorized actual infrastructure monitoring and evidence-linked alerts/recovery, not mocked VPS state.
+  Phase-26-Cloud-Infrastructure/246--Step-08--26.08--Part-03--Enable-infrastructure-monitoring.txt
+27.03 | 17–20,44,47 | Register authorized real model/version/profile and multi-router network, consent and qualification scope.
+  Phase-27-Deployment-and-Device-Integration/249--Step-03--27.03--Part-01--Register-pilot-network-inventory.txt
+27.04 | 18–20,40,44,47 | Execute only scoped authorized bootstrap/approved plan with verified original, revisions, readback and rollback.
+  Phase-27-Deployment-and-Device-Integration/250--Step-04--27.04--Part-02--Apply-device-settings-safely.txt
+27.05 | 16,19–21,40,44 | Publish router-local page safely, actual 300s accounting checks and original login preservation.
+  Phase-27-Deployment-and-Device-Integration/251--Step-05--27.05--Part-02--Configure-Hotspot-and-accounting.txt
+27.06 | 03,16,19–20,40 | Qualify local/unified authentication each supported arrangement and version, independent outage route.
+  Phase-27-Deployment-and-Device-Integration/252--Step-06--27.06--Part-02--Integrate-local-and-unified-authentication.txt
+27.07 | 20,39,45–46 | Set representative multi-network/multi-router topology with shared owner and different owner, scoped synthetic qualified credentials.
+  Phase-27-Deployment-and-Device-Integration/253--Step-07--27.07--Part-03--Prepare-representative-roaming-topology.txt
+27.08 | 20,40,44,47 | Real VPN/RADIUS/diagnostics and reboot reconnect; evidence per test, no simulated pass.
+  Phase-27-Deployment-and-Device-Integration/254--Step-08--27.08--Part-03--Exercise-actual-device-connectivity.txt
+27.09 | 20,40,47 | Record v6/v7/profile actual evidence and readiness statuses, missing proof stays blocked.
+  Phase-27-Deployment-and-Device-Integration/255--Step-09--27.09--Part-03--Record-version-specific-integration-results.txt
+28.01 | 21,40,45 | Field roaming timeline exact actual accepted events and local WAN; verify one grant.
+  Phase-28-Field-Testing-and-Pilot-Operation/256--Step-01--28.01--Part-01--Exercise-original-field-roaming-scenario.txt
+28.04 | 21,40,44,47–48 | Exercise interruption, bounded reconnect/retry, stale visibility and local independence, no duplicate grant/payment.
+  Phase-28-Field-Testing-and-Pilot-Operation/259--Step-04--28.04--Part-01--Verify-outages-and-interruptions.txt
+28.05 | 16,19–20,40,44 | Actual physical local-coexistence and page rollback, no broad remote changes.
+  Phase-28-Field-Testing-and-Pilot-Operation/260--Step-05--28.05--Part-02--Verify-physical-coexistence.txt
+28.06 | 35–39,45–46 | Reconcile actual accepted bytes and confirmed entitlement/ledger, multi-network full/partial/late and no re-billed prior usage.
+  Phase-28-Field-Testing-and-Pilot-Operation/261--Step-06--28.06--Part-02--Reconcile-actual-usage-and-money.txt
+28.07 | 38–39,45–46,49 | Verify partner read-only isolation, allocated statement and running balance projections sync across admin/owner/network, no agent access.
+  Phase-28-Field-Testing-and-Pilot-Operation/262--Step-07--28.07--Part-02--Verify-isolation-statements-and-settlement.txt
+28.08 | 24,32,38,48–49 | Representative workload, slow link and reliable query/refresh after payment; optional forecast not release requirement.
+  Phase-28-Field-Testing-and-Pilot-Operation/263--Step-08--28.08--Part-02--Measure-realistic-operational-workload.txt
+28.09 | 23–24,41,44,47 | Actual monitored recovery, updater/rollback and provider proof, measured readiness not assumed.
+  Phase-28-Field-Testing-and-Pilot-Operation/264--Step-09--28.09--Part-03--Verify-monitoring-updater-and-recovery.txt
+28.10 | 20,42,47 | Limited explicitly authorized pilot only after gates; record incident/readiness and owner consent.
+  Phase-28-Field-Testing-and-Pilot-Operation/265--Step-10--28.10--Part-03--Conduct-limited-pilot.txt
+28.11 | 42,44–49 | Resolve actual field defects and requalify changed targets/SHA; optional ideas do not delay approved core.
+  Phase-28-Field-Testing-and-Pilot-Operation/266--Step-11--28.11--Part-03--Resolve-field-findings.txt
+28.12 | 42,47 | Prepare verified exact-SHA release candidate after applicable lab/field results; readiness shows blockers.
+  Phase-28-Field-Testing-and-Pilot-Operation/267--Step-12--28.12--Part-03--Prepare-Beta-and-release-candidates.txt
+29.01 | 42,47,49 | Owner-approved stable release only on actual evidence, no self-authorize or invented percentage.
+  Phase-29-Production-Release-and-Maintenance/268--Step-01--29.01--Part-01--Approve-the-stable-release.txt
+29.05 | 24,44,47–48 | Establish ongoing incident/diagnostic/runbook, bounded retry, drift and controlled revision recovery.
+  Phase-29-Production-Release-and-Maintenance/272--Step-05--29.05--Part-02--Establish-ongoing-operations.txt
+29.06 | 06,26,48–49 | Publish authorized public service info; optional coarse status/coverage only with approved public data.
+  Phase-29-Production-Release-and-Maintenance/273--Step-06--29.06--Part-02--Publish-approved-service-information.txt
+29.08 | 42,49 | Track optional coverage map, reliability analytics, forecasting, custom reports, bulk maintenance, anomaly signals, public status as prioritized future backlog with authority/cost/privacy gates.
+  Phase-29-Production-Release-and-Maintenance/275--Step-08--29.08--Part-03--Plan-post-release-maintenance-and-improvement.txt
+
+V4.0: Earlier screen mapping is retained. Chapters 50–58 extend operational, financial, network, security and qualification guidance. See 05-SAFETY-AND-QUALIFICATION-MAP-v4.0.txt for the 160 existing step mappings.

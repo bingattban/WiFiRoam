@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تفاصيل مالك الشبكة (الحالات) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-md" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" dir="ltr" disabled>EN</button>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: OWN-DET-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <section aria-label="مبدّل حالات تفاصيل مالك الشبكة" class="bg-surface border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-col gap-0.5">
+            <h1 class="font-headline text-headline-md text-on-surface">حالات ملف مالك الشبكة</h1>
+            <p class="font-body text-body-sm text-text-secondary">معاينة حالات عدم وجود شبكات، تعذر التحميل، تقييد الصرف، والمدفوعات السابقة غير المخصصة.</p>
+          </div>
+          <div role="tablist" aria-label="اختر الحالة" class="flex flex-wrap items-center gap-xs">
+            <button type="button" role="tab" aria-selected="true" class="state-tab min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>مدفوعات غير مخصصة</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>صلاحية مقيدة</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>بلا شبكات</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>تعذر التحميل</button>
+          </div>
+        </section>
+
+        <section id="panel-unallocated" role="tabpanel" class="bg-status-warning border border-border rounded-lg p-lg flex items-start gap-md">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs">
+            <h2 class="font-title text-title-sm text-on-status-warning">مدفوعات سابقة غير مخصصة — غير محسومة (<span dir="ltr" class="tabular-nums">18,400.00 YER</span>)</h2>
+            <p class="font-body text-body-sm text-on-status-warning">توجد دفعات سابقة على مستوى المالك غير مربوطة بشبكة محددة. تبقى ظاهرة كبند غير محسوم منفصل عن مستحقات الشبكات المعتمدة (<span dir="ltr" class="tabular-nums">284,500.00 YER</span>) حتى تتم التسوية المحاسبية اليدوية دون أي توزيع تلقائي.</p>
+          </div>
+        </section>
+
+        <section id="panel-scoped" role="tabpanel" hidden class="bg-status-info border border-border rounded-lg p-lg flex items-start gap-md">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-on-status-info shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs">
+            <h2 class="font-title text-title-sm text-on-status-info">تقييد الصلاحية ووسيلة الصرف</h2>
+            <p class="font-body text-body-sm text-on-status-info">بيانات وسيلة الصرف والهاتف معروضة بشكل مقنّع وفق صلاحيات دورك الوظيفي. تعديل بيانات المالك يتطلب مسار طلب تعديل معتمد ومفصول الصلاحيات.</p>
+          </div>
+        </section>
+
+        <section id="panel-empty" role="tabpanel" hidden class="bg-surface border border-border rounded-lg p-2xl shadow-sm flex flex-col items-center text-center gap-md">
+          <span class="w-12 h-12 rounded-lg bg-surface-canvas border border-border inline-flex items-center justify-center text-text-secondary">
+            <i data-lucide="network" class="w-6 h-6" aria-hidden="true"></i>
+          </span>
+          <div class="flex flex-col gap-xs max-w-md">
+            <h2 class="font-headline text-headline-md text-on-surface">لا توجد شبكات مرتبطة بهذا المالك</h2>
+            <p class="font-body text-body-md text-text-secondary">لم يتم ربط أي شبكة نشطة بملف المالك حتى الآن، ولا توجد مستحقات مسجلة.</p>
+          </div>
+          <a class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" aria-disabled="true">العودة إلى ملاك الشبكات</a>
+        </section>
+
+        <section id="panel-error" role="tabpanel" hidden class="bg-surface border border-border rounded-lg p-2xl shadow-sm flex flex-col items-center text-center gap-md">
+          <span class="w-12 h-12 rounded-lg bg-status-danger text-on-status-danger inline-flex items-center justify-center">
+            <i data-lucide="alert-circle" class="w-6 h-6" aria-hidden="true"></i>
+          </span>
+          <div class="flex flex-col gap-xs max-w-md">
+            <h2 class="font-headline text-headline-md text-on-surface">تعذر تحميل تفاصيل مالك الشبكة</h2>
+            <p class="font-body text-body-md text-text-secondary">تعذر جلب بيانات المالك أو ملخص المستحقات من الخادم. يرجى إعادة المحاولة.</p>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">ERR-OWN-DET-503 · 2026-12-23 18:10 Asia/Aden</span>
+          </div>
+          <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>إعادة المحاولة</button>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  
+
+
+</body></html>

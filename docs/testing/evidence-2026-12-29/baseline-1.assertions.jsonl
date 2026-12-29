@@ -1,0 +1,108 @@
+{"name":"supports Arabic RTL and English LTR layouts, search, sorting, availability badges, speed, device limit, and validity notice","assertionCalls":10}
+{"name":"validates integer quantities strictly and rejects zero, negative, fractional, malformed, and excessive values","assertionCalls":13}
+{"name":"supports keyboard navigation (Escape closes dialog) and ARIA dialog semantics","assertionCalls":5}
+{"name":"detects authoritative price change during checkout and requires renewed explicit confirmation","assertionCalls":4}
+{"name":"blocks checkout when authoritative inventory drops below requested quantity or becomes unavailable","assertionCalls":2}
+{"name":"blocks checkout on insufficient wallet balance and provides direct recharge navigation","assertionCalls":5}
+{"name":"completes a multi-card purchase, displays all allocated cards masked by default, reveals on demand, and never logs credentials","assertionCalls":9}
+{"name":"reuses the exact same idempotency_key when retrying after a network interruption","assertionCalls":4}
+{"name":"prevents duplicate submissions on rapid repeated clicks while a purchase request is in flight","assertionCalls":3}
+{"name":"handles unauthorized 401 and 403 API responses cleanly","assertionCalls":3}
+{"name":"allows public customer self-registration without mandatory email or phone verification (Arabic RTL)","assertionCalls":12}
+{"name":"renders CustomerPortal wallet balance, available cards, and atomic card purchase flow","assertionCalls":5}
+{"name":"renders ConsumptionAccountingDashboard separating non-revenue prepaid liabilities from consumption-only revenue","assertionCalls":6}
+{"name":"renders PartnerFinancialDashboard with consumption, commission rate/amount, net earned, settled, and outstanding amounts","assertionCalls":6}
+{"name":"supports CustomerPortal card details view, purchase failure state, and purchased card details view","assertionCalls":5}
+{"name":"submits security suspension and confirmed permanent closure and renders the server status","assertionCalls":11}
+{"name":"requires exact explicit multi-network splits and attestation; refresh failure never repeats a committed payment","assertionCalls":10}
+{"name":"allows admin to submit custom approved_amount and review_notes when approving a recharge request","assertionCalls":6}
+{"name":"blocks payment allocation when legacy payment attribution is unknown","assertionCalls":4}
+{"name":"submits protected ownership evidence and reauthentication for sensitive modification approval","assertionCalls":5}
+{"name":"reads server-scoped network balances and displays unknown legacy allocation without guessing; failed refresh removes stale data","assertionCalls":4}
+{"name":"registers RouterOS v6 with IPsec and requests a secret-redacted connector preview from the server","assertionCalls":6}
+{"name":"uses POST JSON and no-store for protected secrets, never a query parameter","assertionCalls":3}
+{"name":"20.4: enforces Western digits (0-9) and identical authoritative figures in Arabic and English including print reports","assertionCalls":18}
+{"name":"formats decimal GB strictly with 1 GB = 1,000,000,000 bytes and Western digits (A19)","assertionCalls":5}
+{"name":"20.5: supports responsive mobile navigation drawer and mobile table column priority","assertionCalls":7}
+{"name":"20.7: provides skip-to-main-content link, aria-current, Escape mobile nav close, and accessible form error bindings","assertionCalls":10}
+{"name":"defaults to Arabic RTL Guest Portal without account registration and switches portals cleanly","assertionCalls":18}
+{"name":"20.7: manages focus into UiDialog on open and restores focus to trigger on Escape close","assertionCalls":5}
+{"name":"20.6: navigates portal routes via Vue Router and purges cached partner data in Pinia on logout/switch","assertionCalls":14}
+{"name":"21.10 (A42): enforces role-segmented unified administration — support denied finance, partner denied central admin","assertionCalls":13}
+{"name":"21.1: Admin portal loads live stats, creates network & voucher batch, and runs confirmed session disconnect","assertionCalls":10}
+{"name":"20.6: updates UsageBreakdownChart dynamically when PartnerPortal filters change","assertionCalls":4}
+{"name":"uses the admin shell, real registry data, PATCH edit and accepted-session counters","assertionCalls":11}
+{"name":"20.8: consolidates AdminOperationsPortal and AgentPortal onto shared UI components without losing input on error","assertionCalls":10}
+{"name":"21.2: Partner portal displays read-only scoped stats separating distinct vouchers from known accounts, statements, and SHA-256 archives","assertionCalls":9}
+{"name":"filters router registry and distinguishes unverified observation from registration","assertionCalls":4}
+{"name":"separates local verified backup from OAuth connection and filters its archive","assertionCalls":5}
+{"name":"21.3: Guest portal checks all 3 credential modes without an account and supports strictly optional voluntary binding","assertionCalls":7}
+{"name":"uses actual alert evidence and category filters; unavailable evidence is not green","assertionCalls":4}
+{"name":"21.11: exercises end-to-end Admin -> Voucher Batch -> Guest Balance -> Partner Statement -> Finance Trial Balance journey","assertionCalls":8}
+{"name":"21.4: Agent portal loads own stock/sales/commissions, prints customer receipt reference, and denies unauthorized agent access","assertionCalls":13}
+{"name":"21.5: Versioned Hotspot login.html and status.html enforce POST-only credentials, bilingual UI, and local coexistence","assertionCalls":7}
+{"name":"loads real scoped usage records and excludes unsupported or cross-network projections","assertionCalls":12}
+{"name":"loads notifications, marks unread item as read, and triggers immediate + async exports","assertionCalls":8}
+{"name":"21.6: FinanceSection enforces role guard, prevents direct journal editing, and confirms reversals/transitions/archive checks","assertionCalls":5}
+{"name":"generates voucher print sheet and loads operations anomalies with zero-float formatting","assertionCalls":4}
+{"name":"queries public discovery networks on PublicWebsiteView","assertionCalls":3}
+{"name":"renders scoped router details with masked identity and clears details on token change","assertionCalls":8}
+{"name":"keeps localized financial authorization denied without exposing actions","assertionCalls":5}
+{"name":"uses the public directory API, hides stale results on failure, and has a clear action","assertionCalls":9}
+{"name":"does not interpret an absent balance as zero and clears old results on input change","assertionCalls":4}
+{"name":"enforces ADR-009 exact 2-decimal YER display with Western digits and zero-float half-up rounding","assertionCalls":5}
+{"name":"uses neutral recovery and confirms reset only after the authorized API response","assertionCalls":8}
+{"name":"completes legacy username setup before storing a customer session","assertionCalls":3}
+{"name":"never authenticates an enrollment token before successful MFA verification","assertionCalls":5}
+{"name":"21.7: SupportSection investigates vouchers/NAS/accounting with privacy scope and denies unauthorized access","assertionCalls":6}
+{"name":"renders LoginPageManagementPanel with 3 tabs (Design, Publish, Versions) in Arabic RTL","assertionCalls":4}
+{"name":"loads scoped profile, tariffs and notifications without any financial write","assertionCalls":6}
+{"name":"21.8: MonitorSection reports real offline/error status instead of mock green and flags stale vs current telemetry","assertionCalls":4}
+{"name":"renders BackupAndRecoveryPanel with ADR-013 Google Drive OAuth, unknown quota, and 20-copy retention cap","assertionCalls":3}
+{"name":"keeps the claimant secret local until reset and submits the reviewed reference","assertionCalls":8}
+{"name":"requires the administrator to load the exact review and submit reauthentication and evidence","assertionCalls":4}
+{"name":"retries an ambiguous ticket submission with identical idempotency key and data","assertionCalls":5}
+{"name":"admin review uses revision and does not change the business state","assertionCalls":3}
+{"name":"integrates LP-01 Router Detail Login Page controls and live backup telemetry inside MonitorSection","assertionCalls":5}
+{"name":"21.9: PublicWebsiteView renders bilingual public info, routes anonymous visitor to guest lookup, and hides admin records","assertionCalls":8}
+{"name":"does not load or offer an application until legal content is published","assertionCalls":4}
+{"name":"confirms a secret receipt via POST body, never a URL","assertionCalls":2}
+{"name":"loads scoped partner choices and displays only their network choices","assertionCalls":3}
+{"name":"requires an owner reference for legal publication","assertionCalls":3}
+{"name":"only submits presentation settings and applies saved account preference","assertionCalls":12}
+{"name":"uses actual audit pagination preference, event detail and read-only metadata","assertionCalls":12}
+{"name":"denies privileged data display for staff, uses current-user rule and preserves existing channels","assertionCalls":6}
+{"name":"does not reveal stale account data after credentials change","assertionCalls":2}
+{"name":"defines unified Wi-Fi Roam bilingual identity with Western digits and no obsolete project names","assertionCalls":8}
+{"name":"renders UiTable rows, loading, empty state, and UiPagination with Western digits","assertionCalls":6}
+{"name":"exercises delayed loading, failed response preserving input, empty, and confirmed success on GuestVoucherPortal","assertionCalls":8}
+{"name":"renders accessible UiAlert, UiStatePanel, and UiConfirmDialog for sensitive actions","assertionCalls":4}
+{"name":"blocks unauthorized users and hides update/rollback forms","assertionCalls":3}
+{"name":"loads updater status and displays recovery hold indicator for authorized super_admin","assertionCalls":5}
+{"name":"does not expose update or rollback actions when host execution is unqualified","assertionCalls":3}
+{"name":"renders generic voucher template cleanly for arbitrary custom durations and data allowances without guessing","assertionCalls":5}
+{"name":"supports Light, Dark, and System theme modes with persistence and safe invalid-storage fallback","assertionCalls":10}
+{"name":"never leaks voucher credentials into image src URLs or query strings","assertionCalls":2}
+{"name":"loads desired revisions and separate recorded evidence from real API contract","assertionCalls":7}
+{"name":"prevents duplicate submissions on UiButton loading state and supports all standardized variants","assertionCalls":4}
+{"name":"shows an explicit API error for 'missing packages' instead of crashing","assertionCalls":2}
+{"name":"renders accessible form primitives (UiInput, UiTextarea, UiCheckbox) with ARIA error bindings","assertionCalls":5}
+{"name":"resolves canonical optimized default assets from /assets/branding/defaults/","assertionCalls":8}
+{"name":"applies strict precedence: active published override > packaged default > safe fallback","assertionCalls":3}
+{"name":"enforces explicit visual_tier classification without guessing from package names or duration","assertionCalls":6}
+{"name":"supports UiTable sorting, error retry state, accessible scroll region, and numeric BiDi alignment","assertionCalls":6}
+{"name":"rejects inherited property names as branding and voucher keys","assertionCalls":9}
+{"name":"enforces mandatory screen-specific background policy and responsive desktop/mobile variants","assertionCalls":14}
+{"name":"shows an explicit API error for 'null payload' instead of crashing","assertionCalls":2}
+{"name":"supports operational states on UiStatePanel and Escape closing on UiDialog","assertionCalls":3}
+{"name":"uses approved package directory, with no purchase action","assertionCalls":4}
+{"name":"shows an explicit API error for 'non-array packages' instead of crashing","assertionCalls":2}
+{"name":"renders BrandedVoucherCard with explicit visualTier and falls back to generic on image error","assertionCalls":2}
+{"name":"renders AppShell cleanly in Arabic RTL and English LTR and cycles 3-mode theme","assertionCalls":3}
+{"name":"renders PortalBrandBanner with neutral surface on admin_dashboard and controlled banner on partner_dashboard","assertionCalls":5}
+{"name":"shows an explicit API error for 'invalid package row' instead of crashing","assertionCalls":2}
+{"name":"accepts a valid empty package list without displaying an API error","assertionCalls":2}
+{"name":"renders Arabic RTL by default and toggles to English LTR","assertionCalls":4}
+{"name":"keeps public requests free of authorization","assertionCalls":1}
+{"name":"preserves authenticated request headers without retaining a previous token","assertionCalls":3}
+{"name":"submits the published terms and waits for the server readiness response","assertionCalls":6}

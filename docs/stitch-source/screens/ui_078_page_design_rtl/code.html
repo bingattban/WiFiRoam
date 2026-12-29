@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تصميم صفحات الدخول | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" dir="ltr" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>EN</span>
+        </a>
+
+        <a aria-label="التنبيهات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">أحمد باوزير</div>
+            <div class="font-label text-label-sm text-text-secondary">مدير العمليات</div>
+          </div>
+          <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الكروت الموحدة</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الجلسات والاستهلاك</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">المالية</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">صفحات الهوتسبوت</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">التقارير</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الدعم</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">التنبيهات والعمليات</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">5</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">النظام والمراقبة</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الهوية والأدوار</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الإعدادات</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">حماية الصفحة الأصلية</div>
+          <div class="font-label text-label-sm text-on-surface tabular-nums mt-0.5" dir="ltr">Read-Only Baseline</div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <!-- Context & Header -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+              <span>تفاصيل الراوتر</span>
+            </a>
+
+            <div class="flex items-center gap-sm flex-wrap">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>ملفات الهوتسبوت</span>
+              </a>
+              <span class="inline-flex items-center gap-1.5 px-md py-2 rounded-md bg-status-success text-on-status-success font-label text-label-sm">
+                <i data-lucide="shield-check" class="w-4 h-4" aria-hidden="true"></i>
+                <span>النسخة الأصلية محمية (v1.4)</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <h1 class="font-headline text-headline-lg text-on-surface">تصميم صفحات الدخول</h1>
+              <p class="font-body text-body-sm text-text-secondary">
+                الشبكة المستهدفة: <span class="font-medium text-on-surface">شبكة عدن المركزية</span> (<span class="tabular-nums" dir="ltr">RTR-ADN-01</span>) • ملف الهوتسبوت: <span class="tabular-nums font-medium text-on-surface" dir="ltr">default-roam-v2</span> • آخر تحديث: <span class="tabular-nums" dir="ltr">2026-12-23 20:05 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                <i data-lucide="save" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>حفظ المسودة</span>
+              </button>
+              <a data-stitch-href="#ui-079-page-publish-plan" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" aria-disabled="true">
+                <span>التالي: خطة النشر</span>
+                <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Manager Tabs -->
+        <nav aria-label="تبويبات إدارة صفحة الدخول" class="flex items-center gap-xs border-b border-border overflow-x-auto">
+          <a aria-current="page" class="inline-flex items-center gap-xs min-h-[44px] px-lg border-b-2 border-primary text-primary font-label text-label-md whitespace-nowrap" aria-disabled="true">
+            <i data-lucide="palette" class="w-4 h-4" aria-hidden="true"></i>
+            <span>التصميم</span>
+          </a>
+          <a data-stitch-href="#ui-079-page-publish-plan" class="inline-flex items-center gap-xs min-h-[44px] px-lg border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-md whitespace-nowrap" aria-disabled="true">
+            <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+            <span>النشر</span>
+          </a>
+          <a data-stitch-href="#ui-081-page-versions" class="inline-flex items-center gap-xs min-h-[44px] px-lg border-b-2 border-transparent text-text-secondary hover:text-on-surface font-label text-label-md whitespace-nowrap" aria-disabled="true">
+            <i data-lucide="history" class="w-4 h-4" aria-hidden="true"></i>
+            <span>الإصدارات</span>
+          </a>
+        </nav>
+
+        <!-- Saved Draft Feedback Banner (Hidden by default) -->
+        <div id="draft-saved-banner" class="hidden rounded-lg border border-primary bg-primary-soft p-md flex items-center justify-between gap-md">
+          <div class="flex items-center gap-sm text-on-primary-soft">
+            <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+            <span class="font-body text-body-sm">تم حفظ مسودة صفحة الدخول (<span class="tabular-nums font-medium" dir="ltr">v2.4-draft</span>) والتحقق من أمان الأصول والمرساة بنجاح.</span>
+          </div>
+          <a data-stitch-href="#ui-079-page-publish-plan" class="inline-flex items-center min-h-[44px] px-md rounded border border-primary bg-surface text-primary font-label text-label-sm" aria-disabled="true">متابعة إلى النشر</a>
+        </div>
+
+        <!-- Toolbar: Comparison & Device Switch -->
+        <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-md">
+          <div class="flex items-center gap-sm flex-wrap">
+            <span class="inline-flex items-center gap-xs px-sm py-1 rounded bg-status-info text-on-status-info font-label text-label-sm">
+              <i data-lucide="lock" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>الصفحة الأصلية للقراءة فقط — التعديل يتم عبر المرساة والمسودة الموحدة</span>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-sm flex-wrap">
+            <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-surface-canvas border border-border" role="group" aria-label="تبديل عرض الجهاز">
+              <button id="btn-device-desktop" type="button" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-primary bg-primary-soft text-on-primary-soft font-label text-label-sm" disabled>
+                <i data-lucide="monitor" class="w-4 h-4" aria-hidden="true"></i>
+                <span>سطح المكتب</span>
+              </button>
+              <button id="btn-device-mobile" type="button" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded border border-border bg-surface text-text-secondary hover:text-on-surface font-label text-label-sm" disabled>
+                <i data-lucide="smartphone" class="w-4 h-4" aria-hidden="true"></i>
+                <span>الجوال</span>
+              </button>
+            </div>
+
+            <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+              <i data-lucide="upload" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>رفع حزمة مسودة</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Original Reference vs Unified Draft Canvas -->
+        <section class="grid grid-cols-1 xl:grid-cols-2 gap-lg">
+          <!-- Original Page Read-Only Reference -->
+          <article class="bg-surface border border-border rounded-lg shadow-sm flex flex-col overflow-hidden">
+            <header class="px-lg py-md border-b border-border bg-surface-canvas flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <i data-lucide="file-code" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <h2 class="font-title text-title-sm text-on-surface">المرجع الأصلي (للقراءة فقط)</h2>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm" dir="ltr">login.html • Read-Only</span>
+            </header>
+
+            <div class="p-lg bg-surface-canvas flex-1 flex items-center justify-center">
+              <div class="w-full max-w-md bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
+                <div class="flex items-center justify-between border-b border-border pb-sm">
+                  <span class="font-title text-title-sm text-on-surface">شبكة عدن المحلية</span>
+                  <span class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">10.5.50.1</span>
+                </div>
+                <div class="flex flex-col gap-xs">
+                  <div class="h-10 rounded border border-border bg-surface-canvas px-sm flex items-center text-text-muted font-body text-body-sm">اسم المستخدم / رقم الكرت المحلي</div>
+                  <div class="h-10 rounded border border-border bg-surface-canvas px-sm flex items-center text-text-muted font-body text-body-sm">كلمة المرور</div>
+                  <div class="h-10 rounded bg-border-strong text-on-surface flex items-center justify-center font-label text-label-sm">تسجيل الدخول المحلي</div>
+                </div>
+                <div class="border-t border-dashed border-primary pt-sm flex items-center justify-between text-primary font-label text-label-sm">
+                  <span>نقطة حقن المرساة المتاحة</span>
+                  <code class="tabular-nums" dir="ltr">#roam-voucher-anchor</code>
+                </div>
+              </div>
+            </div>
+
+            <footer class="px-lg py-sm border-t border-border bg-surface flex items-center justify-between text-body-sm text-text-secondary">
+              <span>بصمة النسخة الأصلية:</span>
+              <span class="font-label text-label-sm tabular-nums text-on-surface" dir="ltr">sha256:9f84a2...c71e</span>
+            </footer>
+          </article>
+
+          <!-- Proposed Unified Draft Canvas -->
+          <article class="bg-surface border border-border rounded-lg shadow-sm flex flex-col overflow-hidden">
+            <header class="px-lg py-md border-b border-border bg-surface-canvas flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <i data-lucide="sparkles" class="w-4 h-4 text-primary" aria-hidden="true"></i>
+                <h2 class="font-title text-title-sm text-on-surface">المسودة الموحدة المقترحة</h2>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm" dir="ltr">v2.4-draft • Live Preview</span>
+            </header>
+
+            <div class="p-lg bg-surface-canvas flex-1 flex items-center justify-center">
+              <div id="draft-preview-frame" class="w-full max-w-md bg-surface border border-primary rounded-lg p-lg flex flex-col gap-md shadow-sm transition-all">
+                <div class="flex items-center gap-sm border-b border-border pb-sm">
+                  
+                  <div class="flex flex-col">
+                    <span class="font-title text-title-sm text-on-surface">شبكة عدن المركزية</span>
+                    <span class="font-label text-label-sm text-text-secondary">مدعومة بشبكة تجوال واي فاي</span>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-xs">
+                  <div class="h-10 rounded border border-border bg-surface-canvas px-sm flex items-center text-text-muted font-body text-body-sm">اسم المستخدم / الكرت المحلي</div>
+                  <div class="h-10 rounded bg-surface border border-border-strong text-on-surface flex items-center justify-center font-label text-label-sm">دخول محلي</div>
+                </div>
+
+                <!-- Injected Button Anchor -->
+                <div class="p-sm rounded-lg bg-primary-soft border border-primary flex flex-col gap-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-sm text-on-primary-soft">المرساة الموحدة</span>
+                    <span class="font-label text-label-sm text-on-primary-soft tabular-nums" dir="ltr">#roam-voucher-anchor</span>
+                  </div>
+                  <button type="button" class="w-full min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md flex items-center justify-center gap-xs" disabled>
+                    <i data-lucide="wifi" class="w-4 h-4" aria-hidden="true"></i>
+                    <span>الدخول بكرت تجوال واي فاي</span>
+                  </button>
+                </div>
+
+                <div class="text-center font-label text-label-sm text-text-secondary">
+                  تغطية موحدة عبر جميع النقاط المعتمدة • دعم فني: <span class="tabular-nums" dir="ltr">800-0777</span>
+                </div>
+              </div>
+            </div>
+
+            <footer class="px-lg py-sm border-t border-border bg-surface flex items-center justify-between text-body-sm text-text-secondary">
+              <span>حالة الحزمة:</span>
+              <span class="inline-flex items-center gap-1 text-on-status-success font-label text-label-sm">جاهز للمعاينة والنشر</span>
+            </footer>
+          </article>
+        </section>
+
+        <!-- Configuration Grid: Anchor, Approved Local Assets & Validation -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+          <!-- Anchor & Profile Context -->
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <h2 class="font-title text-title-sm text-on-surface border-b border-border pb-sm">إعدادات المرساة والملف</h2>
+
+            <div class="flex flex-col gap-xs">
+              <label for="anchor-id" class="font-label text-label-sm text-text-secondary">معرّف المرساة في الصفحة الأصلية</label>
+              <input id="anchor-id" type="text" dir="ltr" class="h-11 rounded border border-border bg-surface-canvas px-md font-body text-body-sm text-on-surface tabular-nums" disabled>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="anchor-label" class="font-label text-label-sm text-text-secondary">نص زر الدخول الموحد</label>
+              <input id="anchor-label" type="text" class="h-11 rounded border border-border bg-surface px-md font-body text-body-sm text-on-surface" disabled>
+            </div>
+
+            <div class="p-sm rounded bg-surface-canvas border border-border flex items-center justify-between gap-sm">
+              <div>
+                <div class="font-label text-label-sm text-text-secondary">ملف الهوتسبوت المرتبط</div>
+                <div class="font-label text-label-md text-on-surface tabular-nums" dir="ltr">default-roam-v2</div>
+              </div>
+              <a class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">تعديل الملف</a>
+            </div>
+          </article>
+
+          <!-- Approved Local Assets -->
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-center justify-between border-b border-border pb-sm">
+              <h2 class="font-title text-title-sm text-on-surface">الأصول المحلية المعتمدة</h2>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">3 / 10</span>
+            </div>
+
+            <ul class="flex flex-col gap-xs text-body-sm">
+              <li class="p-sm rounded border border-border bg-surface-canvas flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <i data-lucide="image" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+                  <span class="truncate font-label text-label-sm text-on-surface" dir="ltr">assets/roam-logo.png</span>
+                </div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">آمن • 18 KB</span>
+              </li>
+              <li class="p-sm rounded border border-border bg-surface-canvas flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <i data-lucide="file-code-2" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+                  <span class="truncate font-label text-label-sm text-on-surface" dir="ltr">assets/roam-anchor.css</span>
+                </div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">آمن • 4 KB</span>
+              </li>
+              <li class="p-sm rounded border border-border bg-surface-canvas flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <i data-lucide="shield" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+                  <span class="truncate font-label text-label-sm text-on-surface" dir="ltr">assets/roam-badge.svg</span>
+                </div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">آمن • 3 KB</span>
+              </li>
+            </ul>
+
+            <p class="font-body text-body-sm text-text-secondary">
+              تُقبل المسارات النسبية الآمنة فقط داخل مجلد الهوتسبوت وتُرفض الروابط الخارجية أو مسارات الصعود (<span dir="ltr">../</span>).
+            </p>
+          </article>
+
+          <!-- Validation Checklist -->
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <h2 class="font-title text-title-sm text-on-surface border-b border-border pb-sm">التحقق من الجاهزية</h2>
+
+            <ul class="flex flex-col gap-xs text-body-sm">
+              <li class="flex items-center justify-between py-1">
+                <span class="text-on-surface">النسخة الأصلية محفوظة (Baseline)</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مكتمل</span>
+              </li>
+              <li class="flex items-center justify-between py-1">
+                <span class="text-on-surface">مرساة الزر متوفرة في القالب</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مكتمل</span>
+              </li>
+              <li class="flex items-center justify-between py-1">
+                <span class="text-on-surface">ملف الهوتسبوت مؤهل للتجوال</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهل</span>
+              </li>
+              <li class="flex items-center justify-between py-1">
+                <span class="text-on-surface">فحص أمان الملفات والمسارات</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">سليم</span>
+              </li>
+            </ul>
+
+            <div class="mt-auto pt-sm border-t border-border flex items-center justify-between gap-sm">
+              <span class="font-label text-label-sm text-text-secondary">حالة النشر:</span>
+              <a data-stitch-href="#ui-079-page-publish-plan" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-sm" aria-disabled="true">الانتقال إلى خطة النشر</a>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

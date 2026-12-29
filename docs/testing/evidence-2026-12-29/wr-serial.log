@@ -1,0 +1,314 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> wifi-roam-frontend@0.1.0 test
+> vitest run --sequence.shuffle --sequence.seed=20261229 --maxWorkers=1 --reporter=dot
+
+
+ RUN  v4.1.12 /workspace/scratch/692fb94b4ffa/current/المشروع المقسم شات/WiFiRoam/frontend
+      Running tests with seed "20261229"
+
+AggregateError: 
+    at internalConnectMultiple (node:net:1492:18)
+    at afterConnectMultiple (node:net:2161:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+AggregateError: 
+    at internalConnectMultiple (node:net:1492:18)
+    at afterConnectMultiple (node:net:2161:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+·························stderr | src/__tests__/StitchAdminIntegration.spec.ts > Stitch admin screens connected to the current backend contract > uses the admin shell, real registry data, PATCH edit and accepted-session counters
+[Vue warn]: Invalid prop: type check failed for prop "value". Expected String with value "undefined", got Undefined  
+  at <MetricTile label="Default Currency" value=undefined > 
+  at <BaseCard key=1 title="Administration dashboard" subtitle="Live service health, network/voucher/session operations, identity administration, and finance governance." > 
+  at <AdminOperationsPortal messages= {
+  title: 'Platform Admin & Finance Operations',
+  subtitle: 'Live service health, network/voucher/session operations, identity administration, and finance governance.',
+  healthTitle: 'Core & Database Health',
+  currencyLabel: 'Default Currency',
+  timezoneLabel: 'Accounting Timezone',
+  lifecycleRule: 'Strict manual statement lifecycle: OPEN -> UNDER_REVIEW -> RECONCILED -> ARCHIVED (SHA-256 immutable snapshot).',
+  auditNotice: 'All privileged actions are recorded in append-only redacted audit logs.',
+  refreshOpsButton: 'Refresh Live Admin Operations',
+  activeSessionsMetric: 'Active Sessions',
+  distinctVouchersMetric: 'Distinct Vouchers',
+  partnersMetric: 'Registered Partners',
+  archivesMetric: 'Verified Archives',
+  operationsTitle: 'Central Operations (Networks, Voucher Batches & Sessions)',
+  createNetworkHeading: 'Create Partner Network',
+  partnerIdLabel: 'Partner ID',
+  networkCodeLabel: 'Network Code',
+  networkNameLabel: 'Network Name',
+  createNetworkButton: 'Create Network',
+  networkCreatedSuccess: 'Network created through authorized backend service.',
+  createBatchHeading: 'Issue Unified Voucher Batch',
+  packageVersionIdLabel: 'Package Version ID',
+  quantityLabel: 'Quantity',
+  credentialModeLabel: 'Credential Mode',
+  createBatchButton: 'Issue Batch',
+  batchCreatedSuccess: 'Voucher batch issued successfully.',
+  sessionsHeading: 'Unified Sessions (Authorized Disconnect)',
+  disconnectButton: 'Disconnect',
+  disconnectConfirmTitle: 'Confirm Authorized Session Disconnect',
+  disconnectConfirmDescription: 'This issues an authorized disconnect command and logs an auditable record.',
+  disconnectSuccess: 'Authorized disconnect dispatched and audited.',
+  entitlementsHeading: 'Authoritative Partner Entitlements',
+  emptySessions: 'No unified sessions loaded yet.',
+  emptyEntitlements: 'No partner entitlements loaded yet.',
+  identityTitle: 'Account & Role Management (Super Admin)',
+  identitySubtitle: 'Create accounts and assign roles with independent server-side RBAC enforcement.',
+  nameLabel: 'Full Name',
+  emailLabel: 'Email Address',
+  passwordLabel: 'Password (min 10 chars)',
+  roleLabel: 'Assigned Role',
+  createAccountButton: 'Create Account',
+  loadAccountsButton: 'Refresh Accounts',
+  unauthorizedNotice: 'Viewing or modifying accounts and roles requires a Super Admin session.',
+  accountCreatedSuccess: 'Account created and role assigned with redacted audit trail.',
+  accountActionError: 'Operation failed. Verify Super Admin authorization and input fields.',
+  emptyAccounts: 'No accounts loaded yet. Sign in as Super Admin and refresh.',
+  tabOperations: 'Operations',
+  tabFinance: 'Finance',
+  tabSupport: 'Support',
+  tabMonitor: 'Monitor',
+  tabIdentity: 'Identity',
+  tabLoginPages: 'Login Pages',
+  tabBackups: 'Backups'
+} common= {
+  skipToContent: 'Skip to main content',
+  openMenu: 'Open Menu',
+  closeMenu: 'Close Menu',
+  all: 'All',
+  active: 'Active',
+  suspended: 'Suspended',
+  sync: 'Sync',
+  retry: 'Retry',
+  loading: 'Loading...',
+  printReport: 'Print Report',
+  networkName: 'Network',
+  networkCode: 'Code',
+  status: 'Status',
+  chartTitle: 'Networks & Routers Status Breakdown',
+  chartSubtitle: 'Chart updates dynamically from live API data and active filters.',
+  activeNetworksLabel: 'Active Networks',
+  suspendedNetworksLabel: 'Suspended Networks',
+  onlineRoutersLabel: 'Online Routers',
+  offlineRoutersLabel: 'Offline Routers',
+  unknownRoutersLabel: 'Routers with unverified status',
+  logout: 'Sign Out'
+} locale="en"  ... > 
+  at <VTUROOT>
+[Vue warn]: Invalid prop: type check failed for prop "value". Expected String with value "undefined", got Undefined  
+  at <MetricTile label="Accounting Timezone" value=undefined > 
+  at <BaseCard key=1 title="Administration dashboard" subtitle="Live service health, network/voucher/session operations, identity administration, and finance governance." > 
+  at <AdminOperationsPortal messages= {
+  title: 'Platform Admin & Finance Operations',
+  subtitle: 'Live service health, network/voucher/session operations, identity administration, and finance governance.',
+  healthTitle: 'Core & Database Health',
+  currencyLabel: 'Default Currency',
+  timezoneLabel: 'Accounting Timezone',
+  lifecycleRule: 'Strict manual statement lifecycle: OPEN -> UNDER_REVIEW -> RECONCILED -> ARCHIVED (SHA-256 immutable snapshot).',
+  auditNotice: 'All privileged actions are recorded in append-only redacted audit logs.',
+  refreshOpsButton: 'Refresh Live Admin Operations',
+  activeSessionsMetric: 'Active Sessions',
+  distinctVouchersMetric: 'Distinct Vouchers',
+  partnersMetric: 'Registered Partners',
+  archivesMetric: 'Verified Archives',
+  operationsTitle: 'Central Operations (Networks, Voucher Batches & Sessions)',
+  createNetworkHeading: 'Create Partner Network',
+  partnerIdLabel: 'Partner ID',
+  networkCodeLabel: 'Network Code',
+  networkNameLabel: 'Network Name',
+  createNetworkButton: 'Create Network',
+  networkCreatedSuccess: 'Network created through authorized backend service.',
+  createBatchHeading: 'Issue Unified Voucher Batch',
+  packageVersionIdLabel: 'Package Version ID',
+  quantityLabel: 'Quantity',
+  credentialModeLabel: 'Credential Mode',
+  createBatchButton: 'Issue Batch',
+  batchCreatedSuccess: 'Voucher batch issued successfully.',
+  sessionsHeading: 'Unified Sessions (Authorized Disconnect)',
+  disconnectButton: 'Disconnect',
+  disconnectConfirmTitle: 'Confirm Authorized Session Disconnect',
+  disconnectConfirmDescription: 'This issues an authorized disconnect command and logs an auditable record.',
+  disconnectSuccess: 'Authorized disconnect dispatched and audited.',
+  entitlementsHeading: 'Authoritative Partner Entitlements',
+  emptySessions: 'No unified sessions loaded yet.',
+  emptyEntitlements: 'No partner entitlements loaded yet.',
+  identityTitle: 'Account & Role Management (Super Admin)',
+  identitySubtitle: 'Create accounts and assign roles with independent server-side RBAC enforcement.',
+  nameLabel: 'Full Name',
+  emailLabel: 'Email Address',
+  passwordLabel: 'Password (min 10 chars)',
+  roleLabel: 'Assigned Role',
+  createAccountButton: 'Create Account',
+  loadAccountsButton: 'Refresh Accounts',
+  unauthorizedNotice: 'Viewing or modifying accounts and roles requires a Super Admin session.',
+  accountCreatedSuccess: 'Account created and role assigned with redacted audit trail.',
+  accountActionError: 'Operation failed. Verify Super Admin authorization and input fields.',
+  emptyAccounts: 'No accounts loaded yet. Sign in as Super Admin and refresh.',
+  tabOperations: 'Operations',
+  tabFinance: 'Finance',
+  tabSupport: 'Support',
+  tabMonitor: 'Monitor',
+  tabIdentity: 'Identity',
+  tabLoginPages: 'Login Pages',
+  tabBackups: 'Backups'
+} common= {
+  skipToContent: 'Skip to main content',
+  openMenu: 'Open Menu',
+  closeMenu: 'Close Menu',
+  all: 'All',
+  active: 'Active',
+  suspended: 'Suspended',
+  sync: 'Sync',
+  retry: 'Retry',
+  loading: 'Loading...',
+  printReport: 'Print Report',
+  networkName: 'Network',
+  networkCode: 'Code',
+  status: 'Status',
+  chartTitle: 'Networks & Routers Status Breakdown',
+  chartSubtitle: 'Chart updates dynamically from live API data and active filters.',
+  activeNetworksLabel: 'Active Networks',
+  suspendedNetworksLabel: 'Suspended Networks',
+  onlineRoutersLabel: 'Online Routers',
+  offlineRoutersLabel: 'Offline Routers',
+  unknownRoutersLabel: 'Routers with unverified status',
+  logout: 'Sign Out'
+} locale="en"  ... > 
+  at <VTUROOT>
+
+·····AggregateError: 
+    at internalConnectMultiple (node:net:1492:18)
+    at afterConnectMultiple (node:net:2161:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+·····AggregateError: 
+    at internalConnectMultiple (node:net:1492:18)
+    at afterConnectMultiple (node:net:2161:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+·····AggregateError: 
+    at internalConnectMultiple (node:net:1492:18)
+    at afterConnectMultiple (node:net:2161:7) {
+  code: 'ECONNREFUSED',
+  [errors]: [
+    Error: connect ECONNREFUSED ::1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '::1',
+      port: 3000
+    },
+    Error: connect ECONNREFUSED 127.0.0.1:3000
+        at createConnectionError (node:net:2124:14)
+        at afterConnectMultiple (node:net:2154:16) {
+      errno: -111,
+      code: 'ECONNREFUSED',
+      syscall: 'connect',
+      address: '127.0.0.1',
+      port: 3000
+    }
+  ]
+}
+·································DOMException [AbortError]: The operation was aborted.
+    at Fetch.onAsyncTaskManagerAbort (file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/happy-dom/lib/fetch/Fetch.js:546:23)
+    at Object.<anonymous> (file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/happy-dom/lib/fetch/Fetch.js:416:101)
+    at AsyncTaskManager.abortAll (file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/happy-dom/lib/async-task-manager/AsyncTaskManager.js:292:30)
+    at AsyncTaskManager.abort (file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/happy-dom/lib/async-task-manager/AsyncTaskManager.js:52:21)
+    at DetachedBrowserFrame.abort (file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/happy-dom/lib/browser/detached-browser/DetachedBrowserFrame.js:112:58)
+    at DetachedWindowAPI.abort (file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/happy-dom/lib/window/DetachedWindowAPI.js:51:35)
+    at teardownWindow (file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/vitest/dist/chunks/index.DC7d2Pf8.js:331:22)
+    at Object.teardown (file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/vitest/dist/chunks/index.DC7d2Pf8.js:392:10)
+    at file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/vitest/dist/chunks/base.B6Opl8PE.js:168:65
+    at Traces.$ (file:///workspace/scratch/692fb94b4ffa/current/%D8%A7%D9%84%D9%85%D8%B4%D8%B1%D9%88%D8%B9%20%D8%A7%D9%84%D9%85%D9%82%D8%B3%D9%85%20%D8%B4%D8%A7%D8%AA/WiFiRoam/frontend/node_modules/vitest/dist/chunks/traces.DT5aQ62U.js:142:27)
+····································
+
+ Test Files  20 passed (20)
+      Tests  109 passed (109)
+   Start at  20:31:29
+   Duration  14.44s (transform 2.21s, setup 0ms, import 5.25s, tests 3.16s, environment 3.28s)
+

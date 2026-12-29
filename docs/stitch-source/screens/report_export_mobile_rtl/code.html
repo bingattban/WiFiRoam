@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>معاينة وتصدير التقرير — الجوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <a class="flex items-center gap-sm min-w-0" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface truncate">تجوال واي فاي</span>
+      </a>
+
+      <div class="flex items-center gap-xs shrink-0">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="مركز الإشعارات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+        <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 min-w-0 p-md flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>العودة إلى التقارير</span>
+        </a>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <span>الحالات</span>
+        </a>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-xs">
+          <h1 class="font-headline text-headline-md text-on-surface">معاينة وتصدير التقرير</h1>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm tabular-nums" dir="ltr">rev-2026.12.23-04</span>
+        </div>
+        <p class="font-body text-body-sm text-text-secondary">
+          مستأجر عدن الرئيسي • وقت القطع <span class="tabular-nums" dir="ltr">2026-12-23 21:00 Asia/Aden</span>
+        </p>
+      </div>
+
+      <!-- 1. Selected Report -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">1. التقرير المحدد</h2>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">دون أسرار</span>
+        </div>
+        <div class="font-body text-body-md text-on-surface font-medium">تقرير الاستخدام والجلسات</div>
+        <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">RPT-USG-2026-12 • Snapshot rev-2026.12.23-04</div>
+        <div class="flex flex-col gap-xs pt-xs">
+          <label for="m-format" class="font-label text-label-sm text-text-secondary">صيغة التصدير</label>
+          <select id="m-format" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+            <option selected>PDF معتمد للطباعة</option>
+            <option>CSV للتحليل المجدول</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 2. Scope / Period / Currency / Cutoff -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface">2. النطاق والفترة والعملة</h2>
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="p-sm rounded bg-surface-canvas border border-border">
+            <div class="font-label text-label-sm text-text-secondary">الفترة</div>
+            <div class="font-label text-label-sm text-on-surface tabular-nums mt-0.5" dir="ltr">12-01 — 12-23</div>
+          </div>
+          <div class="p-sm rounded bg-surface-canvas border border-border">
+            <div class="font-label text-label-sm text-text-secondary">العملة</div>
+            <div class="font-label text-label-sm text-on-surface tabular-nums mt-0.5" dir="ltr">YER (0.00)</div>
+          </div>
+        </div>
+        <div class="font-label text-label-sm text-text-secondary">
+          فصل تام بين المبالغ المعتمدة والمؤقتة، وبين البايتات والمال.
+        </div>
+      </section>
+
+      <!-- 3. Permitted Columns -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">3. الأعمدة المصرح بها</h2>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums">7 متاحة • 1 محجوب</span>
+        </div>
+        <div class="flex flex-wrap gap-xs">
+          <span class="px-2 py-1 rounded bg-primary-soft text-on-primary-soft font-label text-label-sm">الشبكة</span>
+          <span class="px-2 py-1 rounded bg-primary-soft text-on-primary-soft font-label text-label-sm">الجلسات</span>
+          <span class="px-2 py-1 rounded bg-primary-soft text-on-primary-soft font-label text-label-sm">البايتات</span>
+          <span class="px-2 py-1 rounded bg-primary-soft text-on-primary-soft font-label text-label-sm">المدة</span>
+          <span class="px-2 py-1 rounded bg-primary-soft text-on-primary-soft font-label text-label-sm">المعتمد (YER)</span>
+          <span class="px-2 py-1 rounded bg-primary-soft text-on-primary-soft font-label text-label-sm">المؤقت (YER)</span>
+          <span class="px-2 py-1 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">الأسرار (محجوب)</span>
+        </div>
+      </section>
+
+      <!-- 4. Row Count & Print Preview -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">4. معاينة الصفوف (3)</h2>
+          <span class="font-label text-label-sm text-text-secondary" dir="ltr">A4 Preview</span>
+        </div>
+
+        <div class="p-sm rounded bg-surface-canvas border border-border flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface">عدن المركزية</span>
+            <span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            <span>1,482 sessions</span>
+            <span>428.9 GB</span>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-sm tabular-nums" dir="ltr">
+            <span class="text-on-surface font-medium">412,500.00 YER</span>
+            <span class="text-text-secondary">Held: 18,250.00 YER</span>
+          </div>
+        </div>
+
+        <div class="p-sm rounded bg-surface-canvas border border-border flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-title text-title-sm text-on-surface">شبكة المنصورة</span>
+            <span class="px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            <span>964 sessions</span>
+            <span>291.4 GB</span>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-sm tabular-nums" dir="ltr">
+            <span class="text-on-surface font-medium">268,900.50 YER</span>
+            <span class="text-text-secondary">Held: 9,400.00 YER</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Export Job Status -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface">5. حالة مهمة التصدير</h2>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مكتمل وموثق</span>
+        </div>
+        <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">EXP-20261223-084 • sha256:9f82e4...c41a</div>
+
+        <div class="flex flex-col gap-sm pt-xs">
+          <button type="button" class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>
+            <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+            <span>إنشاء PDF / CSV معتمد</span>
+          </button>
+          <button type="button" class="w-full inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>
+            <i data-lucide="file-check" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+            <span>تنزيل النتيجة الموثقة</span>
+          </button>
+          <a class="w-full inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+            <span>إلغاء / عودة</span>
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

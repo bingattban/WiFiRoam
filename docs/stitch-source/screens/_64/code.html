@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تفاصيل جلسة الاتصال — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى الجلسة</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">تفاصيل جلسة الاتصال — حالات الأعطال والمطابقة</h1>
+          <p class="font-body text-body-md text-text-secondary">فقدان إشارة الإيقاف (Lost Stop)، إعادة تعيين العداد، انتهاء المهلة، حالة غير معروفة، وحظر المنح الجديد أثناء تعليق التسوية.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:15 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Lost Stop -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">1. فقدان إشارة الإيقاف (Lost Stop)</h2>
+            <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">Lost Stop</span>
+          </div>
+          <div class="bg-status-warning border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-warning">
+            <span class="font-label text-label-md">لم يصل حدث الإيقاف من جهاز <span dir="ltr">RTR-ADEN-04</span></span>
+            <p class="font-body text-body-sm">يستمر الاعتماد على آخر تحديث مرحلي موثق مع الإبقاء على الحجز المؤقت دون منح جديد حتى المطابقة.</p>
+          </div>
+        </section>
+
+        <!-- 2. Counter Reset -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">2. إعادة تعيين العداد (Counter Reset)</h2>
+            <span class="px-sm py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">Counter Reset</span>
+          </div>
+          <div class="bg-status-info border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-info">
+            <span class="font-label text-label-md">انخفض العداد التراكمي الخام من <span dir="ltr">431,120,384 B</span> إلى <span dir="ltr">12,582,912 B</span></span>
+            <p class="font-body text-body-sm">تم الحفاظ على الاستهلاك المعتمد السابق وإضافة الفارق الجديد فقط دون خصم مزدوج.</p>
+          </div>
+        </section>
+
+        <!-- 3. Timeout -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">3. انتهاء المهلة (Session Timeout)</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">Timeout</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-center justify-between gap-md text-on-status-danger">
+            <span class="font-body text-body-sm">انتهت مهلة الاستجابة أثناء تحديث بيانات الجلسة؛ لم يتم تأكيد الفصل.</span>
+            <button type="button" class="min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm shrink-0" disabled>إعادة المحاولة</button>
+          </div>
+        </section>
+
+        <!-- 4. Unknown -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">4. حالة غير معروفة (Unknown)</h2>
+            <span class="px-sm py-0.5 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">غير معروف</span>
+          </div>
+          <div class="bg-surface-canvas border border-border rounded-lg p-md flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-surface">الرصيد المتبقي: — غير مؤكد</span>
+            <p class="font-body text-body-sm text-text-secondary">تعذر التحقق من حالة الجلسة لدى الخادم المعتمد؛ يُعرض التوقيت الفعلي لآخر رصد.</p>
+          </div>
+        </section>
+
+        <!-- 5. Acknowledgement Pending Reconciliation (No New Grant on Unresolved) -->
+        <section class="lg:col-span-2 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">5. إقرار بانتظار التسوية — حظر المنح الجديد</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">تسوية معلقة</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md text-on-status-danger">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md">لا يُسمح بإصدار منح (Grant) جديد للكرت أثناء وجود تسوية غير محلولة</span>
+              <p class="font-body text-body-sm">يبقى الحجز المؤقت (<span dir="ltr">52,428,800 B</span>) معلقاً حتى إغلاق الاستثناء في سجل المطابقة.</p>
+            </div>
+            <a data-stitch-href="#ui-076-reconciliation-exceptions" class="min-h-[44px] px-md inline-flex items-center rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" aria-disabled="true">فتح استثناءات المطابقة</a>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

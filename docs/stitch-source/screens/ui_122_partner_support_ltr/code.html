@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Partner Support | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Partner Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="Open partner navigation" class="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <a data-stitch-href="#ui-110-partner-dashboard" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight">Partner Portal</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-sm lg:gap-md">
+        <button type="button" aria-label="Switch language to Arabic" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-md" class="font-label text-label-md">AR</span>
+        </button>
+
+        <a data-stitch-href="#ui-121-partner-notifications" aria-label="Notifications (2 unread)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums">2</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <a data-stitch-href="#ui-123-partner-profile" class="hidden sm:flex flex-col items-start rounded px-xs py-xs hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Khalid Al-Awlaqi</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Approved Partner (Read-only)</span>
+          </a>
+          <button type="button" aria-label="Sign out" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Body Shell -->
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="Partner main navigation" class="flex flex-col gap-xs">
+          <a data-stitch-href="#ui-110-partner-dashboard" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a data-stitch-href="#partner-networks" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Networks</span>
+          </a>
+          <a data-stitch-href="#partner-routers" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="router" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Routers</span>
+          </a>
+          <a data-stitch-href="#partner-sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sessions</span>
+          </a>
+          <a data-stitch-href="#partner-usage" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Usage</span>
+          </a>
+          <a data-stitch-href="#ui-117-partner-entitlements" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="coins" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Entitlements</span>
+          </a>
+          <a data-stitch-href="#ui-118-partner-statements" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Statements / Payments</span>
+          </a>
+          <a data-stitch-href="#ui-120-partner-tariffs" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="percent" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tariffs / Commissions</span>
+          </a>
+          <a data-stitch-href="#ui-121-partner-notifications" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="bell" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Notifications</span>
+          </a>
+          <a data-stitch-href="#ui-122-partner-support" aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Support</span>
+          </a>
+          <a data-stitch-href="#ui-123-partner-profile" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="user-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Profile</span>
+          </a>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Partner Scope — Read-Only</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Asia/Aden (UTC+3)</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">SAMPLE FIXTURE</span>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-lg lg:p-xl flex flex-col gap-xl min-w-0">
+        <!-- Title Row -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Partner Support</h1>
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>Own-Network Scope</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-md text-text-secondary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">
+                Authorized Partner: <strong class="text-on-surface font-medium">Khalid Al-Awlaqi</strong> · Scoped Networks: <strong class="text-on-surface font-medium tabular-nums">2</strong>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">
+                As of 2026-12-23 16:56 Asia/Aden
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <a data-stitch-href="#ui-123-partner-profile" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <i data-lucide="user-circle" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>Profile</span>
+            </a>
+
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="refresh-cw" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>Refresh</span>
+            </button>
+
+            <button type="button" class="inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="message-square-plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>Open Scoped Request</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Section 1: Approved Contact Channels -->
+        <section aria-label="Approved Contact Channels" class="flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Approved Contact Channels</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+              No response-time SLA implied; no direct balance or financial mutations
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+            <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+              <div class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary-soft text-on-primary-soft">
+                    <i data-lucide="phone" class="w-5 h-5" aria-hidden="true"></i>
+                  </span>
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Configured</span>
+                </div>
+                <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Direct Phone Line</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  For operational router connectivity inquiries within your approved network scope.
+                </p>
+                <div class="pt-xs flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">Approved Number (Sample)</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">+967 2 350 000</span>
+                </div>
+              </div>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="phone-call" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span>Call Support</span>
+              </a>
+            </article>
+
+            <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+              <div class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary-soft text-on-primary-soft">
+                    <i data-lucide="message-circle" class="w-5 h-5" aria-hidden="true"></i>
+                  </span>
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Configured</span>
+                </div>
+                <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Partner Support WhatsApp</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  For sharing router status screenshots and network ID references.
+                </p>
+                <div class="pt-xs flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">Approved WhatsApp (Sample)</span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">+967 770 000 122</span>
+                </div>
+              </div>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="external-link" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span>Open WhatsApp</span>
+              </a>
+            </article>
+
+            <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col justify-between gap-md">
+              <div class="flex flex-col gap-sm">
+                <div class="flex items-center justify-between gap-sm">
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-primary-soft text-on-primary-soft">
+                    <i data-lucide="mail" class="w-5 h-5" aria-hidden="true"></i>
+                  </span>
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Configured</span>
+                </div>
+                <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Official Support Email</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  For documented inquiries or change requests requiring separate approval.
+                </p>
+                <div class="pt-xs flex flex-col gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">Approved Email (Sample)</span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface break-all">support-sample@wifiroam.example</span>
+                </div>
+              </div>
+              <a class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="send" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span>Send Email</span>
+              </a>
+            </article>
+          </div>
+        </section>
+
+        <!-- Section 2: Filter Toolbar + Own Permitted Support History -->
+        <section aria-label="Own Permitted Support History" class="flex flex-col gap-md">
+          <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-md items-end">
+              <div class="flex flex-col gap-xs">
+                <label for="sup-search-ltr" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Search Ticket ID or Subject</label>
+                <div class="relative">
+                  <i data-lucide="search" class="w-4 h-4 text-text-muted absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                  <input id="sup-search-ltr" type="search" placeholder="SUP-2026" class="w-full h-11 ps-9 pe-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="sup-network-ltr" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Scope (Own Networks)</label>
+                <select id="sup-network-ltr" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+                  <option selected>All My Networks (2)</option>
+                  <option>Al-Mansoora Wireless (NET-104)</option>
+                  <option>Khormaksar Net (NET-118)</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="sup-status-ltr" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ticket State</label>
+                <select id="sup-status-ltr" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+                  <option selected>All States (3)</option>
+                  <option>In Review (1)</option>
+                  <option>Awaiting Partner (1)</option>
+                  <option>Closed (1)</option>
+                </select>
+              </div>
+
+              <div class="flex items-center justify-end">
+                <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                  <i data-lucide="rotate-ccw" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+            <div class="p-lg border-b border-border flex flex-wrap items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Own Permitted Support History</h2>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+                  Displays tickets within your authorized network scope only; no direct balance or permission changes.
+                </span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">3 Tickets · Own Scope Only</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-start border-collapse">
+                <thead>
+                  <tr class="bg-surface-canvas border-b border-border text-text-secondary">
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">Ticket ID</th>
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">Scope</th>
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">Subject</th>
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">Date (Asia/Aden)</th>
+                    <th scope="col" class="py-md px-lg text-start font-label text-label-md">State</th>
+                    <th scope="col" class="py-md px-lg text-end font-label text-label-md">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr class="hover:bg-surface-canvas/60">
+                    <td class="py-md px-lg font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">SUP-2026-1221-04</td>
+                    <td class="py-md px-lg font-body text-body-sm text-text-secondary whitespace-nowrap">Al-Mansoora (NET-104)</td>
+                    <td class="py-md px-lg font-body text-body-md text-on-surface">Review intermittent sub-router R2 link drops after maintenance</td>
+                    <td class="py-md px-lg font-label text-label-sm text-text-secondary tabular-nums whitespace-nowrap">2026-12-21 14:20</td>
+                    <td class="py-md px-lg whitespace-nowrap">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>In Review</span>
+                      </span>
+                    </td>
+                    <td class="py-md px-lg text-end whitespace-nowrap">
+                      <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                        <span>View Details</span>
+                      </button>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-canvas/60">
+                    <td class="py-md px-lg font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">SUP-2026-1215-02</td>
+                    <td class="py-md px-lg font-body text-body-sm text-text-secondary whitespace-nowrap">Khormaksar (NET-118)</td>
+                    <td class="py-md px-lg font-body text-body-md text-on-surface">Clarification on periodic statement session cutoff timestamps</td>
+                    <td class="py-md px-lg font-label text-label-sm text-text-secondary tabular-nums whitespace-nowrap">2026-12-15 10:05</td>
+                    <td class="py-md px-lg whitespace-nowrap">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                        <i data-lucide="message-square" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>Awaiting Partner</span>
+                      </span>
+                    </td>
+                    <td class="py-md px-lg text-end whitespace-nowrap">
+                      <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-primary border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                        <span>View Details</span>
+                      </button>
+                    </td>
+                  </tr>
+
+                  <tr class="hover:bg-surface-canvas/60">
+                    <td class="py-md px-lg font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">SUP-2026-1128-01</td>
+                    <td class="py-md px-lg font-body text-body-sm text-text-secondary whitespace-nowrap">Al-Mansoora (NET-104)</td>
+                    <td class="py-md px-lg font-body text-body-md text-on-surface">Verify public network directory display name</td>
+                    <td class="py-md px-lg font-label text-label-sm text-text-secondary tabular-nums whitespace-nowrap">2026-11-28 09:30</td>
+                    <td class="py-md px-lg whitespace-nowrap">
+                      <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                        <span>Closed</span>
+                      </span>
+                    </td>
+                    <td class="py-md px-lg text-end whitespace-nowrap">
+                      <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                        <span>View Details</span>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="p-lg border-t border-border flex flex-wrap items-center justify-between gap-md">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Showing 1–3 of 3</span>
+              <a data-stitch-href="#ui-110-partner-dashboard" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                Back to Dashboard
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Scoped Contact Policy -->
+        <section aria-label="Scoped Request Policy" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+          <div class="flex items-start gap-md">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-status-info text-on-status-info shrink-0">
+              <i data-lucide="lock" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Scoped Contact &amp; Separate Approvals</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                Support is scoped to your authorized networks via the approved channels above or an approved scoped request. Financial, tariff, or permission changes require a separate administrative approval workflow.
+              </p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-sm shrink-0">
+            <a data-stitch-href="#ui-123-partner-profile" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              Partner Profile Contact Details
+            </a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

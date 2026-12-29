@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>كشوف التسوية والأرشيف — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى الكشوف</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">كشوف التسوية والأرشيف — الحالات التشغيلية</h1>
+          <p class="font-body text-body-md text-text-secondary">استقلال دورة حياة الكشف عن حالة السداد، عدم تصفير التاريخ، حالة الفراغ، وتقييد الإعداد.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:42 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Lifecycle vs Payment independence -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">1. فصل دورة الحياة عن حالة السداد</h2>
+            <div class="flex gap-xs">
+              <span class="px-sm py-0.5 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">مؤرشف</span>
+              <span class="px-sm py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">مسدد بالكامل</span>
+            </div>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary">دورة حياة الكشف (مسودة / مفتوح / قيد المراجعة / معتمد / مؤرشف) مستقلة تماماً عن حالة السداد (غير مسدد / جزئي / مسدد بالكامل)، ولا يتم تصفير البايتات المخصصة عند اكتمال السداد.</p>
+        </section>
+
+        <!-- 2. Empty state -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col items-center text-center gap-sm">
+          <i data-lucide="folder-search" class="w-8 h-8 text-text-muted" aria-hidden="true"></i>
+          <h2 class="font-title text-title-sm">2. لا توجد كشوف تسوية مطابقة</h2>
+          <p class="font-body text-body-sm text-text-secondary">لم يُعثر على كشوف مطابقة للفترة أو دورة الحياة المحددة.</p>
+          <a class="inline-flex items-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">إعادة تعيين التصفية</a>
+        </section>
+
+        <!-- 3. Permission restricted -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">3. صلاحية عرض فقط (إعداد الكشف مقيد)</h2>
+            <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">صلاحية مقيدة</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary">دورك الحالي يسمح بفتح الكشوف المعتمدة والتصدير فقط دون صلاحية إعداد كشف جديد من مراجعة التسوية.</p>
+        </section>
+
+        <!-- 4. Stale / Projection error -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm">4. تعذر تحديث أرشيف الكشوف</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">غير محدث</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-center justify-between gap-md text-on-status-danger">
+            <span class="font-body text-body-sm">آخر قراءة ناجحة منذ <span dir="ltr">19:10 Asia/Aden</span>؛ تعذر مزامنة الكشوف الجديدة.</span>
+            <button type="button" class="min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm shrink-0" disabled>إعادة المحاولة</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

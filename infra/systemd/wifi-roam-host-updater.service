@@ -1,0 +1,12 @@
+[Unit]
+Description=Wi-Fi Roam signed release host executor
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/wifi-roam/updater.json
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/wifi-roam-host-updater/host-updater.py --config /etc/wifi-roam/updater.json
+TimeoutStartSec=3600

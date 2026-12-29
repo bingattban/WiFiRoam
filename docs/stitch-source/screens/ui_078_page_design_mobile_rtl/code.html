@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تصميم صفحات الدخول (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>الراوتر</span>
+        </a>
+        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">الأصل محمي v1.4</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">تصميم صفحات الدخول</h1>
+        <p class="font-body text-body-sm text-text-secondary">شبكة عدن المركزية (<span class="tabular-nums" dir="ltr">RTR-ADN-01</span>) • <span class="tabular-nums" dir="ltr">default-roam-v2</span></p>
+      </header>
+
+      <!-- Manager Tabs -->
+      <nav aria-label="تبويبات صفحة الدخول" class="grid grid-cols-3 border-b border-border">
+        <a aria-current="page" class="inline-flex items-center justify-center min-h-[44px] border-b-2 border-primary text-primary font-label text-label-sm" aria-disabled="true">التصميم</a>
+        <a data-stitch-href="#ui-079-page-publish-plan" class="inline-flex items-center justify-center min-h-[44px] border-b-2 border-transparent text-text-secondary font-label text-label-sm" aria-disabled="true">النشر</a>
+        <a data-stitch-href="#ui-081-page-versions" class="inline-flex items-center justify-center min-h-[44px] border-b-2 border-transparent text-text-secondary font-label text-label-sm" aria-disabled="true">الإصدارات</a>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex flex-col gap-sm">
+        <a data-stitch-href="#ui-079-page-publish-plan" class="inline-flex items-center justify-center min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">التالي: خطة النشر</a>
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" class="min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>حفظ المسودة</button>
+          <a class="inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">ملف الهوتسبوت</a>
+        </div>
+      </div>
+
+      <!-- Proposed Unified Draft Preview -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between border-b border-border pb-xs">
+          <span class="font-title text-title-sm text-on-surface">المسودة الموحدة المقترحة</span>
+          <span class="font-label text-label-sm text-on-status-success bg-status-success px-2 py-0.5 rounded-md" dir="ltr">v2.4-draft</span>
+        </div>
+        <div class="border border-primary rounded-lg p-md flex flex-col gap-sm bg-surface-canvas">
+          <div class="flex items-center gap-sm">
+            
+            <span class="font-title text-title-sm text-on-surface">شبكة عدن المركزية</span>
+          </div>
+          <div class="h-10 rounded border border-border bg-surface px-sm flex items-center text-text-muted text-body-sm">اسم المستخدم المحلي</div>
+          <div class="p-sm rounded bg-primary-soft border border-primary flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-primary-soft" dir="ltr">#roam-voucher-anchor</span>
+            <button type="button" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-sm" disabled>الدخول بكرت تجوال واي فاي</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Original Read-Only Summary -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs text-body-sm">
+        <div class="flex justify-between items-center border-b border-border pb-xs">
+          <span class="font-title text-title-sm text-on-surface">المرجع الأصلي (للقراءة فقط)</span>
+          <span class="px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm" dir="ltr">login.html</span>
+        </div>
+        <div class="flex justify-between"><span class="text-text-secondary">حالة المرساة</span><span class="text-on-status-success font-medium">متوفرة</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">الأصول المعتمدة</span><span class="tabular-nums" dir="ltr">3</span></div>
+        <div class="flex justify-between"><span class="text-text-secondary">تأهيل الملف</span><span class="text-on-status-success font-medium">مؤهل</span></div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

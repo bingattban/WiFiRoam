@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تفاصيل حدث التدقيق — الجوال | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm min-w-0">
+        <a aria-label="العودة إلى سجل التدقيق المصفّى" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface shrink-0" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+        <div class="min-w-0">
+          <h1 class="font-title text-title-sm text-on-surface truncate">تفاصيل حدث التدقيق</h1>
+          <div class="font-label text-label-sm text-text-secondary truncate tabular-nums" dir="ltr">COR-98421 • 20:55:12 Asia/Aden</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-xs shrink-0">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <!-- Status & Primary Action -->
+      <section class="flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">
+            <i data-lucide="lock" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>غير قابل للتعديل</span>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-status-success text-on-status-success font-label text-label-sm">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+            <span>نجاح مؤكد</span>
+          </span>
+        </div>
+
+        <a class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">
+          <i data-lucide="external-link" class="w-4 h-4" aria-hidden="true"></i>
+          <span>فتح السجل المرتبط</span>
+        </a>
+      </section>
+
+      <!-- Actor / Scope / Time -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface pb-xs border-b border-border">الفاعل والنطاق والوقت</h2>
+        <div class="flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between gap-sm">
+            <span class="text-text-secondary">الفاعل:</span>
+            <span class="text-on-surface font-medium">أحمد باوزير (مدير عام)</span>
+          </div>
+          <div class="flex justify-between gap-sm">
+            <span class="text-text-secondary">الهدف:</span>
+            <span class="text-on-surface tabular-nums" dir="ltr">ADM-2041 (سالم الحضرمي)</span>
+          </div>
+          <div class="flex justify-between gap-sm">
+            <span class="text-text-secondary">النطاق:</span>
+            <span class="text-on-surface tabular-nums" dir="ltr">NET-101, NET-104</span>
+          </div>
+          <div class="flex justify-between gap-sm">
+            <span class="text-text-secondary">الوقت:</span>
+            <span class="text-on-surface tabular-nums" dir="ltr">2026-12-23 20:55:12</span>
+          </div>
+          <div class="flex justify-between gap-sm">
+            <span class="text-text-secondary">المصدر:</span>
+            <span class="text-text-secondary tabular-nums" dir="ltr">198.51.100.•••</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reason / Authorization / Result -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface pb-xs border-b border-border">السبب والتفويض والنتيجة</h2>
+        <div class="font-body text-body-sm text-on-surface font-medium">تحديث نطاق الشبكات المسموح بها</div>
+        <p class="font-body text-body-sm text-text-secondary text-pretty">توسيع صلاحية إدارة الشبكات ليشمل شبكة NET-104 بناءً على تذكرة الاعتماد #OPS-412.</p>
+        <div class="flex items-center justify-between pt-xs border-t border-border font-label text-label-sm text-text-secondary">
+          <span>التفويض: RBAC + MFA</span>
+          <span class="tabular-nums" dir="ltr">sha256:••••91c4</span>
+        </div>
+      </section>
+
+      <!-- Redacted Comparison Cards -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm pb-xs border-b border-border">
+          <h2 class="font-title text-title-sm text-on-surface">مقارنة قبل / بعد</h2>
+          <span class="font-label text-label-sm text-text-secondary">الأسرار محجوبة</span>
+        </div>
+
+        <div class="p-sm rounded bg-surface-canvas border border-border flex flex-col gap-xs text-body-sm">
+          <div class="font-medium text-on-surface">نطاق الشبكات (<span dir="ltr" class="tabular-nums">network_scope</span>)</div>
+          <div class="text-text-secondary tabular-nums" dir="ltr">قبل: NET-101</div>
+          <div class="text-on-surface font-medium tabular-nums" dir="ltr">بعد: NET-101, NET-104</div>
+        </div>
+
+        <div class="p-sm rounded bg-surface-canvas border border-border flex flex-col gap-xs text-body-sm">
+          <div class="font-medium text-on-surface">رمز الجلسة (<span dir="ltr" class="tabular-nums">session_token</span>)</div>
+          <div class="text-text-muted">— (محجوب لحماية الأسرار)</div>
+        </div>
+      </section>
+
+      <!-- Related Evidence & Back -->
+      <section class="flex flex-col gap-sm pb-md">
+        <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">عرض مصفوفة الصلاحيات المرتبطة</a>
+        <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى سجل التدقيق</a>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

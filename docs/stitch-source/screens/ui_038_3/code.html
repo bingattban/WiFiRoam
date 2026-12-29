@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات معاينة خطة إعداد الجهاز | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <div class="flex flex-col">
+          <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+          <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+        </div>
+      </a>
+      <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between">
+        <nav aria-label="القائمة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="file-code-2" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">معاينة خطة إعداد الجهاز</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: PLAN-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface">حالات معاينة خطة إعداد الجهاز</h1>
+            <p class="font-body text-body-sm text-text-secondary">معاينة التعارض والانحراف، نقص النسخة الاحتياطية، القدرة غير المدعومة، والفشل الجزئي.</p>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" class="min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>تعارض / انحراف</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>نسخة مفقودة</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>قدرة غير مدعومة</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>فشل جزئي</button>
+          </div>
+        </div>
+
+        <!-- State 1: Conflict / Drift (Reject Stale Preview) -->
+        <section id="state-drift" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="git-compare" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-warning">رُفضت المعاينة القديمة بسبب انحراف خط الأساس</span>
+              <span class="font-body text-body-sm text-on-status-warning">تغيرت إعدادات <span dir="ltr">Router A</span> بعد إنشاء الخطة <span dir="ltr">REV-2026-12-23-08</span>. يجب إعادة قراءة خط الأساس وتوليد خطة جديدة قبل الاعتماد.</span>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>إعادة قراءة خط الأساس</button>
+          </div>
+        </section>
+
+        <!-- State 2: Missing Backup -->
+        <section id="state-backup" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="archive-x" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">الاعتماد محظور — لا توجد نسخة احتياطية موثقة قبل التغيير</span>
+              <span class="font-body text-body-sm text-on-status-danger">لا يمكن تطبيق أي تعديل على الجهاز دون نسخة احتياطية موثقة البصمة (<span dir="ltr">SHA256</span>) لضمان إمكانية التراجع.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 3: Unsupported Capability -->
+        <section id="state-unsupported" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">قدرة غير مدعومة على هذا الجهاز</span>
+              <span class="font-body text-body-sm text-on-status-danger">الإصدار المرصود لا يدعم واجهة <span dir="ltr">WireGuard</span> المطلوبة لملف التعريف المحدد؛ يرجى الترقية أو اختيار ملف متوافق.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 4: Partial Failure -->
+        <section id="state-partial" class="hidden bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="alert-octagon" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-danger">فشل جزئي أثناء تطبيق الخطة — جاري التراجع</span>
+              <span class="font-body text-body-sm text-on-status-danger">تم إعداد النفق ولكن تعذر التحقق من عميل <span dir="ltr">RADIUS</span>؛ تم تفعيل التراجع التلقائي إلى <span dir="ltr">BACKUP-264-08</span>.</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>حالات جرد أجهزة MikroTik | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <div class="flex flex-col">
+          <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+          <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+        </div>
+      </a>
+      <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <div class="flex flex-1">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between">
+        <nav aria-label="القائمة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">أجهزة MikroTik</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: ROUTER-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg">
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-sm">
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface">حالات شاشة أجهزة MikroTik</h1>
+            <p class="font-body text-body-sm text-text-secondary">معاينة الفرق بين غير مرصود وغير متصل، غير المؤهل، تقييد الصلاحية، والقائمة الفارغة.</p>
+          </div>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" class="min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" disabled>غير متصل مقابل غير مرصود</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>غير مؤهل / غير مدعوم</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تقييد الصلاحية / خطأ</button>
+            <button type="button" class="min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>قائمة فارغة</button>
+          </div>
+        </div>
+
+        <!-- State 1: Unknown vs Offline -->
+        <section id="state-unknown" class="flex flex-col gap-md">
+          <div class="bg-status-info border border-border rounded-lg p-md flex items-start gap-sm">
+            <i data-lucide="info" class="w-5 h-5 text-on-status-info shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-info">فصل حالة الرصد عن الانقطاع</span>
+              <span class="font-body text-body-sm text-on-status-info">«غير مرصود» يعني عدم وصول دليل أولي من الموصل المشترك، بينما «غير متصل» يعني انقطاع نفق مسجل مسبقاً.</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-sm text-on-surface" dir="ltr">Router C (L2TP)</span>
+                <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">غير متصل</span>
+              </div>
+              <p class="font-body text-body-sm text-text-secondary">آخر رصد: <span dir="ltr" class="tabular-nums">2026-12-23 14:05 Asia/Aden</span> · النفق منقطع وRADIUS متعطل.</p>
+            </div>
+            <div class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-sm text-on-surface" dir="ltr">Router D (WireGuard)</span>
+                <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">غير مرصود</span>
+              </div>
+              <p class="font-body text-body-sm text-text-secondary">الإصدار: غير مرصود · لم تصل قراءة أولية بعد من الموصل المشترك.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 2: Unsupported / Not Qualified -->
+        <section id="state-unsupported" class="hidden flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-lg flex items-start gap-sm">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-on-status-warning">أجهزة غير مؤهلة للتشغيل</span>
+              <span class="font-body text-body-sm text-on-status-warning">الجهاز <span dir="ltr">Router E</span> يعمل بإصدار غير مدعوم (<span dir="ltr">v6.42</span>)؛ الأهلية مفصولة عن اتصال النفق ولا يُعتمد للتوجيه الموحد.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 3: Permission Denied / Error -->
+        <section id="state-denied" class="hidden flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-lg flex flex-col gap-sm">
+            <div class="flex items-center gap-sm text-on-status-danger">
+              <i data-lucide="shield-alert" class="w-5 h-5 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-md">تعذر جلب جرد الأجهزة أو الصلاحية مقيّدة</span>
+            </div>
+            <p class="font-body text-body-sm text-on-status-danger">لا يملك هذا الحساب صلاحية عرض أجهزة النطاق المحدد أو تعذر الاتصال بالموصل المشترك.</p>
+            <div>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-danger text-on-danger font-label text-label-sm" disabled>إعادة المحاولة</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 4: Empty -->
+        <section id="state-empty" class="hidden bg-surface border border-border rounded-lg p-xl shadow-sm flex flex-col items-center text-center gap-sm">
+          <i data-lucide="router" class="w-8 h-8 text-text-secondary" aria-hidden="true"></i>
+          <h2 class="font-title text-title-sm text-on-surface">لا توجد أجهزة MikroTik مطابقة</h2>
+          <p class="font-body text-body-sm text-text-secondary">أعد ضبط المرشحات أو أضف جهازاً جديداً ضمن نطاق الشبكة المصرح بها.</p>
+          <a data-stitch-href="#ui-034-router-enrollment" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" aria-disabled="true">إضافة جهاز MikroTik</a>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

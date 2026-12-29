@@ -1,0 +1,16 @@
+
+   PASS  Tests\Feature\BackupAndRecoveryGoogleDriveTest
+  ✓ adr013 policy cap encrypted backup binlog oauth non destructive di… 19.75s  
+  ✓ backup key file provisioning fails closed on missing or world reada… 0.75s  
+  ✓ authenticated host binlog receipt ingestion rejects forged stale re… 0.05s  
+  ✓ independent external recovery retrieval verifies bytes hmac decrypt… 1.63s  
+
+   PASS  Tests\Feature\Phase24Part1HealthLogsAndMetricsTest
+  ✓ public liveness readiness and protected deep health checks           0.06s  
+  ✓ structured json logging redacts secrets and attaches correlation an… 0.02s  
+  ✓ operations metrics alerts backup status and protected prometheus en… 0.07s  
+  ✓ active hold outbox radius and backup binlog alerts with dedup and r… 0.17s  
+
+  Tests:    8 passed (214 assertions)
+  Duration: 22.73s
+

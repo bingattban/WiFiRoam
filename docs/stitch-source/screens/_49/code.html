@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تسجيل سداد كامل أو جزئي — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى تسجيل السداد</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">تسجيل السداد — حالات الرفض والتحقق</h1>
+          <p class="font-body text-body-md text-text-secondary">السداد الزائد، المعاينة المتقادمة، تكرار المرجع، غياب الإثبات، التخصيص غير المعروف، وثبات البايتات المعتمدة.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:24 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- 1. Overpay -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">1. مبلغ سداد يتجاوز المستحق المؤهل</h2><span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">سداد زائد مرفوض</span></div>
+          <p class="font-body text-body-sm text-text-secondary">المبلغ المدخل (<span dir="ltr">10,500.00 YER</span>) يتجاوز الرصيد المؤهل (<span dir="ltr">10,000.00 YER</span>)؛ لا يمكن تخصيص مبالغ محتجزة أو إنشاء رصيد سالب.</p>
+        </section>
+
+        <!-- 2. Duplicate Reference -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">2. تكرار المرجع الخارجي</h2><span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">مرجع مكرر</span></div>
+          <p class="font-body text-body-sm text-text-secondary">المرجع <span dir="ltr">EXT-PAY-2026-88412</span> مسجل مسبقاً في عملية سابقة؛ تم إيقاف التسجيل لمنع الازدواج.</p>
+        </section>
+
+        <!-- 3. Stale Preview & Missing Evidence -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">3. معاينة قديمة أو غياب مستند الإثبات</h2><span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">يتطلب تحديث / إثبات</span></div>
+          <p class="font-body text-body-sm text-text-secondary">تغيرت المراجعة منذ فتح النموذج أو لم يتم إرفاق مستند الإثبات الفعلي؛ يلزم تحديث المعاينة وإرفاق الإيصال.</p>
+        </section>
+
+        <!-- 4. Unknown Allocation / No Paid Bytes Inferred -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between"><h2 class="font-title text-title-sm">4. تخصيص غير معروف وثبات البايتات</h2><span class="px-sm py-0.5 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">غير مؤكد</span></div>
+          <p class="font-body text-body-sm text-text-secondary">تعذر تحديد كشف الاستحقاق المستهدف أو أن سجل السداد المالي لا يستنتج أي بايتات مدفوعة؛ البايتات التاريخية تبقى <span dir="ltr">100 GB</span> (أو <span dir="ltr">120 GB</span> عند تأكيد <span dir="ltr">20 GB</span> لاحقاً).</p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

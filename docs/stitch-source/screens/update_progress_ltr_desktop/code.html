@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Update Progress &amp; Rollback | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">Operations Admin</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+
+        <a aria-label="Notifications Center" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign Out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="Admin Main Navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Cards</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts &amp; Ops</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">4</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System &amp; Monitor</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">Tenant Scope</div>
+          <div class="font-label text-label-sm text-on-surface mt-0.5">Aden Primary Tenant</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Back to System Updates</span>
+            </a>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="layers" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Progress &amp; Rollback States</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface">Update Progress &amp; Rollback</h1>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                  <i data-lucide="loader-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                  <span>Running — Health Check</span>
+                </span>
+              </div>
+              <p class="font-body text-body-sm text-text-secondary">
+                Job <span class="font-medium text-on-surface tabular-nums">JOB-UPD-2026-0419</span> • Tenant: Aden Primary Tenant • As of: <span class="tabular-nums">2026-12-23 20:58:12 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="shield-check" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Restore Verification</span>
+              </a>
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <i data-lucide="clipboard-check" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Release Readiness</span>
+              </a>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                <i data-lucide="file-text" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>Open Evidence</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-danger hover:bg-danger-hover text-on-danger font-label text-label-md" disabled>
+                <i data-lucide="rotate-ccw" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Rollback Approved Plan</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>
+                <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Refresh Status</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-lg border border-border bg-status-info p-md flex items-start gap-sm text-on-status-info">
+          <i data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="font-body text-body-sm">
+            An update is not complete at install alone; health checks and quota/ledger integrity must be verified by the server before closure.
+          </div>
+        </div>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-md">
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+            <div class="font-label text-label-sm text-text-secondary">Previous Release (Rollback Target)</div>
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-title text-title-sm text-on-surface tabular-nums">v4.0.12</span>
+              <span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">Stable</span>
+            </div>
+            <div class="font-label text-label-sm text-text-secondary mt-1">SHA-256 Digest</div>
+            <div class="font-body text-body-sm text-on-surface tabular-nums break-all">a8f31c9e7d04b21190c4e8a3f120d97a...21b9</div>
+          </article>
+
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+            <div class="font-label text-label-sm text-text-secondary">New Release (Verifying)</div>
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-title text-title-sm text-primary tabular-nums">v4.0.14</span>
+              <span class="inline-flex px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">Verifying</span>
+            </div>
+            <div class="font-label text-label-sm text-text-secondary mt-1">SHA-256 Digest</div>
+            <div class="font-body text-body-sm text-on-surface tabular-nums break-all">e42b9d018f52c774a19d03b58e621f40...7c4a</div>
+          </article>
+
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-xs">
+            <div class="font-label text-label-sm text-text-secondary">Approved Rollback Plan</div>
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-title text-title-sm text-on-surface tabular-nums">PLAN-RB-4012</span>
+              <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Compatible &amp; Ready</span>
+            </div>
+            <div class="font-body text-body-sm text-text-secondary mt-1">
+              Verified snapshot: <span class="text-on-surface tabular-nums">BK-20261223-2045</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div class="px-lg py-md border-b border-border flex flex-wrap items-center justify-between gap-sm">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">Tracked Update Job Phases</h2>
+              <p class="font-body text-body-sm text-text-secondary">Mandatory execution sequence from verification through quota/ledger integrity and rollback readiness</p>
+            </div>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums">4 / 7 Phases Complete</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border font-label text-label-sm text-text-secondary">
+                  <th class="py-sm px-md text-start font-medium">Phase</th>
+                  <th class="py-sm px-md text-start font-medium">Technical Details</th>
+                  <th class="py-sm px-md text-start font-medium">Time (Asia/Aden)</th>
+                  <th class="py-sm px-md text-start font-medium">Status</th>
+                  <th class="py-sm px-md text-end font-medium">Action / Evidence</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-sm">
+                <tr>
+                  <td class="py-md px-md font-medium text-on-surface">1. Verification</td>
+                  <td class="py-md px-md text-text-secondary">Signed manifest check, SHA-256 match, and rollback plan compatibility</td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">20:55:10</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Verified</span></td>
+                  <td class="py-md px-md text-end"><button type="button" class="inline-flex items-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>View Evidence</button></td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md font-medium text-on-surface">2. Backup</td>
+                  <td class="py-md px-md text-text-secondary">Pre-update snapshot created and checksum verified (<span class="tabular-nums">BK-20261223-2045</span>)</td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">20:56:04</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Verified</span></td>
+                  <td class="py-md px-md text-end"><a class="inline-flex items-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">Restore Verification</a></td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md font-medium text-on-surface">3. Migration</td>
+                  <td class="py-md px-md text-text-secondary">Applied 3 schema migrations with zero lock contention</td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">20:56:48</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Complete</span></td>
+                  <td class="py-md px-md text-end"><button type="button" class="inline-flex items-center min-h-[36px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>View Log</button></td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md font-medium text-on-surface">4. Install</td>
+                  <td class="py-md px-md text-text-secondary">Deployed <span class="tabular-nums">v4.0.14</span> artifact and reloaded service workers</td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">20:57:30</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Installed</span></td>
+                  <td class="py-md px-md text-end"><span class="font-label text-label-sm text-text-secondary">Server Confirmed</span></td>
+                </tr>
+                <tr class="bg-status-info/40">
+                  <td class="py-md px-md font-medium text-on-surface">5. Health</td>
+                  <td class="py-md px-md text-text-secondary">Checking core API, RADIUS accounting, and tenant gateway heartbeats</td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">20:58:12</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">Running</span></td>
+                  <td class="py-md px-md text-end"><span class="font-label text-label-sm text-text-secondary">In Progress...</span></td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md font-medium text-on-surface">6. Quota / Ledger Integrity</td>
+                  <td class="py-md px-md text-text-secondary">Reconciling integer byte quotas and exact YER ledger entries</td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">—</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">Pending Health</span></td>
+                  <td class="py-md px-md text-end"><span class="font-label text-label-sm text-text-secondary">Awaiting Phase 5</span></td>
+                </tr>
+                <tr>
+                  <td class="py-md px-md font-medium text-on-surface">7. Rollback &amp; Recovery / Replay</td>
+                  <td class="py-md px-md text-text-secondary">Armed with <span class="tabular-nums">PLAN-RB-4012</span> and ledger replay if any gate fails</td>
+                  <td class="py-md px-md text-text-secondary tabular-nums">—</td>
+                  <td class="py-md px-md"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">Standby</span></td>
+                  <td class="py-md px-md text-end"><button type="button" class="inline-flex items-center min-h-[36px] px-sm rounded border border-danger text-danger hover:bg-status-danger font-label text-label-sm" disabled>Trigger Rollback</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="rollback-confirm-box" class="hidden bg-surface border border-danger rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex items-start gap-sm">
+              <i data-lucide="alert-octagon" class="w-5 h-5 text-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+              <div>
+                <h2 class="font-title text-title-sm text-on-surface">Confirm Approved Rollback Plan</h2>
+                <p class="font-body text-body-sm text-text-secondary mt-0.5">
+                  This will halt verification and restore <span class="font-medium text-on-surface tabular-nums">v4.0.12</span> via compatible plan <span class="tabular-nums">PLAN-RB-4012</span> using snapshot <span class="tabular-nums">BK-20261223-2045</span> with operational replay.
+                </p>
+              </div>
+            </div>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm shrink-0">Compatible Plan</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div class="flex flex-col gap-xs">
+              <label for="rollback-reason-en" class="font-label text-label-md text-on-surface">Operational Reason <span class="text-danger">*</span></label>
+              <input id="rollback-reason-en" type="text" placeholder="e.g., RADIUS accounting check failed after install" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+              <span class="font-body text-label-sm text-text-secondary">Recorded permanently in the immutable audit log.</span>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="rollback-reauth-en" class="font-label text-label-md text-on-surface">Re-authentication (Password or MFA) <span class="text-danger">*</span></label>
+              <input id="rollback-reauth-en" type="password" placeholder="Enter verification code to authorize rollback" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary" disabled>
+              <span class="font-body text-label-sm text-text-secondary">Required for Operations Manager authorization.</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-sm pt-sm border-t border-border">
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md" disabled>Cancel</button>
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-danger hover:bg-danger-hover text-on-danger font-label text-label-md" disabled>
+              <i data-lucide="rotate-ccw" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Confirm Approved Rollback</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="sanitized-evidence-section" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">Sanitized Logs &amp; Evidence</h2>
+              <p class="font-body text-body-sm text-text-secondary">Execution output automatically redacted of secrets and private network addresses</p>
+            </div>
+            <span class="inline-flex items-center gap-xs px-2.5 py-1 rounded-md bg-status-success text-on-status-success font-label text-label-sm">
+              <i data-lucide="shield" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>Sanitized Output</span>
+            </span>
+          </div>
+
+          <div class="rounded-lg bg-surface-canvas border border-border p-md font-body text-body-sm text-on-surface overflow-x-auto">
+            <div class="flex flex-col gap-1 tabular-nums">
+              <div>[2026-12-23 20:55:10 Asia/Aden] [VERIFY] Manifest signature verified; target=v4.0.14 sha256=e42b9d01...7c4a</div>
+              <div>[2026-12-23 20:56:04 Asia/Aden] [BACKUP] Snapshot BK-20261223-2045 created &amp; checksum verified</div>
+              <div>[2026-12-23 20:56:48 Asia/Aden] [MIGRATE] Applied 3 schema migrations; rollback plan PLAN-RB-4012 compatible</div>
+              <div>[2026-12-23 20:57:30 Asia/Aden] [INSTALL] Package v4.0.14 deployed; worker pools reloaded</div>
+              <div>[2026-12-23 20:58:12 Asia/Aden] [HEALTH] Checking core API, RADIUS accounting, and tenant gateway heartbeats...</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

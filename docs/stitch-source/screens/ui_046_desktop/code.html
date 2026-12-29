@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إصدار كرت أو دفعة | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" dir="ltr" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>EN</span>
+        </a>
+
+        <a aria-label="التنبيهات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">أحمد باوزير</div>
+            <div class="font-label text-label-sm text-text-secondary">مدير العمليات</div>
+          </div>
+          <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <!-- Logical-Start Sidebar (240px) -->
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+
+          <a data-stitch-href="#ui-045-voucher-list" class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الكروت الموحدة</span>
+            </span>
+          </a>
+
+          <a data-stitch-href="#sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الجلسات والاستهلاك</span>
+          </a>
+
+          <a data-stitch-href="#finance" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">المالية</span>
+          </a>
+
+          <a data-stitch-href="#hotspot" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">صفحات الهوتسبوت</span>
+          </a>
+
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">التقارير</span>
+          </a>
+
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الدعم</span>
+          </a>
+
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">التنبيهات والعمليات</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">5</span>
+          </a>
+
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">النظام والمراقبة</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الهوية والأدوار</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الإعدادات</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-1">
+          <span class="font-label text-label-sm text-text-secondary">لوحة المخزون المعتمدة</span>
+          <span class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">SAMPLE • ISSUE-01</span>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <!-- Back Link + Breadcrumb + As-Of -->
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex flex-wrap items-center gap-md">
+            <a data-stitch-href="#ui-045-voucher-list" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+              <span>العودة إلى قائمة الكروت</span>
+            </a>
+            <nav aria-label="مسار التنقل" class="flex items-center gap-xs font-label text-label-sm text-text-secondary">
+              <a class="hover:text-on-surface" aria-disabled="true">الإدارة</a>
+              <span>/</span>
+              <a data-stitch-href="#ui-045-voucher-list" class="hover:text-on-surface" aria-disabled="true">الكروت الموحدة</a>
+              <span>/</span>
+              <span class="text-on-surface">إصدار كرت أو دفعة</span>
+            </nav>
+          </div>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:03 Asia/Aden</span>
+        </div>
+
+        <!-- Title Row -->
+        <div class="flex flex-wrap items-start justify-between gap-md">
+          <div class="flex flex-col gap-xs max-w-3xl">
+            <h1 class="font-headline text-headline-lg text-on-surface">إصدار كرت أو دفعة</h1>
+            <p class="font-body text-body-md text-text-secondary text-pretty">
+              إصدار كروت تجوال موحدة ممولة مسبقاً ضمن النطاق المعتمد. لا يتضمن هذا الإجراء عملية بيع أو بوابة دفع إلكتروني، وتبقى الرموز مقنّعة قبل الاعتماد النهائي.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <a data-stitch-href="#ui-052-stock-inventory" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="boxes" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>مخزون الكروت</span>
+            </a>
+            <a data-stitch-href="#ui-054-print-cards" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="printer" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>طباعة الكروت</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Server Mutation Status Banner (hidden until submitted) -->
+        <div id="mutation-status-box" class="hidden bg-surface border border-border rounded-lg p-md shadow-sm flex flex-wrap items-center justify-between gap-md" role="status" aria-live="polite">
+          <div class="flex flex-wrap items-center gap-sm">
+            <span id="mutation-status-badge" class="inline-flex items-center gap-1 px-sm py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">قيد التأكيد</span>
+            <span id="mutation-status-msg" class="font-body text-body-sm text-on-surface"></span>
+          </div>
+          <div id="committed-batch-actions" class="hidden flex flex-wrap items-center gap-sm">
+            <a data-stitch-href="#ui-045-voucher-list" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-sm" aria-disabled="true">فتح الدفعة المعتمدة</a>
+            <a data-stitch-href="#ui-054-print-cards" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">الانتقال للطباعة</a>
+          </div>
+        </div>
+
+        <!-- Main Grid: Issuance Form (7 cols) + Funded Availability & Masked Preview (5 cols) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
+          <!-- Issuance Form -->
+          <section class="lg:col-span-7 bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md" aria-label="نموذج إصدار الكروت">
+            <h2 class="font-headline text-headline-md text-on-surface border-b border-border pb-sm">بيانات الإصدار والتمويل</h2>
+
+            <div class="flex flex-col gap-md" data-stitch-element="form">
+              <!-- 1. Funding / Batch -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+                <div class="flex flex-col gap-xs">
+                  <label for="issue-funding" class="font-label text-label-md text-on-surface">مصدر التمويل المعتمد <span class="text-danger">*</span></label>
+                  <select id="issue-funding" class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20" disabled>
+                    <option>محفظة شبكة NET-264 (المتاح: 125,000.00 YER)</option>
+                    <option disabled>محفظة احتياطية — غير ممولة (0.00 YER)</option>
+                  </select>
+                  <span class="font-label text-label-sm text-text-muted">يُخصم من الرصيد الممول المؤكد فقط.</span>
+                </div>
+
+                <div class="flex flex-col gap-xs">
+                  <label for="issue-batch" class="font-label text-label-md text-on-surface">مرجع الدفعة <span class="text-danger">*</span></label>
+                  <input id="issue-batch" type="text" dir="ltr" class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20" disabled>
+                  <span class="font-label text-label-sm text-text-muted">معرف فريد لمنع التكرار عند إعادة المحاولة.</span>
+                </div>
+              </div>
+
+              <!-- 2. Active Package Version & Quantity -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+                <div class="flex flex-col gap-xs">
+                  <label for="issue-package" class="font-label text-label-md text-on-surface">إصدار الباقة النشط <span class="text-danger">*</span></label>
+                  <select id="issue-package" class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20" disabled>
+                    <option>باقة تجوال 1 جيجابايت — 250.00 YER (الإصدار v3 — نشط)</option>
+                    <option>باقة تجوال 3 جيجابايت — 600.00 YER (الإصدار v2 — نشط)</option>
+                    <option disabled>باقة 500 ميجابايت (v1) — غير متاحة للإصدار</option>
+                  </select>
+                  <span class="font-label text-label-sm text-text-muted">الإصدارات النشطة المعتمدة فقط.</span>
+                </div>
+
+                <div class="flex flex-col gap-xs">
+                  <label for="issue-quantity" class="font-label text-label-md text-on-surface">الكمية المطلوبة <span class="text-danger">*</span></label>
+                  <input id="issue-quantity" type="number" min="1" max="500" dir="ltr" class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-2 focus:ring-primary/20" disabled>
+                  <span class="font-label text-label-sm text-text-muted">الحد المسموح: من 1 إلى 500 كرت لكل دفعة.</span>
+                  <span id="quantity-error" class="hidden font-label text-label-sm text-on-status-danger"></span>
+                </div>
+              </div>
+
+              <!-- 3. Approved Code Policy -->
+              <fieldset class="flex flex-col gap-xs" disabled>
+                <legend class="font-label text-label-md text-on-surface mb-xs">سياسة الرموز المعتمدة <span class="text-danger">*</span></legend>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+                  <label class="flex items-center gap-sm p-md rounded border-2 border-primary bg-primary-soft cursor-pointer">
+                    <input type="radio" checked class="text-primary focus:ring-primary" disabled>
+                    <span class="flex flex-col gap-0.5">
+                      <span class="font-label text-label-md text-on-surface">رموز مشفرة 10 خانات</span>
+                      <span class="font-label text-label-sm text-text-secondary">معتمدة — مقاومة للتخمين والتصادم</span>
+                    </span>
+                  </label>
+
+                  <label class="flex items-center gap-sm p-md rounded border border-border bg-surface-canvas cursor-not-allowed">
+                    <input type="radio" disabled>
+                    <span class="flex flex-col gap-0.5">
+                      <span class="font-label text-label-md text-text-secondary">رموز قصيرة 6 خانات</span>
+                      <span class="font-label text-label-sm text-text-secondary">معطلة — لا تستوفي سياسة الأمان</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <!-- 4. Credential Mode -->
+              <fieldset class="flex flex-col gap-xs" disabled>
+                <legend class="font-label text-label-md text-on-surface mb-xs">نمط بيانات الدخول <span class="text-danger">*</span></legend>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+                  <label class="flex items-center gap-sm p-md rounded border border-border-strong bg-surface cursor-pointer hover:bg-surface-canvas">
+                    <input type="radio" checked class="text-primary focus:ring-primary" disabled>
+                    <span class="flex flex-col gap-0.5">
+                      <span class="font-label text-label-md text-on-surface">رمز دخول واحد (PIN فقط)</span>
+                      <span class="font-label text-label-sm text-text-secondary">النمط القياسي لصفحة الهوتسبوت الموحدة</span>
+                    </span>
+                  </label>
+
+                  <label class="flex items-center gap-sm p-md rounded border border-border-strong bg-surface cursor-pointer hover:bg-surface-canvas">
+                    <input type="radio" class="text-primary focus:ring-primary" disabled>
+                    <span class="flex flex-col gap-0.5">
+                      <span class="font-label text-label-md text-on-surface">اسم مستخدم + كلمة مرور</span>
+                      <span class="font-label text-label-sm text-text-secondary">للأجهزة التي تتطلب زوج اعتماد منفصل</span>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <!-- Bottom Action Row: Logical-Start Cancel + Logical-End Primary Review -->
+              <div class="flex flex-wrap items-center justify-between gap-md pt-md border-t border-border">
+                <a data-stitch-href="#ui-045-voucher-list" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+                  إلغاء
+                </a>
+                <button type="submit" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-xl rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                  <span>مراجعة الإصدار</span>
+                  <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Preview Remaining Funded Availability, Issuance Effect & Masked Preview -->
+          <aside class="lg:col-span-5 flex flex-col gap-md">
+            <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md" aria-label="معاينة الرصيد الممول وأثر الإصدار">
+              <div class="flex items-center justify-between border-b border-border pb-sm">
+                <h2 class="font-headline text-headline-md text-on-surface">أثر الإصدار والرصيد المتبقي</h2>
+                <span class="inline-flex items-center px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">معاينة</span>
+              </div>
+
+              <div class="flex flex-col gap-sm text-body-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-text-secondary">الرصيد الممول المتاح حالياً</span>
+                  <span class="font-label text-on-surface tabular-nums" dir="ltr">125,000.00 YER</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-text-secondary">الكمية المختارة</span>
+                  <span id="preview-qty-summary" class="font-label text-on-surface tabular-nums" dir="ltr">50</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-text-secondary">قيمة الإصدار المحجوزة</span>
+                  <span id="preview-total-cost" class="font-label text-on-surface tabular-nums" dir="ltr">12,500.00 YER</span>
+                </div>
+                <div class="flex items-center justify-between pt-sm border-t border-border">
+                  <span class="font-label text-label-md text-on-surface">الرصيد الممول المتبقي بعد الإصدار</span>
+                  <span id="preview-remaining-funded" class="font-title text-title-sm text-on-status-success tabular-nums" dir="ltr">112,500.00 YER</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Masked Code Preview -->
+            <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm" aria-label="معاينة الرموز المقنعة">
+              <div class="flex items-center justify-between">
+                <h3 class="font-title text-title-sm text-on-surface">معاينة الرموز (مقنّعة)</h3>
+                <span class="font-label text-label-sm text-text-muted">تُكشف بعد التأكيد فقط</span>
+              </div>
+
+              <div class="bg-surface-canvas border border-border rounded p-md flex flex-col gap-xs font-label text-label-sm tabular-nums" dir="ltr">
+                <div class="flex justify-between text-on-surface"><span>#01</span><span>WRM-••••-8F2A</span></div>
+                <div class="flex justify-between text-on-surface"><span>#02</span><span>WRM-••••-3C91</span></div>
+                <div class="flex justify-between text-on-surface"><span>#03</span><span>WRM-••••-7D04</span></div>
+                <div class="text-text-muted text-center pt-xs border-t border-border">+ 47 more masked in batch</div>
+              </div>
+            </section>
+
+            <!-- Confirm Once Panel (opens on Review click) -->
+            <div id="confirm-once-panel" class="hidden bg-surface border-2 border-primary rounded-lg p-lg shadow-sm flex flex-col gap-md" data-stitch-element="form">
+              <div class="bg-status-warning border border-border rounded-lg p-md flex flex-col gap-1">
+                <span class="font-label text-label-md text-on-status-warning">تأكيد الإصدار لمرة واحدة (Confirm Once)</span>
+                <span class="font-body text-body-sm text-on-status-warning">سيتم خصم قيمة الدفعة من التمويل المعتمد وإنشاء 50 كرتاً. لا يمكن التراجع عن الدفعة بعد التثبيت.</span>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="issue-mfa-code" class="font-label text-label-md text-on-surface">رمز إعادة التوثيق (MFA) <span class="text-danger">*</span></label>
+                <input id="issue-mfa-code" type="text" required placeholder="6 أرقام" dir="ltr" class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums" disabled>
+              </div>
+
+              <div class="flex items-center justify-between gap-sm">
+                <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>تعديل</button>
+                <button type="submit" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>تأكيد الإصدار نهائياً</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

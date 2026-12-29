@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>سجل وظائف النسخ والاستعادة — الجوال | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm min-w-0">
+        <a aria-label="العودة" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-on-surface shrink-0" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+        <div class="min-w-0">
+          <div class="font-title text-title-sm text-on-surface truncate">سجل وظائف النسخ والاستعادة</div>
+          <div class="font-label text-label-sm text-text-secondary truncate" dir="ltr">2026-12-23 20:52 Asia/Aden</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-xs shrink-0">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <!-- Compact Mobile Filters -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex flex-col gap-1">
+          <label for="m-search" class="font-label text-label-sm text-on-surface">بحث</label>
+          <input id="m-search" type="search" placeholder="معرف الوظيفة أو مرجع السجل..." class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+        </div>
+        <div class="grid grid-cols-2 gap-sm">
+          <div class="flex flex-col gap-1">
+            <label for="m-type" class="font-label text-label-sm text-on-surface">النوع</label>
+            <select id="m-type" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+              <option selected>الكل</option>
+              <option>نسخ محلي</option>
+              <option>مزامنة Drive</option>
+              <option>استعادة</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="m-state" class="font-label text-label-sm text-on-surface">الحالة</label>
+            <select id="m-state" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+              <option selected>الكل</option>
+              <option>محقّق</option>
+              <option>فشل</option>
+              <option>قيد التشغيل</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="inline-flex items-center justify-center gap-xs w-full min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>
+          <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+          <span>تحديث السجل</span>
+        </button>
+      </section>
+
+      <!-- Job Cards -->
+      <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">job-20261223-2042</span>
+          <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">محقّق</span>
+        </div>
+        <div class="text-body-sm text-text-secondary flex flex-col gap-1">
+          <div class="flex justify-between"><span>النوع والوجهة</span><span class="text-on-surface" dir="ltr">staging-isolated-01</span></div>
+          <div class="flex justify-between"><span>الحجم والسلامة</span><span class="tabular-nums text-on-surface" dir="ltr">4,820,114,432 B • SHA-256</span></div>
+          <div class="flex justify-between"><span>مرجع السجل</span><span class="tabular-nums" dir="ltr">log-ref-8841-redacted</span></div>
+        </div>
+        <a class="inline-flex items-center justify-center w-full min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح التفاصيل</a>
+      </article>
+
+      <article class="bg-surface border border-danger rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">job-20261223-2010</span>
+          <span class="inline-flex px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">فشل</span>
+        </div>
+        <div class="text-body-sm text-text-secondary flex flex-col gap-1">
+          <div class="flex justify-between"><span>الوجهة</span><span class="text-on-surface" dir="ltr">Google Drive</span></div>
+          <div class="flex justify-between"><span>السبب</span><span class="text-danger">مهلة رفع خارجي (المحلي محفوظ)</span></div>
+          <div class="flex justify-between"><span>مرجع السجل</span><span class="tabular-nums" dir="ltr">log-ref-8840-redacted</span></div>
+        </div>
+        <div class="flex gap-sm">
+          <a class="inline-flex items-center justify-center flex-1 min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">التفاصيل</a>
+          <a class="inline-flex items-center justify-center flex-1 min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">إعادة محاولة آمنة</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+
+
+</body></html>

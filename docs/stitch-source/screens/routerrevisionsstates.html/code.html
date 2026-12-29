@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إصدارات الإعدادات والانحراف — الحالات | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight" data-design-text-token="title-sm">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr" data-design-text-token="label-sm">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">العودة للوضع الافتراضي</a>
+      </div>
+    </header>
+
+    <main class="flex-1 min-w-0 p-lg lg:p-xl flex flex-col gap-xl max-w-6xl mx-auto w-full">
+      <div class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">حالات شاشة إصدارات الإعدادات والانحراف</h1>
+        <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">عرض الحالات التشغيلية المطلوبة: غير مرصود، تعديل محلي مقصود، تعذر التحليل، التحميل، الفراغ، الخطأ، رفض الصلاحية، والبيانات المتأخرة، مع حالات تنفيذ الاستعادة.</p>
+      </div>
+
+      <!-- 1. Observed Classification Variants -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تعديل محلي مقصود</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm" data-design-text-token="label-sm">مقصود وموثّق</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">تعديل محلي خارج النطاق المدار وموثّق في الملاحظات التشغيلية؛ لا يتم الكتابة فوقه تلقائياً.</p>
+        </div>
+
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">إصدار غير مرصود</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm" data-design-text-token="label-sm">غير مرصود</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">الإصدار المرصود: <span dir="ltr" class="tabular-nums text-on-surface">not observed</span> — لم يكتمل الجلب بعد من الموصل المشترك.</p>
+        </div>
+
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تعذر التحليل</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm" data-design-text-token="label-sm">تنسيق غير مدعوم</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">تعذر تحليل بنية الإعدادات المرصودة (<span dir="ltr">Unsupported Parse</span>)؛ يُرجى مراجعة الحادثة أو النسخة الأصلية.</p>
+        </div>
+      </section>
+
+      <!-- 2. System States: Stale/Offline, Loading, Empty, Error/Retry, Permission Denied -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+        <!-- Stale / Offline -->
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">بيانات قديمة / غير متصل</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm" data-design-text-token="label-sm">متوقف عن الاتصال</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">آخر رصد فعلي عبر الموصل المشترك: <span dir="ltr" class="tabular-nums text-on-surface">2026-12-23 08:10 (Asia/Aden)</span>. البيانات المعروضة قد لا تعكس الحالة الحالية.</p>
+        </div>
+
+        <!-- Permission Denied -->
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">رفض الصلاحية</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm" data-design-text-token="label-sm">غير مصرح</span>
+          </div>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">ليس لديك صلاحية تنفيذ استعادة الإصدارات أو تجهيز خطط المعالجة لهذا الجهاز.</p>
+        </div>
+
+        <!-- Loading -->
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">جاري التحميل</h2>
+          <div class="flex flex-col gap-xs">
+            <div class="h-4 w-3/4 rounded bg-surface-canvas border border-border"></div>
+            <div class="h-4 w-1/2 rounded bg-surface-canvas border border-border"></div>
+          </div>
+          <span class="font-label text-label-sm text-text-muted" data-design-text-token="label-sm">جاري جلب سجل الإصدارات والفروقات المنقّحة...</span>
+        </div>
+
+        <!-- Empty -->
+        <div class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-sm">
+          <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">حالة الفراغ (لا توجد إصدارات)</h2>
+          <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">لم تُسجل أي إصدارات معتمدة لهذا الجهاز بعد؛ يمكنك البدء بتجهيز خطة إعداد جديدة.</p>
+        </div>
+      </section>
+
+      <!-- 3. Error & Retry + Server Mutation States -->
+      <section class="bg-surface border border-border rounded-lg shadow-sm p-lg flex flex-col gap-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-md pb-md border-b border-border">
+          <div class="flex flex-col gap-1">
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">تعذر جلب الفروقات من الموصل المشترك</h2>
+            <p class="font-body text-body-sm text-text-secondary" data-design-text-token="body-sm">انتهت مهلة الاستجابة أثناء مقارنة البصمة؛ لم يتم تعديل أي إعداد على الجهاز.</p>
+          </div>
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded border border-border-strong bg-surface text-on-surface font-label text-label-md shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>إعادة المحاولة</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <div class="p-md rounded-lg bg-status-info border border-border flex flex-col gap-1">
+            <span class="font-label text-label-md text-on-status-info" data-design-text-token="label-md">قيد الانتظار (Pending)</span>
+            <span class="font-body text-body-sm text-on-status-info" data-design-text-token="body-sm">بانتظار فحص النسخة الأصلية و Preflight.</span>
+          </div>
+          <div class="p-md rounded-lg bg-status-danger border border-border flex flex-col gap-1">
+            <span class="font-label text-label-md text-on-status-danger" data-design-text-token="label-md">فشل التحقق (Failed)</span>
+            <span class="font-body text-body-sm text-on-status-danger" data-design-text-token="body-sm">فشل فحص ما قبل التنفيذ؛ تم إلغاء الاستعادة.</span>
+          </div>
+          <div class="p-md rounded-lg bg-status-success border border-border flex flex-col gap-1">
+            <span class="font-label text-label-md text-on-status-success" data-design-text-token="label-md">تم التحقق (Verified)</span>
+            <span class="font-body text-body-sm text-on-status-success" data-design-text-token="body-sm">تطابق الإصدار المرصود مع المطلوب بعد رد الخادم.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

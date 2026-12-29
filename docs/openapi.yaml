@@ -1,0 +1,5120 @@
+openapi: 3.1.0
+info:
+  title: Wi-Fi Roam (تجوال واي فاي) API
+  version: 2.3.0-audited
+  description: >-
+    Authoritative REST API contract for Wi-Fi Roam (Phases 00-29), synchronized
+    directly against the verified Laravel /api/v1 route table. Enforces
+    OD-20261220 (ADR-008..013), OD-20261220-HOTSPOT (LP-01..07),
+    server-side RBAC, tenant isolation, no ordinary customer refund endpoint,
+    and no external payment checkout or payment capture. Internal wallet purchases and reviewed funding requests follow OD-20261225-CUSTOMER-ACCESS.
+servers:
+  - url: /
+    description: Current deployment host
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: SanctumToken
+  schemas:
+    ApiSuccessEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+        meta:
+          type: object
+          properties:
+            request_id:
+              type: string
+            timestamp_utc:
+              type: string
+              format: date-time
+paths:
+  /api/v1/admin/accounting-periods:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "adminPeriods (GET /api/v1/admin/accounting-periods)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/accounting-periods/open:
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "openPeriod (POST /api/v1/admin/accounting-periods/open)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/accounting/diagnostics:
+    get:
+      tags:
+        - "Roaming Sessions & Accounting"
+      summary: "adminDiagnostics (GET /api/v1/admin/accounting/diagnostics)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/archives:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "adminArchives (GET /api/v1/admin/archives)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/archives/{archiveId}:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "adminArchiveShow (GET /api/v1/admin/archives/{archiveId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: archiveId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/archives/{archiveId}/verify:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "verifyArchive (GET /api/v1/admin/archives/{archiveId}/verify)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: archiveId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/binlogs/ship:
+    post:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "shipBinlog (POST /api/v1/admin/backups/binlogs/ship)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/google-drive/disconnect:
+    post:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "disconnectGoogleDrive (POST /api/v1/admin/backups/google-drive/disconnect)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/google-drive/oauth/complete:
+    post:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "completeGoogleDriveOAuth (POST /api/v1/admin/backups/google-drive/oauth/complete)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/google-drive/oauth/initiate:
+    post:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "initiateGoogleDriveOAuth (POST /api/v1/admin/backups/google-drive/oauth/initiate)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/google-drive/quota/refresh:
+    post:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "refreshGoogleDriveQuota (POST /api/v1/admin/backups/google-drive/quota/refresh)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/policy:
+    put:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "updatePolicy (PUT /api/v1/admin/backups/policy)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/snapshots:
+    post:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "triggerBackup (POST /api/v1/admin/backups/snapshots)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/snapshots/{snapshotId}/recovery-drill:
+    post:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "runRecoveryDrill (POST /api/v1/admin/backups/snapshots/{snapshotId}/recovery-drill)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: snapshotId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/snapshots/{snapshotId}/verify:
+    post:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "verifySnapshot (POST /api/v1/admin/backups/snapshots/{snapshotId}/verify)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: snapshotId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/backups/status:
+    get:
+      tags:
+        - "Backup & Recovery (ADR-013)"
+      summary: "status (GET /api/v1/admin/backups/status)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/billing/entitlements:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "adminEntitlements (GET /api/v1/admin/billing/entitlements)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/billing/entitlements/{entitlementId}/hold:
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "placeAnomalyHold (POST /api/v1/admin/billing/entitlements/{entitlementId}/hold)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entitlementId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/billing/holds:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "adminHolds (GET /api/v1/admin/billing/holds)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/billing/holds/{holdId}/correct:
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "correctAnomalyHold (POST /api/v1/admin/billing/holds/{holdId}/correct)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: holdId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/billing/holds/{holdId}/release:
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "releaseAnomalyHold (POST /api/v1/admin/billing/holds/{holdId}/release)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: holdId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/billing/reconciliation:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "adminReconciliation (GET /api/v1/admin/billing/reconciliation)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/billing/tariffs:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "adminTariffs (GET /api/v1/admin/billing/tariffs)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "publishTariff (POST /api/v1/admin/billing/tariffs)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/ledger/accounts:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "accounts (GET /api/v1/admin/ledger/accounts)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/ledger/entries:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "entries (GET /api/v1/admin/ledger/entries)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/ledger/entries/{entryId}:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "showEntry (GET /api/v1/admin/ledger/entries/{entryId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/ledger/entries/{entryId}/adjust:
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "adjustEntry (POST /api/v1/admin/ledger/entries/{entryId}/adjust)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/ledger/entries/{entryId}/reverse:
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "reverseEntry (POST /api/v1/admin/ledger/entries/{entryId}/reverse)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/ledger/independent-reconciliation:
+    get:
+      summary: "independentReconciliation (GET /api/v1/admin/ledger/independent-reconciliation)"
+      tags:
+      - Financial Ledger
+      security:
+      - sanctumBearer: []
+      responses:
+        '200':
+          description: Independent financial ledger and lifecycle reconciliation report
+        '403':
+          description: Forbidden
+  /api/v1/admin/ledger/trial-balance:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "trialBalance (GET /api/v1/admin/ledger/trial-balance)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/login-pages:
+    get:
+      tags:
+        - "HotSpot Login Page Management (LP-01..07)"
+      summary: "overview (GET /api/v1/admin/login-pages)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/login-pages/designs:
+    post:
+      tags:
+        - "HotSpot Login Page Management (LP-01..07)"
+      summary: "saveDesignDraft (POST /api/v1/admin/login-pages/designs)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/login-pages/designs/{designId}/approve:
+    post:
+      tags:
+        - "HotSpot Login Page Management (LP-01..07)"
+      summary: "approveRelease (POST /api/v1/admin/login-pages/designs/{designId}/approve)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: designId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/login-pages/profiles/qualify:
+    post:
+      tags:
+        - "HotSpot Login Page Management (LP-01..07)"
+      summary: "qualifyProfile (POST /api/v1/admin/login-pages/profiles/qualify)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/login-pages/profiles/{profileId}/operations:
+    post:
+      tags:
+        - "HotSpot Login Page Management (LP-01..07)"
+      summary: "executeOperation (POST /api/v1/admin/login-pages/profiles/{profileId}/operations)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/login-pages/profiles/{profileId}/preview:
+    post:
+      tags:
+        - "HotSpot Login Page Management (LP-01..07)"
+      summary: "previewProfile (POST /api/v1/admin/login-pages/profiles/{profileId}/preview)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/login-pages/publish-batch:
+    post:
+      tags:
+        - "HotSpot Login Page Management (LP-01..07)"
+      summary: "publishBatch (POST /api/v1/admin/login-pages/publish-batch)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/maintenance/audit:
+    post:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "recordMaintenanceAction (POST /api/v1/admin/maintenance/audit)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/monitoring/health:
+    get:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "deepHealth (GET /api/v1/admin/monitoring/health)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/monitoring/metrics:
+    get:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "metrics (GET /api/v1/admin/monitoring/metrics)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/monitoring/metrics/prometheus:
+    get:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "prometheus (GET /api/v1/admin/monitoring/metrics/prometheus)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/networks:
+    post:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "storeNetwork (POST /api/v1/admin/networks)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/networks/{networkId}:
+    patch:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "updateNetwork (PATCH /api/v1/admin/networks/{networkId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: networkId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/notifications/dispatch:
+    post:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "adminDispatchNotification (POST /api/v1/admin/notifications/dispatch)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/notifications/evaluate-alerts:
+    post:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "adminEvaluateVoucherAlerts (POST /api/v1/admin/notifications/evaluate-alerts)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/notifications/{notificationId}/retry:
+    post:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "adminRetryNotification (POST /api/v1/admin/notifications/{notificationId}/retry)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/packages:
+    get:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "indexPackages (GET /api/v1/admin/packages)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "storePackage (POST /api/v1/admin/packages)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/packages/{packageId}:
+    patch:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "updatePackageStatus (PATCH /api/v1/admin/packages/{packageId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/packages/{packageId}/versions:
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "publishPackageVersion (POST /api/v1/admin/packages/{packageId}/versions)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/partners:
+    get:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "indexPartners (GET /api/v1/admin/partners)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    post:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "storePartner (POST /api/v1/admin/partners)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/partners/{partnerId}:
+    patch:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "updatePartner (PATCH /api/v1/admin/partners/{partnerId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: partnerId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/rewards/campaigns:
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "createRewardCampaign (POST /api/v1/admin/rewards/campaigns)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/rewards/campaigns/{campaignId}/issue:
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "issueCampaignReward (POST /api/v1/admin/rewards/campaigns/{campaignId}/issue)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: campaignId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/roles:
+    get:
+      tags:
+        - "Identity & RBAC"
+      summary: "indexRoles (GET /api/v1/admin/roles)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/routers:
+    get:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "indexRouters (GET /api/v1/admin/routers)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    post:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "storeRouter (POST /api/v1/admin/routers)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/routers/{routerId}:
+    patch:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "updateRouter (PATCH /api/v1/admin/routers/{routerId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: routerId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/routers/{routerId}/connector-script:
+    get:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: Redacted connector preview only
+      description: Secret delivery and IPsec identity material are not accepted in the query string. Use the protected POST JSON operation.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: routerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    post:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: Generate protected RouterOS connector script
+      description: Explicit authenticated secret delivery; request sensitive inputs only in JSON, never in URLs. Response is private and non-cacheable. Configuration readiness does not prove physical device qualification.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: routerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                include_secret:
+                  type: boolean
+                  default: false
+                hotspot_profile_name:
+                  type: string
+                  maxLength: 128
+                vpn_endpoint_host:
+                  type: string
+                  maxLength: 191
+                vpn_server_public_key:
+                  type: string
+                  maxLength: 128
+                ipsec_identity_ref:
+                  type: string
+                  maxLength: 128
+                  writeOnly: true
+      responses:
+        '200':
+          description: Generated connector script, with redacted secrets unless explicitly requested
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden
+        '404':
+          description: Router not found
+        '409':
+          description: Router revoked
+        '422':
+          description: Unsupported connector or invalid input
+  /api/v1/admin/routers/{routerId}/credentials/revoke:
+    post:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "revokeRouterCredentials (POST /api/v1/admin/routers/{routerId}/credentials/revoke)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: routerId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/routers/{routerId}/credentials/rotate:
+    post:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "rotateRouterCredentials (POST /api/v1/admin/routers/{routerId}/credentials/rotate)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: routerId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/routers/{routerId}/diagnostics:
+    get:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "routerDiagnostics (GET /api/v1/admin/routers/{routerId}/diagnostics)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: routerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/routers/{routerId}/heartbeat:
+    post:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "recordRouterHeartbeat (POST /api/v1/admin/routers/{routerId}/heartbeat)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: routerId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/routers/{routerId}/login-page:
+    get:
+      tags:
+        - "HotSpot Login Page Management (LP-01..07)"
+      summary: "routerDetailProfiles (GET /api/v1/admin/routers/{routerId}/login-page)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: routerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sales/agents:
+    get:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "adminAgents (GET /api/v1/admin/sales/agents)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "registerAgent (POST /api/v1/admin/sales/agents)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sales/agents/{agentId}/allocations:
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "allocateBatch (POST /api/v1/admin/sales/agents/{agentId}/allocations)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sales/agents/{agentId}/commission-rules:
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "publishCommissionRule (POST /api/v1/admin/sales/agents/{agentId}/commission-rules)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sales/agents/{agentId}/status:
+    patch:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "updateAgentStatus (PATCH /api/v1/admin/sales/agents/{agentId}/status)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sales/report:
+    get:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "adminReport (GET /api/v1/admin/sales/report)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sales/vouchers/{voucherId}/cancel:
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "cancelVoucher (POST /api/v1/admin/sales/vouchers/{voucherId}/cancel)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: voucherId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sessions:
+    get:
+      tags:
+        - "Roaming Sessions & Accounting"
+      summary: "adminSessions (GET /api/v1/admin/sessions)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sessions/stats:
+    get:
+      tags:
+        - "Roaming Sessions & Accounting"
+      summary: "adminSessionStats (GET /api/v1/admin/sessions/stats)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sessions/{sessionId}/cross-month-attribution:
+    get:
+      tags:
+        - "Roaming Sessions & Accounting"
+      summary: "sessionCrossMonthAttribution (GET /api/v1/admin/sessions/{sessionId}/cross-month-attribution)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sessions/{sessionId}/disconnect:
+    post:
+      tags:
+        - "Roaming Sessions & Accounting"
+      summary: "adminDisconnect (POST /api/v1/admin/sessions/{sessionId}/disconnect)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/sessions/{sessionId}/reconcile:
+    post:
+      tags:
+        - "Roaming Sessions & Accounting"
+      summary: "adminReconcile (POST /api/v1/admin/sessions/{sessionId}/reconcile)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/statements/{statementId}/adjustments:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "statementAdjustments (GET /api/v1/admin/statements/{statementId}/adjustments)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: statementId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "postAdjustment (POST /api/v1/admin/statements/{statementId}/adjustments)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: statementId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '409':
+          description: Adjustment idempotency key conflicts with a different payload
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/statements/{statementId}/payable:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "statementPayable (GET /api/v1/admin/statements/{statementId}/payable)"
+      description: Returns reconciled_snapshot_hash, explicit network allocation projections, unallocated_legacy_paid_amount and network_allocation_review_required. Unknown remaining network amounts are null, never guessed.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: statementId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/statements/{statementId}/payments:
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: Record an explicitly allocated payment
+      description: Administrative record of external settlement only; no automatic transfer. All new payments require exact allocations to eligible statement networks. Legacy unallocated payments remain unallocated; ambiguous balances require review, not estimation.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: statementId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, payment_reference, idempotency_key, network_allocations]
+              properties:
+                amount:
+                  type: string
+                  pattern: '^\d{1,14}(\.\d{1,4})?$'
+                  description: Positive decimal; must exactly equal the sum of network allocations.
+                payment_reference:
+                  type: string
+                  maxLength: 128
+                idempotency_key:
+                  type: string
+                  maxLength: 128
+                payment_source:
+                  type: string
+                  maxLength: 64
+                  default: BANK_TRANSFER
+                approval_notes:
+                  type: string
+                  maxLength: 1000
+                paid_at_utc:
+                  type: string
+                  format: date-time
+                allow_open_period_allocation:
+                  type: boolean
+                  default: false
+                expected_snapshot_hash:
+                  type: string
+                  minLength: 64
+                  maxLength: 64
+                network_allocations:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  description: Each eligible network may appear once. Allocation amount must be positive and within its verified outstanding capacity.
+                  items:
+                    type: object
+                    required: [network_id, amount]
+                    properties:
+                      network_id:
+                        type: integer
+                        minimum: 1
+                      amount:
+                        type: string
+                        pattern: '^\d{1,14}(\.\d{1,4})?$'
+      responses:
+        '201':
+          description: Payment recorded atomically with exact network allocations and refreshed payable summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — finance role required
+        '422':
+          description: Allocation mismatch, ineligible network, ambiguous legacy balance, stale snapshot or other validation/domain violation
+  /api/v1/admin/statements/{statementId}/transition:
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "transition (POST /api/v1/admin/statements/{statementId}/transition)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: statementId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/system/updates/apply:
+    post:
+      tags:
+        - "System Updater & Rollback"
+      summary: "applyUpdate (POST /api/v1/admin/system/updates/apply)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/system/updates/reconcile-release-hold:
+    post:
+      tags:
+        - "System Updater & Rollback"
+      summary: "reconcileAndReleaseHold (POST /api/v1/admin/system/updates/reconcile-release-hold)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/system/updates/rollback:
+    post:
+      tags:
+        - "System Updater & Rollback"
+      summary: "rollbackOrRecover (POST /api/v1/admin/system/updates/rollback)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/system/updates/status:
+    get:
+      tags:
+        - "System Updater & Rollback"
+      summary: "status (GET /api/v1/admin/system/updates/status)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/recovery-reviews/{reference}:
+    parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: ["Auth & Identity"]
+      summary: Locate an administrative recovery review by reference
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Review metadata for an MFA-enabled super administrator; no secret or digest
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '401':
+          description: Authentication required
+        '403':
+          description: MFA-enabled super administrator required
+        '404':
+          description: Review not found
+        '429':
+          description: Rate limit exceeded
+    post:
+      tags: ["Auth & Identity"]
+      summary: Approve or reject a pending ownership review
+      description: The server requires the reviewer role, current password and TOTP. The evidence reference records independent proof-of-ownership review and is not proof by itself.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, evidence_reference, current_password, totp_code]
+              properties:
+                decision:
+                  type: string
+                  enum: [APPROVED, REJECTED]
+                evidence_reference:
+                  type: string
+                  maxLength: 100
+                current_password:
+                  type: string
+                  format: password
+                  maxLength: 128
+                totp_code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+      responses:
+        '200':
+          description: Review decision recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '401':
+          description: Authentication required
+        '403':
+          description: MFA-enabled super administrator required
+        '422':
+          description: Invalid review, identity, eligibility or reauthentication
+        '429':
+          description: Rate limit exceeded
+  /api/v1/admin/users:
+    get:
+      tags:
+        - "Identity & RBAC"
+      summary: "indexUsers (GET /api/v1/admin/users)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    post:
+      tags:
+        - "Identity & RBAC"
+      summary: "storeUser (POST /api/v1/admin/users)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, role_slug]
+              properties:
+                name:
+                  type: string
+                username:
+                  type: string
+                  pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$'
+                  description: Required by the web form and when the username rollout gate is enabled.
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                role_slug:
+                  type: string
+                partner_id:
+                  type: integer
+                status:
+                  type: string
+                  enum: [ACTIVE, SUSPENDED]
+      responses:
+        '201':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '409':
+          description: Duplicate username or email conflict
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/users/{userId}:
+    patch:
+      tags:
+        - "Identity & RBAC"
+      summary: "updateUser (PATCH /api/v1/admin/users/{userId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/voucher-batches:
+    get:
+      tags:
+        - "General"
+      summary: "indexVoucherBatches (GET /api/v1/admin/voucher-batches)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    post:
+      tags:
+        - "General"
+      summary: "storeVoucherBatch (POST /api/v1/admin/voucher-batches)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/vouchers:
+    get:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "indexVouchers (GET /api/v1/admin/vouchers)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/vouchers/{voucherId}/status:
+    patch:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "transitionVoucherStatus (PATCH /api/v1/admin/vouchers/{voucherId}/status)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: voucherId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/agent/sales/orders:
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "recordAgentSale (POST /api/v1/agent/sales/orders)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/agent/sales/overview:
+    get:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "agentOverview (GET /api/v1/agent/sales/overview)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/auth/login:
+    post:
+      tags:
+        - "Auth & Identity"
+      summary: "login (POST /api/v1/auth/login)"
+      description: The response contains server-derived user.identity_readiness when the staged gate is enabled; the token remains subject to protected API middleware.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Legacy accounts without a username only.
+                username:
+                  type: string
+                  pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$'
+                new_username:
+                  type: string
+                  pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$'
+                  description: Legacy username assignment; rollout disabled by default.
+                password:
+                  type: string
+                  format: password
+                totp_code:
+                  type: string
+              oneOf:
+                - required: [email]
+                  not:
+                    required: [username]
+                - required: [username]
+                  not:
+                    anyOf:
+                      - required: [email]
+                      - required: [new_username]
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '401':
+          description: Invalid credentials or MFA code
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - "Auth & Identity"
+      summary: "logout (POST /api/v1/auth/logout)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/auth/email/verification/request:
+    post:
+      tags: ["Auth & Identity"]
+      summary: Request verification of the authenticated account email
+      security:
+        - bearerAuth: []
+      responses:
+        '202':
+          description: SMTP accepted the verification message
+        '422':
+          description: Email already verified or absent
+        '503':
+          description: Secure email delivery unavailable
+  /api/v1/auth/email/verification/confirm:
+    post:
+      tags: ["Auth & Identity"]
+      summary: Confirm ownership of the authenticated account email
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  pattern: '^[0-9a-f]{64}$'
+      responses:
+        '200':
+          description: Email verified
+        '422':
+          description: Invalid, expired or consumed token
+  /api/v1/auth/me:
+    get:
+      tags:
+        - "Auth & Identity"
+      summary: "me (GET /api/v1/auth/me)"
+      description: Returns current server-derived identity_readiness, including email_required, terms_required and terms_version_id.
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/auth/mfa/confirm:
+    post:
+      tags:
+        - "Auth & Identity"
+      summary: "confirmMfa (POST /api/v1/auth/mfa/confirm)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/auth/mfa/enroll:
+    post:
+      tags:
+        - "Auth & Identity"
+      summary: "enrollMfa (POST /api/v1/auth/mfa/enroll)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/auth/password:
+    post:
+      tags:
+        - "Auth & Identity"
+      summary: "changePassword (POST /api/v1/auth/password)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/auth/legal/accept:
+    post:
+      tags: ["Auth & Identity"]
+      summary: Record the authenticated customer or partner's acceptance of current published terms
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [terms_version_id, accepted_terms]
+              properties:
+                terms_version_id:
+                  type: integer
+                  minimum: 1
+                accepted_terms:
+                  type: boolean
+                  const: true
+      responses:
+        '200':
+          description: Accepted current version and current server readiness
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Role or account denied
+        '409':
+          description: Published version changed or unavailable
+        '422':
+          description: Invalid consent fields
+        '429':
+          description: Too many requests
+  /api/v1/auth/recovery/request:
+    post:
+      tags:
+        - "Auth & Identity"
+      summary: "requestRecovery (POST /api/v1/auth/recovery/request)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/auth/recovery/reset:
+    post:
+      tags:
+        - "Auth & Identity"
+      summary: "resetPassword (POST /api/v1/auth/recovery/reset)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/auth/recovery/review/request:
+    post:
+      tags: ["Auth & Identity"]
+      summary: Request administrative ownership review
+      description: Returns a neutral reference whether or not the account is eligible. The claimant retains their private secret; the server validates and stores only its digest.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, claim_digest]
+              properties:
+                identifier:
+                  type: string
+                  maxLength: 190
+                claim_digest:
+                  type: string
+                  pattern: '^[0-9a-f]{64}$'
+      responses:
+        '202':
+          description: Neutral acceptance, not proof of account existence or review approval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '422':
+          description: Invalid request fields
+        '429':
+          description: Rate limit exceeded
+  /api/v1/auth/recovery/review/reset:
+    post:
+      tags: ["Auth & Identity"]
+      summary: Consume an approved recovery review and rotate password
+      description: Server checks the approval, identity, expiry and claimant secret atomically, then revokes existing sessions without disabling MFA.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference, token, new_password]
+              properties:
+                reference:
+                  type: string
+                  format: uuid
+                token:
+                  type: string
+                  format: password
+                  pattern: '^[0-9a-f]{64}$'
+                new_password:
+                  type: string
+                  format: password
+                  minLength: 12
+                  maxLength: 128
+      responses:
+        '200':
+          description: Password reset and sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '422':
+          description: Invalid, unapproved, expired or consumed recovery credential
+        '429':
+          description: Rate limit exceeded
+  /api/v1/customer/vouchers:
+    get:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "listBoundVouchers (GET /api/v1/customer/vouchers)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/customer/vouchers/bind:
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "bindVoucher (POST /api/v1/customer/vouchers/bind)"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/exports/jobs/{jobUuid}:
+    get:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "showExportJobStatus (GET /api/v1/exports/jobs/{jobUuid})"
+      security: []
+      parameters:
+        - name: jobUuid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/exports/jobs/{jobUuid}/download:
+    get:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "downloadExport (GET /api/v1/exports/jobs/{jobUuid}/download)"
+      security: []
+      parameters:
+        - name: jobUuid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/exports/reports/{reportType}:
+    post:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "exportReport (POST /api/v1/exports/reports/{reportType})"
+      security: []
+      parameters:
+        - name: reportType
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/exports/reports/{reportType}/async:
+    post:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "enqueueAsyncReport (POST /api/v1/exports/reports/{reportType}/async)"
+      security: []
+      parameters:
+        - name: reportType
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/exports/statements:
+    post:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "exportStatements (POST /api/v1/exports/statements)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/health:
+    get:
+      tags:
+        - "Health"
+      summary: "health (GET /api/v1/health)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/health/live:
+    get:
+      tags:
+        - "Health"
+      summary: "live (GET /api/v1/health/live)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/health/ready:
+    get:
+      tags:
+        - "Health"
+      summary: "ready (GET /api/v1/health/ready)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/notifications:
+    get:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "listNotifications (GET /api/v1/notifications)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/notifications/rules:
+    get:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "listAlertRules (GET /api/v1/notifications/rules)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+    put:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "upsertAlertRule (PUT /api/v1/notifications/rules)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/notifications/{notificationId}/read:
+    post:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "markNotificationRead (POST /api/v1/notifications/{notificationId}/read)"
+      security: []
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/operations/anomalies:
+    get:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "anomalyVisibility (GET /api/v1/operations/anomalies)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/accounting/metrics:
+    get:
+      tags:
+        - "Roaming Sessions & Accounting"
+      summary: "partnerMetrics (GET /api/v1/partner/accounting/metrics)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/archives:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "partnerArchives (GET /api/v1/partner/archives)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/archives/{archiveId}:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "partnerArchiveShow (GET /api/v1/partner/archives/{archiveId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: archiveId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/billing/entitlements:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "partnerEntitlements (GET /api/v1/partner/billing/entitlements)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/login-pages/status:
+    get:
+      tags:
+        - "HotSpot Login Page Management (LP-01..07)"
+      summary: "partnerStatus (GET /api/v1/partner/login-pages/status)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/networks:
+    get:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "partnerNetworks (GET /api/v1/partner/networks)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/networks/{networkId}:
+    get:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "partnerNetworkShow (GET /api/v1/partner/networks/{networkId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: networkId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/routers:
+    get:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "partnerRouters (GET /api/v1/partner/routers)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/sessions:
+    get:
+      tags:
+        - "Roaming Sessions & Accounting"
+      summary: "partnerSessions (GET /api/v1/partner/sessions)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/sessions/stats:
+    get:
+      tags:
+        - "Roaming Sessions & Accounting"
+      summary: "partnerSessionStats (GET /api/v1/partner/sessions/stats)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/statements:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "partnerStatements (GET /api/v1/partner/statements)"
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/statements/{statementId}:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "partnerStatementShow (GET /api/v1/partner/statements/{statementId})"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: statementId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partner/statements/{statementId}/payments:
+    get:
+      tags:
+        - "Finance, Billing & Settlement"
+      summary: "partnerStatementPayments (GET /api/v1/partner/statements/{statementId}/payments)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: statementId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/partners/{partnerId}/summary:
+    get:
+      tags:
+        - "Partners, Networks & Routers"
+      summary: "summary (GET /api/v1/partners/{partnerId}/summary)"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: partnerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/public/discovery:
+    get:
+      tags:
+        - "Public & Guest"
+      summary: "publicDiscovery (GET /api/v1/public/discovery)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/public/vouchers/status:
+    post:
+      tags:
+        - "Public & Guest"
+      summary: "status (POST /api/v1/public/vouchers/status)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/reports/{reportType}:
+    get:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "showReport (GET /api/v1/reports/{reportType})"
+      security: []
+      parameters:
+        - name: reportType
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/vouchers/print:
+    post:
+      tags:
+        - "Packages, Vouchers & External Sales"
+      summary: "printVouchers (POST /api/v1/vouchers/print)"
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope (ApiResponse::ok)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/voucher-stock:
+    get:
+      tags:
+      - Vouchers
+      - Finance
+      summary: List commercial voucher stock batches and lifecycle counters (OD-20261221-STOCK-FUNDING)
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Logical server commercial stock counts and funding approval status (secrets excluded)
+        '403':
+          description: Forbidden
+  /api/v1/admin/voucher-batches/{batchId}/customer-purchase-approval:
+    post:
+      tags:
+      - Vouchers
+      - Finance
+      summary: Approve eligible unallocated GENERATED commercial vouchers in a batch for customer wallet FIFO purchasing
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                available_at_utc:
+                  type: string
+                  format: date-time
+                  nullable: true
+      responses:
+        '200':
+          description: Batch approved for customer purchasing inventory
+        '403':
+          description: Finance administration role required
+        '404':
+          description: Voucher batch not found
+        '422':
+          description: Batch ineligible for customer purchasing approval
+  /api/v1/admin/voucher-batches/{batchId}/funding-approval:
+    post:
+      tags:
+      - Vouchers
+      - Finance
+      summary: Atomically approve external stock funding for a pristine GENERATED voucher batch (OD-20261221-STOCK-FUNDING)
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - external_reference
+              - total_amount
+              properties:
+                external_reference:
+                  type: string
+                  maxLength: 128
+                total_amount:
+                  type: string
+      responses:
+        '200':
+          description: Batch funding approved atomically with balanced cash/deferred voucher liability journal
+        '409':
+          description: Conflicting request, duplicate reference, or incompatible tariff coverage
+        '422':
+          description: Validation error
+  /api/internal/radius/authorize:
+    post:
+      tags:
+      - RadiusGateway
+      summary: Internal FreeRADIUS rlm_rest synchronous authorization hook (loopback + X-Radius-Internal-Token)
+      responses:
+        '200':
+          description: 'RADIUS ACCEPT reply attributes (including Acct-Interim-Interval: 300)'
+        '401':
+          description: RADIUS REJECT or invalid internal token
+        '422':
+          description: Missing required RADIUS attributes
+  /api/internal/radius/accounting:
+    post:
+      tags:
+      - RadiusGateway
+      summary: Internal FreeRADIUS rlm_rest accounting ingestion hook (Start / Interim-Update / Stop / Accounting-On / Accounting-Off)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event_timestamp_epoch:
+                  description: NAS Event-Timestamp in Unix seconds (optional; absent is not a boot identity)
+                  type: string
+                acct_delay_time:
+                  description: NAS Acct-Delay-Time in seconds (optional, not part of dedup identity)
+                  type: string
+      responses:
+        '200':
+          description: Accounting packet accepted, deduplicated, or durably quarantined without quota mutation
+        '422':
+          description: Malformed accounting packet
+        '503':
+          description: Accounting ingestion temporarily unavailable
+  /api/internal/radius/disconnect-result:
+    post:
+      tags:
+      - RadiusGateway
+      summary: Internal RFC 5176 CoA/Disconnect-Request result callback (ACK / NAK / TIMEOUT)
+      responses:
+        '200':
+          description: Disconnect result recorded
+        '401':
+          description: Invalid internal token
+
+  /api/v1/admin/legal:
+    get:
+      summary: "legalIndex (GET /api/v1/admin/legal)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    post:
+      summary: "legalCreate (POST /api/v1/admin/legal)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/legal/{versionId}/publish:
+    parameters:
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "legalPublish (POST /api/v1/admin/legal/{versionId}/publish)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/partner-applications:
+    get:
+      summary: "applications (GET /api/v1/admin/partner-applications)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/partner-applications/{applicationId}/review:
+    parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "applicationReview (POST /api/v1/admin/partner-applications/{applicationId}/review)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/sales-locations:
+    get:
+      summary: "locations (GET /api/v1/admin/sales-locations)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    post:
+      summary: "locationCreate (POST /api/v1/admin/sales-locations)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/sales-locations/{locationId}:
+    parameters:
+      - name: locationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      summary: "locationUpdate (PATCH /api/v1/admin/sales-locations/{locationId})"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/partner/change-requests:
+    get:
+      summary: "partnerIndex (GET /api/v1/partner/change-requests)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    post:
+      summary: "submit (POST /api/v1/partner/change-requests)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/change-requests:
+    get:
+      summary: "adminIndex (GET /api/v1/admin/change-requests)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/change-requests/{changeId}/review:
+    parameters:
+      - name: changeId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "review (POST /api/v1/admin/change-requests/{changeId}/review)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/legal:
+    get:
+      summary: "legal (GET /api/v1/public/legal)"
+      description: Returns the current published legal version and the server identity_gate_enabled setting.
+      security: []
+      responses:
+        '200':
+          description: Success envelope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/partner-applications:
+    post:
+      summary: "apply (POST /api/v1/public/partner-applications)"
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/partner-applications/verify:
+    post:
+      summary: "verify (POST /api/v1/public/partner-applications/verify)"
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/partner-applications/status:
+    post:
+      summary: "status (POST /api/v1/public/partner-applications/status)"
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/public/sales-locations:
+    get:
+      summary: "locations (GET /api/v1/public/sales-locations)"
+      security: []
+      responses:
+        '200':
+          description: Success envelope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/partner/profile:
+    get:
+      summary: "profile (GET /api/v1/partner/profile)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/partner/tariffs-and-commissions:
+    get:
+      summary: "tariffs (GET /api/v1/partner/tariffs-and-commissions)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/partner/support-tickets:
+    get:
+      summary: "index (GET /api/v1/partner/support-tickets)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    post:
+      summary: "store (POST /api/v1/partner/support-tickets)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/support-tickets:
+    get:
+      summary: "adminIndex (GET /api/v1/admin/support-tickets)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/support-tickets/{ticketId}:
+    parameters:
+      - name: ticketId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      summary: "review (PATCH /api/v1/admin/support-tickets/{ticketId})"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/routers/{routerId}/configuration-review:
+    parameters:
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      summary: "show (GET /api/v1/admin/routers/{routerId}/configuration-review)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/routers/{routerId}/configuration-revisions:
+    parameters:
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "capture (POST /api/v1/admin/routers/{routerId}/configuration-revisions)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/routers/{routerId}/recovery-reviews:
+    parameters:
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "requestReview (POST /api/v1/admin/routers/{routerId}/recovery-reviews)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/routers/{routerId}/recovery-reviews/{reviewId}:
+    parameters:
+      - name: routerId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: reviewId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      summary: "review (POST /api/v1/admin/routers/{routerId}/recovery-reviews/{reviewId})"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '201':
+          description: Record created
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/hotspot/catalog:
+    get:
+      summary: "download (GET /api/v1/admin/hotspot/catalog)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/settings:
+    get:
+      summary: "show (GET /api/v1/admin/settings)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    put:
+      summary: "update (PUT /api/v1/admin/settings)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/display-preferences:
+    get:
+      summary: "displayPreferences (GET /api/v1/admin/display-preferences)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+    put:
+      summary: "saveDisplayPreferences (PUT /api/v1/admin/display-preferences)"
+      security: 
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/audit-logs:
+    get:
+      summary: "index (GET /api/v1/admin/audit-logs)"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+
+  /api/v1/admin/audit-logs/{eventId}:
+    parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      summary: "show (GET /api/v1/admin/audit-logs/{eventId})"
+      security: 
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Success envelope
+        '403':
+          description: Forbidden by role or tenant scope
+        '422':
+          description: Validation or domain rule violation
+  /api/v1/admin/settlement-payments/{paymentId}/status:
+    post:
+      summary: Transition settlement payment lifecycle status (PENDING, EXECUTED, MATCHED, FAILED, CANCELLED, REVERSED)
+      tags: [Settlement]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Settlement payment status updated with immutable ledger and audit trail
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '422':
+          description: Invalid transition or missing reversal reason
+  /api/v1/public/packages:
+    get:
+      summary: Read approved currently effective package information (no checkout)
+      security: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+      responses:
+        '200':
+          description: Paginated published package data; purchase_enabled is false
+        '422':
+          description: Invalid query
+  /api/v1/public/branding:
+    get:
+      summary: Read active published branding manifest, resolved asset URLs, ETag, and screen background policy
+      tags: [Branding]
+      security: []
+      responses:
+        '200':
+          description: Active branding manifest with cache revision and screen policy
+        '304':
+          description: Not Modified (ETag match)
+  /api/v1/public/branding/assets/{assetKey}:
+    get:
+      summary: Serve active published branding override asset binary with immutable or ETag caching headers
+      tags: [Branding]
+      security: []
+      parameters:
+        - name: assetKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Validated binary asset stream
+        '304':
+          description: Not Modified
+        '404':
+          description: Unknown slot or no active override
+  /api/v1/admin/branding:
+    get:
+      summary: Read General Manager branding workspace (active manifest, pending draft, slot contract, revision history, audit logs)
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Branding management workspace payload
+        '403':
+          description: Restricted to General Manager / Super Admin
+  /api/v1/admin/branding/draft/assets:
+    post:
+      summary: Upload and server-validate a replacement branding asset into the isolated draft revision
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Validated draft asset stored
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '422':
+          description: Validation or security check failed
+  /api/v1/admin/branding/draft/assets/{assetKey}:
+    delete:
+      summary: Mark a single branding slot in the pending draft to restore to its packaged default
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assetKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Slot marked for default restoration in draft
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '422':
+          description: Unknown asset slot
+  /api/v1/admin/branding/draft/assets/{assetKey}/preview:
+    get:
+      summary: General Manager-only preview of an unpublished draft branding asset
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: assetKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Unpublished draft asset stream (no-store)
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '404':
+          description: No draft asset for slot
+  /api/v1/admin/branding/publish:
+    post:
+      summary: Atomically validate and publish pending branding draft with optimistic concurrency protection
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Branding revision published atomically
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '409':
+          description: Concurrent revision conflict
+        '422':
+          description: No pending draft or integrity check failed
+  /api/v1/admin/branding/rollback:
+    post:
+      summary: Atomically roll back active branding to a previous revision
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Rolled back to target revision
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '404':
+          description: Target revision not found
+        '409':
+          description: Concurrent revision conflict
+  /api/v1/admin/branding/restore-defaults:
+    post:
+      summary: Atomically restore complete packaged default visual identity
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Complete default visual identity restored
+        '403':
+          description: Restricted to General Manager / Super Admin
+        '409':
+          description: Concurrent revision conflict
+  /api/v1/admin/branding/cache/revalidate:
+    post:
+      summary: Bump manual same-filename branding cache epoch without source code changes
+      tags: [Branding]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Branding cache epoch incremented
+        '403':
+          description: Restricted to General Manager / Super Admin
+  /api/v1/auth/customer/register:
+    post:
+      summary: "Register"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerAuthController::register"
+      security: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/dashboard:
+    get:
+      summary: "Dashboard"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::dashboard"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/profile:
+    get:
+      summary: "Profile"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::profile"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/wallet:
+    get:
+      summary: "Wallet"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::wallet"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/wallet/transactions:
+    get:
+      summary: "Wallet transactions"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::walletTransactions"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/wallet/recharge-requests:
+    get:
+      summary: "List recharge requests"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::listRechargeRequests"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+    post:
+      summary: "Submit recharge request"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::submitRechargeRequest"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/wallet/recharge-requests/{requestId}:
+    get:
+      summary: "Show recharge request"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::showRechargeRequest"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/wallet/recharge-requests/{requestId}/evidences:
+    post:
+      summary: "Upload recharge evidence"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::uploadRechargeEvidence"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/wallet/recharge-requests/{requestId}/evidences/{evidenceUuid}/download:
+    get:
+      summary: "Download recharge evidence"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::downloadRechargeEvidence"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: evidenceUuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/wallet/recharge-requests/{requestId}/evidences/{evidenceUuid}:
+    delete:
+      summary: "Delete recharge evidence"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::deleteRechargeEvidence"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: evidenceUuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/wallet/recharge-requests/{requestId}/cancel:
+    post:
+      summary: "Cancel recharge request"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::cancelRechargeRequest"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/cards:
+    get:
+      summary: "List cards catalog"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::listCardsCatalog"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/cards/{packageId}:
+    get:
+      summary: "Show card catalog detail"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::showCardCatalogDetail"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: packageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/purchases:
+    post:
+      summary: "Purchase card"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::purchaseCard"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+    get:
+      summary: "List purchases"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::listPurchases"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/purchases/{purchaseId}:
+    get:
+      summary: "Show purchase"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::showPurchase"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: purchaseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/purchases/{purchaseId}/gift:
+    post:
+      summary: "Gift purchase"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::giftPurchase"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: purchaseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/orders:
+    get:
+      summary: "List orders"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::listOrders"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/orders/{orderId}:
+    get:
+      summary: "Show order"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::showOrder"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/customer/modification-requests:
+    get:
+      summary: "List modification requests"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::listModificationRequests"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+    post:
+      summary: "Submit modification request"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController::submitModificationRequest"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/customers:
+    get:
+      summary: "Index customers"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::indexCustomers"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/customers/{customerId}:
+    get:
+      summary: "Show customer"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::showCustomer"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/customers/{customerId}/status:
+    patch:
+      summary: "Update customer status"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::updateCustomerStatus"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/customers/{customerId}/wallet/fund:
+    post:
+      summary: "Fund customer wallet"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::fundCustomerWallet"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-recharge-requests:
+    get:
+      summary: "Index recharge requests"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::indexRechargeRequests"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-recharge-requests/{requestId}:
+    get:
+      summary: "Show recharge request"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::showRechargeRequest"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-recharge-requests/{requestId}/review-start:
+    post:
+      summary: "Start recharge review"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::startRechargeReview"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-recharge-requests/{requestId}/evidences/{evidenceUuid}/download:
+    get:
+      summary: "Download recharge evidence"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::downloadRechargeEvidence"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: evidenceUuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-recharge-requests/{requestId}/approve:
+    post:
+      summary: "Approve recharge request"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::approveRechargeRequest"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-recharge-requests/{requestId}/reject:
+    post:
+      summary: "Reject recharge request"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::rejectRechargeRequest"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/customer-modification-requests:
+    get:
+      summary: "Index modification requests"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::indexModificationRequests"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/customer-modification-requests/{requestId}/review:
+    post:
+      summary: "Review modification request"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::reviewModificationRequest"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/customer-purchases:
+    get:
+      summary: "Index customer purchases"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::indexCustomerPurchases"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-funding-registry:
+    get:
+      summary: "Index funding registry"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::indexFundingRegistry"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-funding-registry/{registryId}/reverse:
+    post:
+      summary: "Reverse wallet funding"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::reverseWalletFunding"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: registryId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-funding-duplicate-flags:
+    get:
+      summary: "Index duplicate flags"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::indexDuplicateFlags"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/wallet-funding-duplicate-flags/{flagId}/resolve:
+    post:
+      summary: "Resolve duplicate flag"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::resolveDuplicateFlag"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: flagId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/finance/wallet-funding-reconciliation:
+    get:
+      summary: "Wallet funding reconciliation report"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::walletFundingReconciliationReport"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/admin/finance/accounting-dashboard:
+    get:
+      summary: "Admin accounting dashboard"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::adminAccountingDashboard"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.
+  /api/v1/partner/financial-dashboard:
+    get:
+      summary: "Partner financial dashboard"
+      tags: [Customers]
+      x-wifi-roam-contract-status: route-inventory
+      description: Route-level contract; full request and response schemas remain governed by the referenced controller.
+      x-controller: "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController::partnerFinancialDashboard"
+      security:
+        - bearerAuth: []
+      responses:
+        default:
+          description: Response follows the corresponding authenticated or public controller contract.

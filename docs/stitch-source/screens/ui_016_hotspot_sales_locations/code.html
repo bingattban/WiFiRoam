@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>أماكن بيع الكروت | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Router-Local Standalone Header -->
+    <header class="bg-surface border-b border-border">
+      <div class="max-w-[440px] mx-auto px-lg py-md flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm">
+          
+          <div class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </div>
+        <span class="px-sm py-0.5 rounded-md bg-primary-soft text-on-primary-soft font-label text-label-sm shrink-0">محلي</span>
+      </div>
+    </header>
+
+    <!-- Main Router-Local Content (max 440px) -->
+    <main class="flex-1 w-full max-w-[440px] mx-auto px-lg py-lg flex flex-col gap-md">
+      <!-- 1. Back Link -->
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-xs rounded text-text-secondary hover:text-on-surface font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          
+          <span>العودة إلى دخول الكرت الموحد</span>
+        </a>
+      </div>
+
+      <!-- 2. Title & Context / As-of -->
+      <header class="flex flex-col gap-xs">
+        <div class="flex items-start justify-between gap-sm">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">أماكن بيع الكروت</h1>
+          <span id="location-count-badge" class="px-sm py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm shrink-0 tabular-nums">4 نقاط بيع</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-pretty">
+          نقاط البيع المعتمدة لشراء كروت تجوال واي فاي المحلية نقداً دون دفع إلكتروني.
+        </p>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+          2026-12-23 17:42 Asia/Aden
+        </span>
+      </header>
+
+      <!-- 3. Search & Reset Toolbar -->
+      <section aria-label="بحث أماكن بيع الكروت" class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex flex-col gap-xs">
+          <label for="sales-loc-search" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+            البحث باسم النقطة أو المنطقة
+          </label>
+          <input id="sales-loc-search" type="search" placeholder="مثال: المكلا، سيئون، النخيل" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+        </div>
+        <div class="flex items-center justify-between gap-sm">
+          <button id="reset-search-btn" type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>إعادة ضبط</button>
+          <button id="run-search-btn" type="button" class="inline-flex items-center justify-center min-h-[44px] px-xl rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>بحث</button>
+        </div>
+      </section>
+
+      <!-- 4. Numbered List of Approved Sales Locations -->
+      <section aria-label="قائمة نقاط البيع المعتمدة" class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+        <ol id="sales-locations-list" class="divide-y divide-border">
+          <li class="p-md flex items-center justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <span class="w-6 h-6 rounded-md bg-surface-canvas border border-border text-on-surface font-label text-label-sm inline-flex items-center justify-center shrink-0 tabular-nums">1</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">بقالة النخيل — المكلا</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">شارع الستين، بجانب مسجد النور</span>
+              </div>
+            </div>
+            <a aria-label="اتصال ببقالة النخيل" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              
+              <span>اتصال</span>
+            </a>
+          </li>
+
+          <li class="p-md flex items-center justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <span class="w-6 h-6 rounded-md bg-surface-canvas border border-border text-on-surface font-label text-label-sm inline-flex items-center justify-center shrink-0 tabular-nums">2</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">مركز الفجر للاتصالات — المكلا</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">حي الشرج، مقابل محطة الخليج</span>
+              </div>
+            </div>
+            <a aria-label="اتصال بمركز الفجر للاتصالات" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              
+              <span>اتصال</span>
+            </a>
+          </li>
+
+          <li class="p-md flex items-center justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <span class="w-6 h-6 rounded-md bg-surface-canvas border border-border text-on-surface font-label text-label-sm inline-flex items-center justify-center shrink-0 tabular-nums">3</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">سوبرماركت الوادي — سيئون</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">السوق العام، مدخل البوابة الغربية</span>
+              </div>
+            </div>
+            <a aria-label="اتصال بسوبرماركت الوادي" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              
+              <span>اتصال</span>
+            </a>
+          </li>
+
+          <li class="p-md flex items-center justify-between gap-sm">
+            <div class="flex items-start gap-sm min-w-0">
+              <span class="w-6 h-6 rounded-md bg-surface-canvas border border-border text-on-surface font-label text-label-sm inline-flex items-center justify-center shrink-0 tabular-nums">4</span>
+              <div class="flex flex-col min-w-0">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">مكتبة الريادة — الشحر</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">حي المنصورة، الشارع الرئيسي</span>
+              </div>
+            </div>
+            <span class="px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm shrink-0">بيع مباشر</span>
+          </li>
+        </ol>
+        <div id="empty-search-state" hidden class="p-lg text-center flex flex-col gap-xs">
+          <p data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">لا توجد نقاط بيع مطابقة</p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">جرّب البحث باسم منطقة أخرى أو اضغط على إعادة ضبط.</p>
+        </div>
+      </section>
+
+      <!-- Return to Unified Login -->
+      <div>
+        <a class="w-full inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">العودة إلى دخول الكرت الموحد</a>
+      </div>
+
+      <!-- Support Footer -->
+      <footer class="pt-sm border-t border-border flex flex-col gap-xs text-center">
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+          للاستفسار عن أقرب نقطة بيع، تواصل مع الدعم المحلي: <span dir="ltr" class="tabular-nums font-medium text-on-surface">770000111</span>
+        </p>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+          SAMPLE: SALES-LOC-01
+        </span>
+      </footer>
+    </main>
+  </div>
+
+  
+
+
+</body></html>

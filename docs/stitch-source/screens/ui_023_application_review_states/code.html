@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مراجعة طلب انضمام (الحالات) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Admin Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-md" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" dir="ltr" disabled>EN</button>
+        <div class="hidden sm:flex flex-col items-start ps-sm border-s border-border">
+          <span class="font-label text-label-md text-on-surface">أحمد باوزير</span>
+          <span class="font-label text-label-sm text-text-secondary">مدير العمليات</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">التنبيهات والعمليات</span>
+          </a>
+        </nav>
+        <div class="pt-md border-t border-border">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">SAMPLE: APP-REV-STATES</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <!-- State Switcher -->
+        <section aria-label="مبدّل حالات المراجعة" class="bg-surface border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-col gap-0.5">
+            <h1 class="font-headline text-headline-md text-on-surface">حالات مراجعة طلب انضمام</h1>
+            <p class="font-body text-body-sm text-text-secondary">معاينة حالات التحقق المعلق، تعارض البيانات، فشل الإرسال، والاعتماد المؤكد.</p>
+          </div>
+          <div role="tablist" aria-label="اختر الحالة" class="flex flex-wrap items-center gap-xs">
+            <button type="button" role="tab" aria-selected="true" class="state-tab min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-md" disabled>تحقق معلق</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>تعارض بيانات</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>فشل الإرسال</button>
+            <button type="button" role="tab" aria-selected="false" class="state-tab min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>تم الاعتماد</button>
+          </div>
+        </section>
+
+        <!-- State 1: Validation Pending -->
+        <section id="panel-pending" role="tabpanel" class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-start gap-md">
+            <i data-lucide="clock" class="w-5 h-5 text-on-status-warning shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-sm text-on-status-warning">التحقق من التكرار قيد التنفيذ</h2>
+              <p class="font-body text-body-sm text-on-status-warning">لا يمكن اعتماد الطلب قبل اكتمال فحص رقم الهاتف والنطاق الجغرافي من الخادم.</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-sm pt-sm border-t border-border">
+            <button type="button" disabled aria-disabled="true" class="min-h-[44px] px-lg rounded bg-primary text-on-primary opacity-50 cursor-not-allowed font-label text-label-md">اعتماد الطلب (بانتظار التحقق)</button>
+          </div>
+        </section>
+
+        <!-- State 2: Conflicting Data -->
+        <section id="panel-conflict" role="tabpanel" hidden class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-danger border border-border rounded-lg p-md flex items-start gap-md">
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-on-status-danger shrink-0 mt-0.5" aria-hidden="true"></i>
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-sm text-on-status-danger">تم رصد تعارض بيانات مع سجل قائم</h2>
+              <p class="font-body text-body-sm text-on-status-danger">رقم الهاتف أو اسم الشبكة «شبكة البرق نت» يطابق سجلاً مسجلاً مسبقاً. يرجى إرجاع الطلب للاستيضاح أو رفضه.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-text-secondary">بيانات الطلب الحالي</span>
+              <span class="font-body text-body-md text-on-surface">شبكة البرق نت — <span dir="ltr" class="tabular-nums">+967 77• ••• 412</span></span>
+            </div>
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+              <span class="font-label text-label-sm text-text-secondary">السجل المتعارض</span>
+              <span class="font-body text-body-md text-on-surface">شبكة البرق (حضرموت) — <span dir="ltr" class="tabular-nums">NET-1042</span></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- State 3: Submission Failure -->
+        <section id="panel-failure" role="tabpanel" hidden class="bg-surface border border-border rounded-lg p-2xl shadow-sm flex flex-col items-center text-center gap-md">
+          <span class="w-12 h-12 rounded-lg bg-status-danger text-on-status-danger inline-flex items-center justify-center">
+            <i data-lucide="server-crash" class="w-6 h-6" aria-hidden="true"></i>
+          </span>
+          <div class="flex flex-col gap-xs max-w-md">
+            <h2 class="font-headline text-headline-md text-on-surface">تعذر حفظ قرار المراجعة</h2>
+            <p class="font-body text-body-md text-text-secondary">حدث خطأ من الخادم أثناء تنفيذ القرار. لم يتم إنشاء أي سجل مالك أو شبكة.</p>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">ERR-REV-500 · 2026-12-23 17:59 Asia/Aden</span>
+          </div>
+          <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+            <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+            <span>إعادة المحاولة</span>
+          </button>
+        </section>
+
+        <!-- State 4: Approved Record Links -->
+        <section id="panel-approved" role="tabpanel" hidden class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="bg-status-success border border-border rounded-lg p-lg flex flex-wrap items-center justify-between gap-md">
+            <div class="flex items-start gap-md">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-on-status-success shrink-0 mt-0.5" aria-hidden="true"></i>
+              <div class="flex flex-col gap-0.5">
+                <h2 class="font-title text-title-sm text-on-status-success">تم اعتماد الطلب وإنشاء سجلات المالك والشبكة فقط</h2>
+                <p class="font-body text-body-sm text-on-status-success">الموافقة لا تنشئ أجهزة مؤهلة تلقائياً؛ يمكن البدء بتسجيل الراوتر من الرابط المخصص.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-sm">
+              <a data-stitch-href="#ui-027-owner-detail" class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">سجل المالك</a>
+              <a data-stitch-href="#ui-030-network-detail" class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">سجل الشبكة</a>
+              <a data-stitch-href="#ui-034-router-enrollment" class="inline-flex items-center min-h-[44px] px-md rounded bg-primary text-on-primary font-label text-label-sm" aria-disabled="true">تسجيل راوتر</a>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  
+
+
+</body></html>

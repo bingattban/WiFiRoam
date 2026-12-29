@@ -1,0 +1,11 @@
+[Unit]
+Description=Wi-Fi Roam 6-Hourly Encrypted MariaDB Backup Timer (ADR-013: 00:00, 06:00, 12:00, 18:00 Asia/Aden)
+
+[Timer]
+OnCalendar=*-*-* 03,09,15,21:00:00 UTC
+RandomizedDelaySec=5m
+Persistent=true
+Unit=wifi-roam-backup.service
+
+[Install]
+WantedBy=timers.target

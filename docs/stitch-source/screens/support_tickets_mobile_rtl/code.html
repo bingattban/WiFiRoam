@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>الدعم الفني — الجوال | تجوال واي فاي</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <a class="flex items-center gap-sm min-w-0" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface truncate">تجوال واي فاي</span>
+      </a>
+
+      <div class="flex items-center gap-xs shrink-0">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="مركز الإشعارات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+        <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 min-w-0 p-md flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>مركز العمليات</span>
+        </a>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <span>الحالات</span>
+        </a>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <h1 class="font-headline text-headline-md text-on-surface">الدعم الفني</h1>
+        <p class="font-body text-body-sm text-text-secondary">
+          مستأجر عدن الرئيسي • <span class="tabular-nums" dir="ltr">2026-12-23 21:08 Asia/Aden</span>
+        </p>
+      </div>
+
+      <div class="flex items-center gap-sm">
+        <a class="flex-1 inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" aria-disabled="true">
+          <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+          <span>إنشاء تذكرة مصرح بها</span>
+        </a>
+        <button type="button" aria-label="تحديث" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border-strong bg-surface text-on-surface shrink-0" disabled>
+          <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="bg-status-info text-on-status-info border border-border rounded-lg p-sm font-body text-body-sm">
+        لا يُحل الحادث التشغيلي بتغيير حالة التذكرة وحدها.
+      </div>
+
+      <!-- Compact Mobile Filters -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm grid grid-cols-2 gap-sm">
+        <div class="flex flex-col gap-xs">
+          <label for="m-priority" class="font-label text-label-sm text-text-secondary">الأولوية</label>
+          <select id="m-priority" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+            <option selected>الكل</option>
+            <option>عالية</option>
+            <option>متوسطة</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="m-state" class="font-label text-label-sm text-text-secondary">الحالة</label>
+          <select id="m-state" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+            <option selected>الكل</option>
+            <option>قيد المعالجة</option>
+            <option>قيد المراجعة</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Ticket Cards -->
+      <section class="flex flex-col gap-sm">
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">TCK-2026-4108</span>
+            <div class="flex items-center gap-xs">
+              <span class="px-2 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">عالية</span>
+              <span class="px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قيد المعالجة</span>
+            </div>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface">تعذر تفعيل كرت موحد على نقطة المنصورة</h2>
+          <div class="font-label text-label-sm text-text-secondary">ع*** م*** (<span dir="ltr" class="tabular-nums">+967 77***841</span>) • أحمد باوزير</div>
+          <div class="flex items-center justify-between pt-xs border-t border-border mt-xs">
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 20:42</span>
+            <a class="inline-flex items-center justify-center min-h-[40px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح التفاصيل</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">TCK-2026-4107</span>
+            <div class="flex items-center gap-xs">
+              <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">متوسطة</span>
+              <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">قيد المراجعة</span>
+            </div>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface">انقطاع متكرر في جلسات خور مكسر</h2>
+          <div class="font-label text-label-sm text-text-secondary">شريك ص*** • <span class="text-text-muted">— غير معيّن</span></div>
+          <div class="flex items-center justify-between pt-xs border-t border-border mt-xs">
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:15</span>
+            <a class="inline-flex items-center justify-center min-h-[40px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح التفاصيل</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">TCK-2026-4105</span>
+            <div class="flex items-center gap-xs">
+              <span class="px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">منخفضة</span>
+              <span class="px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">بانتظار الرد</span>
+            </div>
+          </div>
+          <h2 class="font-title text-title-sm text-on-surface">طلب مراجعة كشف تسوية دفعة كروت</h2>
+          <div class="font-label text-label-sm text-text-secondary">ن*** س*** • سامي الحضرمي</div>
+          <div class="flex items-center justify-between pt-xs border-t border-border mt-xs">
+            <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 16:30</span>
+            <a class="inline-flex items-center justify-center min-h-[40px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">فتح التفاصيل</a>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

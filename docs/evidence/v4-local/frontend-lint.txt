@@ -1,0 +1,91 @@
+(node:80) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> wifi-roam-frontend@0.1.0 lint
+> eslint .
+
+(node:93) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+<workspace>/work/WiFiRoam-main/frontend/src/components/admin/LoginPageManagementPanel.vue
+  478:1   warning  Expected indentation of 8 spaces but found 10 spaces                    vue/html-indent
+  630:34  warning  Expected no line breaks before closing bracket, but 1 line break found  vue/html-closing-bracket-newline
+  631:1   warning  Expected indentation of 12 spaces but found 14 spaces                   vue/html-indent
+  631:93  warning  Expected no line breaks before closing bracket, but 1 line break found  vue/html-closing-bracket-newline
+
+<workspace>/work/WiFiRoam-main/frontend/src/components/admin/RouterProvisioningPanel.vue
+  233:1   warning  Expected indentation of 6 spaces but found 8 spaces                                 vue/html-indent
+  233:10  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  233:50  warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  233:60  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+  297:44  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+  298:1   warning  Expected indentation of 10 spaces but found 12 spaces                               vue/html-indent
+  299:1   warning  Expected indentation of 12 spaces but found 14 spaces                               vue/html-indent
+  300:1   warning  Expected indentation of 10 spaces but found 12 spaces                               vue/html-indent
+  300:22  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+  307:1   warning  Expected indentation of 10 spaces but found 12 spaces                               vue/html-indent
+  307:14  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  307:79  warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  307:89  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+  309:97  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  311:13  warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  320:1   warning  Expected indentation of 16 spaces but found 18 spaces                               vue/html-indent
+  321:1   warning  Expected indentation of 16 spaces but found 18 spaces                               vue/html-indent
+  322:1   warning  Expected indentation of 14 spaces but found 16 spaces                               vue/html-indent
+  324:1   warning  Expected indentation of 16 spaces but found 18 spaces                               vue/html-indent
+  325:1   warning  Expected indentation of 16 spaces but found 18 spaces                               vue/html-indent
+  326:1   warning  Expected indentation of 14 spaces but found 16 spaces                               vue/html-indent
+
+<workspace>/work/WiFiRoam-main/frontend/src/components/admin/VoucherStockPanel.vue
+  150:56  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  152:9   warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  210:1   warning  Expected indentation of 22 spaces but found 20 spaces                               vue/html-indent
+  211:1   warning  Expected indentation of 22 spaces but found 20 spaces                               vue/html-indent
+  216:1   warning  Expected indentation of 16 spaces but found 18 spaces                               vue/html-indent
+  216:20  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  216:65  warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  216:75  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+  232:37  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+  233:1   warning  Expected indentation of 8 spaces but found 10 spaces                                vue/html-indent
+  242:37  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+  243:1   warning  Expected indentation of 8 spaces but found 10 spaces                                vue/html-indent
+  244:1   warning  Expected indentation of 10 spaces but found 12 spaces                               vue/html-indent
+  245:1   warning  Expected indentation of 8 spaces but found 10 spaces                                vue/html-indent
+  265:72  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  267:11  warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  299:89  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  301:11  warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  307:1   warning  Expected indentation of 8 spaces but found 10 spaces                                vue/html-indent
+  307:12  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  307:38  warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  307:48  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+
+<workspace>/work/WiFiRoam-main/frontend/src/components/finance/FinanceSection.vue
+  600:1  warning  Expected indentation of 24 spaces but found 22 spaces  vue/html-indent
+  601:1  warning  Expected indentation of 24 spaces but found 22 spaces  vue/html-indent
+  616:1  warning  Expected indentation of 22 spaces but found 20 spaces  vue/html-indent
+
+<workspace>/work/WiFiRoam-main/frontend/src/components/monitor/MonitorSection.vue
+  291:14  warning  Expected no line breaks before closing bracket, but 1 line break found  vue/html-closing-bracket-newline
+  292:1   warning  Expected indentation of 8 spaces but found 10 spaces                    vue/html-indent
+  293:1   warning  Expected indentation of 10 spaces but found 12 spaces                   vue/html-indent
+  294:1   warning  Expected indentation of 8 spaces but found 10 spaces                    vue/html-indent
+  294:20  warning  Expected no line breaks before closing bracket, but 1 line break found  vue/html-closing-bracket-newline
+  508:1   warning  Expected indentation of 6 spaces but found 8 spaces                     vue/html-indent
+
+<workspace>/work/WiFiRoam-main/frontend/src/components/support/SupportSection.vue
+  399:80  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+  400:1   warning  Expected indentation of 8 spaces but found 10 spaces                                vue/html-indent
+  400:12  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  400:33  warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  400:43  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+
+<workspace>/work/WiFiRoam-main/frontend/src/views/PartnerPortal.vue
+  357:1   warning  Expected indentation of 14 spaces but found 16 spaces                               vue/html-indent
+  357:18  warning  Expected 1 line break after opening tag (`<UiButton>`), but no line breaks found    vue/multiline-html-element-content-newline
+  357:49  warning  Expected 1 line break before closing tag (`</uibutton>`), but no line breaks found  vue/multiline-html-element-content-newline
+  357:59  warning  Expected no line breaks before closing bracket, but 1 line break found              vue/html-closing-bracket-newline
+
+✖ 65 problems (0 errors, 65 warnings)
+  0 errors and 65 warnings potentially fixable with the `--fix` option.
+

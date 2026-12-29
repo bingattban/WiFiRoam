@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إصدار كرت أو دفعة (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-md sticky top-0 z-30">
+      <button type="button" aria-label="فتح القائمة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+        <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+      </button>
+      <a class="flex items-center gap-sm" aria-disabled="true">
+        
+        <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+      <a aria-label="تبديل اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+    </header>
+
+    <main class="flex-1 p-lg flex flex-col gap-md min-w-0">
+      <div class="flex items-center justify-between gap-sm">
+        <a data-stitch-href="#ui-045-voucher-list" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>قائمة الكروت</span>
+        </a>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">19:03 Asia/Aden</span>
+      </div>
+
+      <header class="flex flex-col gap-xs">
+        <h1 class="font-headline text-headline-lg text-on-surface">إصدار كرت أو دفعة</h1>
+        <p class="font-body text-body-sm text-text-secondary">إصدار كروت ممولة مسبقاً دون عملية بيع؛ الرموز مقنّعة قبل التأكيد.</p>
+      </header>
+
+      <!-- Stacked Form -->
+      <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-md" data-stitch-element="form">
+        <div class="flex flex-col gap-xs">
+          <label for="m-funding" class="font-label text-label-md text-on-surface">مصدر التمويل المعتمد</label>
+          <select id="m-funding" class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+            <option>محفظة NET-264 (125,000.00 YER)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="m-batch" class="font-label text-label-md text-on-surface">مرجع الدفعة</label>
+          <input id="m-batch" type="text" dir="ltr" class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums" disabled>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="m-package" class="font-label text-label-md text-on-surface">إصدار الباقة النشط</label>
+          <select id="m-package" class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+            <option>باقة 1 جيجابايت — 250.00 YER (v3)</option>
+            <option>باقة 3 جيجابايت — 600.00 YER (v2)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="m-qty" class="font-label text-label-md text-on-surface">الكمية</label>
+          <input id="m-qty" type="number" dir="ltr" class="w-full h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums" disabled>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-on-surface">سياسة الرموز ونمط الدخول</span>
+          <div class="p-sm rounded bg-primary-soft border border-primary text-label-sm text-on-surface">
+            رموز مشفرة 10 خانات • نمط PIN فقط
+          </div>
+        </div>
+
+        <!-- Preview Summary Card -->
+        <div class="p-md rounded bg-surface-canvas border border-border flex flex-col gap-xs text-body-sm">
+          <div class="flex justify-between"><span>قيمة الإصدار</span><span class="font-label tabular-nums" dir="ltr">12,500.00 YER</span></div>
+          <div class="flex justify-between"><span>الرصيد المتبقي</span><span class="font-label text-on-status-success tabular-nums" dir="ltr">112,500.00 YER</span></div>
+          <div class="flex justify-between pt-xs border-t border-border"><span>معاينة مقنّعة</span><span class="tabular-nums" dir="ltr">WRM-••••-8F2A</span></div>
+        </div>
+
+        <button type="submit" class="w-full min-h-[44px] rounded bg-primary text-on-primary font-label text-label-md" disabled>مراجعة وتأكيد الإصدار</button>
+        <a data-stitch-href="#ui-045-voucher-list" class="w-full inline-flex items-center justify-center min-h-[44px] rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">إلغاء</a>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

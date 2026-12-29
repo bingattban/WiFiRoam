@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Partner Routers | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Partner Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">Partner Portal</span>
+          </span>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-sm lg:gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span class="font-label text-label-md">AR</span>
+        </a>
+        <a aria-label="Notifications (2 unread)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums">2</span>
+        </a>
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <a class="hidden sm:flex flex-col items-start rounded px-xs py-xs hover:bg-surface-canvas" aria-disabled="true">
+            <span class="font-label text-label-md text-on-surface">Khaled Al-Awlaqi</span>
+            <span class="font-label text-label-sm text-text-secondary">Authorized Partner (Read-Only)</span>
+          </a>
+          <a aria-label="Sign out" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-w-0">
+      <!-- Partner Read-Only Sidebar (240px) -->
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="Partner main navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">My Networks</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="router" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">My Routers</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="coins" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Entitlements</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Statements</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="percent" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Tariffs &amp; Fees</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bell" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Notifications</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="user-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Profile</span>
+          </a>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-text-secondary">Partner Scope — Read-Only</span>
+          <span class="font-label text-label-sm text-text-secondary tabular-nums">Asia/Aden (UTC+3)</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-lg lg:p-xl flex flex-col gap-lg">
+        <!-- Back & Quick Links -->
+        <div class="flex flex-wrap items-center justify-between gap-sm">
+          <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+            <i data-lucide="arrow-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>Back to Dashboard</span>
+          </a>
+          <div class="flex flex-wrap items-center gap-sm">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="layers" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Device States</span>
+            </a>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="life-buoy" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>Contact Support</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Title Row -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <h1 class="font-headline text-headline-lg text-on-surface">Partner Routers</h1>
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>Own Devices • Read-Only</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-md font-label text-label-sm text-text-secondary">
+              <span>Authorized Devices: <strong class="text-on-surface tabular-nums">6</strong></span>
+              <span>•</span>
+              <span>Own Networks: <strong class="text-on-surface tabular-nums">2</strong></span>
+              <span>•</span>
+              <span class="tabular-nums">As of 2026-12-23 16:55 Asia/Aden</span>
+            </div>
+          </div>
+
+          <button type="button" class="inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+            <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <!-- Filter Toolbar -->
+        <section aria-label="Filter partner routers" class="bg-surface border border-border rounded-lg p-md shadow-sm">
+          <div class="flex flex-wrap items-end gap-md">
+            <div class="flex-1 min-w-[220px] flex flex-col gap-xs">
+              <label for="rtr-search-ltr" class="font-label text-label-sm text-on-surface">Search devices</label>
+              <input id="rtr-search-ltr" type="search" placeholder="Search by router name, ID, or model..." class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+            </div>
+            <div class="w-full sm:w-56 flex flex-col gap-xs">
+              <label for="rtr-network-ltr" class="font-label text-label-sm text-on-surface">Own Network</label>
+              <select id="rtr-network-ltr" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface" disabled>
+                <option selected>All Own Networks (2)</option>
+                <option>Al-Mansoura Wireless (NET-104)</option>
+                <option>Khormaksar Link (NET-118)</option>
+              </select>
+            </div>
+            <div class="w-full sm:w-48 flex flex-col gap-xs">
+              <label for="rtr-qual-ltr" class="font-label text-label-sm text-on-surface">Qualification</label>
+              <select id="rtr-qual-ltr" class="h-11 rounded border border-border-strong bg-surface px-md text-body-sm text-on-surface" disabled>
+                <option selected>All Statuses</option>
+                <option>Qualified &amp; Online</option>
+                <option>Not Qualified</option>
+                <option>Unknown</option>
+              </select>
+            </div>
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>Reset</button>
+          </div>
+        </section>
+
+        <!-- Own Routers Table -->
+        <section aria-label="Authorized own routers" class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden flex flex-col">
+          <div class="p-lg border-b border-border flex flex-wrap items-center justify-between gap-sm">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">Own Routers (Read-Only)</h2>
+              <p class="font-label text-label-sm text-text-secondary">Sensitive identity and IP addresses are masked per scope; no command, script, or credential actions.</p>
+            </div>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums">5 / 6 devices shown</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-canvas border-b border-border">
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">Device &amp; Masked ID</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">Model &amp; Version</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">Network</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">Last Observation</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">VPN / AAA State</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-start">Qualification</th>
+                  <th class="py-sm px-md font-label text-label-sm text-text-secondary text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md align-top">
+                    <div class="font-label text-label-md text-on-surface">90th St Main Gateway</div>
+                    <div class="font-label text-label-sm text-text-muted tabular-nums">RTR-104-A • IP: ***.***.14.8</div>
+                  </td>
+                  <td class="py-md px-md align-top">
+                    <div class="font-label text-label-md text-on-surface">MikroTik CCR2004</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">RouterOS 7.14.2</div>
+                  </td>
+                  <td class="py-md px-md align-top">
+                    <a class="font-label text-label-sm text-primary hover:underline" aria-disabled="true">Al-Mansoura Wireless</a>
+                    <div class="font-label text-label-sm text-text-muted tabular-nums">NET-104</div>
+                  </td>
+                  <td class="py-md px-md align-top font-label text-label-sm text-text-secondary tabular-nums">2026-12-23 16:52 AST</td>
+                  <td class="py-md px-md align-top">
+                    <div class="flex flex-col gap-xs">
+                      <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">VPN: Connected</span>
+                      <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">AAA: Active</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md align-top"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">Qualified</span></td>
+                  <td class="py-md px-md align-top text-end">
+                    <a class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">View Detail</a>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md align-top">
+                    <div class="font-label text-label-md text-on-surface">Central Market Node</div>
+                    <div class="font-label text-label-sm text-text-muted tabular-nums">RTR-104-C • IP: Masked</div>
+                  </td>
+                  <td class="py-md px-md align-top">
+                    <div class="font-label text-label-md text-on-surface">MikroTik hEX S</div>
+                    <div class="font-label text-label-sm text-text-secondary tabular-nums">RouterOS 6.49.10</div>
+                  </td>
+                  <td class="py-md px-md align-top">
+                    <a class="font-label text-label-sm text-primary hover:underline" aria-disabled="true">Al-Mansoura Wireless</a>
+                    <div class="font-label text-label-sm text-text-muted tabular-nums">NET-104</div>
+                  </td>
+                  <td class="py-md px-md align-top font-label text-label-sm text-text-secondary tabular-nums">2026-12-23 16:48 AST</td>
+                  <td class="py-md px-md align-top">
+                    <div class="flex flex-col gap-xs">
+                      <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">VPN: Connected</span>
+                      <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">AAA: High Latency</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md align-top"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Not Qualified</span></td>
+                  <td class="py-md px-md align-top text-end">
+                    <a class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">View Detail</a>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas">
+                  <td class="py-md px-md align-top">
+                    <div class="font-label text-label-md text-on-surface">Remy District Node</div>
+                    <div class="font-label text-label-sm text-text-muted tabular-nums">RTR-104-D • IP: Masked</div>
+                  </td>
+                  <td class="py-md px-md align-top">
+                    <div class="font-label text-label-md text-on-surface">MikroTik L009UiGS</div>
+                    <div class="font-label text-label-sm text-text-muted">— (Unobserved)</div>
+                  </td>
+                  <td class="py-md px-md align-top">
+                    <a class="font-label text-label-sm text-primary hover:underline" aria-disabled="true">Al-Mansoura Wireless</a>
+                    <div class="font-label text-label-sm text-text-muted tabular-nums">NET-104</div>
+                  </td>
+                  <td class="py-md px-md align-top font-label text-label-sm text-text-muted tabular-nums">— (2026-12-23 14:10 AST)</td>
+                  <td class="py-md px-md align-top">
+                    <div class="flex flex-col gap-xs">
+                      <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">VPN: Unknown</span>
+                      <span class="inline-flex w-fit px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">AAA: Unknown</span>
+                    </div>
+                  </td>
+                  <td class="py-md px-md align-top"><span class="inline-flex px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">Unknown</span></td>
+                  <td class="py-md px-md align-top text-end">
+                    <a class="inline-flex items-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">View Detail</a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

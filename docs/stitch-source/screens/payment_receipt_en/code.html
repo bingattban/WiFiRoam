@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Payment Receipt | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30 print:hidden">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight">تجوال واي فاي</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="Switch language to Arabic" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>AR</span>
+        </a>
+        <a aria-label="Notifications" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums">4</span>
+        </a>
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">Ahmed Bawazir</div>
+            <div class="font-label text-label-sm text-text-secondary">Operations Manager</div>
+          </div>
+          <a aria-label="Sign out" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg print:hidden">
+        <nav aria-label="Admin primary navigation" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Partners &amp; Networks</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Unified Cards</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Sessions &amp; Usage</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Finance</span>
+          </a>
+          <a data-stitch-href="#hotspot" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Hotspot Pages</span>
+          </a>
+          <a data-stitch-href="#reports" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Reports</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">Support</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Alerts</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums">5</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a data-stitch-href="#system" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">System</span>
+            </a>
+            <a data-stitch-href="#roles" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Identity &amp; Roles</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">Settings</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-1">
+          <span class="font-label text-label-sm text-text-secondary">Finance Read Projection</span>
+          <span class="font-label text-label-sm text-text-muted tabular-nums">YER • REV-2026-12-04</span>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-xl flex flex-col gap-lg min-w-0">
+        <div class="flex flex-col gap-md print:hidden">
+          <div class="flex flex-wrap items-center justify-between gap-sm">
+            <div class="flex flex-wrap items-center gap-md">
+              <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">
+                <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Back to History</span>
+              </a>
+              <nav aria-label="Breadcrumb" class="flex items-center gap-xs font-label text-label-sm text-text-secondary">
+                <a class="hover:text-on-surface" aria-disabled="true">Admin</a>
+                <span>/</span>
+                <a class="hover:text-on-surface" aria-disabled="true">Payment History</a>
+                <span>/</span>
+                <span class="text-on-surface">Payment Receipt</span>
+              </nav>
+            </div>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-23 19:28 Asia/Aden</span>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-xs max-w-3xl">
+              <h1 class="font-headline text-headline-lg text-on-surface">Payment Receipt</h1>
+              <p class="font-body text-body-md text-text-secondary text-pretty">
+                Print-ready external payment record. Read-only and immutable; no editing controls.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" aria-disabled="true">Payment Result</a>
+              <a data-stitch-href="#ui-073-statement-detail" class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" aria-disabled="true">Statement Detail</a>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-md" disabled>
+                <i data-lucide="printer" class="w-4 h-4" aria-hidden="true"></i>
+                <span>Print / Download Verified PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Print-Friendly White A4 Document -->
+        <article aria-label="External Payment Receipt Document" class="bg-surface border border-border rounded-lg shadow-sm p-xl max-w-[794px] w-full mx-auto flex flex-col gap-lg print:border-0 print:shadow-none">
+          <div class="flex flex-wrap items-start justify-between gap-md pb-lg border-b border-border">
+            <div class="flex items-center gap-md">
+              
+              <div class="flex flex-col">
+                <span class="font-title text-title-sm text-on-surface">Wi-Fi Roam — تجوال واي فاي</span>
+                <span class="font-body text-body-sm text-text-secondary">Official External Payment Receipt</span>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span class="inline-flex items-center px-sm py-0.5 rounded bg-status-info text-on-status-info font-label text-label-sm">External Payment Record (Immutable)</span>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums">RCP-2026-1223-02 • REV-2026-12-04</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md pb-lg border-b border-border text-body-sm">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">Payment Record ID</span>
+              <span class="font-label text-label-md text-on-surface tabular-nums">PAY-2026-1223-02</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">Owner &amp; Network</span>
+              <span class="font-label text-label-md text-on-surface">Al-Mina Telecom Co. — Al-Mina Wireless (Network A)</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">Accounting Period</span>
+              <span class="font-label text-label-md text-on-surface tabular-nums">2026-12-01 — 2026-12-23 (Cutoff 19:00 Asia/Aden)</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">Masked Source Reference</span>
+              <span class="font-label text-label-md text-on-surface tabular-nums">Bank Transfer — **** 4821</span>
+            </div>
+          </div>
+
+          <div class="bg-surface-canvas border border-border rounded-lg p-lg flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-sm pb-sm border-b border-border">
+              <span class="font-label text-label-md text-text-secondary">Recorded Paid Amount (Currency: YER)</span>
+              <span class="font-headline text-headline-md text-primary tabular-nums">6,000.00 YER</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-md text-body-sm">
+              <div class="flex flex-col gap-1">
+                <span class="text-text-secondary">Outstanding Before</span>
+                <span class="font-label text-label-md text-on-surface tabular-nums">10,000.00 YER</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="text-text-secondary">Allocated Payment</span>
+                <span class="font-label text-label-md text-on-status-success tabular-nums">-6,000.00 YER</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="text-text-secondary">Outstanding After</span>
+                <span class="font-label text-label-md text-on-surface tabular-nums">4,000.00 YER</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-md text-body-sm pb-lg border-b border-border">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">Approval &amp; Timestamp</span>
+              <span class="font-label text-label-md text-on-surface">Ahmed Bawazir (Operations Manager)</span>
+              <span class="text-text-secondary tabular-nums">2026-12-23 19:05:14 Asia/Aden</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">Linked Statement</span>
+              <span class="font-label text-label-md text-on-surface tabular-nums">STM-2026-12-A</span>
+              <a class="font-label text-label-sm text-primary hover:underline print:hidden" aria-disabled="true">Open Network Statement</a>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-sm text-body-sm text-text-secondary">
+            <p class="max-w-xl">
+              This receipt documents an externally settled payment recorded in the finance read projection. It does not represent an online payment gateway transaction.
+            </p>
+            <span class="font-label text-label-sm text-text-muted tabular-nums">SHA-VERIFIED • A4</span>
+          </div>
+        </article>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

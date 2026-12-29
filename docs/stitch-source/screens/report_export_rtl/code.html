@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>معاينة وتصدير التقرير | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <a aria-label="تبديل اللغة إلى الإنجليزية" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" dir="ltr" aria-disabled="true">
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>EN</span>
+        </a>
+
+        <a aria-label="مركز الإشعارات" class="relative inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+          <i data-lucide="bell" class="w-5 h-5" aria-hidden="true"></i>
+          <span class="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-danger text-on-danger font-label text-label-sm flex items-center justify-center tabular-nums" dir="ltr">4</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <div class="text-end hidden sm:block">
+            <div class="font-label text-label-md text-on-surface">أحمد باوزير</div>
+            <div class="font-label text-label-sm text-text-secondary">مدير العمليات</div>
+          </div>
+          <a aria-label="تسجيل الخروج" class="inline-flex items-center justify-center w-11 h-11 rounded border border-border bg-surface text-text-secondary hover:bg-surface-canvas" aria-disabled="true">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex flex-1 min-w-0">
+      <aside class="w-60 shrink-0 bg-surface border-e border-border p-md hidden lg:flex flex-col justify-between gap-lg">
+        <nav aria-label="القائمة الرئيسية للإدارة" class="flex flex-col gap-xs">
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">لوحة التحكم</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الشركاء والشبكات</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="ticket" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الكروت الموحدة</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الجلسات والاستهلاك</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="wallet" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">المالية</span>
+          </a>
+          <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="layout-template" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">صفحات الهوتسبوت</span>
+          </a>
+          <a aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">التقارير</span>
+          </a>
+          <a data-stitch-href="#support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span class="font-label text-label-lg">الدعم</span>
+          </a>
+          <a class="flex items-center justify-between gap-sm min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+            <span class="flex items-center gap-md">
+              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">التنبيهات والعمليات</span>
+            </span>
+            <span class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm tabular-nums" dir="ltr">4</span>
+          </a>
+          <div class="pt-sm mt-xs border-t border-border flex flex-col gap-xs">
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="server" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">النظام والمراقبة</span>
+            </a>
+            <a class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الهوية والأدوار</span>
+            </a>
+            <a data-stitch-href="#settings" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface" aria-disabled="true">
+              <i data-lucide="settings" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span class="font-label text-label-lg">الإعدادات</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-sm rounded-lg bg-surface-canvas border border-border">
+          <div class="font-label text-label-sm text-text-secondary">نطاق المستأجر</div>
+          <div class="font-label text-label-sm text-on-surface mt-0.5">مستأجر عدن الرئيسي</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 min-w-0 p-xl flex flex-col gap-lg">
+        <!-- Back & States Row -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm flex-wrap">
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+              <span>العودة إلى مركز التقارير</span>
+            </a>
+            <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+              <i data-lucide="layers" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+              <span>حالات تصدير التقرير</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-md">
+            <div class="flex flex-col gap-1">
+              <div class="flex flex-wrap items-center gap-sm">
+                <h1 class="font-headline text-headline-lg text-on-surface">معاينة وتصدير التقرير</h1>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm tabular-nums" dir="ltr">rev-2026.12.23-04</span>
+              </div>
+              <p class="font-body text-body-sm text-text-secondary">
+                لقطة بيانات متسقة ومعزولة بنطاق المستأجر المعتمد دون أسرار أو مجاميع ملفّقة • وقت القطع: <span class="tabular-nums" dir="ltr">2026-12-23 21:00:00 Asia/Aden</span>
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-sm">
+              <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">
+                <span>إلغاء / عودة</span>
+              </a>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>
+                <i data-lucide="file-check" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+                <span>تنزيل النتيجة الموثقة</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-lg rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-md" disabled>
+                <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+                <span>إنشاء PDF / CSV معتمد</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. Selected Report -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm pb-sm border-b border-border">
+            <div class="flex items-center gap-sm">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+              <h2 class="font-title text-title-sm text-on-surface">1. التقرير المحدد وصيغة التصدير</h2>
+            </div>
+            <span class="inline-flex items-center gap-xs px-2.5 py-1 rounded-md bg-status-success text-on-status-success font-label text-label-sm">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              <span>خالي من الأسرار ومفاتيح الوصول</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">اسم التقرير</span>
+              <span class="font-title text-title-sm text-on-surface">تقرير الاستخدام والجلسات</span>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">RPT-USG-2026-12</span>
+            </div>
+
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">التصنيف ومصدر اللقطة</span>
+              <span class="font-body text-body-md text-on-surface font-medium">الاستخدام والجلسات (تحليلي معتمد)</span>
+              <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">Snapshot: rev-2026.12.23-04</span>
+            </div>
+
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-xs">
+              <label for="export-format" class="font-label text-label-sm text-text-secondary">صيغة التصدير المعتمدة</label>
+              <select id="export-format" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+                <option selected>PDF — تقرير رسمي للطباعة والمراجعة</option>
+                <option>CSV (UTF-8) — بيانات جدولية للتحليل</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Scope / Period / Currency / Cutoff -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm pb-sm border-b border-border">
+            <h2 class="font-title text-title-sm text-on-surface">2. النطاق والفترة والعملة ووقت القطع</h2>
+            <span class="font-label text-label-sm text-text-secondary">تُفصل المبالغ المعتمدة عن المؤقتة والبايتات عن المال</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">نطاق المستأجر</span>
+              <span class="font-body text-body-md text-on-surface font-medium">مستأجر عدن الرئيسي</span>
+              <span class="font-label text-label-sm text-text-secondary">جميع الشبكات المصرح بها (3)</span>
+            </div>
+
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">الفترة الزمنية</span>
+              <span class="font-body text-body-md text-on-surface font-medium tabular-nums" dir="ltr">2026-12-01 — 2026-12-23</span>
+              <span class="font-label text-label-sm text-text-secondary" dir="ltr">Asia/Aden (UTC+03)</span>
+            </div>
+
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">العملة</span>
+              <span class="font-body text-body-md text-on-surface font-medium tabular-nums" dir="ltr">YER (ريال يمني)</span>
+              <span class="font-label text-label-sm text-text-secondary">دقة منزلتين عشريتين (0.00)</span>
+            </div>
+
+            <div class="p-md rounded-lg bg-surface-canvas border border-border flex flex-col gap-1">
+              <span class="font-label text-label-sm text-text-secondary">وقت القطع الثابت</span>
+              <span class="font-body text-body-md text-on-surface font-medium tabular-nums" dir="ltr">2026-12-23 21:00:00</span>
+              <span class="font-label text-label-sm text-text-secondary">لقطة ثابتة مطابقة للمعاينة</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Permitted Columns -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-sm pb-sm border-b border-border">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">3. الأعمدة المصرح بها لدور «مدير العمليات»</h2>
+              <p class="font-body text-body-sm text-text-secondary">تُدرج فقط الحقول المسموحة لدورك؛ الحقول الحساسة والأسرار مستبعدة برمجياً.</p>
+            </div>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums">7 أعمدة متاحة • حقل واحد محجوب</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-sm">
+            <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface-canvas min-h-[44px]">
+              <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+              <span class="font-label text-label-sm text-on-surface">الشبكة / النطاق</span>
+            </label>
+            <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface-canvas min-h-[44px]">
+              <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+              <span class="font-label text-label-sm text-on-surface">عدد الجلسات</span>
+            </label>
+            <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface-canvas min-h-[44px]">
+              <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+              <span class="font-label text-label-sm text-on-surface">الاستهلاك (بايت)</span>
+            </label>
+            <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface-canvas min-h-[44px]">
+              <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+              <span class="font-label text-label-sm text-on-surface">المدة (ثانية)</span>
+            </label>
+            <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface-canvas min-h-[44px]">
+              <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+              <span class="font-label text-label-sm text-on-surface">المبلغ المعتمد (YER)</span>
+            </label>
+            <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface-canvas min-h-[44px]">
+              <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+              <span class="font-label text-label-sm text-on-surface">المبلغ المؤقت / المعلق (YER)</span>
+            </label>
+            <label class="flex items-center gap-sm p-sm rounded border border-border bg-surface-canvas min-h-[44px]">
+              <input type="checkbox" checked class="rounded border-border-strong text-primary focus:ring-primary" disabled>
+              <span class="font-label text-label-sm text-on-surface">حالة الاعتماد</span>
+            </label>
+            <div class="flex items-center justify-between gap-sm p-sm rounded border border-border bg-surface min-h-[44px]">
+              <span class="font-label text-label-sm text-text-muted">مفاتيح API والأسرار</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">محجوب</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Row Count and Print Preview -->
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden flex flex-col">
+          <div class="px-lg py-md border-b border-border flex flex-wrap items-center justify-between gap-sm bg-surface-canvas">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">4. عدد الصفوف ومعاينة الطباعة</h2>
+              <p class="font-body text-body-sm text-text-secondary">
+                إجمالي الصفوف المطابقة للقطة: <span class="font-medium text-on-surface tabular-nums">3 صفوف</span> • لا توجد مجاميع ملفّقة خارج اللقطة المعتمدة
+              </p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-status-info text-on-status-info font-label text-label-sm tabular-nums" dir="ltr">PDF Preview • A4</span>
+          </div>
+
+          <div class="p-lg bg-surface-canvas">
+            <div class="bg-surface border border-border-strong rounded-lg p-lg shadow-sm flex flex-col gap-md">
+              <div class="flex flex-wrap items-start justify-between gap-md pb-md border-b border-border">
+                <div class="flex items-center gap-sm">
+                  
+                  <div>
+                    <div class="font-title text-title-sm text-on-surface">تجوال واي فاي — تقرير الاستخدام والجلسات</div>
+                    <div class="font-label text-label-sm text-text-secondary">المستأجر: مستأجر عدن الرئيسي • العملة: YER</div>
+                  </div>
+                </div>
+                <div class="text-end font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+                  <div>rev-2026.12.23-04</div>
+                  <div>Cutoff: 2026-12-23 21:00:00 Asia/Aden</div>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-start border-collapse">
+                  <thead>
+                    <tr class="bg-surface-canvas border-b border-border font-label text-label-sm text-text-secondary">
+                      <th class="py-sm px-md text-start">الشبكة / النطاق</th>
+                      <th class="py-sm px-md text-start">الجلسات</th>
+                      <th class="py-sm px-md text-start">الاستهلاك (بايت)</th>
+                      <th class="py-sm px-md text-start">المدة (ثانية)</th>
+                      <th class="py-sm px-md text-start">المبلغ المعتمد (YER)</th>
+                      <th class="py-sm px-md text-start">المؤقت / المعلق (YER)</th>
+                      <th class="py-sm px-md text-start">الحالة</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border font-body text-body-sm">
+                    <tr>
+                      <td class="py-sm px-md">
+                        <div class="font-medium text-on-surface">عدن المركزية</div>
+                        <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NET-101</div>
+                      </td>
+                      <td class="py-sm px-md tabular-nums" dir="ltr">1,482</td>
+                      <td class="py-sm px-md tabular-nums" dir="ltr">428,910,400,000 B</td>
+                      <td class="py-sm px-md tabular-nums" dir="ltr">3,192,400 s</td>
+                      <td class="py-sm px-md font-medium text-on-surface tabular-nums" dir="ltr">412,500.00 YER</td>
+                      <td class="py-sm px-md text-text-secondary tabular-nums" dir="ltr">18,250.00 YER</td>
+                      <td class="py-sm px-md">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="py-sm px-md">
+                        <div class="font-medium text-on-surface">شبكة المنصورة</div>
+                        <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NET-104</div>
+                      </td>
+                      <td class="py-sm px-md tabular-nums" dir="ltr">964</td>
+                      <td class="py-sm px-md tabular-nums" dir="ltr">291,405,120,000 B</td>
+                      <td class="py-sm px-md tabular-nums" dir="ltr">2,015,820 s</td>
+                      <td class="py-sm px-md font-medium text-on-surface tabular-nums" dir="ltr">268,900.50 YER</td>
+                      <td class="py-sm px-md text-text-secondary tabular-nums" dir="ltr">9,400.00 YER</td>
+                      <td class="py-sm px-md">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="py-sm px-md">
+                        <div class="font-medium text-on-surface">شبكة خور مكسر</div>
+                        <div class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">NET-108</div>
+                      </td>
+                      <td class="py-sm px-md tabular-nums" dir="ltr">518</td>
+                      <td class="py-sm px-md tabular-nums" dir="ltr">146,280,960,000 B</td>
+                      <td class="py-sm px-md tabular-nums" dir="ltr">1,104,300 s</td>
+                      <td class="py-sm px-md font-medium text-on-surface tabular-nums" dir="ltr">139,750.00 YER</td>
+                      <td class="py-sm px-md text-text-secondary tabular-nums" dir="ltr">14,120.75 YER</td>
+                      <td class="py-sm px-md">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">جزئي / معلق</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="pt-sm border-t border-border flex flex-wrap items-center justify-between gap-sm font-label text-label-sm text-text-secondary">
+                <span>تم التحقق من عزل المستأجر وحجب الأسرار التشغيلية.</span>
+                <span class="tabular-nums" dir="ltr">Page 1 of 1 • 3 rows</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Export Job Status -->
+        <section class="bg-surface border border-border rounded-lg shadow-sm overflow-hidden">
+          <div class="px-lg py-md border-b border-border flex flex-wrap items-center justify-between gap-sm">
+            <div>
+              <h2 class="font-title text-title-sm text-on-surface">5. حالة مهمة التصدير</h2>
+              <p class="font-body text-body-sm text-text-secondary">متابعة مهام التصدير المنشأة والتحقق من بصمة الملف قبل التنزيل.</p>
+            </div>
+            <span class="font-label text-label-sm text-text-secondary tabular-nums">مهمتان مسجلتان</span>
+          </div>
+
+          <div class="divide-y divide-border">
+            <div class="p-lg flex flex-wrap items-center justify-between gap-md">
+              <div class="flex flex-col gap-1">
+                <div class="flex flex-wrap items-center gap-sm">
+                  <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">EXP-20261223-084</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">مكتمل وموثق</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-canvas border border-border font-label text-label-sm" dir="ltr">PDF</span>
+                </div>
+                <div class="font-body text-body-sm text-text-secondary">
+                  اللقطة <span class="tabular-nums" dir="ltr">rev-2026.12.23-04</span> • البصمة: <span class="tabular-nums" dir="ltr">sha256:9f82e4...c41a</span> • أُنشئ في <span class="tabular-nums" dir="ltr">2026-12-23 21:02:14 Asia/Aden</span>
+                </div>
+              </div>
+              <button type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-primary bg-primary-soft text-on-primary-soft hover:bg-surface-canvas font-label text-label-sm font-medium" disabled>
+                <i data-lucide="download" class="w-4 h-4" aria-hidden="true"></i>
+                <span>تنزيل النتيجة الموثقة</span>
+              </button>
+            </div>
+
+            <div class="p-lg flex flex-wrap items-center justify-between gap-md bg-surface-canvas">
+              <div class="flex flex-col gap-1">
+                <div class="flex flex-wrap items-center gap-sm">
+                  <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">EXP-20261223-085</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قيد التجهيز</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-surface border border-border font-label text-label-sm" dir="ltr">CSV</span>
+                </div>
+                <div class="font-body text-body-sm text-text-secondary">
+                  اللقطة <span class="tabular-nums" dir="ltr">rev-2026.12.23-04</span> • جارٍ التحقق من الأعمدة المصرح بها (3 صفوف)
+                </div>
+              </div>
+              <span class="font-label text-label-sm text-text-muted">— بانتظار اكتمال البصمة</span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

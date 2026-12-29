@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>الشبكات المشاركة | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- 01-Public Shell Header (White, 64px, max-w-6xl centered) -->
+    <header class="bg-surface border-b border-border sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto h-16 px-xl flex items-center justify-between gap-lg">
+        <a data-stitch-href="#home" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </span>
+        </a>
+
+        <nav aria-label="التنقل العام" class="flex items-center gap-sm md:gap-md">
+          <a data-stitch-href="#networks" aria-current="page" class="inline-flex items-center min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">الشبكات المتاحة</a>
+
+          <a data-stitch-href="#partner-apply" class="inline-flex items-center min-h-[44px] px-md rounded text-text-secondary hover:text-on-surface hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">انضم إلينا</a>
+
+          <a data-stitch-href="#sign-in" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">تسجيل الدخول</a>
+
+          <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+            <span dir="ltr">EN</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Public Content (max-w-6xl, 24px padding) -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-xl py-xl flex flex-col gap-xl">
+      <!-- Back Link + Title + As-Of -->
+      <div class="flex flex-col gap-sm">
+        <div>
+          <a data-stitch-href="#home" class="inline-flex items-center gap-xs min-h-[44px] px-sm rounded text-text-secondary hover:text-on-surface hover:bg-surface font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>العودة إلى الموقع التعريفي</span>
+          </a>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">الشبكات المشاركة</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">
+              دليل عام للشبكات المعتمدة المؤهلة للتجوال بالبطاقة الموحدة، دون عرض عناوين خاصة دقيقة أو خرائط.
+            </p>
+          </div>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums shrink-0" dir="ltr">
+            As of 2026-12-23 16:58 Asia/Aden
+          </span>
+        </div>
+      </div>
+
+      <!-- Compact Search & Coverage Filter Toolbar -->
+      <section aria-label="البحث والتصفية" class="bg-surface border border-border rounded-lg p-lg shadow-sm">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-md items-end" data-stitch-element="form">
+          <div class="md:col-span-5 flex flex-col gap-xs">
+            <label for="network-search" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              البحث بالاسم أو الرمز
+            </label>
+            <input id="network-search" type="search" placeholder="مثال: المنصورة أو شبكة الميناء" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+          </div>
+
+          <div class="md:col-span-4 flex flex-col gap-xs">
+            <label for="coverage-filter" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              منطقة التغطية العامة
+            </label>
+            <select id="coverage-filter" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              <option selected>جميع المناطق</option>
+              <option>عدن — المنصورة</option>
+              <option>عدن — خور مكسر</option>
+              <option>عدن — كريتر</option>
+              <option>المكلا</option>
+              <option>تعز</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-3 flex items-center justify-end gap-sm">
+            <button type="reset" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>مسح</button>
+            <button type="submit" class="flex-1 md:flex-none inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="search" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>بحث</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Public Directory Table (No private addresses) -->
+      <section aria-label="قائمة الشبكات المشاركة" class="bg-surface border border-border rounded-lg shadow-sm flex flex-col">
+        <div class="overflow-x-auto">
+          <table class="w-full text-start border-collapse">
+            <thead>
+              <tr class="border-b border-border bg-surface-canvas">
+                <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">رقم الجدول</th>
+                <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">اسم الشبكة</th>
+                <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">منطقة التغطية</th>
+                <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">الأهلية للتجوال</th>
+                <th scope="col" class="px-lg py-md text-end font-label text-label-sm text-text-secondary">إجراء</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border text-body-sm">
+              <tr class="hover:bg-surface-canvas/60">
+                <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums" dir="ltr">01</td>
+                <td class="px-lg py-md font-label text-label-md text-on-surface">شبكة المنصورة اللاسلكية</td>
+                <td class="px-lg py-md font-body text-text-secondary">عدن — المنصورة (نطاق عام)</td>
+                <td class="px-lg py-md">
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهلة للتجوال</span>
+                </td>
+                <td class="px-lg py-md text-end">
+                  <a data-stitch-href="#hotspot-network-directory" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">عرض التفاصيل</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-canvas/60">
+                <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums" dir="ltr">02</td>
+                <td class="px-lg py-md font-label text-label-md text-on-surface">شبكة خور مكسر الساحلية</td>
+                <td class="px-lg py-md font-body text-text-secondary">عدن — خور مكسر (نطاق عام)</td>
+                <td class="px-lg py-md">
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهلة للتجوال</span>
+                </td>
+                <td class="px-lg py-md text-end">
+                  <a data-stitch-href="#hotspot-network-directory" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">عرض التفاصيل</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-canvas/60">
+                <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums" dir="ltr">03</td>
+                <td class="px-lg py-md font-label text-label-md text-on-surface">شبكة كريتر المركزية</td>
+                <td class="px-lg py-md font-body text-text-secondary">عدن — كريتر (نطاق عام)</td>
+                <td class="px-lg py-md">
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهلة للتجوال</span>
+                </td>
+                <td class="px-lg py-md text-end">
+                  <a data-stitch-href="#hotspot-network-directory" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">عرض التفاصيل</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-canvas/60">
+                <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums" dir="ltr">04</td>
+                <td class="px-lg py-md font-label text-label-md text-on-surface">شبكة فوه السكنية</td>
+                <td class="px-lg py-md font-body text-text-secondary">المكلا — فوه (نطاق عام)</td>
+                <td class="px-lg py-md">
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهلة للتجوال</span>
+                </td>
+                <td class="px-lg py-md text-end">
+                  <a data-stitch-href="#hotspot-network-directory" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">عرض التفاصيل</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-canvas/60">
+                <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums" dir="ltr">05</td>
+                <td class="px-lg py-md font-label text-label-md text-on-surface">شبكة الميناء اللاسلكية</td>
+                <td class="px-lg py-md font-body text-text-secondary">عدن — المعلا (نطاق عام)</td>
+                <td class="px-lg py-md">
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">صيانة مجدولة</span>
+                </td>
+                <td class="px-lg py-md text-end">
+                  <a data-stitch-href="#hotspot-network-directory" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">عرض التفاصيل</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-surface-canvas/60">
+                <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums" dir="ltr">06</td>
+                <td class="px-lg py-md font-label text-label-md text-on-surface">شبكة المسبح الواسعة</td>
+                <td class="px-lg py-md font-body text-text-secondary">تعز — المسبح (نطاق عام)</td>
+                <td class="px-lg py-md">
+                  <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">مؤهلة للتجوال</span>
+                </td>
+                <td class="px-lg py-md text-end">
+                  <a data-stitch-href="#hotspot-network-directory" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">عرض التفاصيل</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Results Count & Pagination -->
+        <div class="p-lg border-t border-border flex flex-wrap items-center justify-between gap-md">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+            عرض <span class="tabular-nums font-medium text-on-surface" dir="ltr">1–6</span> من أصل <span class="tabular-nums font-medium text-on-surface" dir="ltr">18</span> شبكة مشاركة (SAMPLE)
+          </span>
+
+          <nav aria-label="ترقيم الصفحات" class="flex items-center gap-xs">
+            <button type="button" disabled class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-text-muted border border-border font-label text-label-md opacity-60 cursor-not-allowed">السابق</button>
+
+            <button type="button" aria-current="page" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-primary text-on-primary font-label text-label-md tabular-nums" dir="ltr" disabled>1</button>
+
+            <button type="button" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md tabular-nums" dir="ltr" disabled>2</button>
+
+            <button type="button" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md tabular-nums" dir="ltr" disabled>3</button>
+
+            <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md" disabled>التالي</button>
+          </nav>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

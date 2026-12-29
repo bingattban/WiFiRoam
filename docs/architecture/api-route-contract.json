@@ -1,0 +1,2346 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v1/health",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\MonitoringHealthController",
+    "action": "health",
+    "middleware_groups": [],
+    "modifiers": "->name('api.v1.health')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/health/live",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\MonitoringHealthController",
+    "action": "live",
+    "middleware_groups": [],
+    "modifiers": "->name('api.v1.health.live')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/health/ready",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\MonitoringHealthController",
+    "action": "ready",
+    "middleware_groups": [],
+    "modifiers": "->name('api.v1.health.ready')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/monitoring/metrics/prometheus",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\MonitoringHealthController",
+    "action": "prometheus",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:60,1,monitoring-prometheus')->name('api.v1.admin.monitoring.prometheus')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AuthController",
+    "action": "login",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:60,1,auth-login')->name('api.v1.auth.login')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/recovery/request",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AuthController",
+    "action": "requestRecovery",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:5,1')->name('api.v1.auth.recovery.request')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/recovery/reset",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AuthController",
+    "action": "resetPassword",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:5,1')->name('api.v1.auth.recovery.reset')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/recovery/review/request",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AdministrativeRecoveryController",
+    "action": "requestReview",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:5,1,administrative-recovery-request')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/recovery/review/reset",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AdministrativeRecoveryController",
+    "action": "reset",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:5,1,administrative-recovery-reset')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/vouchers/status",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\GuestVoucherContractController",
+    "action": "status",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:30,1')->name('api.v1.public.vouchers.status')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/branding",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "publicManifest",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:120,1')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/branding/assets/{assetKey}",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "publicAsset",
+    "middleware_groups": [],
+    "modifiers": "->where('assetKey','[a-z0-9_]+')->middleware('throttle:240,1')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/discovery",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\DiscoveryAndAsyncExportsController",
+    "action": "publicDiscovery",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:30,1')->name('api.v1.public.discovery')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/legal",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\PublicOnboardingController",
+    "action": "legal",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:30,1,onboarding-legal')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/partner-applications",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\PublicOnboardingController",
+    "action": "apply",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:5,1,onboarding-apply')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/partner-applications/verify",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\PublicOnboardingController",
+    "action": "verify",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:10,1,onboarding-verify')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/public/partner-applications/status",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\PublicOnboardingController",
+    "action": "status",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:10,1,onboarding-status')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/sales-locations",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\PublicOnboardingController",
+    "action": "locations",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:30,1,onboarding-locations')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/public/packages",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\HotspotCatalogController",
+    "action": "packages",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:30,1')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/customer/register",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerAuthController",
+    "action": "register",
+    "middleware_groups": [],
+    "modifiers": "->middleware('throttle:10,1')->name('api.v1.auth.customer.register')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/routers/{routerId}/configuration-review",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\RouterReviewController",
+    "action": "show",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/routers/{routerId}/configuration-revisions",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\RouterReviewController",
+    "action": "capture",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/routers/{routerId}/recovery-reviews",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\RouterReviewController",
+    "action": "requestReview",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/routers/{routerId}/recovery-reviews/{reviewId}",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\RouterReviewController",
+    "action": "review",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')->whereNumber('reviewId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/hotspot/catalog",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\HotspotCatalogController",
+    "action": "download",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:10,1')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/legal",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\AdminOnboardingController",
+    "action": "legalIndex",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/legal",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\AdminOnboardingController",
+    "action": "legalCreate",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/legal/{versionId}/publish",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\AdminOnboardingController",
+    "action": "legalPublish",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('versionId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/partner-applications",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\AdminOnboardingController",
+    "action": "applications",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/partner-applications/{applicationId}/review",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\AdminOnboardingController",
+    "action": "applicationReview",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('applicationId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/sales-locations",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\AdminOnboardingController",
+    "action": "locations",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/sales-locations",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\AdminOnboardingController",
+    "action": "locationCreate",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/sales-locations/{locationId}",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\AdminOnboardingController",
+    "action": "locationUpdate",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('locationId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/change-requests",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\PartnerChangeRequestController",
+    "action": "partnerIndex",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/partner/change-requests",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\PartnerChangeRequestController",
+    "action": "submit",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:10,1,onboarding-change')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/change-requests",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\PartnerChangeRequestController",
+    "action": "adminIndex",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/change-requests/{changeId}/review",
+    "controller": "App\\Modules\\Onboarding\\Http\\Controllers\\PartnerChangeRequestController",
+    "action": "review",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('changeId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/settings",
+    "controller": "App\\Modules\\Settings\\Http\\Controllers\\SettingsController",
+    "action": "show",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/settings",
+    "controller": "App\\Modules\\Settings\\Http\\Controllers\\SettingsController",
+    "action": "update",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/display-preferences",
+    "controller": "App\\Modules\\Settings\\Http\\Controllers\\SettingsController",
+    "action": "displayPreferences",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/display-preferences",
+    "controller": "App\\Modules\\Settings\\Http\\Controllers\\SettingsController",
+    "action": "saveDisplayPreferences",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/audit-logs",
+    "controller": "App\\Modules\\Audit\\Http\\Controllers\\AuditLogController",
+    "action": "index",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:60,1')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/audit-logs/{eventId}",
+    "controller": "App\\Modules\\Audit\\Http\\Controllers\\AuditLogController",
+    "action": "show",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('eventId')->middleware('throttle:60,1')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/branding",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "adminShow",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:60,1')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/branding/draft/assets",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "uploadDraftAsset",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:30,1')"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/admin/branding/draft/assets/{assetKey}",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "restoreDraftAsset",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->where('assetKey','[a-z0-9_]+')->middleware('throttle:30,1')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/branding/draft/assets/{assetKey}/preview",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "previewDraftAsset",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->where('assetKey','[a-z0-9_]+')->middleware('throttle:120,1')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/branding/publish",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "publish",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:20,1')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/branding/rollback",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "rollback",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:20,1')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/branding/restore-defaults",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "restoreDefaults",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:20,1')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/branding/cache/revalidate",
+    "controller": "App\\Modules\\Branding\\Http\\Controllers\\BrandingController",
+    "action": "revalidateCache",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:20,1')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/profile",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerServicesController",
+    "action": "profile",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/tariffs-and-commissions",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerServicesController",
+    "action": "tariffs",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/support-tickets",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerSupportController",
+    "action": "index",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/partner/support-tickets",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerSupportController",
+    "action": "store",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:10,1')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/support-tickets",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerSupportController",
+    "action": "adminIndex",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/support-tickets/{ticketId}",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerSupportController",
+    "action": "review",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('ticketId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/dashboard",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "dashboard",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.customer.dashboard')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/profile",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "profile",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.customer.profile')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/wallet",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "wallet",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.customer.wallet')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/wallet/transactions",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "walletTransactions",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.customer.wallet.transactions')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/wallet/recharge-requests",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "listRechargeRequests",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.customer.wallet.recharge_requests.index')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/wallet/recharge-requests",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "submitRechargeRequest",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:15,1')->name('api.v1.customer.wallet.recharge_requests.store')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/wallet/recharge-requests/{requestId}",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "showRechargeRequest",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->name('api.v1.customer.wallet.recharge_requests.show')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/wallet/recharge-requests/{requestId}/evidences",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "uploadRechargeEvidence",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->middleware('throttle:20,1')->name('api.v1.customer.wallet.recharge_requests.evidences.store')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/wallet/recharge-requests/{requestId}/evidences/{evidenceUuid}/download",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "downloadRechargeEvidence",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->whereUuid('evidenceUuid')->middleware('throttle:30,1')->name('api.v1.customer.wallet.recharge_requests.evidences.download')"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/v1/customer/wallet/recharge-requests/{requestId}/evidences/{evidenceUuid}",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "deleteRechargeEvidence",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->whereUuid('evidenceUuid')->name('api.v1.customer.wallet.recharge_requests.evidences.destroy')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/wallet/recharge-requests/{requestId}/cancel",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "cancelRechargeRequest",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->name('api.v1.customer.wallet.recharge_requests.cancel')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/cards",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "listCardsCatalog",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.customer.cards.index')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/cards/{packageId}",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "showCardCatalogDetail",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('packageId')->name('api.v1.customer.cards.show')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/purchases",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "purchaseCard",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:30,1')->name('api.v1.customer.purchases.store')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/purchases",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "listPurchases",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.customer.purchases.index')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/purchases/{purchaseId}",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "showPurchase",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('purchaseId')->name('api.v1.customer.purchases.show')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/purchases/{purchaseId}/gift",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "giftPurchase",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('purchaseId')->middleware('throttle:10,1')->name('api.v1.customer.purchases.gift')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/orders",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "listOrders",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.customer.orders.index')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/orders/{orderId}",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "showOrder",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('orderId')->name('api.v1.customer.orders.show')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/modification-requests",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "listModificationRequests",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.customer.modification_requests.index')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/modification-requests",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\CustomerPortalController",
+    "action": "submitModificationRequest",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:15,1')->name('api.v1.customer.modification_requests.store')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/customers",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "indexCustomers",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.customers.index')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/customers/{customerId}",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "showCustomer",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('customerId')->name('api.v1.admin.customers.show')"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/customers/{customerId}/status",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "updateCustomerStatus",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('customerId')->name('api.v1.admin.customers.status')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/customers/{customerId}/wallet/fund",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "fundCustomerWallet",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('customerId')->name('api.v1.admin.customers.wallet.fund')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/wallet-recharge-requests",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "indexRechargeRequests",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.wallet_recharge_requests.index')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/wallet-recharge-requests/{requestId}",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "showRechargeRequest",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->name('api.v1.admin.wallet_recharge_requests.show')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/wallet-recharge-requests/{requestId}/review-start",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "startRechargeReview",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->name('api.v1.admin.wallet_recharge_requests.review_start')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/wallet-recharge-requests/{requestId}/evidences/{evidenceUuid}/download",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "downloadRechargeEvidence",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->whereUuid('evidenceUuid')->name('api.v1.admin.wallet_recharge_requests.evidences.download')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/wallet-recharge-requests/{requestId}/approve",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "approveRechargeRequest",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->name('api.v1.admin.wallet_recharge_requests.approve')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/wallet-recharge-requests/{requestId}/reject",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "rejectRechargeRequest",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->name('api.v1.admin.wallet_recharge_requests.reject')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/customer-modification-requests",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "indexModificationRequests",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.customer_modification_requests.index')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/customer-modification-requests/{requestId}/review",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "reviewModificationRequest",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('requestId')->name('api.v1.admin.customer_modification_requests.review')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/customer-purchases",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "indexCustomerPurchases",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.customer_purchases.index')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/wallet-funding-registry",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "indexFundingRegistry",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.wallet_funding_registry.index')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/wallet-funding-registry/{registryId}/reverse",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "reverseWalletFunding",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('registryId')->name('api.v1.admin.wallet_funding_registry.reverse')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/wallet-funding-duplicate-flags",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "indexDuplicateFlags",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.wallet_funding_duplicate_flags.index')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/wallet-funding-duplicate-flags/{flagId}/resolve",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "resolveDuplicateFlag",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('flagId')->name('api.v1.admin.wallet_funding_duplicate_flags.resolve')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/finance/wallet-funding-reconciliation",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "walletFundingReconciliationReport",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.finance.wallet_funding_reconciliation')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/finance/accounting-dashboard",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "adminAccountingDashboard",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.finance.accounting_dashboard')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/financial-dashboard",
+    "controller": "App\\Modules\\Customers\\Http\\Controllers\\AdminCustomerController",
+    "action": "partnerFinancialDashboard",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.partner.financial_dashboard')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AuthController",
+    "action": "me",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.auth.me')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/legal/accept",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\LegalConsentController",
+    "action": "accept",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:10,1,identity-legal-accept')->name('api.v1.auth.legal.accept')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/email/verification/request",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\EmailVerificationController",
+    "action": "requestVerification",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:3,1,email-verification-request')->name('api.v1.auth.email.verification.request')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/email/verification/confirm",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\EmailVerificationController",
+    "action": "confirm",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:5,1,email-verification-confirm')->name('api.v1.auth.email.verification.confirm')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/monitoring/health",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\MonitoringHealthController",
+    "action": "deepHealth",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.monitoring.health')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/monitoring/metrics",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\MonitoringHealthController",
+    "action": "metrics",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.admin.monitoring.metrics')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/logout",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AuthController",
+    "action": "logout",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->name('api.v1.auth.logout')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/password",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AuthController",
+    "action": "changePassword",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:10,1,auth-password')->name('api.v1.auth.password')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/enroll",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AuthController",
+    "action": "enrollMfa",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:10,1,auth-mfa-enroll')->name('api.v1.auth.mfa.enroll')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/auth/mfa/confirm",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AuthController",
+    "action": "confirmMfa",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:10,1,auth-mfa-confirm')->name('api.v1.auth.mfa.confirm')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/recovery-reviews/{reference}",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AdministrativeRecoveryController",
+    "action": "show",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereUuid('reference')->middleware('throttle:20,1,administrative-recovery-show')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/recovery-reviews/{reference}",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\AdministrativeRecoveryController",
+    "action": "review",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereUuid('reference')->middleware('throttle:5,1,administrative-recovery-review')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/roles",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\IdentityAdminController",
+    "action": "indexRoles",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/users",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\IdentityAdminController",
+    "action": "indexUsers",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/users",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\IdentityAdminController",
+    "action": "storeUser",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/users/{userId}",
+    "controller": "App\\Modules\\Identity\\Http\\Controllers\\IdentityAdminController",
+    "action": "updateUser",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('userId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partners/{partnerId}/summary",
+    "controller": "App\\Modules\\AccessControl\\Http\\Controllers\\PartnerScopeController",
+    "action": "summary",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('partnerId')->name('api.v1.partners.summary')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/partners",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "indexPartners",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/partners",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "storePartner",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/partners/{partnerId}",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "updatePartner",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('partnerId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/networks",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "storeNetwork",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/networks/{networkId}",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "updateNetwork",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('networkId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/routers",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "indexRouters",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/routers",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "storeRouter",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/routers/{routerId}",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "updateRouter",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/routers/{routerId}/connector-script",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "connectorScript",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/routers/{routerId}/connector-script",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "connectorScript",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/routers/{routerId}/credentials/rotate",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "rotateRouterCredentials",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/routers/{routerId}/credentials/revoke",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "revokeRouterCredentials",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/routers/{routerId}/heartbeat",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "recordRouterHeartbeat",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/routers/{routerId}/diagnostics",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "routerDiagnostics",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/networks",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "partnerNetworks",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/networks/{networkId}",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "partnerNetworkShow",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('networkId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/routers",
+    "controller": "App\\Modules\\Partners\\Http\\Controllers\\PartnerNetworkController",
+    "action": "partnerRouters",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/login-pages",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\LoginPageManagementController",
+    "action": "overview",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/login-pages/designs",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\LoginPageManagementController",
+    "action": "saveDesignDraft",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/login-pages/designs/{designId}/approve",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\LoginPageManagementController",
+    "action": "approveRelease",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('designId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/login-pages/profiles/qualify",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\LoginPageManagementController",
+    "action": "qualifyProfile",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/login-pages/profiles/{profileId}/preview",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\LoginPageManagementController",
+    "action": "previewProfile",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('profileId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/login-pages/profiles/{profileId}/operations",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\LoginPageManagementController",
+    "action": "executeOperation",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('profileId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/login-pages/publish-batch",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\LoginPageManagementController",
+    "action": "publishBatch",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/routers/{routerId}/login-page",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\LoginPageManagementController",
+    "action": "routerDetailProfiles",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('routerId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/login-pages/status",
+    "controller": "App\\Modules\\Routers\\Http\\Controllers\\LoginPageManagementController",
+    "action": "partnerStatus",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/accounting-periods",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "adminPeriods",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/accounting-periods/open",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "openPeriod",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/statements",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "partnerStatements",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/statements/{statementId}",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "partnerStatementShow",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('statementId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/statements/{statementId}/payments",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "partnerStatementPayments",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('statementId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/statements/{statementId}/adjustments",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "postAdjustment",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('statementId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/statements/{statementId}/adjustments",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "statementAdjustments",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('statementId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/sessions/{sessionId}/cross-month-attribution",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "sessionCrossMonthAttribution",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('sessionId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/statements/{statementId}/transition",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "transition",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('statementId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/statements/{statementId}/payable",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "statementPayable",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('statementId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/statements/{statementId}/payments",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "recordPayment",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('statementId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/settlement-payments/{paymentId}/status",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "transitionPaymentStatus",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('paymentId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/archives",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "adminArchives",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/archives/{archiveId}",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "adminArchiveShow",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('archiveId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/archives/{archiveId}/verify",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "verifyArchive",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('archiveId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/archives",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "partnerArchives",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/archives/{archiveId}",
+    "controller": "App\\Modules\\Settlement\\Http\\Controllers\\FinanceSettlementController",
+    "action": "partnerArchiveShow",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('archiveId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/packages",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\PackageVoucherController",
+    "action": "indexPackages",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/packages",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\PackageVoucherController",
+    "action": "storePackage",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/packages/{packageId}/versions",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\PackageVoucherController",
+    "action": "publishPackageVersion",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('packageId')"
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/packages/{packageId}",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\PackageVoucherController",
+    "action": "updatePackageStatus",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('packageId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/voucher-batches",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\PackageVoucherController",
+    "action": "indexVoucherBatches",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/voucher-batches",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\PackageVoucherController",
+    "action": "storeVoucherBatch",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/voucher-stock",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\VoucherStockController",
+    "action": "index",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/voucher-batches/{batchId}/funding-approval",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\VoucherStockController",
+    "action": "approve",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('batchId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/voucher-batches/{batchId}/customer-purchase-approval",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\VoucherStockController",
+    "action": "approveForCustomerPurchase",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('batchId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/vouchers",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\PackageVoucherController",
+    "action": "indexVouchers",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/vouchers/{voucherId}/status",
+    "controller": "App\\Modules\\Vouchers\\Http\\Controllers\\PackageVoucherController",
+    "action": "transitionVoucherStatus",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('voucherId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/customer/vouchers",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\PlatformServicesController",
+    "action": "listBoundVouchers",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/customer/vouchers/bind",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\PlatformServicesController",
+    "action": "bindVoucher",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->middleware('throttle:10,1,customer-voucher-bind')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\PlatformServicesController",
+    "action": "listNotifications",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/notifications/{notificationId}/read",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\PlatformServicesController",
+    "action": "markNotificationRead",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('notificationId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/notifications/rules",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\NotificationsReportsController",
+    "action": "listAlertRules",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/notifications/rules",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\NotificationsReportsController",
+    "action": "upsertAlertRule",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/notifications/dispatch",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\NotificationsReportsController",
+    "action": "adminDispatchNotification",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/notifications/{notificationId}/retry",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\NotificationsReportsController",
+    "action": "adminRetryNotification",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('notificationId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/notifications/evaluate-alerts",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\NotificationsReportsController",
+    "action": "adminEvaluateVoucherAlerts",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/reports/{reportType}",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\NotificationsReportsController",
+    "action": "showReport",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/exports/statements",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\PlatformServicesController",
+    "action": "exportStatements",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/exports/reports/{reportType}",
+    "controller": "App\\Modules\\Exports\\Http\\Controllers\\ExportsPrintController",
+    "action": "exportReport",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/exports/reports/{reportType}/async",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\DiscoveryAndAsyncExportsController",
+    "action": "enqueueAsyncReport",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/exports/jobs/{jobUuid}",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\DiscoveryAndAsyncExportsController",
+    "action": "showExportJobStatus",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/operations/anomalies",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\DiscoveryAndAsyncExportsController",
+    "action": "anomalyVisibility",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/exports/jobs/{jobUuid}/download",
+    "controller": "App\\Modules\\Exports\\Http\\Controllers\\ExportsPrintController",
+    "action": "downloadExport",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/vouchers/print",
+    "controller": "App\\Modules\\Exports\\Http\\Controllers\\ExportsPrintController",
+    "action": "printVouchers",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/sessions",
+    "controller": "App\\Modules\\Roaming\\Http\\Controllers\\SessionOperationsController",
+    "action": "partnerSessions",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/sessions/stats",
+    "controller": "App\\Modules\\Roaming\\Http\\Controllers\\SessionOperationsController",
+    "action": "partnerSessionStats",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/sessions",
+    "controller": "App\\Modules\\Roaming\\Http\\Controllers\\SessionOperationsController",
+    "action": "adminSessions",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/sessions/stats",
+    "controller": "App\\Modules\\Roaming\\Http\\Controllers\\SessionOperationsController",
+    "action": "adminSessionStats",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/sessions/{sessionId}/disconnect",
+    "controller": "App\\Modules\\Roaming\\Http\\Controllers\\SessionOperationsController",
+    "action": "adminDisconnect",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('sessionId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/sessions/{sessionId}/reconcile",
+    "controller": "App\\Modules\\Roaming\\Http\\Controllers\\SessionOperationsController",
+    "action": "adminReconcile",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('sessionId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/accounting/metrics",
+    "controller": "App\\Modules\\UsageAccounting\\Http\\Controllers\\AccountingMetricsController",
+    "action": "partnerMetrics",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/accounting/diagnostics",
+    "controller": "App\\Modules\\UsageAccounting\\Http\\Controllers\\AccountingMetricsController",
+    "action": "adminDiagnostics",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/ledger/accounts",
+    "controller": "App\\Modules\\Finance\\Http\\Controllers\\LedgerAdminController",
+    "action": "accounts",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/ledger/trial-balance",
+    "controller": "App\\Modules\\Finance\\Http\\Controllers\\LedgerAdminController",
+    "action": "trialBalance",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/ledger/independent-reconciliation",
+    "controller": "App\\Modules\\Finance\\Http\\Controllers\\LedgerAdminController",
+    "action": "independentReconciliation",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/ledger/entries",
+    "controller": "App\\Modules\\Finance\\Http\\Controllers\\LedgerAdminController",
+    "action": "entries",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/ledger/entries/{entryId}",
+    "controller": "App\\Modules\\Finance\\Http\\Controllers\\LedgerAdminController",
+    "action": "showEntry",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('entryId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/ledger/entries/{entryId}/reverse",
+    "controller": "App\\Modules\\Finance\\Http\\Controllers\\LedgerAdminController",
+    "action": "reverseEntry",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('entryId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/ledger/entries/{entryId}/adjust",
+    "controller": "App\\Modules\\Finance\\Http\\Controllers\\LedgerAdminController",
+    "action": "adjustEntry",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('entryId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/billing/tariffs",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "adminTariffs",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/billing/tariffs",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "publishTariff",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/billing/reconciliation",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "adminReconciliation",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/billing/entitlements",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "adminEntitlements",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/partner/billing/entitlements",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "partnerEntitlements",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/billing/holds",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "adminHolds",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/billing/entitlements/{entitlementId}/hold",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "placeAnomalyHold",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('entitlementId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/billing/holds/{holdId}/release",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "releaseAnomalyHold",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('holdId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/billing/holds/{holdId}/correct",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "correctAnomalyHold",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('holdId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/agent/sales/overview",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "agentOverview",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/agent/sales/orders",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "recordAgentSale",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/sales/report",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "adminReport",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/sales/agents",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "adminAgents",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/sales/agents",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "registerAgent",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/v1/admin/sales/agents/{agentId}/status",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "updateAgentStatus",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('agentId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/sales/agents/{agentId}/commission-rules",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "publishCommissionRule",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('agentId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/sales/agents/{agentId}/allocations",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "allocateBatch",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('agentId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/sales/vouchers/{voucherId}/cancel",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "cancelVoucher",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('voucherId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/rewards/campaigns",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "createRewardCampaign",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/rewards/campaigns/{campaignId}/issue",
+    "controller": "App\\Modules\\Sales\\Http\\Controllers\\SalesController",
+    "action": "issueCampaignReward",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('campaignId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/maintenance/audit",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\PlatformServicesController",
+    "action": "recordMaintenanceAction",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/backups/status",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "status",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "PUT",
+    "path": "/api/v1/admin/backups/policy",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "updatePolicy",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/backups/google-drive/oauth/initiate",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "initiateGoogleDriveOAuth",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/backups/google-drive/oauth/complete",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "completeGoogleDriveOAuth",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/backups/google-drive/disconnect",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "disconnectGoogleDrive",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/backups/google-drive/quota/refresh",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "refreshGoogleDriveQuota",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/backups/snapshots",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "triggerBackup",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/backups/binlogs/ship",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "shipBinlog",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/backups/snapshots/{snapshotId}/verify",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "verifySnapshot",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('snapshotId')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/backups/snapshots/{snapshotId}/recovery-drill",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\BackupAndRecoveryController",
+    "action": "runRecoveryDrill",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereNumber('snapshotId')"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/system/updates/status",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\SystemUpdaterController",
+    "action": "status",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/system/updates/apply",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\SystemUpdaterController",
+    "action": "applyUpdate",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/system/updates/rollback",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\SystemUpdaterController",
+    "action": "rollbackOrRecover",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/system/updates/reconcile-release-hold",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\SystemUpdaterController",
+    "action": "reconcileAndReleaseHold",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/internal/radius/authorize",
+    "controller": "App\\Modules\\RadiusGateway\\Http\\Controllers\\RadiusGatewayController",
+    "action": "authorize",
+    "middleware_groups": [],
+    "modifiers": "->name('api.internal.radius.authorize')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/internal/radius/accounting",
+    "controller": "App\\Modules\\RadiusGateway\\Http\\Controllers\\RadiusGatewayController",
+    "action": "accounting",
+    "middleware_groups": [],
+    "modifiers": "->name('api.internal.radius.accounting')"
+  },
+  {
+    "method": "POST",
+    "path": "/api/internal/radius/disconnect-result",
+    "controller": "App\\Modules\\RadiusGateway\\Http\\Controllers\\RadiusGatewayController",
+    "action": "disconnectResult",
+    "middleware_groups": [],
+    "modifiers": "->name('api.internal.radius.disconnect_result')"
+  }
+]

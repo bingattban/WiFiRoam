@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>مراجعة التصحيح المالي — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-6xl mx-auto flex flex-col p-xl gap-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between gap-md border-b border-border pb-md">
+      <div class="flex items-center gap-sm">
+        
+        <div>
+          <h1 class="font-headline text-headline-md text-on-surface">مراجعة التصحيح المالي — حالات القيود والتنفيذ</h1>
+          <p class="font-body text-body-sm text-text-secondary">منع التعديل العشوائي أو السياسات غير المعتمدة، حظر التعارض، وحالات قيد الانتظار والفشل والتحقق.</p>
+        </div>
+      </div>
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">العودة للمراجعة</a>
+      </div>
+    </header>
+
+    <!-- 1. No Arbitrary Edits / No Unapproved Policy -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-wrap items-center justify-between gap-md">
+      <div class="flex items-start gap-sm text-on-status-info">
+        <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+        <div class="flex flex-col gap-0.5">
+          <span class="font-label text-label-md">1. منع التعديل العشوائي والسياسات غير المعتمدة</span>
+          <span class="font-body text-body-sm">يُحظر تعديل القيود المرحلة مباشرة أو تطبيق سياسة تسعير جديدة غير معتمدة على التاريخ؛ يُسمح فقط بقيد عكسي متوازن ضمن الصلاحية المسبقة.</span>
+        </div>
+      </div>
+      <div>
+        <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">مراجعة السجل الثابت</a>
+      </div>
+    </section>
+
+    <!-- 2. Stale or Unresolved Conflict Blocks -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">2. حظر الترحيل عند تعارض الإصدار أو نزاع غير محلول</h2>
+      <div class="bg-status-danger border border-border rounded-lg p-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-start gap-sm text-on-status-danger">
+          <i data-lucide="alert-octagon" class="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md">تعذر الترحيل: لقطة الرصيد قديمة أو يوجد استثناء مطابقة مفتوح (<span class="tabular-nums" dir="ltr">EXC-2026-019</span>)</span>
+            <span class="font-body text-body-sm">تم حظر اعتماد التصحيح لحين تحديث كافة الإسقاطات المالية وإغلاق الاستثناء المرتبط.</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-sm">
+          <button type="button" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" disabled>تحديث الإسقاطات</button>
+          <a data-stitch-href="#ui-076-reconciliation-exceptions" class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">فتح الاستثناء</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Pending / Failed / Verified Mutation States -->
+    <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+      <h2 class="font-title text-title-sm text-on-surface">3. حالات تنفيذ التصحيح المالي</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+        <div class="p-md rounded-lg bg-status-warning border border-border flex flex-col gap-xs text-on-status-warning">
+          <span class="font-label text-label-md">قيد التنفيذ والتحقق (Pending)</span>
+          <span class="font-body text-body-sm">جارٍ التحقق من رمز المصادقة الثنائية وتوازن السطرين العكسيين.</span>
+        </div>
+
+        <div class="p-md rounded-lg bg-status-danger border border-border flex flex-col gap-xs text-on-status-danger">
+          <span class="font-label text-label-md">فشل الترحيل (Failed)</span>
+          <span class="font-body text-body-sm">انتهت صلاحية جلسة المصادقة؛ لم يتغير رصيد الشبكة (<span class="tabular-nums" dir="ltr">12,650.00 YER</span>).</span>
+        </div>
+
+        <div class="p-md rounded-lg bg-status-success border border-border flex flex-col gap-xs text-on-status-success">
+          <span class="font-label text-label-md">تم التحقق والتحديث (Verified)</span>
+          <span class="font-body text-body-sm">رُحّل القيد <span class="tabular-nums font-medium" dir="ltr">JRN-2026-12045</span> وحُدّثت كافة الإسقاطات إلى <span class="tabular-nums font-medium" dir="ltr">12,500.00 YER</span>.</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-sm pt-xs">
+        <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">فتح السجل المالي</a>
+        <a class="inline-flex items-center justify-center min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface hover:bg-surface-canvas font-label text-label-sm" aria-disabled="true">سجل السداد الخارجي</a>
+      </div>
+    </section>
+  </div>
+
+
+
+</body></html>

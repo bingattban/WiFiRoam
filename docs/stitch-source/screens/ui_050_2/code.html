@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>إنشاء وتعديل الباقات — الحالات | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[1024px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="h-16 bg-surface border-b border-border px-xl flex items-center justify-between gap-md sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <div class="flex flex-col">
+            <span class="font-title text-title-sm text-on-surface leading-tight">تجوال واي فاي</span>
+            <span class="font-label text-label-sm text-text-secondary leading-tight" dir="ltr">Wi-Fi Roam</span>
+          </div>
+        </a>
+      </div>
+      <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">العودة إلى المحرر</a>
+    </header>
+
+    <main class="flex-1 p-xl max-w-7xl w-full mx-auto flex flex-col gap-lg">
+      <header class="flex flex-wrap items-start justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface">إنشاء وتعديل الباقات — حالات التحقق والأمان</h1>
+          <p class="font-body text-body-md text-text-secondary">تجاوز حدود الأجهزة، غياب السعر أو التمويل المعتمد، منع تفعيل الخطط المفتوحة المؤجلة، وحالات الاستجابة من الخادم.</p>
+        </div>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 19:09 Asia/Aden</span>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+        <!-- State 1: Unsupported Device Bounds -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">1. تجاوز حدود أجهزة MikroTik المدعومة</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">خطأ تحقق</span>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <label for="s-down" class="font-label text-label-md text-on-surface">سرعة التنزيل المطلوبة (<span dir="ltr">Mbps</span>)</label>
+            <input id="s-down" type="number" dir="ltr" class="h-11 px-md rounded border border-danger bg-surface text-on-surface tabular-nums" disabled>
+            <span class="font-body text-label-sm text-on-status-danger bg-status-danger px-sm py-1 rounded">القيمة تتجاوز الحد الأقصى المدعوم على ملفات MikroTik الحالية (1000 Mbps).</span>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" disabled class="min-h-[44px] px-lg rounded border border-border bg-surface-canvas text-text-secondary cursor-not-allowed font-label text-label-md">حفظ الإصدار (معطل)</button>
+          </div>
+        </section>
+
+        <!-- State 2: No Approved Price / Funding -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">2. غياب السعر المعتمد أو مصدر التمويل</h2>
+            <span class="px-sm py-0.5 rounded bg-status-danger text-on-status-danger font-label text-label-sm">غير مكتمل</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-danger">
+            <span class="font-label text-label-md">لا يمكن اعتماد الباقة للإصدار بدون سعر YER معتمد وتمويل صالح</span>
+            <p class="font-body text-body-sm">حقل السعر فارغ أو مصدر التمويل غير محدد؛ يُمنع الإصدار غير الممول وفق قواعد النظام.</p>
+          </div>
+          <div class="flex items-center justify-between gap-sm text-body-sm">
+            <span class="text-text-secondary">السعر المعتمد: — غير محدد</span>
+            <span class="text-text-secondary">التمويل: — غير مرتبط</span>
+          </div>
+        </section>
+
+        <!-- State 3: Deferred Open Plans Cannot Activate -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">3. الخطط المفتوحة المؤجلة لا يمكن تفعيلها</h2>
+            <span class="px-sm py-0.5 rounded bg-status-unknown text-on-status-unknown font-label text-label-sm">معطل</span>
+          </div>
+          <div class="bg-status-warning border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-warning">
+            <span class="font-label text-label-md">النموذج المفتوح تجارياً ونموذج الوقت فقط مؤجلان ولا يُسمح بتفعيلهما</span>
+            <p class="font-body text-body-sm">يمكن حفظ مسودة مرجعية فقط أو اختيار نموذج بيانات + صلاحية تقويمية لاعتماد الإصدار.</p>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" disabled class="min-h-[44px] px-lg rounded border border-border bg-surface-canvas text-text-secondary cursor-not-allowed font-label text-label-md">تفعيل الخطة المفتوحة (ممنوع)</button>
+          </div>
+        </section>
+
+        <!-- State 4: Pending / Failed Server Mutation -->
+        <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 class="font-title text-title-sm text-on-surface">4. حالة التحقق والحفظ عبر الخادم</h2>
+            <span class="px-sm py-0.5 rounded bg-status-warning text-on-status-warning font-label text-label-sm">قيد الانتظار</span>
+          </div>
+          <div class="bg-status-warning border border-border rounded-lg p-md flex items-center justify-between gap-sm text-on-status-warning">
+            <span class="font-label text-label-md">جاري التحقق من الإصدار v4 على الخادم المعتمد...</span>
+            <span class="font-label text-label-sm">لا يتم الإتمام التفاؤلي</span>
+          </div>
+          <div class="bg-status-danger border border-border rounded-lg p-md flex flex-col gap-xs text-on-status-danger">
+            <span class="font-label text-label-md">فشل الحفظ: تعارض في رقم الإصدار أو انتهاء صلاحية إعادة المصادقة</span>
+            <span class="font-body text-body-sm">تم الحفاظ على مسودتك؛ حدّث الصفحة أو أعد إدخال رمز التحقق ثم أعد المحاولة.</span>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+
+
+</body></html>

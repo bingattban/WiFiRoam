@@ -1,0 +1,43 @@
+{
+  "name": "wifi-roam-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format:check": "prettier --check \"src/**/*.{ts,vue,css}\"",
+    "format": "prettier --write \"src/**/*.{ts,vue,css}\"",
+    "test:e2e:mock": "E2E_DIST_DIR=dist node e2e/customer-checkout.e2e.mjs && E2E_DIST_DIR=dist node e2e/visual-identity-vis04.e2e.mjs"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.4",
+    "lucide-vue-next": "^1.0.0",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.13",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "22.20.8",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/test-utils": "^2.4.6",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.39.5",
+    "eslint-plugin-vue": "^9.33.0",
+    "happy-dom": "21.0.4",
+    "playwright-core": "1.66.1",
+    "postcss": "^8.4.49",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "6.4.6",
+    "vitest": "4.1.12",
+    "vue-tsc": "3.4.5"
+  }
+}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>تفاصيل الحادثة (جوال) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Admin Shell Mobile Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <button type="button" aria-label="فتح قائمة التنقل" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+        </a>
+      </div>
+      <button type="button" aria-label="تغيير اللغة" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-on-surface border border-border-strong font-label text-label-sm" dir="ltr" disabled>EN</button>
+    </header>
+
+    <main class="flex-1 px-lg py-lg flex flex-col gap-md">
+      <!-- Back Link -->
+      <div>
+        <a class="inline-flex items-center gap-xs min-h-[44px] text-text-secondary hover:text-on-surface font-label text-label-md" aria-disabled="true">
+          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>العودة إلى مركز العمليات</span>
+        </a>
+      </div>
+
+      <!-- Header -->
+      <header class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-sm">
+          <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">INC-2041</span>
+          <div class="flex items-center gap-xs">
+            <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">حرج</span>
+            <span class="px-sm py-0.5 rounded-md bg-status-danger text-on-status-danger font-label text-label-sm">مفتوح</span>
+          </div>
+        </div>
+        <h1 class="font-headline text-headline-lg text-on-surface">تفاصيل الحادثة</h1>
+        <p class="font-body text-body-sm text-text-secondary">انقطاع مزامنة RADIUS — <span dir="ltr" class="tabular-nums">RTR-MKL-04</span></p>
+        <span class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">2026-12-23 17:54 Asia/Aden</span>
+      </header>
+
+      <!-- Observed vs Hypothesis -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-sm text-on-surface">السبب المرصود</h2>
+          <span class="px-sm py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">مؤكد</span>
+        </div>
+        <p class="font-body text-body-sm text-text-secondary">مهلة استجابة 504 في 3 عينات متتالية على بوابة المكلا.</p>
+        <hr class="border-border">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-sm text-on-surface">الفرضية الأولية</h2>
+          <span class="px-sm py-0.5 rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm">غير مؤكدة</span>
+        </div>
+        <p class="font-body text-body-sm text-text-secondary">اختناق مسار الربط أو تعليق المنفذ <span dir="ltr" class="tabular-nums">1813/UDP</span>.</p>
+      </section>
+
+      <!-- Timeline -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <h2 class="font-title text-title-sm text-on-surface">سجل الرصد والمحاولات</h2>
+        <ol class="divide-y divide-border text-body-sm">
+          <li class="py-sm flex justify-between gap-sm">
+            <span class="text-on-surface">آخر رصد مترابط (#6)</span>
+            <span class="text-text-secondary tabular-nums" dir="ltr">17:49</span>
+          </li>
+          <li class="py-sm flex justify-between gap-sm">
+            <span class="text-on-surface">فشل إعادة المحاولة #1</span>
+            <span class="text-text-secondary tabular-nums" dir="ltr">17:38</span>
+          </li>
+          <li class="pt-sm flex justify-between gap-sm">
+            <span class="text-on-surface">أول رصد للحادثة</span>
+            <span class="text-text-secondary tabular-nums" dir="ltr">17:12</span>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Actions Panel -->
+      <section class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+        <button type="button" class="w-full min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>إقرار بالاستلام</button>
+        <button type="button" class="w-full min-h-[44px] px-lg rounded border border-border-strong bg-surface text-on-surface font-label text-label-md" disabled>إعادة محاولة آمنة (2 متبقية)</button>
+        <div class="grid grid-cols-2 gap-sm">
+          <a data-stitch-href="#diagnostics" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تشخيص الشبكة</a>
+          <a data-stitch-href="#ticket" class="inline-flex items-center justify-center min-h-[44px] px-sm rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">تذكرة دعم</a>
+        </div>
+        <button type="button" disabled class="w-full min-h-[44px] px-lg rounded border border-border bg-surface-canvas text-text-muted font-label text-label-md cursor-not-allowed">تحديد كمحلول (بانتظار التحقق)</button>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

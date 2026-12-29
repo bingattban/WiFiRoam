@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="en" dir="ltr"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>Partner Entitlements | Wi-Fi Roam</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Partner Shell Top Header (64px) -->
+    <header class="h-16 bg-surface border-b border-border px-lg lg:px-xl flex items-center justify-between gap-lg sticky top-0 z-30">
+      <div class="flex items-center gap-md">
+        <button type="button" aria-label="Open partner navigation menu" class="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <a data-stitch-href="#partner-dashboard" class="flex items-center gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+          
+          <span class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface leading-tight">Wi-Fi Roam</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary leading-tight">Partner Portal</span>
+          </span>
+        </a>
+      </div>
+
+      <!-- Global Header Actions (Partner-only, no admin switch) -->
+      <div class="flex items-center gap-sm lg:gap-md">
+        <button type="button" aria-label="Switch language to Arabic" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+          <i data-lucide="globe" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span data-design-text-token="label-md" class="font-label text-label-md">AR</span>
+        </button>
+
+        <a data-stitch-href="#partner-notifications" aria-label="Notifications (2 unread)" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums">2</span>
+        </a>
+
+        <div class="flex items-center gap-sm ps-sm border-s border-border">
+          <a data-stitch-href="#partner-profile" class="hidden sm:flex flex-col items-start rounded px-xs py-xs hover:bg-surface-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Khalid Al-Awlaqi</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Approved Partner (Read-only)</span>
+          </a>
+          <button type="button" aria-label="Sign out" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded bg-surface text-text-secondary border border-border hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Body Shell: 240px Logical-Start Partner Sidebar + Main Content -->
+    <div class="flex-1 flex min-h-0">
+      <aside class="hidden lg:flex lg:flex-col w-[240px] shrink-0 bg-surface border-e border-border min-h-[1024px] p-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+        <nav aria-label="Partner main navigation" class="flex flex-col gap-xs">
+          <a data-stitch-href="#partner-dashboard" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a data-stitch-href="#partner-networks" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="network" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Networks</span>
+          </a>
+          <a data-stitch-href="#partner-routers" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="router" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Routers</span>
+          </a>
+          <a data-stitch-href="#partner-sessions" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="activity" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sessions</span>
+          </a>
+          <a data-stitch-href="#partner-usage" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Usage</span>
+          </a>
+          <a data-stitch-href="#partner-entitlements" aria-current="page" class="flex items-center gap-md min-h-[44px] px-md rounded bg-primary-soft text-on-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="coins" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Entitlements</span>
+          </a>
+          <a data-stitch-href="#ui-118-partner-statements" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Statements / Payments</span>
+          </a>
+          <a data-stitch-href="#ui-120-partner-tariffs" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="percent" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Tariffs / Commissions</span>
+          </a>
+          <a data-stitch-href="#partner-notifications" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="bell" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Notifications</span>
+          </a>
+          <a data-stitch-href="#partner-support" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="life-buoy" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Support</span>
+          </a>
+          <a data-stitch-href="#partner-profile" class="flex items-center gap-md min-h-[44px] px-md rounded text-text-secondary hover:bg-surface-canvas hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+            <i data-lucide="user-circle" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Profile</span>
+          </a>
+        </nav>
+
+        <div class="pt-md border-t border-border flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Partner Scope — Read-only</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums">Asia/Aden (UTC+3)</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">SAMPLE FIXTURE</span>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-lg lg:p-xl flex flex-col gap-xl min-w-0">
+        <!-- Title Row + Context + As-Of + Actions -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <div class="flex flex-wrap items-center gap-sm">
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Partner Entitlements</h1>
+              <span class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-status-info text-on-status-info font-label text-label-sm">
+                <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"></i>
+                <span>Read-only access</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-md text-text-secondary">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">
+                Authorized Partner: <strong class="text-on-surface font-medium">Khalid Al-Awlaqi</strong> · Scope: <strong class="text-on-surface font-medium">Own Networks (2)</strong>
+              </span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">
+                As of 2026-12-23 16:55 Asia/Aden
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-sm">
+            <a data-stitch-href="#ui-120-partner-tariffs" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <i data-lucide="percent" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>Tariffs &amp; Commissions</span>
+            </a>
+
+            <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+              <i data-lucide="download" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+              <span>Scoped Export (CSV)</span>
+            </button>
+
+            <a data-stitch-href="#ui-118-partner-statements" class="inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary hover:bg-primary-hover font-label text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <i data-lucide="file-text" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span>Open Own Statement</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Compact Filter Toolbar -->
+        <section aria-label="Filter entitlements" class="bg-surface border border-border rounded-lg p-lg shadow-sm">
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-md items-end">
+            <div class="flex flex-col gap-xs">
+              <label for="ltr-ent-search" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Reference Search</label>
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-text-muted absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                <input id="ltr-ent-search" type="search" placeholder="ENT-2026 or RAD-BATCH" class="w-full h-11 ps-9 pe-md rounded border border-border-strong bg-surface text-body-md text-on-surface placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="ltr-ent-network" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Own Network</label>
+              <select id="ltr-ent-network" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+                <option selected>All Own Networks (2)</option>
+                <option>Al-Mansoura Wireless (NET-104)</option>
+                <option>Khormaksar Wi-Fi (NET-118)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="ltr-ent-period" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Accounting Period</label>
+              <select id="ltr-ent-period" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+                <option selected>Dec 2026 (2026-12-01 — 2026-12-23)</option>
+                <option>Nov 2026 (2026-11-01 — 2026-11-30)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="ltr-ent-status" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Entitlement Status</label>
+              <select id="ltr-ent-status" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" disabled>
+                <option selected>All Statuses</option>
+                <option>Eligible</option>
+                <option>Held (Review)</option>
+                <option>Approved in Statement</option>
+                <option>Unallocated Exception</option>
+              </select>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm">
+              <button type="button" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-text-secondary border border-border-strong hover:bg-surface-canvas hover:text-on-surface font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" disabled>
+                <i data-lucide="rotate-ccw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+                <span>Reset</span>
+              </button>
+              <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm tabular-nums">
+                Rev v4 · 15.00%
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Summary Cards: Confirmed Gross, Commission, Net, Eligible & Held -->
+        <section aria-label="Confirmed entitlement summary" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-lg">
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Confirmed Gross</span>
+              <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Confirmed</span>
+            </div>
+            <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums">217,058.82 YER</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+              Derived from confirmed RADIUS usage in selected period
+            </span>
+          </article>
+
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Platform Commission</span>
+              <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-unknown text-on-status-unknown font-label text-label-sm tabular-nums">Rev v4</span>
+            </div>
+            <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums">32,558.82 YER</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+              Actual tariff rate <span class="tabular-nums font-medium text-on-surface">15.00%</span> (read-only)
+            </span>
+          </article>
+
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Net Entitlement</span>
+              <i data-lucide="coins" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+            </div>
+            <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-primary tabular-nums">184,500.00 YER</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+              Confirmed gross minus platform commission
+            </span>
+          </article>
+
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Eligible vs. Held</span>
+              <i data-lucide="shield-check" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+            </div>
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Eligible for Payout</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">156,000.00 YER</span>
+              </div>
+              <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Eligible</span>
+            </div>
+            <div class="pt-sm border-t border-border flex items-center justify-between gap-sm">
+              <div class="flex flex-col">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Held (Pending Check)</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">28,500.00 YER</span>
+              </div>
+              <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Held</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Approved Amount and Unallocated Exception Separated -->
+        <section aria-label="Approved amount and unallocated exceptions" class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Approved &amp; Allocated Amount</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  Confirmed amounts allocated to settlement statements or eligible for the next cycle.
+                </p>
+              </div>
+              <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm shrink-0">Approved</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md pt-sm border-t border-border">
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Approved in Statements</span>
+                <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums">120,000.00 YER</span>
+                <a data-stitch-href="#ui-118-partner-statements" class="inline-flex items-center gap-xs text-primary hover:underline font-label text-label-sm w-fit" aria-disabled="true">
+                  <span>View in</span>
+                  <span class="tabular-nums">STL-2026-12-15</span>
+                </a>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Eligible Awaiting Allocation</span>
+                <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-primary tabular-nums">36,000.00 YER</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">Included on cycle close</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex flex-col gap-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Unallocated Exceptions</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  Amounts separated from approved funds until operations resolves the exception.
+                </p>
+              </div>
+              <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm shrink-0">Unallocated</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md pt-sm border-t border-border">
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">Total Held Exception</span>
+                <span data-design-text-token="metric-lg" class="font-metric text-metric-lg text-on-surface tabular-nums">28,500.00 YER</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                  Ref <span class="tabular-nums font-medium text-on-surface">EXC-2026-1219</span> · Overlapping session variance
+                </span>
+              </div>
+              <a data-stitch-href="#partner-support" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+                <i data-lucide="life-buoy" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+                <span>Contact Support</span>
+              </a>
+            </div>
+          </article>
+        </section>
+
+        <!-- Entitlements Ledger Table -->
+        <section aria-label="Partner entitlements ledger" class="bg-surface border border-border rounded-lg shadow-sm flex flex-col">
+          <div class="p-lg border-b border-border flex flex-wrap items-center justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Entitlements Ledger</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">
+                Read-only own-network ledger. Self-approval, tariff edits, and payment capture are disabled (SAMPLE).
+              </p>
+            </div>
+            <a data-stitch-href="#ui-120-partner-tariffs" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong hover:bg-surface-canvas font-label text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-disabled="true">
+              <span>Inspect Tariff (Rev v4)</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            </a>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="border-b border-border bg-surface-canvas">
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Reference &amp; Source</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Network &amp; Period</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Tariff</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Gross (YER)</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Commission (YER)</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Net (YER)</th>
+                  <th scope="col" class="px-lg py-md text-start font-label text-label-sm text-text-secondary">Status</th>
+                  <th scope="col" class="px-lg py-md text-end font-label text-label-sm text-text-secondary">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border text-body-sm">
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-on-surface tabular-nums">ENT-2026-12-041</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums">Source: RAD-BATCH-1223</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-on-surface">Al-Mansoura (NET-104)</span>
+                      <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-16 — 2026-12-23</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md font-label text-label-sm text-on-surface tabular-nums">Rev v4 (15.00%)</td>
+                  <td class="px-lg py-md font-body text-on-surface tabular-nums">42,352.94</td>
+                  <td class="px-lg py-md font-body text-text-secondary tabular-nums">6,352.94</td>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums">36,000.00</td>
+                  <td class="px-lg py-md">
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Eligible</span>
+                  </td>
+                  <td class="px-lg py-md text-end">
+                    <a data-stitch-href="#ui-120-partner-tariffs" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">View Tariff</a>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-on-surface tabular-nums">ENT-2026-12-039</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums">Source: EXC-2026-1219</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-on-surface">Khormaksar (NET-118)</span>
+                      <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-16 — 2026-12-19</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md font-label text-label-sm text-on-surface tabular-nums">Rev v4 (15.00%)</td>
+                  <td class="px-lg py-md font-body text-on-surface tabular-nums">33,529.41</td>
+                  <td class="px-lg py-md font-body text-text-secondary tabular-nums">5,029.41</td>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums">28,500.00</td>
+                  <td class="px-lg py-md">
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-warning text-on-status-warning font-label text-label-sm">Held · Unallocated</span>
+                  </td>
+                  <td class="px-lg py-md text-end">
+                    <a data-stitch-href="#partner-support" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-text-secondary hover:bg-surface-canvas font-label text-label-md" aria-disabled="true">View Reason</a>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-on-surface tabular-nums">ENT-2026-12-028</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums">Source: STL-2026-12-15</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-on-surface">Al-Mansoura (NET-104)</span>
+                      <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-01 — 2026-12-15</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md font-label text-label-sm text-on-surface tabular-nums">Rev v4 (15.00%)</td>
+                  <td class="px-lg py-md font-body text-on-surface tabular-nums">94,117.65</td>
+                  <td class="px-lg py-md font-body text-text-secondary tabular-nums">14,117.65</td>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums">80,000.00</td>
+                  <td class="px-lg py-md">
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Approved</span>
+                  </td>
+                  <td class="px-lg py-md text-end">
+                    <a data-stitch-href="#ui-118-partner-statements" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">Open Statement</a>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-canvas/60">
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-on-surface tabular-nums">ENT-2026-12-027</span>
+                      <span class="font-label text-label-sm text-text-muted tabular-nums">Source: STL-2026-12-15</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md">
+                    <div class="flex flex-col">
+                      <span class="font-body text-on-surface">Khormaksar (NET-118)</span>
+                      <span class="font-label text-label-sm text-text-secondary tabular-nums">2026-12-01 — 2026-12-15</span>
+                    </div>
+                  </td>
+                  <td class="px-lg py-md font-label text-label-sm text-on-surface tabular-nums">Rev v4 (15.00%)</td>
+                  <td class="px-lg py-md font-body text-on-surface tabular-nums">47,058.82</td>
+                  <td class="px-lg py-md font-body text-text-secondary tabular-nums">7,058.82</td>
+                  <td class="px-lg py-md font-label text-label-md text-on-surface tabular-nums">40,000.00</td>
+                  <td class="px-lg py-md">
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-status-success text-on-status-success font-label text-label-sm">Approved</span>
+                  </td>
+                  <td class="px-lg py-md text-end">
+                    <a data-stitch-href="#ui-118-partner-statements" class="inline-flex items-center gap-xs min-h-[36px] px-sm rounded text-primary hover:bg-primary-soft font-label text-label-md" aria-disabled="true">Open Statement</a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="px-lg py-md border-t border-border flex flex-wrap items-center justify-between gap-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary">
+              Showing <span class="tabular-nums font-medium text-on-surface">1–4</span> of <span class="tabular-nums font-medium text-on-surface">4</span> entitlement records
+            </span>
+            <div class="flex items-center gap-xs">
+              <button type="button" disabled class="inline-flex items-center justify-center min-h-[36px] px-md rounded bg-surface-canvas text-text-muted border border-border font-label text-label-sm cursor-not-allowed">Previous</button>
+              <button type="button" aria-current="page" class="inline-flex items-center justify-center min-w-[36px] min-h-[36px] px-sm rounded bg-primary-soft text-on-primary-soft border border-primary/20 font-label text-label-sm tabular-nums" disabled>1</button>
+              <button type="button" disabled class="inline-flex items-center justify-center min-h-[36px] px-md rounded bg-surface-canvas text-text-muted border border-border font-label text-label-sm cursor-not-allowed">Next</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

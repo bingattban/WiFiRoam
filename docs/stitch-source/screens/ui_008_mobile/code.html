@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>طلب الانضمام (Mobile) | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased">
+
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- 01-Public Mobile Header -->
+    <header class="h-16 bg-surface border-b border-border px-lg flex items-center justify-between gap-sm sticky top-0 z-30">
+      <a data-stitch-href="#home" class="flex items-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded" aria-disabled="true">
+        
+        <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+      </a>
+
+      <div class="flex items-center gap-xs">
+        <a data-stitch-href="#sign-in" class="inline-flex items-center justify-center min-h-[44px] px-md rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" aria-disabled="true">دخول</a>
+
+        <button type="button" aria-label="تغيير اللغة إلى الإنجليزية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-sm rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" dir="ltr" disabled>EN</button>
+      </div>
+    </header>
+
+    <!-- Mobile Content (16px padding) -->
+    <main class="flex-1 p-lg flex flex-col gap-md">
+      <div>
+        <a data-stitch-href="#home" class="inline-flex items-center gap-xs min-h-[44px] px-xs text-text-secondary font-label text-label-md" aria-disabled="true">
+          <i data-lucide="chevron-right" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+          <span>العودة إلى الموقع التعريفي</span>
+        </a>
+      </div>
+
+      <section class="bg-surface border border-border rounded-lg p-lg shadow-sm flex flex-col gap-md">
+        <header class="flex flex-col gap-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">طلب الانضمام</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary text-balance">
+            الخطوة 1 من 3: بيانات مقدم الطلب والحساب المعتمد.
+          </p>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-secondary tabular-nums" dir="ltr">
+            2026-12-23 17:17 Asia/Aden
+          </span>
+        </header>
+
+        <!-- Compact Step Bar -->
+        <div class="grid grid-cols-3 gap-xs">
+          <div class="p-xs rounded bg-primary-soft border border-primary/30 text-center font-label text-label-sm text-on-primary-soft">1. الحساب</div>
+          <div class="p-xs rounded bg-surface-canvas border border-border text-center font-label text-label-sm text-text-secondary">2. الشبكة</div>
+          <div class="p-xs rounded bg-surface-canvas border border-border text-center font-label text-label-sm text-text-secondary">3. المراجعة</div>
+        </div>
+
+        <div class="flex flex-col gap-md" data-stitch-element="form">
+          <div class="flex flex-col gap-xs">
+            <label for="m-app-name" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              الاسم الكامل <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="m-app-name" type="text" required placeholder="سالم محمد باوزير" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" disabled>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="m-app-user" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              اسم المستخدم المقترح <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="m-app-user" type="text" required placeholder="salem.net" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" dir="ltr" disabled>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="m-app-pw" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              كلمة المرور القوية <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="m-app-pw" type="password" required placeholder="••••••••••••" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" dir="ltr" disabled>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="m-app-email" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              البريد الإلكتروني <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="m-app-email" type="email" required placeholder="partner@network.example" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface" dir="ltr" disabled>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <label for="m-app-phone" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">
+              رقم الهاتف <span class="text-danger" aria-hidden="true">*</span>
+            </label>
+            <input id="m-app-phone" type="tel" required placeholder="+967 770 000 000" class="h-11 px-md rounded border border-border-strong bg-surface text-body-md text-on-surface tabular-nums" dir="ltr" disabled>
+          </div>
+
+          <div class="pt-xs flex items-center justify-between gap-sm">
+            <a data-stitch-href="#home" class="inline-flex items-center justify-center min-h-[44px] px-lg rounded bg-surface text-on-surface border border-border-strong font-label text-label-md" aria-disabled="true">إلغاء</a>
+            <button type="submit" class="flex-1 inline-flex items-center justify-center gap-xs min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-lg" disabled>
+              <span>التالي: الشبكة</span>
+              <i data-lucide="chevron-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>

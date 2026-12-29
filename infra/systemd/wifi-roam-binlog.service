@@ -1,0 +1,18 @@
+[Unit]
+Description=Wi-Fi Roam encrypted off-server MariaDB binlog shipping
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+EnvironmentFile=/etc/wifi-roam/backup.env
+ExecStart=/usr/bin/env bash /var/www/wifi-roam/infra/scripts/ship-mariadb-binlogs.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+UMask=0077

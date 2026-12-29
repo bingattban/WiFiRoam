@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!-- DESIGN REFERENCE ONLY: controls inert; samples are not runtime data. -->
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../reference.css">
+
+  
+  
+  <title>استهلاك شبكات الشريك | تجوال واي فاي (Wi-Fi Roam)</title>
+  
+  
+  
+  
+  
+</head>
+<body class="bg-surface-canvas text-on-surface-canvas font-body antialiased overflow-x-hidden">
+
+  <div class="min-h-[884px] w-full max-w-full overflow-x-hidden flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Header -->
+    <header class="h-16 bg-surface border-b border-border px-md flex items-center justify-between gap-sm sticky top-0 z-30">
+      <div class="flex items-center gap-sm">
+        <a aria-label="القائمة الرئيسية" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded border border-border bg-surface text-on-surface" aria-disabled="true">
+          <i data-lucide="menu" class="w-5 h-5" aria-hidden="true"></i>
+        </a>
+        <a class="flex items-center gap-sm" aria-disabled="true">
+          
+          <span class="font-title text-title-sm text-on-surface">تجوال واي فاي</span>
+        </a>
+      </div>
+      <div class="flex items-center gap-xs">
+        <a aria-label="English" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded border border-border-strong bg-surface font-label text-label-sm" dir="ltr" aria-disabled="true">EN</a>
+        <a aria-label="الإشعارات" class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded border border-border bg-surface text-text-secondary" aria-disabled="true">
+          <i data-lucide="bell" class="w-4 h-4" aria-hidden="true"></i>
+          <span aria-hidden="true" class="absolute -top-1 -end-1 inline-flex items-center justify-center min-w-5 h-5 px-xs rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" dir="ltr">2</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+          <span>لوحة الشريك</span>
+        </a>
+        <a class="inline-flex items-center gap-xs min-h-[44px] px-md rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" aria-disabled="true">
+          <i data-lucide="file-text" class="w-4 h-4 text-text-secondary" aria-hidden="true"></i>
+          <span>الكشوفات</span>
+        </a>
+      </div>
+
+      <div class="flex flex-col gap-sm">
+        <div class="flex flex-wrap items-center gap-sm">
+          <h1 class="font-headline text-headline-md text-on-surface">استهلاك شبكات الشريك</h1>
+          <span class="inline-flex px-2 py-0.5 rounded-md bg-status-info text-on-status-info font-label text-label-sm">قراءة فقط</span>
+        </div>
+        <div class="font-label text-label-sm text-text-secondary">
+          <span class="tabular-nums" dir="ltr">REV-2026-12-W3 • As of 2026-12-23 17:10 Asia/Aden</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <button type="button" class="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded bg-primary text-on-primary font-label text-label-md" disabled>
+            <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span>تحديث البيانات</span>
+          </button>
+          <button type="button" class="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-lg rounded border border-border-strong bg-surface text-on-surface font-label text-label-sm" disabled>
+            <i data-lucide="download" class="w-4 h-4 text-text-secondary shrink-0" aria-hidden="true"></i>
+            <span>تصدير تقرير النطاق</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Filters -->
+      <section aria-label="تصفية الاستهلاك" class="bg-surface border border-border rounded-lg p-md shadow-sm grid grid-cols-2 gap-sm">
+        <div class="flex flex-col gap-xs">
+          <label for="m-usg-net" class="font-label text-label-sm text-on-surface">الشبكة</label>
+          <select id="m-usg-net" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+            <option selected>كل شبكاتي</option>
+            <option>المنصورة</option>
+            <option>خور مكسر</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <label for="m-usg-period" class="font-label text-label-sm text-on-surface">الفترة</label>
+          <select id="m-usg-period" class="h-11 rounded border border-border-strong bg-surface px-sm text-body-sm text-on-surface" disabled>
+            <option selected>ديسمبر 2026</option>
+            <option>نوفمبر 2026</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- KPI Cards -->
+      <section aria-label="ملخص الاستهلاك" class="grid grid-cols-2 gap-sm">
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-text-secondary">المقبول (المعتمد)</span>
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">3,420.50 GB</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-text-secondary">المؤقت (معلق)</span>
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">18.40 GB</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-text-secondary">الجلسات المقاسة</span>
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">1,842</span>
+        </div>
+        <div class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-text-secondary">البطاقات الفريدة</span>
+          <span class="font-title text-title-sm text-on-surface tabular-nums" dir="ltr">614</span>
+        </div>
+      </section>
+
+      <!-- Network Breakdown Cards -->
+      <section aria-label="تفصيل الشبكات المملوكة" class="flex flex-col gap-sm">
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <div class="font-label text-label-md text-on-surface">شبكة المنصورة اللاسلكية</div>
+              <div class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">NET-104 • 1,290 جلسة • 428 بطاقة</div>
+            </div>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+          </div>
+          <div class="font-label text-label-sm text-on-surface tabular-nums" dir="ltr">↓ 1,980.40 GB • ↑ 430.10 GB</div>
+          <div class="flex items-center justify-between pt-xs border-t border-border">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm tabular-nums" dir="ltr">مؤقت: 12.90 GB</span>
+            <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface font-label text-label-sm text-on-surface" aria-disabled="true">عرض الجلسات</a>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md shadow-sm flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <div class="font-label text-label-md text-on-surface">شبكة خور مكسر</div>
+              <div class="font-label text-label-sm text-text-muted tabular-nums" dir="ltr">NET-118 • 552 جلسة • 186 بطاقة</div>
+            </div>
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-success text-on-status-success font-label text-label-sm">معتمد</span>
+          </div>
+          <div class="font-label text-label-sm text-on-surface tabular-nums" dir="ltr">↓ 829.80 GB • ↑ 180.20 GB</div>
+          <div class="flex items-center justify-between pt-xs border-t border-border">
+            <span class="inline-flex px-2 py-0.5 rounded-md bg-status-warning text-on-status-warning font-label text-label-sm tabular-nums" dir="ltr">مؤقت: 5.50 GB</span>
+            <a class="inline-flex items-center min-h-[44px] px-md rounded border border-border-strong bg-surface font-label text-label-sm text-on-surface" aria-disabled="true">عرض الجلسات</a>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

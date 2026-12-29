@@ -1,0 +1,15 @@
+website-desktop-ar {'width': 1440, 'scroll': 1440, 'lang': 'ar', 'dir': 'rtl', 'imgs': 0}
+website-mobile-ar {'width': 360, 'scroll': 360, 'lang': 'ar', 'dir': 'rtl', 'imgs': 0}
+guest-mobile-ar {'width': 360, 'scroll': 360, 'lang': 'ar', 'dir': 'rtl', 'imgs': 0}
+guest-mobile-en {'width': 360, 'scroll': 360, 'lang': 'en', 'dir': 'ltr', 'imgs': 0}
+ACTUAL_API_LOGIN_PASS admin
+ACTUAL_API_REGISTRY_PASS admin
+admin-desktop-ar {'width': 1440, 'scroll': 1440, 'lang': 'ar', 'dir': 'rtl', 'imgs': 0}
+admin-mobile-ar {'width': 390, 'scroll': 390, 'lang': 'ar', 'dir': 'rtl', 'imgs': 0}
+admin-mobile-en {'width': 390, 'scroll': 390, 'lang': 'en', 'dir': 'ltr', 'imgs': 0}
+ACTUAL_API_LOGIN_PASS partner
+ACTUAL_API_REGISTRY_PASS partner
+partner-desktop-ar {'width': 1440, 'scroll': 1440, 'lang': 'ar', 'dir': 'rtl', 'imgs': 0}
+partner-mobile-ar {'width': 390, 'scroll': 390, 'lang': 'ar', 'dir': 'rtl', 'imgs': 0}
+partner-mobile-en {'width': 390, 'scroll': 390, 'lang': 'en', 'dir': 'ltr', 'imgs': 0}
+BROWSER_SMOKE_PASS: actual disposable MariaDB + Laravel API, Chromium; no external requests, no page errors.
