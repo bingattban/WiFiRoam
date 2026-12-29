@@ -290,6 +290,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'approved_amount' => '2500.00',
             'review_notes' => 'Verified transfer receipt',
             'idempotency_key' => 'approve-req1-key',
+            'receipt_verified' => true,
         ])->assertOk();
         $approve1
             ->assertJsonPath('data.idempotent_replay', false)
@@ -299,7 +300,9 @@ final class CustomerWalletAndAccountingTest extends TestCase
         // Repeated approval with SAME idempotency key replays cleanly without double-crediting
         $approveReplay = $this->postJson('/api/v1/admin/wallet-recharge-requests/'.$req1Id.'/approve', [
             'approved_amount' => '2500.00',
+            'review_notes' => 'Verified transfer receipt',
             'idempotency_key' => 'approve-req1-key',
+            'receipt_verified' => true,
         ])->assertOk();
         $approveReplay
             ->assertJsonPath('data.idempotent_replay', true)
@@ -309,6 +312,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
         $this->postJson('/api/v1/admin/wallet-recharge-requests/'.$req1Id.'/approve', [
             'approved_amount' => '2500.00',
             'idempotency_key' => 'approve-req1-second-attempt',
+            'receipt_verified' => true,
         ])->assertStatus(409);
 
         // Finance Admin rejects req2 -> balance stays 2500.0000
@@ -1594,6 +1598,7 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'approved_amount' => '1500.00',
             'review_notes' => 'Bank statement confirmed 1500 YER transfer only',
             'idempotency_key' => 'approve-partial-77',
+            'receipt_verified' => true,
         ])->assertOk()
             ->assertJsonPath('data.recharge_request.status', 'APPROVED')
             ->assertJsonPath('data.recharge_request.approved_amount', '1500.0000')

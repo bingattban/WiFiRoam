@@ -69,6 +69,7 @@ const statusReason = ref('');
 const statusReviewDate = ref('');
 const rechargeApprovedAmounts = ref<Record<number, string>>({});
 const rechargeReviewNotes = ref<Record<number, string>>({});
+const rechargeReceiptVerified = ref<Record<number, boolean>>({});
 const modReviewNotes = ref<Record<number, string>>({});
 const modEvidenceReferences = ref<Record<number, string>>({});
 const modReviewerPasswords = ref<Record<number, string>>({});
@@ -233,7 +234,13 @@ async function handleToggleStatus(
 }
 
 async function handleApproveRecharge(req: CustomerRechargeRequestItem) {
-  if (!canFundWallets.value || !props.authToken || busy.value) return;
+  if (
+    !canFundWallets.value ||
+    !props.authToken ||
+    busy.value ||
+    !rechargeReceiptVerified.value[req.id]
+  )
+    return;
   busy.value = true;
   error.value = null;
   notice.value = null;
@@ -244,6 +251,7 @@ async function handleApproveRecharge(req: CustomerRechargeRequestItem) {
       approved_amount: approvedAmount || req.requested_amount,
       review_notes: notes || undefined,
       idempotency_key: makeKey(`approve-rech-${req.id}`),
+      receipt_verified: true,
     });
     notice.value = t(
       'تم اعتماد طلب الشحن وإضافة الرصيد للمحفظة.',
@@ -788,10 +796,18 @@ onMounted(() => {
                 :placeholder="t('ملاحظة المراجعة / سبب الرفض', 'Review note / rejection reason')"
                 class="w-52 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-slate-900"
               />
+              <label class="flex items-center gap-2 text-xs text-slate-700">
+                <input
+                  v-model="rechargeReceiptVerified[req.id]"
+                  type="checkbox"
+                  :data-testid="`recharge-receipt-verified-${req.id}`"
+                />
+                {{ t('أقر باستلام المبلغ فعلياً', 'I confirm actual receipt of funds') }}
+              </label>
               <UiButton
                 variant="primary"
                 size="sm"
-                :disabled="busy"
+                :disabled="busy || !rechargeReceiptVerified[req.id]"
                 :data-testid="`approve-recharge-${req.id}`"
                 @click="handleApproveRecharge(req)"
               >

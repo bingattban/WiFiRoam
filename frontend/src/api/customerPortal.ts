@@ -629,7 +629,12 @@ export function fetchAdminRechargeRequests(
 export function approveAdminRechargeRequest(
   token: string,
   requestId: number,
-  input: { approved_amount?: string; review_notes?: string; idempotency_key: string },
+  input: {
+    approved_amount?: string;
+    review_notes?: string;
+    idempotency_key: string;
+    receipt_verified: true;
+  },
 ): Promise<{
   idempotent_replay: boolean;
   recharge_request: CustomerRechargeRequestItem;

@@ -220,6 +220,18 @@ final class WalletFundingDeduplicationTest extends TestCase
         ])->assertStatus(200);
         $this->assertTrue((bool) $replay->json('data.idempotent_replay'));
 
+        $this->assertSame($firstApprove->json('data.transaction.journal_entry_id'), $replay->json('data.transaction.journal_entry_id'));
+        foreach ([
+            ['financial_transaction_reference' => 'DESK-DIFFERENT'],
+            ['approved_amount' => '501.0000'],
+        ] as $changedPayload) {
+            $this->postJson("/api/v1/admin/wallet-recharge-requests/{$reqId}/approve", [
+                'idempotency_key' => 'cash-approve-1',
+                'receipt_verified' => true,
+                ...$changedPayload,
+            ])->assertStatus(409);
+        }
+
         // Repeated approval with DIFFERENT idempotency key -> 409 conflict
         $this->postJson("/api/v1/admin/wallet-recharge-requests/{$reqId}/approve", [
             'idempotency_key' => 'cash-approve-2',

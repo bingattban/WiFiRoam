@@ -150,9 +150,13 @@ final class CustomerWalletService
                 $journalKey
             ): array {
                 /** @var User|null $customer */
-                $customer = User::query()->where('id', $customerUserId)->first();
+                $customer = User::query()->where('id', $customerUserId)->sharedLock()->first();
                 if (! $customer || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
                     throw new DomainException('Customer account not found.');
+                }
+
+                if (! $customer->isActiveAccount()) {
+                    throw new DomainException('WALLET_NOT_ACTIVE: Customer account is not active.');
                 }
 
                 $this->accounts->ensureWalletForUser($customerUserId);
@@ -745,7 +749,7 @@ final class CustomerWalletService
         ?string $reviewNotes = null,
         ?Request $request = null,
         ?string $financialTransactionReference = null,
-        bool $receiptVerified = true,
+        bool $receiptVerified = false,
         bool $acknowledgeSuspiciousFlags = false,
     ): array {
         $trimmedKey = trim($idempotencyKey);
@@ -759,11 +763,17 @@ final class CustomerWalletService
             );
         }
 
+        $customerUserId = DB::table('customer_wallet_recharge_requests')->where('id', $rechargeRequestId)->value('user_id');
+        if ($customerUserId === null) {
+            throw new DomainException('Wallet recharge request not found.');
+        }
+
         $collisionContext = null;
 
         try {
             return DB::transaction(function () use (
                 $rechargeRequestId,
+                $customerUserId,
                 $actorUserId,
                 $trimmedKey,
                 $approvedAmount,
@@ -773,13 +783,18 @@ final class CustomerWalletService
                 $request,
                 &$collisionContext
             ): array {
-                // Canonical lock order: customer_wallet_recharge_requests -> customer_wallets
+                // Match account closure: user -> recharge request -> wallet.
+                $customer = User::query()->whereKey((int) $customerUserId)->sharedLock()->first();
+                if (! $customer) {
+                    throw new DomainException('Customer account not found.');
+                }
+
                 $req = DB::table('customer_wallet_recharge_requests')
                     ->where('id', $rechargeRequestId)
                     ->lockForUpdate()
                     ->first();
 
-                if (! $req) {
+                if (! $req || (int) $req->user_id !== (int) $customerUserId) {
                     throw new DomainException('Wallet recharge request not found.');
                 }
 
@@ -787,14 +802,61 @@ final class CustomerWalletService
                     ? $this->normalizePositiveDecimal($approvedAmount, 'Approved recharge amount')
                     : bcadd((string) $req->requested_amount, '0', 4);
 
+                $wallet = DB::table('customer_wallets')
+                    ->where('id', (int) $req->wallet_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $wallet) {
+                    throw new DomainException('WALLET_NOT_ACTIVE: Customer wallet is not active.');
+                }
+
+                if (! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
+                    throw new DomainException('Customer account not found.');
+                }
+
+                $currency = (string) $wallet->currency_code;
+                $nowUtc = Carbon::now('UTC');
+
+                $verifiedFinRef = $financialTransactionReference !== null && trim($financialTransactionReference) !== ''
+                    ? mb_substr(trim($financialTransactionReference), 0, 128)
+                    : (string) $req->payment_reference;
+
+                $identity = $this->fundingRegistry->buildFundingIdentity(
+                    paymentMethod: (string) $req->payment_method,
+                    providerName: $req->provider_name !== null ? (string) $req->provider_name : null,
+                    receivingAccount: $req->provider_account_masked !== null ? (string) $req->provider_account_masked : null,
+                    externalReference: $verifiedFinRef,
+                );
+
+                $evidence = DB::table('customer_wallet_recharge_evidences')
+                    ->where('recharge_request_id', $rechargeRequestId)
+                    ->whereNull('deleted_at_utc')
+                    ->orderBy('id')
+                    ->sharedLock()
+                    ->get(['id', 'sha256_checksum']);
+                $approvalFingerprint = hash('sha256', json_encode([
+                    'version' => 1,
+                    'request_id' => $rechargeRequestId,
+                    'amount' => $finalAmount,
+                    'currency' => $currency,
+                    'reference' => $verifiedFinRef,
+                    'funding_identity' => $identity['funding_identity_hash'],
+                    'evidence' => $evidence->map(fn (object $row): array => [(int) $row->id, (string) $row->sha256_checksum])->all(),
+                    'actor' => $actorUserId,
+                    'notes' => $reviewNotes !== null ? trim($reviewNotes) : null,
+                    'acknowledge_suspicious_flags' => $acknowledgeSuspiciousFlags,
+                ], JSON_THROW_ON_ERROR));
+
                 $currentStatus = (string) $req->status;
 
                 if ($currentStatus === 'APPROVED') {
                     if ((string) $req->approval_idempotency_key === $trimmedKey
-                        && bccomp((string) $req->approved_amount, $finalAmount, 4) === 0
-                        && $req->wallet_transaction_id !== null) {
-                        $wallet = DB::table('customer_wallets')->where('id', (int) $req->wallet_id)->firstOrFail();
-                        $tx = DB::table('customer_wallet_transactions')->where('id', (int) $req->wallet_transaction_id)->firstOrFail();
+                        && $req->approval_payload_hash !== null
+                        && hash_equals((string) $req->approval_payload_hash, $approvalFingerprint)
+                        && $req->wallet_transaction_id !== null
+                        && $req->funding_registry_id !== null) {
+                        $tx = DB::table('customer_wallet_transactions')->where('id', (int) $req->wallet_transaction_id)->sharedLock()->firstOrFail();
                         $reqArr = (array) $req;
                         $reqArr['evidences'] = $this->evidences->listEvidencesForRequest($rechargeRequestId);
 
@@ -802,6 +864,8 @@ final class CustomerWalletService
                             'recharge_request' => $reqArr,
                             'wallet' => $this->accounts->formatWallet($wallet),
                             'transaction' => (array) $tx,
+                            'funding_registry_id' => (int) $req->funding_registry_id,
+                            'internal_receipt_id' => $req->internal_receipt_id,
                             'idempotent_replay' => true,
                         ];
                     }
@@ -810,10 +874,13 @@ final class CustomerWalletService
                 }
 
                 $this->assertValidTransition($currentStatus, 'APPROVED', $rechargeRequestId);
+                if (! $customer->isActiveAccount() || (string) $wallet->status !== 'ACTIVE') {
+                    throw new DomainException('WALLET_NOT_ACTIVE: Customer account or wallet is not active.');
+                }
 
                 // Enforce method-specific required payment evidence before crediting wallet
                 $evidenceRequired = (bool) ($req->evidence_required ?? $this->isEvidenceRequiredForMethod((string) $req->payment_method));
-                $activeEvidenceCount = $this->evidences->countActiveEvidenceForRequest($rechargeRequestId);
+                $activeEvidenceCount = $evidence->count();
                 if ($evidenceRequired && $activeEvidenceCount < 1) {
                     throw new DomainException(
                         "EVIDENCE_REQUIRED_FOR_APPROVAL: Payment method {$req->payment_method} requires at least one verified payment evidence attachment before approval."
@@ -828,34 +895,11 @@ final class CustomerWalletService
                     );
                 }
 
-                $wallet = DB::table('customer_wallets')
-                    ->where('id', (int) $req->wallet_id)
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $wallet || (string) $wallet->status !== 'ACTIVE') {
-                    throw new DomainException('WALLET_NOT_ACTIVE: Customer wallet is not active.');
-                }
-
-                $currency = (string) $wallet->currency_code;
-                $nowUtc = Carbon::now('UTC');
-
-                $verifiedFinRef = $financialTransactionReference !== null && trim($financialTransactionReference) !== ''
-                    ? mb_substr(trim($financialTransactionReference), 0, 128)
-                    : (string) $req->payment_reference;
-
                 $internalCashReceipt = $req->internal_receipt_id !== null
                     ? (string) $req->internal_receipt_id
                     : ((string) $req->payment_method === 'CASH'
                         ? $this->fundingRegistry->generateInternalCashReceiptId()
                         : null);
-
-                $identity = $this->fundingRegistry->buildFundingIdentity(
-                    paymentMethod: (string) $req->payment_method,
-                    providerName: $req->provider_name !== null ? (string) $req->provider_name : null,
-                    receivingAccount: $req->provider_account_masked !== null ? (string) $req->provider_account_masked : null,
-                    externalReference: $verifiedFinRef,
-                );
 
                 $collisionContext = [
                     'recharge_request_id' => $rechargeRequestId,
@@ -971,6 +1015,7 @@ final class CustomerWalletService
                         'journal_entry_id' => $journalEntryId,
                         'funding_registry_id' => $registryId,
                         'approval_idempotency_key' => $trimmedKey,
+                        'approval_payload_hash' => $approvalFingerprint,
                         'updated_at' => $nowUtc,
                     ]);
 
