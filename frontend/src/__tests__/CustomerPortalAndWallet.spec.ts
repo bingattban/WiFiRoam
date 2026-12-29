@@ -1178,7 +1178,7 @@ describe('CustomerPortalAndAccounting', () => {
       );
     });
 
-    it('submits security suspension and confirmed permanent closure and renders the server status', async () => {
+    it('submits security suspension, reviewed reactivation and confirmed permanent closure and renders the server status', async () => {
       const customer = {
         id: 9,
         name: 'Customer',
@@ -1207,11 +1207,18 @@ describe('CustomerPortalAndAccounting', () => {
           expect(body).toEqual(
             body.status === 'CLOSED'
               ? { status: 'CLOSED', reason: 'Customer requested closure' }
-              : {
-                  status: 'SECURITY_SUSPENDED',
-                  reason: 'Review suspicious sign-in',
-                  review_at_utc: '2027-01-10T00:00:00Z',
-                },
+              : body.status === 'ACTIVE'
+                ? {
+                    status: 'ACTIVE',
+                    reason: 'Ownership reviewed',
+                    ownership_evidence_reference: 'REVIEW-123',
+                    ownership_review_confirmed: true,
+                  }
+                : {
+                    status: 'SECURITY_SUSPENDED',
+                    reason: 'Review suspicious sign-in',
+                    review_at_utc: '2027-01-10T00:00:00Z',
+                  },
           );
           customer.status = body.status;
           customer.review_at_utc = body.review_at_utc ?? null;
@@ -1267,6 +1274,28 @@ describe('CustomerPortalAndAccounting', () => {
       );
       expect(wrapper.text()).toContain('Security suspended');
       expect(wrapper.text()).toContain('Reactivate Account');
+      await wrapper.get('#admin-cust-input-2').setValue('Ownership reviewed');
+      const statusCalls = () =>
+        fetchMock.mock.calls.filter(
+          ([input, init]) =>
+            String(input).endsWith('/admin/customers/9/status') && init?.method === 'PATCH',
+        ).length;
+      const beforeReview = statusCalls();
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Reactivate Account')!
+        .trigger('click');
+      await flushPromises();
+      expect(statusCalls()).toBe(beforeReview);
+      await wrapper.get('#admin-customer-ownership-evidence').setValue('REVIEW-123');
+      await wrapper.get('#admin-customer-ownership-reviewed').setValue(true);
+      await wrapper
+        .findAll('button')
+        .find((b) => b.text() === 'Reactivate Account')!
+        .trigger('click');
+      await flushPromises();
+      expect(statusCalls()).toBe(beforeReview + 1);
+      expect(customer.status).toBe('ACTIVE');
       await wrapper.get('#admin-cust-input-2').setValue('Customer requested closure');
       await wrapper
         .findAll('button')

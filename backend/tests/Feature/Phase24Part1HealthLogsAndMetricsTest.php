@@ -146,7 +146,7 @@ final class Phase24Part1HealthLogsAndMetricsTest extends TestCase
         $alertCodes = array_column($resUnknown->json('data.alerts'), 'code');
         $this->assertContains('BACKUP_NOT_VERIFIED', $alertCodes);
 
-        // Write verified encrypted backup manifest -> backup status becomes verified and alert clears
+        // A manifest with a digest and an asserted off-host flag cannot prove readback.
         file_put_contents($tmpStatusPath, json_encode([
             'status' => 'success',
             'encrypted' => true,
@@ -155,6 +155,47 @@ final class Phase24Part1HealthLogsAndMetricsTest extends TestCase
             'completed_at_utc' => now('UTC')->subMinutes(15)->toIso8601String(),
         ]));
 
+        $manifestOnly = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/monitoring/metrics')
+            ->assertOk()
+            ->assertJsonPath('data.backup.status', 'unknown')
+            ->assertJsonPath('data.backup.external_status', 'unverified')
+            ->assertJsonPath('data.backup.off_server_synced', false);
+        $this->assertContains('BACKUP_NOT_VERIFIED', array_column($manifestOnly->json('data.alerts'), 'code'));
+
+        // Synthetic persisted metadata exercises the authoritative status path;
+        // it is not a live cloud upload or restore qualification.
+        $snapshotId = DB::table('backup_snapshots')->insertGetId([
+            'snapshot_uuid' => '00000000-0000-4000-8000-000000000042',
+            'filename' => 'synthetic-status-fixture.sql.gz.enc',
+            'local_path' => '/synthetic/status-fixture.sql.gz.enc',
+            'local_sha256' => str_repeat('a', 64),
+            'local_status' => 'VERIFIED',
+            'local_verified_at_utc' => now('UTC')->subMinutes(15),
+            'external_provider' => 'GOOGLE_DRIVE',
+            'external_file_id' => 'synthetic-external-fixture',
+            'external_sha256' => str_repeat('b', 64),
+            'external_status' => 'VERIFIED',
+            'external_verified_at_utc' => now('UTC')->subMinutes(14),
+            'size_bytes' => 42,
+            'started_at_utc' => now('UTC')->subMinutes(16),
+            'completed_at_utc' => now('UTC')->subMinutes(13),
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/monitoring/metrics')
+            ->assertOk()->assertJsonPath('data.backup.status', 'local_only');
+        DB::table('backup_snapshots')->where('id', $snapshotId)->update([
+            'external_sha256' => str_repeat('a', 64),
+            'external_verified_at_utc' => now('UTC')->addHour(),
+        ]);
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/v1/admin/monitoring/metrics')
+            ->assertOk()->assertJsonPath('data.backup.external_status', 'unverified');
+        DB::table('backup_snapshots')->where('id', $snapshotId)->update([
+            'external_verified_at_utc' => now('UTC')->subMinutes(14),
+        ]);
         $resVerified = $this->actingAs($admin, 'sanctum')
             ->getJson('/api/v1/admin/monitoring/metrics')
             ->assertOk()

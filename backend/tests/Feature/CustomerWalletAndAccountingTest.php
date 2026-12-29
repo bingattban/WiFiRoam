@@ -12,6 +12,7 @@ use App\Modules\Customers\Services\CustomerStatusEmailService;
 use App\Modules\Customers\Services\CustomerWalletService;
 use App\Modules\Identity\Mail\RecoverAccountPassword;
 use App\Modules\Identity\Services\AccountPhoneIdentity;
+use App\Modules\Identity\Services\LoginThrottleService;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Settlement\Services\MonthlySettlementService;
 use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
@@ -1237,8 +1238,33 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'password' => 'StrongPass#2026',
         ])->assertForbidden()->assertJsonPath('error.code', 'ACCOUNT_INACTIVE');
 
+        $throttle = app(LoginThrottleService::class);
+        $identifier = strtolower((string) $customer->email);
+        foreach (['192.0.2.20', '192.0.2.21'] as $ip) {
+            for ($i = 0; $i < 5; $i++) {
+                $throttle->recordFailure($identifier, $ip);
+            }
+            $this->assertGreaterThan(0, $throttle->retryAfterSeconds($identifier, $ip));
+        }
         $this->patchJson($path, ['status' => 'ACTIVE', 'reason' => 'Security review cleared'])
-            ->assertOk()->assertJsonPath('data.customer.status', 'ACTIVE')->assertJsonPath('data.customer.review_at_utc', null);
+            ->assertUnprocessable();
+        $this->patchJson($path, ['status' => 'SUSPENDED', 'reason' => 'Administrative downgrade'])
+            ->assertUnprocessable();
+        $this->assertSame('SECURITY_SUSPENDED', $customer->fresh()->status);
+
+        $this->patchJson($path, [
+            'status' => 'ACTIVE',
+            'reason' => 'Security review cleared',
+            'ownership_evidence_reference' => 'SUPPORT-REVIEW-EXAMPLE-123',
+            'ownership_review_confirmed' => true,
+        ])->assertOk()->assertJsonPath('data.customer.status', 'ACTIVE')->assertJsonPath('data.customer.review_at_utc', null);
+        foreach (['192.0.2.20', '192.0.2.21'] as $ip) {
+            $this->assertSame(0, $throttle->retryAfterSeconds($identifier, $ip));
+        }
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'customer.account_reactivated',
+            'target_id' => (string) $customer->id,
+        ]);
         $customer->fresh()->forceFill(['email' => 'status.changed@example.test', 'email_verified_at' => null])->save();
         $this->artisan('wifi-roam:deliver-customer-status-emails')->assertSuccessful();
         $this->assertCount(1, $transport->messages());

@@ -13,42 +13,32 @@ final class DeviceAvailabilityService
     public const STALE_THRESHOLD_SECONDS = 300;
 
     /**
-     * Record a verified connectivity signal or authentication failure for a router (Phase 10.6, A39).
-     *
-     * @return array{router_id: int, availability_state: string, last_verified_contact_utc: ?string, contact_source: string, subscriber_connectivity_implied: bool}
+     * Record receipt of an admitted RADIUS request from the internal gateway.
+     * The packet source must match the configured NAS; only server receipt time
+     * is recorded. This is not evidence of a WireGuard/IPsec handshake.
      */
-    public function recordContact(
-        int $routerId,
-        string $source,
-        ?Carbon $observedAtUtc = null,
-    ): array {
-        $router = DB::table('routers')->where('id', $routerId)->first();
-        if (! $router) {
-            throw new DomainException('Router not found.');
+    public function recordRadiusContact(string $nasIdentifier, string $sourceIp, string $source): void
+    {
+        if (! in_array($source, ['RADIUS_AUTH', 'RADIUS_ACCT'], true)) {
+            throw new DomainException('Invalid verified RADIUS observation source.');
         }
-
-        $at = ($observedAtUtc ?? Carbon::now('UTC'))->copy()->setTimezone('UTC');
-        $vpnStatus = $source === 'AUTH_FAILURE' ? 'AUTH_FAILED' : 'CONNECTED';
-
-        $update = [
-            'status' => $vpnStatus,
-            'updated_at' => Carbon::now('UTC'),
-        ];
-        if ($source !== 'AUTH_FAILURE') {
-            $update['handshake_last_seen_utc'] = $at->format('Y-m-d H:i:s');
-        }
-
-        DB::table('vpn_tunnels')->where('router_id', $routerId)->update($update);
-
-        $diag = $this->diagnostics($routerId);
-        $diag['contact_source'] = $source;
-
-        return $diag;
+        $now = Carbon::now('UTC')->format('Y-m-d H:i:s');
+        DB::table('routers')
+            ->where('nas_identifier', $nasIdentifier)
+            ->where('nas_vpn_ip', $sourceIp)
+            ->where('status', 'ACTIVE')
+            ->where(function ($query) use ($now): void {
+                $query->whereNull('last_radius_contact_utc')->orWhere('last_radius_contact_utc', '<=', $now);
+            })
+            ->update([
+                'last_radius_contact_utc' => $now,
+                'last_radius_contact_source' => $source,
+            ]);
     }
 
     /**
-     * Compute diagnostic connectivity state distinguishing ONLINE, OFFLINE, UNKNOWN, AUTH_FAILURE, and ADMINISTRATIVELY_DISABLED.
-     * Never equates tunnel reachability with subscriber connectivity (Phase 10.6, A39).
+     * Compute diagnostic connectivity state distinguishing ONLINE, OFFLINE, UNKNOWN, and ADMINISTRATIVELY_DISABLED.
+     * Never equates RADIUS receipt with tunnel or subscriber connectivity (Phase 10.6, A39).
      *
      * @return array{
      *   router_id: int,
@@ -65,7 +55,12 @@ final class DeviceAvailabilityService
      */
     public function diagnostics(int $routerId, ?Carbon $nowUtc = null): array
     {
-        $router = DB::table('routers')->where('id', $routerId)->first();
+        $router = DB::table('routers')
+            ->join('networks', 'routers.network_id', '=', 'networks.id')
+            ->join('partners', 'routers.partner_id', '=', 'partners.id')
+            ->where('routers.id', $routerId)
+            ->select('routers.*', 'networks.status as network_status', 'partners.status as partner_status')
+            ->first();
         if (! $router) {
             throw new DomainException('Router not found.');
         }
@@ -75,15 +70,19 @@ final class DeviceAvailabilityService
 
         $routerStatus = (string) $router->status;
         $vpnStatus = $tunnel ? (string) $tunnel->status : 'UNKNOWN';
-        $lastSeenRaw = $tunnel?->handshake_last_seen_utc;
+        // Legacy handshake fields were writable by manual reports; do not
+        // promote them to trusted runtime evidence or infer tunnel state.
+        if (in_array($vpnStatus, ['CONNECTED', 'AUTH_FAILED'], true)) {
+            $vpnStatus = 'UNKNOWN';
+        }
+        $lastSeenRaw = $router->last_radius_contact_utc;
         $lastSeen = $lastSeenRaw ? Carbon::parse((string) $lastSeenRaw, 'UTC') : null;
-        $ageSeconds = $lastSeen ? (int) max(0, $lastSeen->diffInSeconds($now, false)) : null;
+        $ageSeconds = $lastSeen && $lastSeen->lte($now) ? (int) $lastSeen->diffInSeconds($now, false) : null;
 
-        if (in_array($routerStatus, ['REVOKED', 'SUSPENDED', 'MAINTENANCE'], true) || $vpnStatus === 'REVOKED') {
+        if ($routerStatus !== 'ACTIVE' || $vpnStatus === 'REVOKED'
+            || (string) $router->network_status !== 'ACTIVE' || (string) $router->partner_status !== 'ACTIVE') {
             $state = 'ADMINISTRATIVELY_DISABLED';
-        } elseif ($vpnStatus === 'AUTH_FAILED') {
-            $state = 'AUTH_FAILURE';
-        } elseif ($lastSeen === null) {
+        } elseif ($ageSeconds === null) {
             $state = 'UNKNOWN';
         } elseif ($ageSeconds > self::STALE_THRESHOLD_SECONDS) {
             $state = 'OFFLINE';
@@ -97,10 +96,10 @@ final class DeviceAvailabilityService
             'router_status' => $routerStatus,
             'vpn_status' => $vpnStatus,
             'availability_state' => $state,
-            'last_verified_contact_utc' => $lastSeen?->toIso8601String(),
+            'last_verified_contact_utc' => $ageSeconds !== null ? $lastSeen->toIso8601String() : null,
             'seconds_since_contact' => $ageSeconds,
             'stale_threshold_seconds' => self::STALE_THRESHOLD_SECONDS,
-            'contact_source' => $vpnStatus === 'AUTH_FAILED' ? 'AUTH_FAILURE' : ($lastSeen ? 'VPN_HANDSHAKE' : 'NONE'),
+            'contact_source' => $ageSeconds !== null ? (string) $router->last_radius_contact_source : 'NONE',
             'subscriber_connectivity_implied' => false,
         ];
     }

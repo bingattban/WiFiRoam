@@ -6,12 +6,15 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Routers\Contracts\HotspotDeploymentTransportInterface;
+use App\Modules\Routers\Contracts\HotspotDiscoveryTransportInterface;
 use App\Modules\Routers\Services\LoginPageManagementService;
 use App\Modules\Routers\Services\RouterOsHotspotDiscoveryService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Testing\TestResponse;
 use Tests\Support\SimulatedHotspotDeploymentTransport;
 use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
@@ -20,14 +23,70 @@ final class HotspotLoginPageManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var array<string, mixed>|null */
+    private ?array $discoveryFixture = null;
+
+    private function bindDiscoveryFixtureTransport(): void
+    {
+        $this->app->instance(HotspotDiscoveryTransportInterface::class, new class($this) implements HotspotDiscoveryTransportInterface
+        {
+            public function __construct(private readonly HotspotLoginPageManagementTest $test) {}
+
+            public function discoverReadOnly(object $router, string $profileName, ?string $requestedStoragePath = null): array
+            {
+                return $this->test->readDiscoveryFixture();
+            }
+        });
+    }
+
+    /** @return array<string, mixed> */
+    public function readDiscoveryFixture(): array
+    {
+        if ($this->discoveryFixture === null) {
+            throw new DomainException('OBSERVED_DISCOVERY_REQUIRED: No device fixture is available.');
+        }
+
+        return $this->discoveryFixture;
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function qualifyWithFixture(User $admin, array $payload): TestResponse
+    {
+        $this->discoveryFixture = $payload['observed_discovery'] ?? null;
+        unset($payload['observed_discovery']);
+
+        return $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', $payload);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(RoleAndPermissionSeeder::class);
     }
 
+    public function test_caller_cannot_qualify_hotspot_or_capture_original_without_device_transport(): void
+    {
+        $admin = $this->createUserWithRole('lp-unverified-admin@wifi-roam.test', 'super_admin');
+        $partner = SyntheticRoamingFixtures::createPartner('LP-UNVERIFIED');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'LP-UNVERIFIED-NET');
+        $router = SyntheticRoamingFixtures::createRouter($partner, $network, 'nas-unverified', '10.200.93.10', 'V7');
+        $payload = [
+            'router_id' => $router,
+            'profile_name' => 'hsprof-unverified',
+            'compatibility_status' => 'QUALIFIED',
+            'consent_recorded' => true,
+        ];
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', $payload)
+            ->assertStatus(422)->assertJsonPath('error.code', 'FORGED_COMPATIBILITY_REJECTED');
+        $payload['observed_discovery'] = $this->buildObservedDiscovery('nas-unverified', '7.16.2', 'flash/hotspot', '<html><body><form action="$(link-login-only)"><input name="username"></form></body></html>');
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', $payload)
+            ->assertStatus(422)->assertJsonPath('error.code', 'UNVERIFIED_DISCOVERY_REJECTED');
+        $this->assertDatabaseMissing('router_hotspot_profiles', ['router_id' => $router]);
+    }
+
     public function test_full_lp01_to_lp07_lifecycle_security_rollback_and_partner_isolation(): void
     {
+        $this->bindDiscoveryFixtureTransport();
         $admin = $this->createUserWithRole('lp-admin@wifi-roam.test', 'super_admin');
         $partnerId = SyntheticRoamingFixtures::createPartner('LP-PARTNER-A');
         $netId = SyntheticRoamingFixtures::createNetwork($partnerId, 'LP-NET-A');
@@ -73,7 +132,7 @@ final class HotspotLoginPageManagementTest extends TestCase
 
         // 3. Qualify router HotSpot profile from verified observed discovery & capture immutable encrypted ORIGINAL_BASELINE
         $originalHtml = "<!doctype html><html><body><form name=\"login\" action=\"\$(link-login-only)\"><input name=\"username\" /></form></body></html>\n";
-        $qualifyRes = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $qualifyRes = $this->qualifyWithFixture($admin, [
             'router_id' => $routerId,
             'profile_name' => 'hsprof1',
             'consent_recorded' => true,
@@ -88,6 +147,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         $profileId = (int) $qualifyRes->json('data.profile.id');
         $this->assertGreaterThan(0, $profileId);
         $this->assertSame('QUALIFIED', (string) $qualifyRes->json('data.profile.compatibility_status'));
+        $this->assertNotNull(DB::table('router_hotspot_profiles')->where('id', $profileId)->value('server_discovery_verified_at_utc'));
 
         $this->assertSame(
             1,
@@ -156,6 +216,7 @@ final class HotspotLoginPageManagementTest extends TestCase
 
     public function test_file010_hotspot_discovery_baseline_security_and_encrypted_readback(): void
     {
+        $this->bindDiscoveryFixtureTransport();
         $admin = $this->createUserWithRole('lp-f010-admin@wifi-roam.test', 'super_admin');
         $partnerA = SyntheticRoamingFixtures::createPartner('LP-F010-PARTNER-A');
         $partnerB = SyntheticRoamingFixtures::createPartner('LP-F010-PARTNER-B');
@@ -166,17 +227,17 @@ final class HotspotLoginPageManagementTest extends TestCase
 
         $validHtml = "<!doctype html><html><body><h1>Partner A Original Hotspot</h1><form action=\"\$(link-login-only)\"><input name=\"username\" /></form></body></html>\n";
 
-        // 1. Forged compatibility without observed discovery -> 422 FORGED_COMPATIBILITY_REJECTED
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        // Missing device fixture cannot establish compatibility.
+        $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-forged',
             'compatibility_status' => 'QUALIFIED',
             'consent_recorded' => true,
         ])->assertStatus(422)
-            ->assertJsonPath('error.code', 'FORGED_COMPATIBILITY_REJECTED');
+            ->assertJsonPath('error.code', 'OBSERVED_DISCOVERY_REQUIRED');
 
         // 1b. Forged compatibility on unsupported RouterOS version (v6 on V7 router) -> 422 FORGED_COMPATIBILITY_REJECTED
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-forged-ver',
             'compatibility_status' => 'QUALIFIED',
@@ -187,7 +248,7 @@ final class HotspotLoginPageManagementTest extends TestCase
 
         // 2. Absent original login.html -> 422 MISSING_ORIGINAL_LOGIN_HTML
         $css = 'body { color: #111; }';
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-no-login',
             'consent_recorded' => true,
@@ -206,7 +267,7 @@ final class HotspotLoginPageManagementTest extends TestCase
             ->assertJsonPath('error.code', 'MISSING_ORIGINAL_LOGIN_HTML');
 
         // 3. Built-in sample HTML rejected as ORIGINAL_BASELINE -> 422 SAMPLE_HTML_REJECTED_AS_BASELINE
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-sample',
             'consent_recorded' => true,
@@ -222,7 +283,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         // 4. Incomplete file listing (enumeration_complete=false) -> 422 INCOMPLETE_ORIGINAL_FILE_LISTING
         $incompleteDiscovery = $this->buildObservedDiscovery('nas-f010-v7', '7.16.2', 'flash/hotspot', $validHtml);
         $incompleteDiscovery['enumeration_complete'] = false;
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-incomplete',
             'consent_recorded' => true,
@@ -233,7 +294,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         // 5. Hash mismatch -> 422 BASELINE_HASH_MISMATCH
         $badHashDiscovery = $this->buildObservedDiscovery('nas-f010-v7', '7.16.2', 'flash/hotspot', $validHtml);
         $badHashDiscovery['files'][0]['sha256'] = str_repeat('0', 64);
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-bad-hash',
             'consent_recorded' => true,
@@ -242,7 +303,7 @@ final class HotspotLoginPageManagementTest extends TestCase
             ->assertJsonPath('error.code', 'BASELINE_HASH_MISMATCH');
 
         // 6. Unauthorized router (SUSPENDED status and partner scope mismatch) -> 403 UNAUTHORIZED_ROUTER_SCOPE
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $this->qualifyWithFixture($admin, [
             'router_id' => $suspendedRouter,
             'profile_name' => 'hsprof-susp',
             'consent_recorded' => true,
@@ -250,7 +311,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         ])->assertStatus(403)
             ->assertJsonPath('error.code', 'UNAUTHORIZED_ROUTER_SCOPE');
 
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'partner_id' => $partnerB,
             'profile_name' => 'hsprof-wrong-partner',
@@ -261,7 +322,7 @@ final class HotspotLoginPageManagementTest extends TestCase
 
         // 7. Unsafe router-local path traversal & CLI injection -> 422 UNSAFE_ROUTER_STORAGE_PATH
         foreach (['../etc/passwd', '/flash/hotspot', 'flash/hotspot;reboot', 'flash\\hotspot'] as $unsafePath) {
-            $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+            $this->qualifyWithFixture($admin, [
                 'router_id' => $routerV7,
                 'profile_name' => 'hsprof-unsafe',
                 'consent_recorded' => true,
@@ -272,7 +333,7 @@ final class HotspotLoginPageManagementTest extends TestCase
 
         // 8. Valid qualification + idempotent duplicate replay + conflicting duplicate baseline rejection (409)
         $validDiscovery = $this->buildObservedDiscovery('nas-f010-v7', '7.16.2', 'flash/hotspot', $validHtml);
-        $first = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $first = $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-primary',
             'consent_recorded' => true,
@@ -285,7 +346,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         $this->assertFalse((bool) $first->json('data.baseline_reused'));
 
         // Idempotent replay with identical manifest reuses existing snapshot (count stays 1)
-        $replay = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $replay = $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-primary',
             'consent_recorded' => true,
@@ -303,7 +364,7 @@ final class HotspotLoginPageManagementTest extends TestCase
 
         // Conflicting second baseline rejected with 409 DUPLICATE_ORIGINAL_BASELINE_CONFLICT; original preserved
         $modifiedHtml = "<!doctype html><html><body><h1>Modified Different Page</h1></body></html>\n";
-        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-primary',
             'consent_recorded' => true,
@@ -336,7 +397,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         $this->assertSame('QUARANTINED_BASELINE', (string) DB::table('router_page_snapshots')->where('id', $baselineSnapshotId)->value('snapshot_kind'));
 
         // Requalify after quarantine creates a fresh verified ORIGINAL_BASELINE while preserving quarantined record
-        $requalified = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $requalified = $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-primary',
             'consent_recorded' => true,
@@ -348,6 +409,7 @@ final class HotspotLoginPageManagementTest extends TestCase
 
     public function test_file011_staging_independent_readback_rollback_canary_and_spoof_rejection(): void
     {
+        $this->bindDiscoveryFixtureTransport();
         $admin = $this->createUserWithRole('lp-f011-admin@wifi-roam.test', 'super_admin');
         $partnerUser = $this->createUserWithRole('lp-f011-partner@wifi-roam.test', 'partner_owner');
         $partnerId = SyntheticRoamingFixtures::createPartner('LP-F011-PARTNER');
@@ -376,7 +438,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         $simTransport->seedRouterFiles($routerCanaryId, 'hsprof-canary', ['login.html' => $originalHtml]);
         $simTransport->seedRouterFiles($routerSecondId, 'hsprof-v6', ['login.html' => $originalHtml]);
 
-        $q1 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $q1 = $this->qualifyWithFixture($admin, [
             'router_id' => $routerCanaryId,
             'profile_name' => 'hsprof-canary',
             'consent_recorded' => true,
@@ -384,7 +446,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         ])->assertStatus(201);
         $canaryProfileId = (int) $q1->json('data.profile.id');
 
-        $q2 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', [
+        $q2 = $this->qualifyWithFixture($admin, [
             'router_id' => $routerSecondId,
             'profile_name' => 'hsprof-v6',
             'consent_recorded' => true,

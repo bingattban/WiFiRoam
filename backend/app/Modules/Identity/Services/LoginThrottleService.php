@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Services;
 
+use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -91,6 +92,19 @@ final class LoginThrottleService
         Cache::forget($this->identifierKey($canonicalIdentifier));
     }
 
+    /**
+     * After an authorized ownership review, invalidate all identifier/IP pair
+     * buckets for this account without clearing the shared IP spray bucket.
+     */
+    public function resetReviewedIdentifier(string $canonicalIdentifier): void
+    {
+        // A persistent generation prevents old pair keys from becoming active again.
+        $generationKey = 'auth_login_throttle:generation:'.$this->digest('login-id:'.$canonicalIdentifier);
+        if (! Cache::forever($generationKey, bin2hex(random_bytes(16)))) {
+            throw new DomainException('Unable to reset reviewed login failure state.');
+        }
+    }
+
     private function incrementAndComputeBackoff(
         string $key,
         int $threshold,
@@ -157,12 +171,19 @@ final class LoginThrottleService
 
     private function pairKey(string $canonicalIdentifier, string $ip): string
     {
-        return 'auth_login_throttle:pair:'.$this->digest('login-pair:'.$canonicalIdentifier.'|'.$ip);
+        return 'auth_login_throttle:pair:'.$this->digest('login-pair:'.$canonicalIdentifier.'|'.$ip.$this->generationSuffix($canonicalIdentifier));
     }
 
     private function identifierKey(string $canonicalIdentifier): string
     {
-        return 'auth_login_throttle:id:'.$this->digest('login-id:'.$canonicalIdentifier);
+        return 'auth_login_throttle:id:'.$this->digest('login-id:'.$canonicalIdentifier.$this->generationSuffix($canonicalIdentifier));
+    }
+
+    private function generationSuffix(string $canonicalIdentifier): string
+    {
+        $generation = Cache::get('auth_login_throttle:generation:'.$this->digest('login-id:'.$canonicalIdentifier));
+
+        return is_string($generation) ? '|'.$generation : '';
     }
 
     private function ipKey(string $ip): string

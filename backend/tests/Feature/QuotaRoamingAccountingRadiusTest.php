@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
@@ -538,6 +539,37 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
         $this->assertSame('REJECT', $expired['decision']);
         $this->assertSame('VOUCHER_EXPIRED', $expired['reason_code']);
         $this->assertSame('EXPIRED', DB::table('vouchers')->where('id', $v['id'])->value('status'));
+    }
+
+    public function test_authorization_rechecks_parent_status_after_initial_nas_lookup(): void
+    {
+        $fixture = $this->seedThreePartnerNetworksAndVoucher('CODE_ONLY');
+        $voucher = $fixture['voucher'];
+        $router = DB::table('routers')->where('nas_identifier', $fixture['nas_a'])->first();
+        $parentToSuspend = 'networks';
+        $changed = false;
+
+        // Deterministically interleave a committed-status-equivalent change just
+        // after the initial SELECT has fetched the previously active parent.
+        DB::listen(function (QueryExecuted $query) use ($router, &$parentToSuspend, &$changed): void {
+            if ($changed || ! str_contains($query->sql, 'network_status') || ! str_contains($query->sql, 'partner_status')) {
+                return;
+            }
+            $changed = true;
+            $id = $parentToSuspend === 'networks' ? $router->network_id : $router->partner_id;
+            DB::table($parentToSuspend)->where('id', $id)->update(['status' => 'SUSPENDED']);
+        });
+
+        foreach (['networks' => $router->network_id, 'partners' => $router->partner_id] as $table => $id) {
+            $parentToSuspend = $table;
+            $changed = false;
+            $result = app(QuotaRoamingEngine::class)->authorize($fixture['nas_a'], $voucher['username'], '', 'late-suspend-'.$table);
+            $this->assertTrue($changed);
+            $this->assertSame('REJECT', $result['decision']);
+            $this->assertSame('NETWORK_OR_PARTNER_SUSPENDED', $result['reason_code']);
+            $this->assertSame(0, DB::table('quota_reservations')->where('voucher_id', $voucher['id'])->count());
+            DB::table($table)->where('id', $id)->update(['status' => 'ACTIVE']);
+        }
     }
 
     public function test_suspended_partner_network_rejected_and_repeat_authorize_is_idempotent_across_nas(): void

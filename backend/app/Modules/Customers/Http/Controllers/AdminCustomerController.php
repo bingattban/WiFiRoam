@@ -264,6 +264,8 @@ final class AdminCustomerController extends Controller
             'status' => ['required', 'in:ACTIVE,SUSPENDED,SECURITY_SUSPENDED,CLOSED'],
             'reason' => ['required', 'string', 'min:3', 'max:500'],
             'review_at_utc' => ['nullable', 'date_format:Y-m-d\TH:i:s\Z', 'after:now', 'prohibited_if:status,ACTIVE,CLOSED'],
+            'ownership_evidence_reference' => ['nullable', 'string', 'max:100', 'regex:'.CustomerAccountService::EVIDENCE_REFERENCE_PATTERN],
+            'ownership_review_confirmed' => ['sometimes', 'boolean'],
         ]);
 
         if ($validated['status'] === 'CLOSED' && ! $actor->canCloseCustomerAccount()) {
@@ -278,6 +280,8 @@ final class AdminCustomerController extends Controller
                 actorUserId: (int) $actor->id,
                 request: $request,
                 reviewAtUtc: $validated['review_at_utc'] ?? null,
+                ownershipEvidenceReference: $validated['ownership_evidence_reference'] ?? null,
+                ownershipReviewConfirmed: (bool) ($validated['ownership_review_confirmed'] ?? false),
             );
         } catch (DomainException $e) {
             return ApiResponse::error('STATUS_UPDATE_FAILED', $e->getMessage(), 422, [], $request);

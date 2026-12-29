@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Modules\RadiusGateway\Services\FreeRadiusClientSyncService;
 use App\Modules\RadiusGateway\Services\MikrotikAttributeMapper;
 use App\Modules\RadiusGateway\Services\RadiusDisconnectAdapter;
+use DomainException;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -114,6 +115,19 @@ final class Phase15RealRadclientDisconnectTest extends TestCase
             $this->assertTrue($rolledBack['restored']);
             $this->assertSame($first['config_sha256'], $rolledBack['config_sha256']);
             $this->assertSame(0600, fileperms($rolledBack['target_file']) & 0777);
+            $this->assertSame(0600, fileperms((string) $second['backup_file']) & 0777);
+
+            // A missing parser binary is a startup error, not a successful configuration change.
+            config(['wifi_roam.radius.freeradius_binary' => $baseDir.'/nonexistent-parser']);
+            try {
+                $sync->syncNormalizedRows([], $clientsDir, $backupDir, validateWithBinary: true);
+                $this->fail('Unvalidated FreeRADIUS clients were accepted.');
+            } catch (DomainException $e) {
+                $this->assertStringContainsString('validation (-CX) failed', $e->getMessage());
+            }
+            $this->assertSame($firstContent, file_get_contents($first['target_file']));
+            $this->assertSame(0600, fileperms($first['target_file']) & 0777);
+
         } finally {
             @unlink($clientsDir.'/'.FreeRadiusClientSyncService::MANAGED_FILENAME);
             @unlink($backupDir.'/'.FreeRadiusClientSyncService::BACKUP_FILENAME);

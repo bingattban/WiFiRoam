@@ -469,14 +469,28 @@ final class OperationsMetricsService
                     }
 
                     $encrypted = str_contains(strtoupper((string) ($latestSnapshot->encryption_cipher ?? '')), 'AES-256');
+                    $localSha = strtolower((string) ($latestSnapshot->local_sha256 ?? ''));
+                    $externalSha = strtolower((string) ($latestSnapshot->external_sha256 ?? ''));
+                    $checksumValid = preg_match('/^[a-f0-9]{64}$/D', $localSha) === 1;
+                    $localEvidence = $checksumValid
+                        && (int) ($latestSnapshot->size_bytes ?? 0) > 0
+                        && (bool) ($latestSnapshot->is_retained ?? false)
+                        && ! empty($latestSnapshot->local_path)
+                        && $this->isFreshBackupEvidence($latestSnapshot->local_verified_at_utc, $maxAgeHours);
+                    $externalEvidence = $localEvidence
+                        && ! empty($latestSnapshot->external_file_id)
+                        && ! empty($latestSnapshot->external_provider)
+                        && preg_match('/^[a-f0-9]{64}$/D', $externalSha) === 1
+                        && hash_equals($localSha, $externalSha)
+                        && $this->isFreshBackupEvidence($latestSnapshot->external_verified_at_utc, $maxAgeHours);
                     $localStatus = match ($localRaw) {
-                        'VERIFIED' => $fresh ? 'verified' : 'stale',
+                        'VERIFIED' => ! $fresh ? 'stale' : ($localEvidence ? 'verified' : 'unknown'),
                         'FAILED' => 'failed',
                         'PENDING' => 'pending',
                         default => 'unknown',
                     };
                     $externalStatus = match ($externalRaw) {
-                        'VERIFIED' => $fresh ? 'verified' : 'stale',
+                        'VERIFIED' => ! $fresh ? 'stale' : ($externalEvidence ? 'verified' : 'unverified'),
                         'FAILED' => 'failed',
                         'PENDING' => 'pending',
                         'NOT_CONFIGURED', 'LOCAL_ONLY' => 'unverified',
@@ -502,8 +516,8 @@ final class OperationsMetricsService
                         'last_backup_at_utc' => $completedIso,
                         'encrypted' => $encrypted,
                         'age_hours' => $ageHours,
-                        'checksum_sha256_present' => ! empty($latestSnapshot->local_sha256),
-                        'off_server_synced' => $externalRaw === 'VERIFIED',
+                        'checksum_sha256_present' => $checksumValid,
+                        'off_server_synced' => $externalStatus === 'verified',
                         'binlog_rpo_state' => $binlogSummary['state'],
                         'binlog_latest_age_minutes' => $binlogSummary['latest_age_minutes'],
                         'binlog_chain_broken_count' => $binlogSummary['chain_broken_count'],
@@ -572,39 +586,28 @@ final class OperationsMetricsService
             $rawStatus = strtolower((string) ($decoded['status'] ?? ''));
             $succeeded = in_array($rawStatus, ['success', 'ok'], true);
             $fresh = ! $completedAt->isFuture() && $ageHours <= $maxAgeHours;
-            $offServerSynced = ($decoded['off_server_synced'] ?? (strtoupper((string) ($decoded['external_status'] ?? '')) === 'VERIFIED')) === true;
-
+            // A local status JSON is informational, not authenticated snapshot/readback evidence.
+            // In particular, never make database failure look healthy by trusting this file.
             $localStatus = match (true) {
                 ! $succeeded => 'failed',
                 ! $encrypted => 'unencrypted_violation',
                 ! $fresh => 'stale',
-                default => 'verified',
+                default => self::STATE_UNKNOWN,
             };
-            $externalStatus = match (true) {
-                ! $succeeded => 'failed',
-                $offServerSynced => $fresh ? 'verified' : 'stale',
-                default => 'unverified',
-            };
-
-            $computedStatus = match (true) {
-                ! $succeeded => 'failed',
-                ! $encrypted => 'unencrypted_violation',
-                ! $fresh => 'stale',
-                ! $offServerSynced => 'local_only',
-                default => 'verified',
-            };
+            $externalStatus = $succeeded ? 'unverified' : 'failed';
+            $computedStatus = $localStatus;
 
             return [
                 'status' => $computedStatus,
                 'local_status' => $localStatus,
-                'local_verified_at_utc' => $succeeded ? $completedAt->toIso8601String() : null,
+                'local_verified_at_utc' => null,
                 'external_status' => $externalStatus,
-                'external_verified_at_utc' => ($succeeded && $offServerSynced) ? $completedAt->toIso8601String() : null,
+                'external_verified_at_utc' => null,
                 'last_backup_at_utc' => $completedAt->toIso8601String(),
                 'encrypted' => $encrypted,
                 'age_hours' => $ageHours,
-                'checksum_sha256_present' => ! empty($decoded['sha256'] ?? $decoded['local_sha256'] ?? null),
-                'off_server_synced' => $offServerSynced,
+                'checksum_sha256_present' => preg_match('/^[a-f0-9]{64}$/Di', (string) ($decoded['sha256'] ?? $decoded['local_sha256'] ?? '')) === 1,
+                'off_server_synced' => false,
                 'binlog_rpo_state' => $binlogSummary['state'],
                 'binlog_latest_age_minutes' => $binlogSummary['latest_age_minutes'],
                 'binlog_chain_broken_count' => $binlogSummary['chain_broken_count'],
@@ -630,6 +633,20 @@ final class OperationsMetricsService
                 'rpo_rto_certified' => false,
                 'source' => 'backup_status_manifest_parse_error',
             ];
+        }
+    }
+
+    private function isFreshBackupEvidence(mixed $timestamp, int $maxAgeHours): bool
+    {
+        if (! is_string($timestamp) || trim($timestamp) === '') {
+            return false;
+        }
+        try {
+            $verifiedAt = Carbon::parse($timestamp, 'UTC');
+
+            return ! $verifiedAt->isFuture() && $verifiedAt->diffInSeconds(now('UTC')) <= $maxAgeHours * 3600;
+        } catch (Throwable) {
+            return false;
         }
     }
 

@@ -6,10 +6,12 @@ namespace App\Modules\RadiusGateway\Http\Controllers;
 
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Roaming\Services\SafeHandoverService;
+use App\Modules\Routers\Services\DeviceAvailabilityService;
 use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 final class RadiusGatewayController
@@ -18,6 +20,7 @@ final class RadiusGatewayController
         private readonly QuotaRoamingEngine $roaming,
         private readonly UsageAccountingEngine $accounting,
         private readonly SafeHandoverService $handover,
+        private readonly DeviceAvailabilityService $availability,
     ) {}
 
     public function authorize(Request $request): JsonResponse
@@ -48,6 +51,7 @@ final class RadiusGatewayController
             return response()->json(['Reply-Message' => $result['reason_code']], 401);
         }
 
+        $this->observeRadiusContact($request, $nasSourceIp, 'RADIUS_AUTH');
         $attrs = $result['reply_attributes'];
 
         $payload = [
@@ -144,6 +148,9 @@ final class RadiusGatewayController
             acctDelayTimeSeconds: $wireDelay === null || $wireDelay === '' ? null : (int) $wireDelay,
         );
 
+        if ($result['accepted']) {
+            $this->observeRadiusContact($request, $nasSourceIp, 'RADIUS_ACCT');
+        }
         $statusCode = ($result['anomaly_flag'] ?? null) === 'MALFORMED_PACKET' ? 422 : 200;
 
         return response()->json($result, $statusCode);
@@ -218,6 +225,19 @@ final class RadiusGatewayController
         }
 
         return $trimmed;
+    }
+
+    private function observeRadiusContact(Request $request, ?string $nasSourceIp, string $source): void
+    {
+        if ($nasSourceIp === null) {
+            return;
+        }
+        try {
+            $this->availability->recordRadiusContact((string) $request->input('nas_id', ''), $nasSourceIp, $source);
+        } catch (Throwable) {
+            // Telemetry cannot reverse a previously committed quota or accounting decision.
+            Log::warning('Unable to record verified RADIUS contact.');
+        }
     }
 
     private function isAuthorizedGatewayCall(Request $request): bool
