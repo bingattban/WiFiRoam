@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Settlement\Services;
 
-use App\Modules\Billing\Services\TariffManagerService;
+use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Finance\Services\AccountingPeriodService;
 use DomainException;
 use Illuminate\Support\Carbon;
@@ -29,8 +29,7 @@ final class CrossMonthAttributionService
 
     public function __construct(
         private readonly AccountingPeriodService $periods,
-        private readonly TariffManagerService $tariffs,
-        private readonly MonthlySettlementService $settlement,
+        private readonly UsageBillingService $billing,
     ) {}
 
     /**
@@ -75,34 +74,32 @@ final class CrossMonthAttributionService
             ->get();
 
         $byPeriod = [];
+        $measuredPeriods = [];
         $totalAcceptedBytes = 0;
         $totalConfirmedPostedBytes = 0;
+        $emptyPeriod = static fn (string $code): array => [
+            'period_code' => $code,
+            'measured_accepted_bytes' => 0,
+            'confirmed_posted_bytes' => 0,
+            'confirmed_amount' => '0.0000',
+            'records_count' => 0,
+        ];
 
         foreach ($usageRows as $row) {
             $bytes = (int) $row->delta_bytes;
             $totalAcceptedBytes += $bytes;
-
-            $obsPeriod = $row->posted_period_code !== null
-                ? (string) $row->posted_period_code
-                : (string) $this->periods->resolveOrCreateForUtc(Carbon::parse((string) $row->observed_at_utc, 'UTC'))->period_code;
-
-            if (! isset($byPeriod[$obsPeriod])) {
-                $byPeriod[$obsPeriod] = [
-                    'period_code' => $obsPeriod,
-                    'measured_accepted_bytes' => 0,
-                    'confirmed_posted_bytes' => 0,
-                    'confirmed_amount' => '0.0000',
-                    'records_count' => 0,
-                ];
-            }
-
+            $obsPeriod = (string) $this->periods->resolveOrCreateForUtc(Carbon::parse((string) $row->observed_at_utc, 'UTC'))->period_code;
+            $measuredPeriods[$obsPeriod] = true;
+            $byPeriod[$obsPeriod] ??= $emptyPeriod($obsPeriod);
             $byPeriod[$obsPeriod]['measured_accepted_bytes'] += $bytes;
             $byPeriod[$obsPeriod]['records_count']++;
 
             if ($row->entitlement_id !== null && (string) $row->entitlement_status === 'CONFIRMED') {
-                $byPeriod[$obsPeriod]['confirmed_posted_bytes'] += $bytes;
-                $byPeriod[$obsPeriod]['confirmed_amount'] = bcadd(
-                    $byPeriod[$obsPeriod]['confirmed_amount'],
+                $postedPeriod = (string) $row->posted_period_code;
+                $byPeriod[$postedPeriod] ??= $emptyPeriod($postedPeriod);
+                $byPeriod[$postedPeriod]['confirmed_posted_bytes'] += $bytes;
+                $byPeriod[$postedPeriod]['confirmed_amount'] = bcadd(
+                    $byPeriod[$postedPeriod]['confirmed_amount'],
                     (string) $row->net_partner_amount,
                     4
                 );
@@ -115,7 +112,7 @@ final class CrossMonthAttributionService
         if (! $spansMonthBoundary) {
             $classification = self::CLASSIFICATION_SINGLE_PERIOD;
             $measurementBasis = 'SINGLE_PERIOD_MEASURED';
-        } elseif (count($byPeriod) >= 2) {
+        } elseif (count($measuredPeriods) >= 2) {
             $classification = self::CLASSIFICATION_CROSS_MONTH_MEASURED_SPLIT;
             $measurementBasis = 'INTERIM_AND_STOP_MEASURED_SPLIT';
         } else {
@@ -156,70 +153,27 @@ final class CrossMonthAttributionService
         int $actorUserId,
         ?string $explanationText = null,
     ): array {
-        $usage = DB::table('accepted_usage_records')->where('id', $acceptedUsageId)->first();
-        if (! $usage) {
-            throw new DomainException('Accepted usage record not found.');
-        }
+        return DB::transaction(function () use ($acceptedUsageId, $targetOpenPeriodId, $actorUserId, $explanationText): array {
+            $usage = DB::table('accepted_usage_records')->where('id', $acceptedUsageId)->lockForUpdate()->first();
+            if (! $usage) {
+                throw new DomainException('Accepted usage record not found.');
+            }
 
-        $observedAt = Carbon::parse((string) $usage->observed_at_utc, 'UTC');
-        $originPeriod = $this->periods->resolveOrCreateForUtc($observedAt);
+            $existing = DB::table('statement_adjustments')->where('idempotency_key', 'late-usage:'.$acceptedUsageId)->sharedLock()->first();
+            $entitlementId = $this->billing->processAcceptedUsage($acceptedUsageId, $targetOpenPeriodId, $actorUserId, $explanationText);
+            $adjustment = DB::table('statement_adjustments')->where('idempotency_key', 'late-usage:'.$acceptedUsageId)->sharedLock()->first();
+            if ($entitlementId === null || ! $adjustment || (int) $adjustment->linked_entitlement_id !== $entitlementId) {
+                throw new DomainException('No confirmed monetary posting to link for this accepted usage.');
+            }
 
-        $originStatement = DB::table('monthly_statements')
-            ->where('partner_id', $usage->partner_id)
-            ->where('accounting_period_id', $originPeriod->id)
-            ->first();
-
-        if (! $originStatement || ! in_array($originStatement->lifecycle_status, ['RECONCILED', 'ARCHIVED'], true)) {
-            throw new DomainException('Origin period statement is not RECONCILED or ARCHIVED; bill directly in the open origin period instead.');
-        }
-
-        $idempotencyKey = 'late-usage:'.$acceptedUsageId;
-        $existing = DB::table('statement_adjustments')->where('idempotency_key', $idempotencyKey)->first();
-        $voucher = DB::table('vouchers')
-            ->join('package_versions', 'package_versions.id', '=', 'vouchers.package_version_id')
-            ->where('vouchers.id', $usage->voucher_id)
-            ->select(['package_versions.package_id'])
-            ->first();
-        if (! $voucher) {
-            throw new DomainException('Voucher package not found for late usage rating.');
-        }
-
-        $tariff = $this->tariffs->resolveApprovedTariffAt(
-            observedAtUtc: $observedAt,
-            partnerId: (int) $usage->partner_id,
-            packageId: (int) $voucher->package_id,
-        );
-        if (! $tariff) {
-            throw new DomainException('No approved historical tariff found for late usage observation timestamp.');
-        }
-
-        // Exact decimal GB (1 GB = 1,000,000,000 bytes) rated at historical tariff rate
-        $gb = bcdiv((string) $usage->delta_bytes, '1000000000', 12);
-        $rawAmount = bcmul($gb, (string) $tariff->rate_per_gb, 8);
-        $deltaAmount = bcadd($rawAmount, '0', 4);
-        if (bccomp($deltaAmount, '0.0000', 4) <= 0) {
-            throw new DomainException('Computed late usage adjustment amount must be positive.');
-        }
-
-        $adjustmentId = $this->settlement->postLateAdjustment(
-            originStatementId: (int) $originStatement->id,
-            targetOpenPeriodId: $targetOpenPeriodId,
-            deltaAmount: $deltaAmount,
-            reasonCode: 'LATE_ACCOUNTING_USAGE',
-            actorUserId: $actorUserId,
-            idempotencyKey: $idempotencyKey,
-            sourceEventType: 'LATE_ACCEPTED_USAGE',
-            sourceEventId: (string) $acceptedUsageId,
-            explanationText: $explanationText ?? "Late accepted usage #{$acceptedUsageId} observed at {$usage->observed_at_utc} in archived period {$originPeriod->period_code}.",
-        );
-
-        return [
-            'adjustment_id' => $adjustmentId,
-            'origin_statement_id' => (int) $originStatement->id,
-            'target_open_period_id' => $targetOpenPeriodId,
-            'delta_amount' => $deltaAmount,
-            'currency_code' => (string) $originStatement->currency_code,
-            'duplicate_prevented' => $existing !== null,
-        ];
+            return [
+                'adjustment_id' => (int) $adjustment->id,
+                'origin_statement_id' => (int) $adjustment->origin_statement_id,
+                'target_open_period_id' => (int) $adjustment->target_open_period_id,
+                'delta_amount' => (string) $adjustment->delta_amount,
+                'currency_code' => (string) $adjustment->currency_code,
+                'duplicate_prevented' => $existing !== null,
+            ];
+        }, 3);
     }
 }
