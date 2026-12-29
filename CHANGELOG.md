@@ -1,6 +1,8 @@
 ## [Unreleased] - 2026-12-29 — CI compatibility and PDF rendering reliability
 
 ### Fixed
+- Steps 06.4 / 07.6: Combine newly opened dev-only lockfile patch candidates #91–#95: node-releases 2.0.71, vue-component-type-helpers 3.4.5, fast-deep-equal 3.1.5, @isaacs/nonrecursive-glob-match 1.1.13 (actual lock version), electron-to-chromium 1.5.515. Package manifest, major versions and application code remain unchanged; integrated Core/Release qualification is required.
+- Steps 06.4 / 07.6: Integrate previously qualified CI-action updates (#82 actions/cache v6, #83 actions/download-artifact v8, #84 Docker build-push-action v7.4.0) in a single candidate. Group routine minor/patch version updates per Composer, npm and GitHub Actions ecosystem; keep security updates eligible and independent, and preserve frontend major-migration review.
 - Steps 06.4 / 07.6: Restrict routine npm version updates to compatible-major patch/minor candidates while retaining security updates and all Core/Release checks. Major toolchain migrations require coordinated review; no manifest or lockfile changes.
 - Step 22.5 / visual voucher print: Retry a failed Chromium invocation once within the existing 30-second budget using a fresh private workspace. Record only safe failure categories/exit status (not document contents or credentials), and still fail closed if no valid PDF is produced. Extend the existing exports domain test with transient real-Chromium recovery and persistent failure cases.
 
