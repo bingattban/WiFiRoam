@@ -69,7 +69,7 @@ jobs:
         working-directory: backend
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - name: Cache Composer downloads (not vendor)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
@@ -123,7 +123,7 @@ jobs:
         working-directory: backend
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - name: Cache Composer downloads (not vendor)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
@@ -147,7 +147,7 @@ jobs:
           echo "php_version=$(php -r 'echo PHP_VERSION;')" >> "$GITHUB_OUTPUT"
           echo "dir=$(php -r 'echo sys_get_temp_dir();')/phpstan" >> "$GITHUB_OUTPUT"
       - name: Cache PHPStan results by source, PHP version and dependency/configuration
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.phpstan-cache.outputs.dir }}
           key: ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ hashFiles('backend/composer.lock', 'backend/phpstan.neon', 'backend/phpstan.neon.dist') }}-${{ steps.phpstan-cache.outputs.backend_tree }}
