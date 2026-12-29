@@ -69,7 +69,7 @@ jobs:
         working-directory: backend
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - name: Cache Composer downloads (not vendor)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
@@ -123,7 +123,7 @@ jobs:
         working-directory: backend
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - name: Cache Composer downloads (not vendor)
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
@@ -147,7 +147,7 @@ jobs:
           echo "php_version=$(php -r 'echo PHP_VERSION;')" >> "$GITHUB_OUTPUT"
           echo "dir=$(php -r 'echo sys_get_temp_dir();')/phpstan" >> "$GITHUB_OUTPUT"
       - name: Cache PHPStan results by source, PHP version and dependency/configuration
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.phpstan-cache.outputs.dir }}
           key: ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ hashFiles('backend/composer.lock', 'backend/phpstan.neon', 'backend/phpstan.neon.dist') }}-${{ steps.phpstan-cache.outputs.backend_tree }}
@@ -313,7 +313,7 @@ jobs:
       - name: Set up Docker Buildx for the frontend build cache
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Validate Production Nginx + Frontend Docker image build
-        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: infra/docker/nginx/Dockerfile
@@ -348,7 +348,7 @@ jobs:
           WR_RUN_DISPOSABLE_COMPOSE_TEST: 'true'
         run: bash infra/tests/production-compose-smoke.sh
       - name: Download verified frontend build from this run
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-frontend-dist-${{ github.sha }}
           path: ${{ runner.temp }}/release-frontend-dist
