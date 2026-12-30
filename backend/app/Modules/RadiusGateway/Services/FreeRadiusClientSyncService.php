@@ -473,7 +473,8 @@ final class FreeRadiusClientSyncService
 
     /**
      * @template T
-     * @param callable(): T $callback
+     *
+     * @param  callable(): T  $callback
      * @return T
      */
     private function withSyncLock(string $clientsDir, string $backupDir, callable $callback): mixed

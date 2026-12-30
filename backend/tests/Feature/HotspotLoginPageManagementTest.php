@@ -684,7 +684,6 @@ final class HotspotLoginPageManagementTest extends TestCase
             'idempotency_key' => 'f011-add-canary-001',
         ])->assertStatus(409)->assertJsonPath('error.code', 'STALE_JOB_CONFLICT');
 
-
         // 5. Stale job conflict (409 STALE_JOB_CONFLICT)
         $this->actingAs($admin, 'sanctum')->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
             'operation_type' => 'HIDE',
@@ -763,7 +762,7 @@ final class HotspotLoginPageManagementTest extends TestCase
             'operation_type' => 'UPDATE', 'release_id' => $releaseId, 'idempotency_key' => 'f011-blocked-pending',
         ])->assertStatus(422)->assertJsonPath('error.code', 'HOTSPOT_RECOVERY_REQUIRED');
         $this->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
-            'operation_type' => 'VERIFY', 'idempotency_key' => 'f011-verify-pending',
+            'operation_type' => 'VERIFY', 'idempotency_key' => 'verify-pending',
         ])->assertOk()->assertJsonPath('data.job.status', 'INSTALLED_AND_VERIFIED')
             ->assertJsonPath('data.profile.observed_release_id', $releaseId);
         $this->assertSame($stageCount, $simTransport->stageCallCount);
@@ -842,7 +841,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         // A returned exception after activation is ambiguous and retains its
         // durable backup. Neither a new operation nor replay may write again.
         $simTransport->throwAfterNextActivation = true;
-        $hidePayload = ['operation_type' => 'HIDE', 'idempotency_key' => 'f011-activation-exception'];
+        $hidePayload = ['operation_type' => 'HIDE', 'idempotency_key' => 'hide-exception'];
         $ambiguous = $this->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", $hidePayload)
             ->assertOk()->assertJsonPath('data.job.status', 'RECOVERY_REQUIRED')
             ->assertJsonPath('data.profile.deployment_status', 'ROLLBACK_PENDING');

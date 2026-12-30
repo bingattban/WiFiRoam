@@ -239,3 +239,15 @@ IMPLEMENTED يعني أن تغييراً ملموساً في المصدر موج
 - الدليل التشغيلي وشروط عدم التفعيل: `HOTSPOT-API-SSL-DISCOVERY.md`. لم يُربط أي DeploymentTransport، ولم تُفتح بوابة كتابة أو rollout.
 
 التحقق المتاح: PHP 8.2 grammar parser الخارجي (101 ملف PHP متغير مقابل main، صفر أخطاء)؛ route contract 4/4، traceability 4/4، OpenAPI 243 operations/222 paths، git diff --check. الاختبارات الخلفية الجديدة، PHP runtime، TLS، Pint، Larastan L5، MariaDB 10.11.19، خدمات CI والإصدار والتأهيل الفيزيائي V6/V7 **NOT RUN**. لا تغيير في CI أو قوة الاختبارات، ولا Push/PR/Merge.
+
+## إصلاح نتائج CI الأولية لطلب الدمج #103
+
+Baseline candidate: `aa175b928c642299a56aaae5f96cd93bca28b9ed`. Linux Core CI run 52837932612: 331 tests, 5626 assertions, 11 failures, 1 error. Linux Release Pipeline run 52837932823: 331 tests, 5641 assertions, 11 failures. Frontend static/build/tests and release infra passed in those runs; verification of the candidate and real installer did not pass.
+
+- طبقت التصحيحات النصية الدقيقة المقترحة في تقرير Laravel Pint لـ13 ملفاً، دون حذف اختبارات أو تغيير إعداداته. Larastan لم يصل إليه التشغيل الأول.
+- أعيدت مطابقة `compose.yaml` مع `docker-compose.prod.yml` بايتاً ببايت مع إبقاء mount قاعدة توقيعات ClamAV للقراءة فقط. كان preflight الخاص بالمثبت يرفض اختلاف الملفين؛ إعادة اختبار المثبت الحقيقي لازمة.
+- سبب رفض اختبارات الوصول 403: كانت fixtures تستعمل mfa_enabled بلا سر قابل لفك التشفير أو قيمة placeholder، أو تفعّل انتقال username لمشرف لم يستوف المتطلبات. جهزت fixtures بأسرار TOTP صحيحة ومشفرة واسم مشرف صالح، دون تغيير أي guard أو إضعاف assertions؛ أضيف تحقق من عدم تغيير السر بعد رفض downgrade.
+- Gitleaks أبلغ عن قيمتي idempotency تجريبيتين بقاعدة generic-api-key (لا تمثلان أسراراً أو صلاحيات وصول). قُصّرت القيم التجريبية وأضيف استثناءان دقيقان للبصمتين التاريخيتين للـcommit الأصلي ضمن .gitleaksignore، لأن PR يفحص كامل تاريخه. لا تعطيل لأي قاعدة، ولا path/regex allowlist عام، ولا إعادة كتابة للفرع.
+- ظهرت في Core فقط أخطاء Chromium عند تصدير PDF حقيقي، ولم يظهر إخفاق الرسم في Release. سجل CI لا يحتوي سبب خروج Chromium الداخلي، لذا لا نجزم بسبب crash. احتواء فرضية تزاحم الموارد: قفل ملف مشترك خاص مستقر على التخزين المحلي/حجم التطبيق، مع انتظار محدود وإعادة محاولة واحدة داخل مهلة 30 ثانية نفسها. لا تبديل لمولد PDF أو إخراج وهمي أو نقل اختبارات إلى مجموعة متسلسلة؛ الاختبار الموجود يتحقق أيضاً عبر عملية PHP مستقلة من إحكام القفل وقت تشغيل Chromium. يحتاج اختبار الأداء والتصدير الفعلي لتأكيد المعالجة.
+
+حالة الدفعة: إصلاحات محلية IMPLEMENTED؛ PHP، MariaDB وChromium الحقيقي غير متوفرة في بيئة العمل المحلية. يلزم نجاح CI/Release الجديد قبل الدمج، ولا ادعاء بأن القفل يعالج كل حالات فشل Chromium أو يوفّر تنسيقاً عبر مضيفين منفصلين.

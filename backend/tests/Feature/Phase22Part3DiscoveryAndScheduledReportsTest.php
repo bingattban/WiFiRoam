@@ -638,7 +638,5 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
         $this->assertDatabaseHas('export_jobs', ['id' => $runningJob['job_id'], 'status' => 'EXPIRED']);
         $this->assertFalse(Storage::disk('local')->exists($runningPath));
 
-
-
     }
 }

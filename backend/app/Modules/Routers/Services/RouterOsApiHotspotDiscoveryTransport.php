@@ -228,6 +228,7 @@ final class RouterOsApiHotspotDiscoveryTransport implements HotspotDiscoveryTran
                     throw new DomainException('HOTSPOT_MANAGEMENT_READ_FAILED: Unconfirmed directory root.');
                 }
                 $rootFound = true;
+
                 continue;
             }
             if (! str_starts_with($name, $path.'/')) {

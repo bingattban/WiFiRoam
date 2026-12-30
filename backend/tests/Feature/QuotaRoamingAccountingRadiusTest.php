@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
+use App\Modules\Roaming\Services\SafeHandoverService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Database\Events\QueryExecuted;
@@ -628,7 +629,7 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
         // worker finishes. Reusing the NAS ID during that window could cause
         // the old Disconnect-Request to terminate the new voucher's session.
         $targetRouterId = (int) DB::table('routers')->where('nas_identifier', $fixture['nas_b'])->value('id');
-        $handover = app(\App\Modules\Roaming\Services\SafeHandoverService::class);
+        $handover = app(SafeHandoverService::class);
         $pending = $handover->initiateHandover($voucher['id'], $targetRouterId);
         $this->assertSame('DISCONNECT_REQUESTED', $pending['status']);
         $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)

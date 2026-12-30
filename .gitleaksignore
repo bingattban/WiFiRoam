@@ -37,3 +37,5 @@ c6ad4a7bce73786be3658a46abf2e724779554ea:docs/governance/execution-v4/WiFiRoam-C
 c6ad4a7bce73786be3658a46abf2e724779554ea:docs/governance/Wi-Fi-Roam-Detailed-Implementation-Guide-EN-v1.4.txt:generic-api-key:8827
 c6ad4a7bce73786be3658a46abf2e724779554ea:infra/scripts/audit-v4-traceability.py:generic-api-key:87
 c6ad4a7bce73786be3658a46abf2e724779554ea:infra/freeradius/verify_stage12_customer_roaming.sh:generic-api-key:25
+aa175b928c642299a56aaae5f96cd93bca28b9ed:backend/tests/Feature/HotspotLoginPageManagementTest.php:generic-api-key:766
+aa175b928c642299a56aaae5f96cd93bca28b9ed:backend/tests/Feature/HotspotLoginPageManagementTest.php:generic-api-key:845

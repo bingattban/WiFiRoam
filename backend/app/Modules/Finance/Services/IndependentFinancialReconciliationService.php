@@ -393,8 +393,8 @@ final class IndependentFinancialReconciliationService
     }
 
     /**
-     * @param Collection<int, object> $transactions
-     * @param list<array<string, mixed>> $discrepancies
+     * @param  Collection<int, object>  $transactions
+     * @param  list<array<string, mixed>>  $discrepancies
      */
     private function reconcileFundingRegistry(Collection $transactions, array &$discrepancies): void
     {
@@ -860,8 +860,8 @@ final class IndependentFinancialReconciliationService
     }
 
     /**
-     * @param Collection<string, Collection<int, object>> $byScope
-     * @param list<string> $scopes
+     * @param  Collection<string, Collection<int, object>>  $byScope
+     * @param  list<string>  $scopes
      * @return array{id: ?int, ambiguous: bool}
      */
     private function findEffectiveRule(Collection $byScope, array $scopes, Carbon $at, bool $requireApproved): array
@@ -888,8 +888,8 @@ final class IndependentFinancialReconciliationService
      * Independently compare both debit and credit sides, not net alone: an
      * extra balancing debit/credit pair on the wrong account must be detected.
      *
-     * @param iterable<object> $lines
-     * @param array<string, array{string, string}> $expected
+     * @param  iterable<object>  $lines
+     * @param  array<string, array{string, string}>  $expected
      */
     private function linesMatch(iterable $lines, array $expected): bool
     {
@@ -915,12 +915,12 @@ final class IndependentFinancialReconciliationService
      * commercial source. Legacy or conflicting source records are review cases,
      * never reconstructed as funding.
      *
-     * @param \Illuminate\Support\Collection<int, object> $vouchers
-     * @param \Illuminate\Support\Collection<int, object> $journals
-     * @param \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, object>> $linesByJournal
-     * @param array<int, string> $grossByVoucher
-     * @param array<int, string> $expectedByVoucher
-     * @param list<array<string, mixed>> $discrepancies
+     * @param  Collection<int, object>  $vouchers
+     * @param  Collection<int, object>  $journals
+     * @param  Collection<int, Collection<int, object>>  $linesByJournal
+     * @param  array<int, string>  $grossByVoucher
+     * @param  array<int, string>  $expectedByVoucher
+     * @param  list<array<string, mixed>>  $discrepancies
      */
     private function reconcileVoucherExposure(Collection $vouchers, Collection $journals, Collection $linesByJournal, array $grossByVoucher, array $expectedByVoucher, array &$discrepancies): void
     {

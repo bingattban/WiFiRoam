@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Modules\Billing\Services\BillingRoundingAggregatorService;
 use App\Modules\Billing\Services\TariffManagerService;
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\UsageAccounting\Services\UsageAccountingEngine;
+use App\Modules\Vouchers\Services\VoucherBatchFundingService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -156,7 +158,7 @@ final class BillingTariffsRatingAndRoundingTest extends TestCase
 
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('VOUCHER_FUNDING_EXPOSURE_EXCEEDED');
-        \App\Modules\Vouchers\Services\VoucherBatchFundingService::assertCustomerPurchaseExposure($version, '100.0000', Carbon::now('UTC'));
+        VoucherBatchFundingService::assertCustomerPurchaseExposure($version, '100.0000', Carbon::now('UTC'));
     }
 
     public function test_sub_unit_events_are_preserved_and_commission_rule_changes_do_not_tax_prior_usage(): void
@@ -188,7 +190,7 @@ final class BillingTariffsRatingAndRoundingTest extends TestCase
         $this->assertSame(100, (clone $entitlements)->count());
 
         // A later percentage version applies to newly rated gross, not the preceding gross.
-        $old = app(\App\Modules\Billing\Services\BillingRoundingAggregatorService::class);
+        $old = app(BillingRoundingAggregatorService::class);
         $ruleId = $tariffs->publishPlatformCommissionRule('20.0000', '0.0000', 'YER', now('UTC')->addSecond(), $partner);
         $rule = DB::table('commission_rule_versions')->where('id', $ruleId)->firstOrFail();
         $tariff = $tariffs->resolveApprovedTariffAt(now('UTC'), $partner, 1);

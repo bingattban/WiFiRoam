@@ -10,6 +10,7 @@ use App\Modules\Core\Support\SecretRedactor;
 use App\Modules\Routers\Contracts\HotspotDeploymentTransportInterface;
 use App\Modules\Routers\Contracts\HotspotDiscoveryTransportInterface;
 use DomainException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -1644,7 +1645,7 @@ HTML;
             && ! $this->unresolvedDeployments($profileId)->exists();
     }
 
-    private function unresolvedDeployments(?int $profileId = null): \Illuminate\Database\Query\Builder
+    private function unresolvedDeployments(?int $profileId = null): Builder
     {
         return DB::table('login_page_deployment_jobs')
             ->when($profileId !== null, fn ($query) => $query->where('router_hotspot_profile_id', $profileId))
@@ -2110,7 +2111,7 @@ HTML;
             }
 
             return true;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // A transport failure can leave state ambiguous; never claim verified recovery.
             return false;
         }
@@ -2150,7 +2151,7 @@ HTML;
                 );
 
                 return isset($decoded['login_html']) ? (string) $decoded['login_html'] : null;
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 return null;
             }
         }
@@ -2171,7 +2172,7 @@ HTML;
             }
 
             return $html;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }

@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Identity\Mail\RecoverAccountPassword;
 use App\Modules\Identity\Mail\VerifyAccountEmail;
+use App\Modules\Identity\Services\TotpMfaService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -308,13 +309,15 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
 
     public function test_active_mfa_account_cannot_silently_downgrade_via_enroll_endpoint(): void
     {
+        $totp = app(TotpMfaService::class);
+        $encryptedSecret = $totp->encryptSecret($totp->generateSecret());
         $admin = User::query()->create([
             'name' => 'MFA Protected Admin',
             'email' => 'mfa-admin@wifi-roam.test',
             'password' => Hash::make('MfaProtected#2026'),
             'status' => 'ACTIVE',
             'mfa_enabled' => true,
-            'mfa_secret_encrypted' => 'encrypted-placeholder',
+            'mfa_secret_encrypted' => $encryptedSecret,
         ]);
 
         $roleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
@@ -328,6 +331,7 @@ class Phase09AccountRecoveryAndMfaTest extends TestCase
             ->assertJsonPath('error.code', 'MFA_ALREADY_ENABLED');
 
         $this->assertTrue((bool) $admin->fresh()->mfa_enabled);
+        $this->assertSame($encryptedSecret, $admin->fresh()->mfa_secret_encrypted);
     }
 
     public function test_super_admin_cannot_self_suspend_or_demote_and_role_switch_syncs_tenant_memberships(): void

@@ -316,6 +316,7 @@ final class TariffManagerService
 
         return null;
     }
+
     /** Network scopes cannot be applied to another partner. */
     private function assertNetworkOwner(?int $networkId, ?int $partnerId): void
     {

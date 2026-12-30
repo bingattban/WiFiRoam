@@ -899,6 +899,7 @@ final class FinancialLedgerIntegrityAndReconciliationStage06Test extends TestCas
         $this->assertSame('99.0000', DB::table('partner_entitlements')->where('id', $entId)->value('platform_commission_amount'));
         $this->assertSame('450.0000', DB::table('monthly_statements')->where('id', $statementId)->value('paid_amount'));
     }
+
     public function test_independent_reconciliation_detects_wrong_effective_tariff_and_balanced_wrong_account(): void
     {
         $admin = $this->createUserWithRole('super_admin', 's06-scope-admin@example.com', 'Scope Admin');
@@ -932,5 +933,4 @@ final class FinancialLedgerIntegrityAndReconciliationStage06Test extends TestCas
         $this->assertNotContains('UNBALANCED_JOURNAL_ENTRY', $codes);
         $this->assertSame($shared, (int) DB::table('partner_entitlements')->where('id', $entitlement->id)->value('tariff_version_id'));
     }
-
 }

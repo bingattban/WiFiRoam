@@ -606,7 +606,9 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         try {
             // Only the startup failure is synthetic; the second invocation must
             // execute the real binary and produce a real Arabic RTL PDF.
+            $probe = '$lock = fopen($argv[1], "r+b"); if ($lock === false) { exit(2); } $busy = 0; $acquired = flock($lock, LOCK_EX | LOCK_NB, $busy); fclose($lock); exit(! $acquired && $busy === 1 ? 0 : 3);';
             $script = "#!/bin/sh\nset -eu\n"
+                .escapeshellarg(PHP_BINARY).' -r '.escapeshellarg($probe).' '.escapeshellarg(storage_path('app/private/.pdf-render.lock'))."\n"
                 ."printf 'attempt\\n' >> \"\$0.attempts\"\n"
                 .'if [ "$(wc -l < "$0.attempts")" -eq 1 ]; then exit 75; fi'."\n"
                 .'exec '.escapeshellarg($chromium).' "$@"'."\n";

@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Core\Support\SecretRedactor;
+use App\Modules\Customers\Services\RechargeEvidenceService;
 use App\Modules\Operations\Services\BackupAndRecoveryService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -144,7 +145,7 @@ final class WalletRechargeEvidenceTest extends TestCase
             $this->assertEquals($original, DB::table('customer_wallet_recharge_evidences')->where('id', $original->id)->firstOrFail());
             $this->assertSame('0.0000', DB::table('customer_wallets')->where('user_id', $customer->id)->value('balance'));
 
-            $listed = app(\App\Modules\Customers\Services\RechargeEvidenceService::class)->listEvidencesForRequest((int) $original->recharge_request_id);
+            $listed = app(RechargeEvidenceService::class)->listEvidencesForRequest((int) $original->recharge_request_id);
             $this->assertSame('CLEAN', $listed[0]['malware_scan_status']);
             $this->assertSame('SKIPPED_UNAVAILABLE', $listed[0]['original_malware_scan_status']);
         } finally {

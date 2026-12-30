@@ -77,7 +77,7 @@ final class RouterOsReadOnlyApiConnection implements RouterOsReadOnlyApiSession
     }
 
     /**
-     * @param list<string> $words
+     * @param  list<string>  $words
      * @return array{rows:list<array<string, string>>,done:array<string, string>}
      */
     private function exchange(#[SensitiveParameter] array $words): array
@@ -151,12 +151,12 @@ final class RouterOsReadOnlyApiConnection implements RouterOsReadOnlyApiSession
             $first = ord($this->readExact(1));
             if ($first < 0x80) {
                 $length = $first;
-            } elseif ($first < 0xc0) {
-                $length = (($first & 0x3f) << 8) | ord($this->readExact(1));
-            } elseif ($first < 0xe0) {
-                $length = (($first & 0x1f) << 16) | (ord($this->readExact(1)) << 8) | ord($this->readExact(1));
-            } elseif ($first < 0xf0) {
-                $length = (($first & 0x0f) << 24) | (ord($this->readExact(1)) << 16) | (ord($this->readExact(1)) << 8) | ord($this->readExact(1));
+            } elseif ($first < 0xC0) {
+                $length = (($first & 0x3F) << 8) | ord($this->readExact(1));
+            } elseif ($first < 0xE0) {
+                $length = (($first & 0x1F) << 16) | (ord($this->readExact(1)) << 8) | ord($this->readExact(1));
+            } elseif ($first < 0xF0) {
+                $length = (($first & 0x0F) << 24) | (ord($this->readExact(1)) << 16) | (ord($this->readExact(1)) << 8) | ord($this->readExact(1));
             } else {
                 // All 5-byte word lengths exceed our legitimate inventory bound;
                 // higher prefixes are control bytes, not normal API words.

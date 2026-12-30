@@ -388,6 +388,7 @@ class IdentityAndTenantIsolationTest extends TestCase
 
     public function test_identity_admin_api_manages_accounts_and_roles_for_super_admin_only(): void
     {
+        $totp = app(TotpMfaService::class);
         $superAdminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
         $supportRoleId = (int) DB::table('roles')->where('slug', 'support_agent')->value('id');
 
@@ -396,6 +397,9 @@ class IdentityAndTenantIsolationTest extends TestCase
             'email' => 'root-id@wifi-roam.test',
             'password' => Hash::make('RootPass#2026'),
             'status' => 'ACTIVE',
+            'username' => 'root.admin',
+            'mfa_enabled' => true,
+            'mfa_secret_encrypted' => $totp->encryptSecret($totp->generateSecret()),
         ]);
         DB::table('role_user')->insert(['user_id' => $superAdmin->id, 'role_id' => $superAdminRoleId]);
 

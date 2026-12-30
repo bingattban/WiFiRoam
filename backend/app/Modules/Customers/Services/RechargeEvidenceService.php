@@ -7,11 +7,13 @@ namespace App\Modules\Customers\Services;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use DomainException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -331,7 +333,7 @@ final class RechargeEvidenceService
             }
         } catch (\Throwable) {
             // Leave private bytes for the recovery inventory if verification is unavailable.
-            \Illuminate\Support\Facades\Log::warning('Recharge evidence rollback cleanup could not verify storage/database state.');
+            Log::warning('Recharge evidence rollback cleanup could not verify storage/database state.');
         }
     }
 
@@ -476,7 +478,7 @@ final class RechargeEvidenceService
         return $grouped;
     }
 
-    private function evidenceListingQuery(): \Illuminate\Database\Query\Builder
+    private function evidenceListingQuery(): Builder
     {
         return DB::table('customer_wallet_recharge_evidences as e')
             ->leftJoin('customer_wallet_recharge_evidence_rescans as rs', function ($join): void {
