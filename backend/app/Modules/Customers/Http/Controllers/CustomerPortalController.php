@@ -306,10 +306,7 @@ final class CustomerPortalController extends Controller
         $multi = $request->file('attachments');
         if (is_array($multi)) {
             foreach ($multi as $f) {
-                if (! $f instanceof UploadedFile) {
-                    throw ValidationException::withMessages(['attachments' => 'Each attachment must be a single uploaded file.']);
-                }
-                $files[] = $f;
+                $files[] = $this->requireSingleAttachment($f);
             }
         } elseif ($multi instanceof UploadedFile) {
             $files[] = $multi;
@@ -324,6 +321,16 @@ final class CustomerPortalController extends Controller
         }
 
         return $files;
+    }
+
+    // The HTTP file bag can contain nested arrays despite its flat PHPDoc.
+    private function requireSingleAttachment(mixed $file): UploadedFile
+    {
+        if (! $file instanceof UploadedFile) {
+            throw ValidationException::withMessages(['attachments' => 'Each attachment must be a single uploaded file.']);
+        }
+
+        return $file;
     }
 
     public function listCardsCatalog(Request $request): JsonResponse

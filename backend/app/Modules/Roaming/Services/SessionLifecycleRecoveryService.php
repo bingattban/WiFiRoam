@@ -155,7 +155,7 @@ final class SessionLifecycleRecoveryService
      * Read-back absence is not final usage evidence: retain the unused quota as UNCERTAIN.
      * Callers performing real remote I/O must supply its capture timestamp, not completion time.
      *
-     * @param  list<string>  $reportedActiveAcctSessionIds
+     * @param  list<mixed>  $reportedActiveAcctSessionIds
      * @return array{confirmed_active: int, locked_uncertain: int}
      */
     public function reconcileDeviceReturn(
@@ -164,18 +164,20 @@ final class SessionLifecycleRecoveryService
         ?int $actorUserId = null,
         ?Carbon $snapshotAtUtc = null,
     ): array {
+        $validatedSessionIds = [];
         foreach ($reportedActiveAcctSessionIds as $id) {
             if (! is_string($id) || $id === '' || trim($id) !== $id || strlen($id) > 96
                 || preg_match('/[\x00-\x1f\x7f]/', $id) === 1) {
                 throw new DomainException('Invalid session identity in router inventory.');
             }
+            $validatedSessionIds[] = $id;
         }
         $snapshotAtUtc = ($snapshotAtUtc ?? Carbon::now('UTC'))->copy()->utc();
         if ($snapshotAtUtc->greaterThan(Carbon::now('UTC'))) {
             throw new DomainException('Router inventory capture time cannot be in the future.');
         }
         $cutoff = $snapshotAtUtc->format('Y-m-d H:i:s.u');
-        $reportedLookup = array_flip($reportedActiveAcctSessionIds);
+        $reportedLookup = array_flip($validatedSessionIds);
         $states = [
             SessionStateMachine::STATE_ACTIVE,
             SessionStateMachine::STATE_DISCONNECT_REQUESTED,

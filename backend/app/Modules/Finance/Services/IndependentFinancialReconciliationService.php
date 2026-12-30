@@ -7,6 +7,7 @@ namespace App\Modules\Finance\Services;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * Stage 06 — Independent Financial Ledger & Lifecycle Reconciliation Service.
@@ -393,7 +394,7 @@ final class IndependentFinancialReconciliationService
     }
 
     /**
-     * @param  Collection<int, object>  $transactions
+     * @param  Collection<int|string, stdClass>  $transactions
      * @param  list<array<string, mixed>>  $discrepancies
      */
     private function reconcileFundingRegistry(Collection $transactions, array &$discrepancies): void
@@ -860,7 +861,7 @@ final class IndependentFinancialReconciliationService
     }
 
     /**
-     * @param  Collection<string, Collection<int, object>>  $byScope
+     * @param  Collection<int|string, Collection<int, stdClass>>  $byScope
      * @param  list<string>  $scopes
      * @return array{id: ?int, ambiguous: bool}
      */
@@ -915,9 +916,9 @@ final class IndependentFinancialReconciliationService
      * commercial source. Legacy or conflicting source records are review cases,
      * never reconstructed as funding.
      *
-     * @param  Collection<int, object>  $vouchers
-     * @param  Collection<int, object>  $journals
-     * @param  Collection<int, Collection<int, object>>  $linesByJournal
+     * @param  Collection<int|string, stdClass>  $vouchers
+     * @param  Collection<int|string, stdClass>  $journals
+     * @param  Collection<int|string, Collection<int, stdClass>>  $linesByJournal
      * @param  array<int, string>  $grossByVoucher
      * @param  array<int, string>  $expectedByVoucher
      * @param  list<array<string, mixed>>  $discrepancies

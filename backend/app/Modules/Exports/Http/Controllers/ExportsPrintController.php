@@ -60,9 +60,10 @@ final class ExportsPrintController extends Controller
         $user = $request->user();
         // Prefer a header so current clients do not put secrets in URL/access logs.
         // Retain the legacy query parameter for existing authorized integrations.
-        $headerToken = $request->header('X-Export-Download-Token');
+        $headerTokens = $request->headers->all('X-Export-Download-Token');
+        $headerToken = $request->headers->get('X-Export-Download-Token');
         $queryToken = $request->query('token');
-        if (($headerToken !== null && ! is_string($headerToken)) || ($queryToken !== null && ! is_string($queryToken))
+        if (count($headerTokens) > 1 || ($queryToken !== null && ! is_string($queryToken))
             || ($headerToken !== null && $queryToken !== null)) {
             return ApiResponse::error('INVALID_DOWNLOAD_TOKEN', 'Provide exactly one signed download token.', 403, [], $request);
         }

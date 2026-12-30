@@ -803,7 +803,7 @@ HTML;
                 && $preflightProfile->compatibility_status === 'QUALIFIED'
                 && $preflightProfile->server_discovery_verified_at_utc !== null
                 && $preflightProfile->original_baseline_snapshot_id !== null
-                && ! $this->unresolvedDeployments($profileId)->exists()) {
+                && ! $this->hasUnresolvedDeployment($profileId)) {
                 $preflightRouter = DB::table('routers')->useWritePdo()->where('id', $preflightProfile->router_id)->first();
                 if ($preflightRouter !== null && strtoupper((string) $preflightRouter->status) === 'ACTIVE') {
                     try {
@@ -919,37 +919,27 @@ HTML;
                     if ($preflight === null || ! $this->transportConfirmed($preflight, 'reachable')) {
                         throw new DomainException('PREFLIGHT_READBACK_UNAVAILABLE: Independent pre-operation read-back is required before staging.');
                     }
-                    foreach (['login.html', 'wifi-roam-login.html'] as $path) {
-                        $file = $preflight['observed_files'][$path] ?? null;
-                        if ($file === null && $path !== 'login.html') {
-                            if (! $this->readBackConfirmsMissing($preflight, $path)) {
-                                throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: Missing file state was not independently established.');
-                            }
-                            if ($profile->observed_release_id !== null && $op !== 'RESTORE_ORIGINAL') {
-                                throw new DomainException('EXTERNAL_DRIFT_DETECTED: Previously managed unified page is missing; repair or requalify before staging.');
-                            }
-
-                            $preOpMissingPaths[] = $path;
-
-                            continue;
-                        }
-                        $content = is_array($file) ? ($file['content'] ?? null) : null;
-                        $hash = is_array($file) ? ($file['sha256'] ?? null) : null;
-                        if (! is_string($content) || ! is_string($hash) || ! hash_equals(hash('sha256', $content), strtolower($hash))) {
-                            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: Missing or inconsistent pre-operation file content.');
-                        }
-                        $missingEvidence = $preflight['missing_paths'] ?? [];
-                        if (is_array($missingEvidence) && in_array($path, $missingEvidence, true)) {
-                            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: Contradictory file evidence.');
-                        }
-                        $preOpFiles[] = ['relative_path' => $path, 'content' => $content, 'sha256' => strtolower($hash)];
-                        $preOpHashes[$path] = strtolower($hash);
-                        if ($path === 'login.html') {
-                            $observedLiveHtml = $content;
-                        }
-                    }
-                    if ($observedLiveHtml === null) {
+                    $loginFile = $this->preflightFileEvidence($preflight, 'login.html');
+                    if ($loginFile === null) {
                         throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: login.html content is required.');
+                    }
+                    $observedLiveHtml = $loginFile['content'];
+                    $preOpFiles[] = $loginFile;
+                    $preOpHashes['login.html'] = $loginFile['sha256'];
+
+                    $unifiedFile = $this->preflightFileEvidence($preflight, 'wifi-roam-login.html');
+                    if ($unifiedFile === null) {
+                        if (! $this->readBackConfirmsMissing($preflight, 'wifi-roam-login.html')) {
+                            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: Missing file state was not independently established.');
+                        }
+                        if ($profile->observed_release_id !== null && $op !== 'RESTORE_ORIGINAL') {
+                            throw new DomainException('EXTERNAL_DRIFT_DETECTED: Previously managed unified page is missing; repair or requalify before staging.');
+                        }
+
+                        $preOpMissingPaths[] = 'wifi-roam-login.html';
+                    } else {
+                        $preOpFiles[] = $unifiedFile;
+                        $preOpHashes['wifi-roam-login.html'] = $unifiedFile['sha256'];
                     }
                     if ($this->patchEngine->detectExternalDrift($observedLiveHtml, $profile->observed_content_hash ?? hash('sha256', $originalHtml))
                         && ! (bool) ($payload['approve_drift_override'] ?? false)) {
@@ -1083,7 +1073,12 @@ HTML;
                 }
 
                 $affectedPaths = array_merge(array_column($targetFiles, 'relative_path'), $removeTargetPaths);
-                $restorePreOpFiles = array_values(array_filter($preOpFiles, static fn (array $file): bool => in_array($file['relative_path'], $affectedPaths, true)));
+                $restorePreOpFiles = [];
+                foreach ($preOpFiles as $file) {
+                    if (in_array($file['relative_path'], $affectedPaths, true)) {
+                        $restorePreOpFiles[] = $file;
+                    }
+                }
                 $rollbackRemovePaths = array_values(array_intersect($preOpMissingPaths, $affectedPaths));
 
                 $jobUuid = (string) Str::uuid();
@@ -1231,12 +1226,7 @@ HTML;
                     $transportMode = $this->transportText($stage, 'transport_mode') ?? 'UNKNOWN';
                     $stageRef = $this->transportText($stage, 'stage_ref');
 
-                    $stagedHashes = $stage['staged_hashes'] ?? [];
-                    $stageIntegrity = is_array($stagedHashes);
-                    foreach ($targetFiles as $targetFile) {
-                        $stageHash = is_array($stagedHashes) ? ($stagedHashes[$targetFile['relative_path']] ?? null) : null;
-                        $stageIntegrity = $stageIntegrity && is_string($stageHash) && hash_equals($targetFile['sha256'], strtolower($stageHash));
-                    }
+                    $stageIntegrity = $this->stageMatchesTargetFiles($stage, $targetFiles);
 
                     if (! $this->transportConfirmed($stage, 'staged') || $stageRef === null || ! $stageIntegrity) {
                         $jobStatus = 'FAILED';
@@ -1593,7 +1583,7 @@ HTML;
             || ($manifest['persistent_storage_path'] ?? null) !== (string) $profile->persistent_storage_path
             || ($manifest['original_baseline_snapshot_id'] ?? null) !== (int) $profile->original_baseline_snapshot_id
             || ($manifest['resulting_sha256'] ?? null) !== (string) $profile->observed_content_hash
-            || $this->unresolvedDeployments($profileId)->exists()) {
+            || $this->hasUnresolvedDeployment($profileId)) {
             return false;
         }
 
@@ -1642,7 +1632,17 @@ HTML;
             && (int) $currentRouter->partner_id === (int) $router->partner_id
             && (string) $currentRouter->nas_identifier === (string) $router->nas_identifier
             && (string) $currentRouter->nas_vpn_ip === (string) $router->nas_vpn_ip
-            && ! $this->unresolvedDeployments($profileId)->exists();
+            && ! $this->hasUnresolvedDeployment($profileId);
+    }
+
+    /**
+     * Always query the database again; deployment state can change during a remote read.
+     *
+     * @phpstan-impure
+     */
+    private function hasUnresolvedDeployment(int $profileId): bool
+    {
+        return $this->unresolvedDeployments($profileId)->exists();
     }
 
     private function unresolvedDeployments(?int $profileId = null): Builder
@@ -2023,6 +2023,58 @@ HTML;
         $value = $response[$field] ?? null;
 
         return is_string($value) && trim($value) !== '' ? $value : null;
+    }
+
+    /**
+     * Validate connector evidence at runtime before capturing a pre-operation backup.
+     *
+     * @param  array<array-key, mixed>  $response
+     * @return array{relative_path: string, content: string, sha256: string}|null
+     */
+    private function preflightFileEvidence(array $response, string $path): ?array
+    {
+        $files = $response['observed_files'] ?? null;
+        $missing = $response['missing_paths'] ?? null;
+        if (! is_array($files) || ! is_array($missing)) {
+            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: File evidence is missing or malformed.');
+        }
+        if (! array_key_exists($path, $files)) {
+            return null;
+        }
+
+        $file = $files[$path];
+        $content = is_array($file) ? ($file['content'] ?? null) : null;
+        $hash = is_array($file) ? ($file['sha256'] ?? null) : null;
+        if (! is_string($content) || ! is_string($hash) || ! hash_equals(hash('sha256', $content), strtolower($hash))) {
+            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: Missing or inconsistent pre-operation file content.');
+        }
+        if (in_array($path, $missing, true)) {
+            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: Contradictory file evidence.');
+        }
+
+        return ['relative_path' => $path, 'content' => $content, 'sha256' => strtolower($hash)];
+    }
+
+    /**
+     * Require matching hashes for all targets before authorizing activation.
+     *
+     * @param  array<array-key, mixed>  $stage
+     * @param  list<array{relative_path: string, content: string, sha256: string}>  $targetFiles
+     */
+    private function stageMatchesTargetFiles(array $stage, array $targetFiles): bool
+    {
+        $stagedHashes = $stage['staged_hashes'] ?? null;
+        if (! is_array($stagedHashes)) {
+            return false;
+        }
+        foreach ($targetFiles as $targetFile) {
+            $stageHash = $stagedHashes[$targetFile['relative_path']] ?? null;
+            if (! is_string($stageHash) || ! hash_equals($targetFile['sha256'], strtolower($stageHash))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

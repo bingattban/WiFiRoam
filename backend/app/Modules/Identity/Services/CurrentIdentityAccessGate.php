@@ -36,11 +36,18 @@ final class CurrentIdentityAccessGate
 
         // Retire a presented legacy full token when policy no longer permits it.
         // Restricted enrollment tokens remain usable only for their designated endpoints.
-        $token = $user->currentAccessToken();
-        if ($violation !== null && ! $this->isEnrollmentOnly($user) && $token instanceof PersonalAccessToken) {
-            $token->delete();
+        if ($violation !== null && ! $this->isEnrollmentOnly($user)) {
+            $this->revokeStoredToken($user->currentAccessToken());
         }
 
         return $violation;
+    }
+
+    // Sanctum's runtime can also supply a transient session token or null.
+    private function revokeStoredToken(mixed $token): void
+    {
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
     }
 }

@@ -149,9 +149,7 @@ final class RouterOsApiHotspotDiscoveryTransport implements HotspotDiscoveryTran
                 throw new DomainException('HOTSPOT_MANAGEMENT_CONFIG_INVALID: Enrollment identity fields are missing.');
             }
         }
-        if (! is_array($data['profiles'] ?? null) || ! is_string($data['nas_identifier']) || ! is_string($data['vpn_ip'])
-            || ! is_string($data['identity']) || ! is_string($data['username']) || ! is_string($data['password'])
-            || ! is_string($data['certificate_sha256'])) {
+        if (! is_array($data['profiles'] ?? null)) {
             throw new DomainException('HOTSPOT_MANAGEMENT_CONFIG_INVALID: Enrollment profile mapping is missing.');
         }
 

@@ -256,7 +256,7 @@ final class FreeRadiusClientSyncService
                 $matches = [];
                 if (! is_string($mainClientsConfig) || $actualDir === false
                     || preg_match_all('/^\s*\$INCLUDE\s+([^\s#]+)\/\s*$/m', $mainClientsConfig, $matches) === false
-                    || ! array_filter($matches[1] ?? [], static fn (string $directory): bool => realpath($directory) === $actualDir)) {
+                    || ! array_filter($matches[1], static fn (string $directory): bool => realpath($directory) === $actualDir)) {
                     throw new DomainException('FreeRADIUS configuration must include the synchronized clients directory.');
                 }
                 $proc = new Process([$binary, '-CX', '-d', $configDir]);
