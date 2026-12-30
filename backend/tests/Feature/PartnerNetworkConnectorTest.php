@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\RadiusGateway\Services\FreeRadiusClientSyncService;
+use App\Modules\Routers\Services\DeviceAvailabilityService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -61,6 +65,23 @@ class PartnerNetworkConnectorTest extends TestCase
             'radius_realm_prefix' => 'wfr',
         ])->assertStatus(201)->json('data.id');
 
+        // Every unsupported version/transport pair is rejected before creating a router.
+        foreach ([
+            ['V6', 'WIREGUARD'],
+            ['V6', 'L2TP_IPSEC'],
+            ['V7', 'IPSEC_IKEV2'],
+            ['V7', 'L2TP_IPSEC'],
+        ] as [$generation, $transport]) {
+            $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+                'network_id' => $n1,
+                'nas_identifier' => 'UNSUPPORTED-NAS',
+                'nas_vpn_ip' => '10.250.1.99',
+                'routeros_generation' => $generation,
+                'vpn_transport_type' => $transport,
+            ])->assertStatus(422)->assertJsonPath('error.code', 'INCOMPATIBLE_VPN_TRANSPORT');
+        }
+        $this->assertDatabaseMissing('routers', ['nas_identifier' => 'UNSUPPORTED-NAS']);
+
         // Provision RouterOS v7 WireGuard router
         $rV7 = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
             'network_id' => $n1,
@@ -96,6 +117,12 @@ class PartnerNetworkConnectorTest extends TestCase
             ->assertOk()
             ->json('data');
         $this->assertStringContainsString('/ip ipsec policy', $v6Script['onboarding_script']);
+        $this->assertStringContainsString('/interface bridge add name=br-wifiroam-lo', $v6Script['onboarding_script']);
+        $this->assertStringContainsString('/ip firewall nat add chain=srcnat action=accept', $v6Script['onboarding_script']);
+        $this->assertStringContainsString('ipsec-policy=in,ipsec', $v6Script['onboarding_script']);
+        $this->assertStringContainsString('in-interface=wg-wifi-roam', $v7Script['onboarding_script']);
+        $this->assertStringContainsString('/ip firewall nat remove', $v6Script['rollback_script']);
+        $this->assertStringContainsString('Restore saved', $v6Script['rollback_script']);
         $this->assertStringContainsString('domain="wfr"', $v6Script['onboarding_script']);
         $this->assertStringNotContainsString('require-message-authenticator=yes', $v6Script['onboarding_script']);
         $this->assertStringNotContainsString('/system identity set', $v6Script['onboarding_script']);
@@ -338,17 +365,25 @@ class PartnerNetworkConnectorTest extends TestCase
 
         // 10.4: Credential rotation changes encrypted secret, never leaks in response or audit log
         $oldCipher = (string) DB::table('routers')->where('id', $routerId)->value('radius_secret_encrypted');
+        DB::table('vpn_tunnels')->where('router_id', $routerId)->update(['handshake_last_seen_utc' => now('UTC')]);
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/admin/routers/{$routerId}/credentials/rotate", [
+                'vpn_public_key' => 'invalid-peer-key',
+            ])->assertStatus(422);
+        $this->assertSame($oldCipher, DB::table('routers')->where('id', $routerId)->value('radius_secret_encrypted'));
         $rotateResp = $this->actingAs($admin, 'sanctum')
             ->postJson("/api/v1/admin/routers/{$routerId}/credentials/rotate", [
-                'vpn_public_key' => 'WG_PUB_KEY_SYNTHETIC_2026=',
+                'vpn_public_key' => base64_encode(str_repeat('P', 32)),
                 'reason_code' => 'QUARTERLY_ROTATION',
             ])
-            ->assertOk();
+            ->assertOk()
+            ->assertJsonPath('data.runtime_verified', false);
         $this->assertArrayNotHasKey('radius_secret', $rotateResp->json('data'));
 
         $newCipher = (string) DB::table('routers')->where('id', $routerId)->value('radius_secret_encrypted');
         $this->assertNotSame($oldCipher, $newCipher);
         $this->assertNull(DB::table('routers')->where('id', $routerId)->value('last_radius_contact_utc'));
+        $this->assertNull(DB::table('vpn_tunnels')->where('router_id', $routerId)->value('handshake_last_seen_utc'));
 
         $rotateAudit = (string) DB::table('audit_logs')
             ->where('action', 'router.credentials_rotated')
@@ -363,7 +398,8 @@ class PartnerNetworkConnectorTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('data.status', 'REVOKED')
-            ->assertJsonPath('data.vpn_status', 'REVOKED');
+            ->assertJsonPath('data.vpn_status', 'REVOKED')
+            ->assertJsonPath('data.runtime_verified', false);
 
         $this->actingAs($admin, 'sanctum')
             ->getJson("/api/v1/admin/routers/{$routerId}/connector-script")
@@ -536,6 +572,19 @@ class PartnerNetworkConnectorTest extends TestCase
             'vpn_transport_type' => 'IPSEC_IKEV2',
         ])->assertStatus(201)->json('data.id');
 
+        // A VPN allocation conflict discovered after the router insert rolls
+        // back the whole provisioning unit instead of leaving an orphan NAS.
+        DB::table('vpn_tunnels')->where('router_id', $rV6)->update(['tunnel_subnet_ip' => '10.250.9.13']);
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $networkId,
+            'nas_identifier' => 'NAS-QA-ROLLBACK',
+            'nas_vpn_ip' => '10.250.9.13',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(422)->assertJsonPath('error.code', 'ROUTER_ADDRESS_CONFLICT');
+        $this->assertDatabaseMissing('routers', ['nas_identifier' => 'NAS-QA-ROLLBACK']);
+        DB::table('vpn_tunnels')->where('router_id', $rV6)->update(['tunnel_subnet_ip' => '10.250.9.12']);
+
         // 4. Ordinary preview redacts secret, reports missing_inputs, and includes firewall & per-NAS stanza
         $previewV7 = $this->actingAs($admin, 'sanctum')
             ->getJson("/api/v1/admin/routers/{$rV7}/connector-script")
@@ -567,7 +616,7 @@ class PartnerNetworkConnectorTest extends TestCase
                 'include_secret' => true,
                 'hotspot_profile_name' => 'hsprof-unified',
                 'vpn_endpoint_host' => 'vpn.wifi-roam.test',
-                'vpn_server_public_key' => 'SERVER_WG_PUBKEY_BASE64=',
+                'vpn_server_public_key' => base64_encode(str_repeat('S', 32)),
             ])
             ->assertOk()
             ->assertJsonPath('data.secret_included', true)
@@ -577,7 +626,7 @@ class PartnerNetworkConnectorTest extends TestCase
         $this->assertSame([], $readyV7['missing_inputs']);
         $this->assertStringNotContainsString('<REDACTED_DELIVER_VIA_PROTECTED_CHANNEL>', $readyV7['onboarding_script']);
         $this->assertStringContainsString('endpoint-address=vpn.wifi-roam.test', $readyV7['onboarding_script']);
-        $this->assertStringContainsString('public-key="SERVER_WG_PUBKEY_BASE64="', $readyV7['onboarding_script']);
+        $this->assertStringContainsString('public-key="'.base64_encode(str_repeat('S', 32)).'"', $readyV7['onboarding_script']);
         $this->assertStringContainsString('/ip hotspot profile set [find name="hsprof-unified"]', $readyV7['onboarding_script']);
 
         $this->assertDatabaseHas('audit_logs', [
@@ -607,10 +656,82 @@ class PartnerNetworkConnectorTest extends TestCase
         $this->assertStringContainsString('/ip ipsec proposal remove [find comment="wifi-roam-managed"]', $readyV6['rollback_script']);
         $this->assertStringContainsString('require_message_authenticator = no', $readyV6['freeradius_client_stanza']);
 
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$rV7}/connector-script?vpn_endpoint_host=".urlencode('vpn.wifi-roam.test endpoint-port=1'))
+            ->assertStatus(422)->assertJsonPath('error.code', 'INVALID_CONNECTOR_INPUT');
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/admin/routers/{$rV7}/connector-script?vpn_server_public_key=invalid")
+            ->assertStatus(422)->assertJsonPath('error.code', 'INVALID_CONNECTOR_INPUT');
+
         // 7. CLI injection in hotspot_profile_name rejected with 422 INVALID_CONNECTOR_INPUT
         $this->actingAs($admin, 'sanctum')
             ->getJson("/api/v1/admin/routers/{$rV7}/connector-script?hotspot_profile_name=".urlencode('bad";/system reboot'))
             ->assertStatus(422)
             ->assertJsonPath('error.code', 'INVALID_CONNECTOR_INPUT');
+
+        // A RADIUS observation requires a consistent, eligible tunnel and never proves VPN connectivity.
+        $availability = app(DeviceAvailabilityService::class);
+        $availability->recordRadiusContact('NAS-QA-V7', '10.250.9.11', 'RADIUS_AUTH');
+        $this->assertSame('ONLINE', $availability->diagnostics($rV7)['availability_state']);
+        $this->assertFalse($availability->diagnostics($rV7)['subscriber_connectivity_implied']);
+        DB::table('vpn_tunnels')->where('router_id', $rV7)->update(['tunnel_subnet_ip' => '10.250.9.99']);
+        DB::table('routers')->where('id', $rV7)->update(['last_radius_contact_utc' => null, 'last_radius_contact_source' => 'NONE']);
+        $availability->recordRadiusContact('NAS-QA-V7', '10.250.9.11', 'RADIUS_AUTH');
+        $this->assertNull(DB::table('routers')->where('id', $rV7)->value('last_radius_contact_utc'));
+        $this->assertSame('UNKNOWN', $availability->diagnostics($rV7)['availability_state']);
+        DB::table('vpn_tunnels')->where('router_id', $rV7)->update(['tunnel_subnet_ip' => '10.250.9.11']);
+
+        // Desired staging must not modify any live path; rotation and revocation affect the next generation.
+        $root = sys_get_temp_dir().'/wifi-roam-desired-'.bin2hex(random_bytes(8));
+        $desired = $root.'/desired/clients.d';
+        $backups = $root.'/desired/backups';
+        $live = $root.'/live/clients.d';
+        File::makeDirectory($live, 0700, true);
+        config(['wifi_roam.radius.clients_d_dir' => $live, 'wifi_roam.radius.clients_backup_dir' => $root.'/live/backups']);
+        $sync = app(FreeRadiusClientSyncService::class);
+        $liveFile = $live.'/'.FreeRadiusClientSyncService::MANAGED_FILENAME;
+        file_put_contents($liveFile, 'previous live generation');
+        try {
+            try {
+                $sync->stageFromDatabase($live, $backups);
+                $this->fail('Expected rejection of overlapping live staging path');
+            } catch (\DomainException $e) {
+                $this->assertStringContainsString('isolated', $e->getMessage());
+            }
+
+            $first = $sync->stageFromDatabase($desired, $backups);
+            $this->assertSame(2, $first['synced_clients']);
+            $this->assertTrue($first['changed']);
+            $this->assertFalse($first['runtime_verified']);
+            $this->assertFalse($first['binary_validated']);
+            $this->assertSame('previous live generation', file_get_contents($liveFile));
+            $this->assertSame(0600, fileperms($first['target_file']) & 0777);
+            $before = DB::table('audit_logs')->where('action', 'radius.freeradius_desired_staged')->count();
+            $this->assertFalse($sync->stageFromDatabase($desired, $backups)['changed']);
+            $this->assertSame($before, DB::table('audit_logs')->where('action', 'radius.freeradius_desired_staged')->count());
+
+            DB::table('vpn_tunnels')->where('router_id', $rV6)->update(['status' => 'REVOKED']);
+            $newSecret = 'SyntheticRadiusCredentialForRotation123';
+            DB::table('routers')->where('id', $rV7)->update(['radius_secret_encrypted' => Crypt::encryptString($newSecret)]);
+            $next = $sync->stageFromDatabase($desired, $backups);
+            $this->assertSame(1, $next['synced_clients']);
+            $this->assertSame(1, $next['excluded_inactive_or_revoked']);
+            $this->assertTrue($next['changed']);
+            $content = file_get_contents($next['target_file']);
+            $this->assertStringContainsString($newSecret, $content);
+            $this->assertStringNotContainsString('10.250.9.12/32', $content);
+
+            DB::table('routers')->where('id', $rV7)->update(['radius_secret_encrypted' => 'not-an-encrypted-credential']);
+            try {
+                $sync->stageFromDatabase($desired, $backups);
+                $this->fail('Expected rejection of damaged admitted secret');
+            } catch (\DomainException $e) {
+                $this->assertStringContainsString('Failed to decrypt', $e->getMessage());
+            }
+            $this->assertSame($content, file_get_contents($next['target_file']));
+            $this->assertSame('previous live generation', file_get_contents($liveFile));
+        } finally {
+            File::deleteDirectory($root);
+        }
     }
 }

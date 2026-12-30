@@ -30,7 +30,7 @@ import {
   fetchAdminRoles,
   fetchAdminSessions,
   fetchAdminSessionStats,
-  fetchAdminUsers,
+  fetchAdminUsersPage,
   updateAdminUser,
   fetchServiceHealth,
   type AdminPartnerItem,
@@ -97,11 +97,14 @@ const props = withDefaults(
     canManageIdentity?: boolean;
     canManageNetworks?: boolean;
     canAccessFinance?: boolean;
+    canExecuteSettlementPayments?: boolean;
     canAccessCustomerAdministration?: boolean;
     canManageBranding?: boolean;
     canManagePackageTiers?: boolean;
     canAccessSupport?: boolean;
     canAccessMonitor?: boolean;
+    canReadMonitorMetrics?: boolean;
+    canReadMonitorBackups?: boolean;
   }>(),
   {
     common: () => MESSAGES.en.common,
@@ -113,11 +116,14 @@ const props = withDefaults(
     canManageIdentity: undefined,
     canManageNetworks: true,
     canAccessFinance: true,
+    canExecuteSettlementPayments: false,
     canAccessCustomerAdministration: false,
     canManageBranding: false,
     canManagePackageTiers: false,
     canAccessSupport: true,
     canAccessMonitor: true,
+    canReadMonitorMetrics: true,
+    canReadMonitorBackups: true,
   },
 );
 
@@ -374,6 +380,8 @@ const roles = ref<AdminRole[]>([
   },
 ]);
 const users = ref<AdminUser[]>([]);
+const userPageCursors = ref<(number | undefined)[]>([undefined]);
+const nextUserPageCursor = ref<number | null>(null);
 const name = ref('');
 const accountUsername = ref('');
 const accountPhone = ref('');
@@ -447,9 +455,9 @@ async function refreshAdminOperations() {
   try {
     const [h, stats, prts, sess, ents, archs] = await Promise.all([
       fetchServiceHealth().catch(() => null),
-      fetchAdminSessionStats(props.authToken),
+      props.canAccessMonitor ? fetchAdminSessionStats(props.authToken) : Promise.resolve(null),
       fetchAdminPartners(props.authToken),
-      fetchAdminSessions(props.authToken),
+      props.canAccessMonitor ? fetchAdminSessions(props.authToken) : Promise.resolve([]),
       props.canAccessFinance ? fetchAdminEntitlements(props.authToken) : Promise.resolve([]),
       props.canAccessFinance ? fetchAdminArchives(props.authToken) : Promise.resolve([]),
     ]);
@@ -462,7 +470,7 @@ async function refreshAdminOperations() {
     await Promise.all([
       refreshSettlementStatements(),
       refreshNetworkInventory(),
-      props.canAccessMonitor
+      props.canReadMonitorMetrics
         ? fetchAdminOperationsMetrics(props.authToken)
             .then((value) => {
               metrics.value = value;
@@ -598,20 +606,31 @@ async function confirmDisconnectSession() {
   }
 }
 
-async function loadIdentityData() {
-  if (!props.authToken) {
-    error.value = props.messages.unauthorizedNotice;
+async function loadIdentityData(direction: 'first' | 'next' | 'previous' = 'first') {
+  if (!props.authToken || props.canManageIdentity === false || busy.value) {
     return;
+  }
+  const cursors = [...userPageCursors.value];
+  if (direction === 'first') cursors.splice(1);
+  if (direction === 'next') {
+    if (nextUserPageCursor.value === null) return;
+    cursors.push(nextUserPageCursor.value);
+  }
+  if (direction === 'previous') {
+    if (cursors.length < 2) return;
+    cursors.pop();
   }
   busy.value = true;
   error.value = null;
   try {
     const [fetchedRoles, fetchedUsers] = await Promise.all([
       fetchAdminRoles(props.authToken),
-      fetchAdminUsers(props.authToken),
+      fetchAdminUsersPage(props.authToken, cursors[cursors.length - 1]),
     ]);
     roles.value = fetchedRoles;
-    users.value = fetchedUsers;
+    users.value = fetchedUsers.users;
+    nextUserPageCursor.value = fetchedUsers.next_after_id ?? null;
+    userPageCursors.value = cursors;
   } catch {
     error.value = props.messages.accountActionError;
   } finally {
@@ -648,7 +667,8 @@ async function submitCreateAccount() {
       ...(accountPhone.value.trim() ? { phone: accountPhone.value.trim() } : {}),
       ...(isPartnerAccount.value ? { partner_id: Number(accountPartnerId.value) } : {}),
     });
-    users.value = [...users.value, created];
+    // Preserve the cursor's page boundary when further pages exist.
+    if (nextUserPageCursor.value === null) users.value = [...users.value, created];
     name.value = '';
     accountUsername.value = '';
     accountPhone.value = '';
@@ -821,12 +841,12 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
               :value="routers ? formatNumber(routers.length) : '—'"
             />
             <MetricTile
-              v-if="canAccessMonitor"
+              v-if="canReadMonitorMetrics"
               :label="t('التنبيهات النشطة', 'Active alerts')"
               :value="metrics?.alerts ? formatNumber(metrics.alerts.length) : '—'"
             />
             <MetricTile
-              v-if="canAccessMonitor"
+              v-if="canReadMonitorMetrics"
               :label="t('النسخ الاحتياطي الخارجي', 'External backup')"
               :value="metrics?.backup?.external_status ?? '—'"
             />
@@ -1320,6 +1340,7 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
           v-if="(authToken || activeSection === 'finance') && showSection('finance')"
           :auth-token="authToken"
           :can-access-finance="canAccessFinance"
+          :can-execute-settlement-payments="canExecuteSettlementPayments"
           :locale="locale"
           @payment-recorded="refreshSettlementStatements"
         />
@@ -1377,6 +1398,8 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
           "
           :auth-token="authToken"
           :can-manage-login-pages="canManageNetworks"
+          :can-read-metrics="canReadMonitorMetrics"
+          :can-read-backup-status="canReadMonitorBackups"
           :locale="locale"
         />
 
@@ -1469,7 +1492,7 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
                   type="button"
                   variant="secondary"
                   :disabled="busy"
-                  @click="loadIdentityData"
+                  @click="loadIdentityData('first')"
                 >
                   {{ messages.loadAccountsButton }}
                 </UiButton>
@@ -1521,6 +1544,28 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
                   </div>
                 </template>
               </UiTable>
+              <div
+                v-if="userPageCursors.length > 1 || nextUserPageCursor !== null"
+                class="mt-3 flex flex-wrap items-center gap-2"
+              >
+                <UiButton
+                  type="button"
+                  variant="secondary"
+                  :disabled="busy || userPageCursors.length < 2"
+                  @click="loadIdentityData('previous')"
+                >
+                  {{ t('السابق', 'Previous') }}
+                </UiButton>
+                <span role="status">{{ t('الصفحة', 'Page') }} {{ userPageCursors.length }}</span>
+                <UiButton
+                  type="button"
+                  variant="secondary"
+                  :disabled="busy || nextUserPageCursor === null"
+                  @click="loadIdentityData('next')"
+                >
+                  {{ t('التالي', 'Next') }}
+                </UiButton>
+              </div>
             </div>
             <AdministrativeRecoveryPanel
               v-if="authToken"
@@ -1548,6 +1593,7 @@ async function toggleAccountStatus(row: Record<string, unknown>) {
           v-if="showSection('operations')"
           :auth-token="authToken"
           :locale="locale"
+          :can-access-finance="canAccessFinance"
           :services="services"
           :common="common"
         />

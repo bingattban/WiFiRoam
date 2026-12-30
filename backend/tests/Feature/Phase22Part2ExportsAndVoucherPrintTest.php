@@ -7,11 +7,13 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Exports\Services\ArabicRtlPdfRenderer;
 use App\Modules\Exports\Services\OoxmlSpreadsheetWriter;
+use App\Modules\Operations\Services\ScopedQueryFilterService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use RuntimeException;
@@ -186,6 +188,87 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
         $pdfBinary = (string) $dlPdf->getContent();
         $this->assertStringStartsWith('%PDF-', $pdfBinary);
+    }
+
+    public function test_complete_statement_export_is_stable_beyond_one_page_and_never_combines_currencies(): void
+    {
+        $seed = $this->seedTwoPartnersWithStatements();
+        Sanctum::actingAs($seed['userA']);
+        $period = Carbon::parse('2000-01-01', 'UTC');
+        $statementIds = [];
+        for ($i = 0; $i < 100; $i++) {
+            $periodId = DB::table('accounting_periods')->insertGetId([
+                'period_code' => $period->format('Y-m'),
+                'period_start_utc' => $period->copy()->startOfMonth(),
+                'period_end_utc' => $period->copy()->endOfMonth(),
+                'status' => 'OPEN',
+                'created_at' => now('UTC'),
+                'updated_at' => now('UTC'),
+            ]);
+            $statementIds[] = DB::table('monthly_statements')->insertGetId([
+                'statement_uuid' => (string) Str::uuid(),
+                'partner_id' => $seed['partnerA'],
+                'accounting_period_id' => $periodId,
+                'lifecycle_status' => 'RECONCILED',
+                'payment_status' => 'UNPAID',
+                'gross_entitlement_amount' => '1.2345',
+                'net_payable_amount' => '1.2345',
+                'currency_code' => 'YER',
+                'created_at' => now('UTC'),
+                'updated_at' => now('UTC'),
+            ]);
+            $period->addMonth();
+        }
+
+        $this->getJson('/api/v1/reports/statements?sort_by=net_payable_amount&sort_dir=asc&per_page=1&page=2')
+            ->assertOk()
+            ->assertJsonPath('data.rows.0.id', $statementIds[1])
+            ->assertJsonPath('data.pagination.total', 101)
+            ->assertJsonPath('data.totals.confirmed_net_payable_amount', '1273.9500');
+        $this->postJson('/api/v1/exports/reports/statements', [
+            'format' => 'csv',
+            'page' => 2,
+            'per_page' => 1,
+        ])->assertCreated()
+            ->assertJsonPath('data.row_count', 101)
+            ->assertJsonPath('data.totals.confirmed_net_payable_amount', '1273.9500');
+
+        DB::table('monthly_statements')->where('id', $statementIds[0])->update(['currency_code' => 'SAR']);
+        $this->getJson('/api/v1/reports/statements')->assertUnprocessable();
+        $this->postJson('/api/v1/exports/reports/statements', ['format' => 'csv'])->assertUnprocessable();
+        $this->getJson('/api/v1/reports/statements?currency_code=SAR')->assertOk()
+            ->assertJsonPath('data.currency_code', 'SAR')
+            ->assertJsonPath('data.pagination.total', 1)
+            ->assertJsonPath('data.totals.confirmed_net_payable_amount', '1.2345');
+        $this->postJson('/api/v1/exports/reports/statements', [
+            'format' => 'csv',
+            'currency_code' => 'YER',
+        ])->assertCreated()
+            ->assertJsonPath('data.row_count', 100)
+            ->assertJsonPath('data.currency_code', 'YER')
+            ->assertJsonPath('data.totals.confirmed_net_payable_amount', '1272.7155');
+    }
+
+    public function test_complete_export_row_limit_rejects_excess_instead_of_truncating(): void
+    {
+        // Generate a bounded dataset in the real MariaDB engine without inserting
+        // thousands of unrelated financial fixtures.
+        $digits = '(SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9)';
+        $numbers = DB::query()->fromRaw($digits.' AS a')
+            ->crossJoin(DB::raw($digits.' AS b'))
+            ->crossJoin(DB::raw($digits.' AS c'))
+            ->crossJoin(DB::raw($digits.' AS d'))
+            ->crossJoin(DB::raw($digits.' AS e'))
+            ->selectRaw('a.n + 10*b.n + 100*c.n + 1000*d.n + 10000*e.n AS id');
+        $query = DB::query()->fromSub($numbers, 'numbers');
+        $filter = app(ScopedQueryFilterService::class);
+        $atLimit = $filter->paginate((clone $query)->where('id', '<', 10000), 'id', 'asc', 1, 100, completeExport: true);
+        $this->assertCount(10000, $atLimit['items']);
+        $this->assertSame(10000, $atLimit['pagination']['total']);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('EXPORT_ROW_LIMIT_EXCEEDED');
+        $filter->paginate((clone $query)->where('id', '<=', 10000), 'id', 'asc', 1, 100, completeExport: true);
     }
 
     public function test_voucher_printing_all_three_credential_modes_qr_codes_audit_redaction_and_scope(): void
@@ -382,6 +465,18 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
 
         $this->get($downloadPath)->assertOk();
 
+        // A valid token and matching tenant still cannot retrieve tampered bytes.
+        $path = (string) DB::table('export_jobs')->where('job_uuid', $jobUuid)->value('storage_path');
+        $original = Storage::disk('local')->get($path);
+        $this->assertIsString($original);
+        try {
+            Storage::disk('local')->put($path, 'tampered');
+            $this->get($downloadPath)->assertStatus(500)->assertJsonPath('error.code', 'EXPORT_ERROR');
+        } finally {
+            Storage::disk('local')->put($path, $original);
+        }
+        $this->get($downloadPath)->assertOk();
+
         // A multi-partner export cannot be shared with a user holding only one of those partners.
         DB::table('tenant_memberships')->insert([
             'user_id' => $seed['userA']->id,
@@ -568,6 +663,8 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
                 ['+1+1', '-45.2500', 'YER'],
                 ['@SUM(A1:A2)', '100', 'YER'],
                 ['شركة عدن للاتصالات', '999.0000', 'YER'],
+                ['00123', '12345678901234.5678', 'YER'],
+                [1234567890123456, '-12345678901234.5678', 'YER'],
             ],
             summaryTotals: ['الإجمالي' => '2204.2500'],
             rtl: true,
@@ -588,6 +685,11 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         $this->assertStringContainsString("'+1+1", $decodedXml);
         $this->assertStringContainsString("'@SUM(A1:A2)", $decodedXml);
         $this->assertStringContainsString('<v>-45.2500</v>', $sheetXml);
+        $this->assertStringContainsString('r="B6" s="0" t="inlineStr"><is><t xml:space="preserve">12345678901234.5678</t>', $sheetXml);
+        $this->assertStringContainsString('r="B7" s="0" t="inlineStr"><is><t xml:space="preserve">-12345678901234.5678</t>', $sheetXml);
+        $this->assertStringContainsString('r="A6" s="0" t="inlineStr"><is><t xml:space="preserve">00123</t>', $sheetXml);
+        $this->assertStringContainsString('r="A7" s="0" t="inlineStr"><is><t xml:space="preserve">1234567890123456</t>', $sheetXml);
+
         $this->assertStringContainsString('شركة عدن للاتصالات', $sheetXml);
     }
 }

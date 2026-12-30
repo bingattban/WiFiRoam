@@ -10,6 +10,7 @@ RUN npm run build
 FROM nginx:1.30.9-alpine AS production
 # Refresh security patches from the pinned Alpine branch.
 RUN apk upgrade --no-cache
+COPY infra/docker/nginx/15-trusted-host-proxy.sh /docker-entrypoint.d/15-trusted-host-proxy.sh
 COPY infra/docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=frontend_builder /build/dist /var/www/frontend
 COPY backend/public /var/www/html/public

@@ -7,14 +7,18 @@ namespace App\Modules\Billing\Services;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\AccountingPeriodService;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
+use App\Modules\Vouchers\Services\VoucherBatchFundingService;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 final class UsageBillingService
 {
     public const MAX_OUTBOX_ATTEMPTS = 5;
+
+    private const OUTBOX_LEASE_SECONDS = 120;
 
     public function __construct(
         private readonly DoubleEntryLedgerService $ledger,
@@ -29,12 +33,42 @@ final class UsageBillingService
      * Price an accepted_usage_record using the immutable APPROVED tariff_version active at observed_at_utc,
      * applying cumulative exact rounding and optional platform commission split (Phase 17.1-17.4 / A19, A24, A25, A28, A29).
      */
-    public function processAcceptedUsage(int $acceptedUsageId, ?int $lateTargetPeriodId = null, ?int $actorUserId = null, ?string $explanationText = null): ?int
+    public function processAcceptedUsage(int $acceptedUsageId, ?int $lateTargetPeriodId = null, ?int $actorUserId = null, ?string $explanationText = null, ?int $outboxEventId = null, ?string $leaseToken = null): ?int
     {
-        return DB::transaction(function () use ($acceptedUsageId, $lateTargetPeriodId, $actorUserId, $explanationText): ?int {
+        $source = $this->billingSource($acceptedUsageId);
+        $voucherId = $source ? (int) $source->voucher_id : null;
+        $packageId = $source ? (int) $source->package_id : null;
+
+        return DB::transaction(function () use ($acceptedUsageId, $lateTargetPeriodId, $actorUserId, $explanationText, $voucherId, $packageId, $outboxEventId, $leaseToken): ?int {
+            // A tariff publisher takes package write locks. A rating transaction
+            // must hold the same package in shared mode before any voucher lock,
+            // so the historical-date guard and tariff lookup cannot race posting.
+            if ($packageId !== null) {
+                DB::table('packages')->where('id', $packageId)->sharedLock()->firstOrFail();
+            }
+            // Serialize all rating for the same voucher before reading prior gross/commission.
+            // Match quota/account-closure lock order (voucher before usage), not merely event identity.
+            $voucher = $voucherId ? DB::table('vouchers')->where('id', $voucherId)->lockForUpdate()->first() : null;
             $usage = DB::table('accepted_usage_records')->where('id', $acceptedUsageId)->lockForUpdate()->first();
             if (! $usage) {
                 throw new DomainException('Accepted usage record not found.');
+            }
+
+            // Fence a relay attempt inside the same transaction as the ledger.
+            // Acquire after the voucher and accepted record (the direct/manual
+            // posting path already uses that order). The row stays locked until
+            // both the ledger and COMPLETED status commit, even if the lease
+            // clock expires during this short database-only transaction.
+            if ($outboxEventId !== null || $leaseToken !== null) {
+                $claim = DB::table('outbox_events')->where('id', $outboxEventId)
+                    ->where('event_type', 'usage.accepted.v1')->where('idempotency_key', 'usage:'.$acceptedUsageId)
+                    ->where('billing_voucher_id', $usage->voucher_id)
+                    ->where('status', 'PENDING')->where('billing_lease_token', $leaseToken)
+                    ->where('billing_lease_until_utc', '>', now('UTC'))
+                    ->lockForUpdate()->first();
+                if ($outboxEventId === null || $leaseToken === null || ! $claim) {
+                    throw new DomainException('OUTBOX_LEASE_LOST: Stale billing worker attempt.');
+                }
             }
 
             // Legacy standalone adjustments cannot be safely converted into a
@@ -54,8 +88,14 @@ final class UsageBillingService
             if ($existing) {
                 if ($lateTargetPeriodId !== null) {
                     $link = DB::table('statement_adjustments')->where('linked_entitlement_id', $existing->id)->sharedLock()->first();
-                    if (! $link || (int) $link->target_open_period_id !== $lateTargetPeriodId
-                        || ($explanationText !== null && $link->explanation_text !== trim($explanationText))) {
+                    $snapshot = json_decode((string) $existing->calculation_snapshot_json, true);
+                    $zeroLateReplay = $existing->journal_entry_id === null
+                        && is_array($snapshot)
+                        && ($snapshot['zero_rounded_usage'] ?? false) === true
+                        && (int) ($snapshot['late_target_period_id'] ?? 0) === $lateTargetPeriodId
+                        && ($explanationText === null || ($snapshot['late_explanation'] ?? null) === trim($explanationText));
+                    if (! $zeroLateReplay && (! $link || (int) $link->target_open_period_id !== $lateTargetPeriodId
+                        || ($explanationText !== null && $link->explanation_text !== trim($explanationText)))) {
                         throw new DomainException('Late accepted usage already posted with a different payload or period.');
                     }
                 }
@@ -74,21 +114,40 @@ final class UsageBillingService
                 throw new DomainException('MISATTRIBUTED_USAGE_NETWORK: Accepted usage network does not exist or does not belong to the attributed partner.');
             }
 
-            $voucher = DB::table('vouchers')->where('id', $usage->voucher_id)->first();
-            if (! $voucher) {
+            if (! $voucher || (int) $voucher->id !== (int) $usage->voucher_id) {
                 throw new DomainException('Referenced voucher not found for accepted usage record.');
             }
 
             $batch = DB::table('voucher_batches')->where('id', $voucher->batch_id)->first();
             $packageVersion = DB::table('package_versions')->where('id', $voucher->package_version_id)->first();
-            if (! $batch || ! $packageVersion) {
+            if (! $batch || ! $packageVersion || (int) $packageVersion->package_id !== $packageId) {
                 throw new DomainException('Voucher batch or package version missing for accepted usage record.');
             }
 
             $observedAt = Carbon::parse($usage->observed_at_utc, 'UTC');
-            $tariff = $this->tariffs->resolveApprovedTariffAt($observedAt, (int) $usage->partner_id, (int) $packageVersion->package_id);
+            $tariff = $this->tariffs->resolveApprovedTariffAt($observedAt, (int) $usage->partner_id, (int) $packageVersion->package_id, (int) $usage->network_id);
             if (! $tariff) {
                 throw new DomainException('No active approved tariff version found for observed timestamp.');
+            }
+
+            $originPeriod = $this->periods->resolveOrCreateForUtc($observedAt);
+            $currency = (string) $tariff->currency_code;
+            // Serialize statement generation with the same partner parent row.
+            DB::table('partners')->where('id', $usage->partner_id)->sharedLock()->firstOrFail();
+            $originStatement = DB::table('monthly_statements')
+                ->where('partner_id', $usage->partner_id)->where('accounting_period_id', $originPeriod->id)
+                ->lockForUpdate()->first();
+            $lateOrigin = $originStatement && ($originStatement->lifecycle_status === 'ARCHIVED'
+                || ($lateTargetPeriodId !== null && $originStatement->lifecycle_status === 'RECONCILED')) ? $originStatement : null;
+            if ($lateTargetPeriodId !== null && ! $lateOrigin) {
+                throw new DomainException('Late usage requires a reconciled or archived origin statement.');
+            }
+            $period = $originPeriod;
+            if ($lateOrigin) {
+                if ((string) $lateOrigin->currency_code !== $currency) {
+                    throw new DomainException('Late usage currency does not match the origin statement.');
+                }
+                $period = $this->resolveLateTargetPeriod($originPeriod, (int) $usage->partner_id, $currency, $lateTargetPeriodId);
             }
 
             $pricingBasis = (string) ($tariff->pricing_basis ?? TariffManagerService::BASIS_PER_GB);
@@ -127,33 +186,20 @@ final class UsageBillingService
             }
 
             $grossAmount = $calc['incremental_gross'];
-            if (bccomp($grossAmount, '0.0000', 4) <= 0) {
-                $this->markOutboxCompleted($acceptedUsageId);
+            $zeroRounded = bccomp($grossAmount, '0.0000', 4) === 0;
 
-                return null;
+            if ($period->status !== 'OPEN') {
+                throw new DomainException('LATE_USAGE_TARGET_REVIEW_REQUIRED: Posting period is not open.');
+            }
+            if ($batch->funding_type === 'COMMERCIAL_PREPAID' && in_array((string) $voucher->status, ['GENERATED', 'CANCELLED'], true)) {
+                throw new DomainException("UNFUNDED_COMMERCIAL_VOUCHER: Commercial voucher #{$voucher->id} in status {$voucher->status} lacks funded sale coverage (A29).");
             }
 
-            $originPeriod = $this->periods->resolveOrCreateForUtc($observedAt);
-            $currency = (string) $tariff->currency_code;
-            // Serialize statement generation with the same partner parent row.
-            DB::table('partners')->where('id', $usage->partner_id)->sharedLock()->firstOrFail();
-            $originStatement = DB::table('monthly_statements')
-                ->where('partner_id', $usage->partner_id)->where('accounting_period_id', $originPeriod->id)
-                ->lockForUpdate()->first();
-            $lateOrigin = $originStatement && ($originStatement->lifecycle_status === 'ARCHIVED'
-                || ($lateTargetPeriodId !== null && $originStatement->lifecycle_status === 'RECONCILED')) ? $originStatement : null;
-            if ($lateTargetPeriodId !== null && ! $lateOrigin) {
-                throw new DomainException('Late usage requires a reconciled or archived origin statement.');
-            }
-            $period = $originPeriod;
-            if ($lateOrigin) {
-                if ((string) $lateOrigin->currency_code !== $currency) {
-                    throw new DomainException('Late usage currency does not match the origin statement.');
-                }
-                $period = $this->resolveLateTargetPeriod($originPeriod, (int) $usage->partner_id, $currency, $lateTargetPeriodId);
+            if ($batch->funding_type === 'COMMERCIAL_PREPAID') {
+                VoucherBatchFundingService::assertCommercialUsageCovered($voucher, $grossAmount, $currency);
             }
 
-            $commissionRule = $this->tariffs->resolvePlatformCommissionAt($observedAt, $currency, (int) $usage->partner_id, (int) $packageVersion->package_id);
+            $commissionRule = $this->tariffs->resolvePlatformCommissionAt($observedAt, $currency, (int) $usage->partner_id, (int) $packageVersion->package_id, (int) $usage->network_id);
             $split = $this->rounding->splitPlatformCommission(
                 grossAmount: $grossAmount,
                 commissionRule: $commissionRule,
@@ -165,87 +211,95 @@ final class UsageBillingService
             $platformCommission = $split['platform_commission'];
             $netPartnerAmount = $split['net_partner_amount'];
 
-            $partnerPayableAccountId = $this->ledger->ensureAccount(
-                code: "LIABILITY:PARTNER_PAYABLE:{$usage->partner_id}:{$currency}",
-                name: "Partner #{$usage->partner_id} Settlement Payable ({$currency})",
-                accountType: 'LIABILITY',
-                ownerType: 'PARTNER',
-                ownerId: (int) $usage->partner_id,
-                currencyCode: $currency,
-            );
-
-            // Explicit funding/budget coverage enforcement (Phase 17.9 & 18.7 / A24, A29)
             $sponsorType = null;
             $sponsorPartnerId = null;
             $promotionalBudgetId = null;
-            if (in_array($batch->funding_type, ['PROMO_PLATFORM', 'PROMO_PARTNER'], true)) {
-                $budgetId = (int) $batch->promotional_budget_id;
-                $promotionalBudgetId = $budgetId;
-                $budget = DB::table('promotional_budgets')->where('id', $budgetId)->lockForUpdate()->first();
-                if (! $budget) {
-                    throw new DomainException('Promotional voucher references missing funded budget (A24).');
+            $journalLines = [];
+            if ($zeroRounded && in_array($batch->funding_type, ['PROMO_PLATFORM', 'PROMO_PARTNER'], true)) {
+                $promotionalBudgetId = (int) $batch->promotional_budget_id;
+                $budget = DB::table('promotional_budgets')->where('id', $promotionalBudgetId)->lockForUpdate()->first();
+                if (! $budget || $budget->status !== 'ACTIVE') {
+                    throw new DomainException('PROMO_BUDGET_INACTIVE: Promotional voucher lacks an active funded budget.');
                 }
-                if ((string) $budget->status !== 'ACTIVE') {
-                    throw new DomainException("PROMO_BUDGET_INACTIVE: Promotional budget #{$budgetId} is {$budget->status} and cannot fund new usage (A24/A29).");
-                }
-
                 $sponsorType = (string) $budget->sponsor_type;
                 $sponsorPartnerId = $budget->sponsor_partner_id !== null ? (int) $budget->sponsor_partner_id : null;
-                $newConsumed = bcadd((string) $budget->consumed_amount, $grossAmount, 4);
-                if (bccomp($newConsumed, (string) $budget->total_budget_amount, 4) > 0) {
-                    throw new DomainException("PROMO_BUDGET_EXPOSURE_EXCEEDED: Consumption exceeds approved promotional budget #{$budgetId} ceiling (A24/A29).");
-                }
-
-                $debitAccountId = $this->ledger->ensureAccount(
-                    code: "EXPENSE:PROMO_BUDGET:{$budgetId}:{$currency}",
-                    name: "Promotional Budget #{$budgetId} Expense ({$currency})",
-                    accountType: 'EXPENSE',
-                    ownerType: $batch->funding_type === 'PROMO_PARTNER' ? 'PARTNER' : 'PLATFORM',
-                    ownerId: $batch->funding_type === 'PROMO_PARTNER' ? (int) $budget->sponsor_partner_id : null,
-                    currencyCode: $currency,
-                );
-
-                // Move reserved -> consumed on promotional budget safely within CHECK bounds
-                $newReserved = bcsub((string) $budget->reserved_amount, $grossAmount, 4);
-                if (bccomp($newReserved, '0.0000', 4) < 0) {
-                    $newReserved = '0.0000';
-                }
-                DB::table('promotional_budgets')->where('id', $budgetId)->update([
-                    'reserved_amount' => $newReserved,
-                    'consumed_amount' => $newConsumed,
-                    'updated_at' => now('UTC'),
-                ]);
-            } else {
-                if (in_array((string) $voucher->status, ['GENERATED', 'CANCELLED'], true)) {
-                    throw new DomainException("UNFUNDED_COMMERCIAL_VOUCHER: Commercial voucher #{$voucher->id} in status {$voucher->status} lacks funded sale coverage (A29).");
-                }
-
-                $debitAccountId = $this->ledger->ensureAccount(
-                    code: "LIABILITY:DEFERRED_VOUCHER_LIABILITY:{$currency}",
-                    name: "Deferred Prepaid Voucher Liability ({$currency})",
+            }
+            if (! $zeroRounded) {
+                $partnerPayableAccountId = $this->ledger->ensureAccount(
+                    code: "LIABILITY:PARTNER_PAYABLE:{$usage->partner_id}:{$currency}",
+                    name: "Partner #{$usage->partner_id} Settlement Payable ({$currency})",
                     accountType: 'LIABILITY',
-                    ownerType: 'PLATFORM',
-                    ownerId: null,
+                    ownerType: 'PARTNER',
+                    ownerId: (int) $usage->partner_id,
                     currencyCode: $currency,
                 );
-            }
 
-            $journalLines = [
-                ['account_id' => $debitAccountId, 'debit' => $grossAmount],
-            ];
-            if (bccomp($netPartnerAmount, '0.0000', 4) > 0) {
-                $journalLines[] = ['account_id' => $partnerPayableAccountId, 'credit' => $netPartnerAmount];
-            }
-            if (bccomp($platformCommission, '0.0000', 4) > 0) {
-                $platformRevenueId = $this->ledger->ensureAccount(
-                    code: "REVENUE:PLATFORM_FEE:{$currency}",
-                    name: "Platform Roaming Fee Revenue ({$currency})",
-                    accountType: 'REVENUE',
-                    ownerType: 'PLATFORM',
-                    ownerId: null,
-                    currencyCode: $currency,
-                );
-                $journalLines[] = ['account_id' => $platformRevenueId, 'credit' => $platformCommission];
+                // Explicit funding/budget coverage enforcement (Phase 17.9 & 18.7 / A24, A29)
+                if (in_array($batch->funding_type, ['PROMO_PLATFORM', 'PROMO_PARTNER'], true)) {
+                    $budgetId = (int) $batch->promotional_budget_id;
+                    $promotionalBudgetId = $budgetId;
+                    $budget = DB::table('promotional_budgets')->where('id', $budgetId)->lockForUpdate()->first();
+                    if (! $budget) {
+                        throw new DomainException('Promotional voucher references missing funded budget (A24).');
+                    }
+                    if ((string) $budget->status !== 'ACTIVE') {
+                        throw new DomainException("PROMO_BUDGET_INACTIVE: Promotional budget #{$budgetId} is {$budget->status} and cannot fund new usage (A24/A29).");
+                    }
+
+                    $sponsorType = (string) $budget->sponsor_type;
+                    $sponsorPartnerId = $budget->sponsor_partner_id !== null ? (int) $budget->sponsor_partner_id : null;
+                    $newConsumed = bcadd((string) $budget->consumed_amount, $grossAmount, 4);
+                    if (bccomp($newConsumed, (string) $budget->total_budget_amount, 4) > 0) {
+                        throw new DomainException("PROMO_BUDGET_EXPOSURE_EXCEEDED: Consumption exceeds approved promotional budget #{$budgetId} ceiling (A24/A29).");
+                    }
+
+                    $debitAccountId = $this->ledger->ensureAccount(
+                        code: "EXPENSE:PROMO_BUDGET:{$budgetId}:{$currency}",
+                        name: "Promotional Budget #{$budgetId} Expense ({$currency})",
+                        accountType: 'EXPENSE',
+                        ownerType: $batch->funding_type === 'PROMO_PARTNER' ? 'PARTNER' : 'PLATFORM',
+                        ownerId: $batch->funding_type === 'PROMO_PARTNER' ? (int) $budget->sponsor_partner_id : null,
+                        currencyCode: $currency,
+                    );
+
+                    // Move reserved -> consumed on promotional budget safely within CHECK bounds
+                    $newReserved = bcsub((string) $budget->reserved_amount, $grossAmount, 4);
+                    if (bccomp($newReserved, '0.0000', 4) < 0) {
+                        $newReserved = '0.0000';
+                    }
+                    DB::table('promotional_budgets')->where('id', $budgetId)->update([
+                        'reserved_amount' => $newReserved,
+                        'consumed_amount' => $newConsumed,
+                        'updated_at' => now('UTC'),
+                    ]);
+                } else {
+                    $debitAccountId = $this->ledger->ensureAccount(
+                        code: "LIABILITY:DEFERRED_VOUCHER_LIABILITY:{$currency}",
+                        name: "Deferred Prepaid Voucher Liability ({$currency})",
+                        accountType: 'LIABILITY',
+                        ownerType: 'PLATFORM',
+                        ownerId: null,
+                        currencyCode: $currency,
+                    );
+                }
+
+                $journalLines = [
+                    ['account_id' => $debitAccountId, 'debit' => $grossAmount],
+                ];
+                if (bccomp($netPartnerAmount, '0.0000', 4) > 0) {
+                    $journalLines[] = ['account_id' => $partnerPayableAccountId, 'credit' => $netPartnerAmount];
+                }
+                if (bccomp($platformCommission, '0.0000', 4) > 0) {
+                    $platformRevenueId = $this->ledger->ensureAccount(
+                        code: "REVENUE:PLATFORM_FEE:{$currency}",
+                        name: "Platform Roaming Fee Revenue ({$currency})",
+                        accountType: 'REVENUE',
+                        ownerType: 'PLATFORM',
+                        ownerId: null,
+                        currencyCode: $currency,
+                    );
+                    $journalLines[] = ['account_id' => $platformRevenueId, 'credit' => $platformCommission];
+                }
             }
 
             $snapshot = [
@@ -266,16 +320,19 @@ final class UsageBillingService
                 'sponsor_type' => $sponsorType,
                 'sponsor_partner_id' => $sponsorPartnerId,
                 'cumulative_calculation' => $calc,
+                'zero_rounded_usage' => $zeroRounded,
             ];
 
             if ($lateOrigin) {
                 $snapshot['late_origin_statement_id'] = (int) $lateOrigin->id;
                 $snapshot['observed_accounting_period_id'] = (int) $originPeriod->id;
                 $snapshot['observed_at_utc'] = (string) $usage->observed_at_utc;
+                $snapshot['late_target_period_id'] = (int) $period->id;
+                $snapshot['late_explanation'] = $explanationText !== null ? trim($explanationText) : null;
             }
 
             $idempotencyKey = 'entitlement:usage:'.$acceptedUsageId;
-            $journalEntryId = $this->ledger->postEntry(
+            $journalEntryId = $zeroRounded ? null : $this->ledger->postEntry(
                 idempotencyKey: 'je:'.$idempotencyKey,
                 eventType: 'PARTNER_USAGE_ENTITLEMENT',
                 referenceType: 'accepted_usage_record',
@@ -312,7 +369,7 @@ final class UsageBillingService
                 'updated_at' => $now,
             ]);
 
-            if ($lateOrigin) {
+            if ($lateOrigin && ! $zeroRounded) {
                 // The adjustment is a history link to this very entitlement
                 // and journal, never a second financial posting.
                 $adjustmentId = DB::table('statement_adjustments')->insertGetId([
@@ -385,83 +442,195 @@ final class UsageBillingService
         }, 3);
     }
 
-    /**
-     * Process all eligible pending usage.accepted.v1 outbox events idempotently,
-     * applying bounded exponential retry backoff and dead-letter isolation on poison events.
-     */
-    public function processPendingOutbox(): int
+    /** Immutable source lookup, before acquiring canonical package/voucher locks. */
+    public function billingSource(int $acceptedUsageId): ?object
     {
-        $nowUtc = Carbon::now('UTC');
-        $events = DB::table('outbox_events')
-            ->where('event_type', 'usage.accepted.v1')
-            ->where('status', 'PENDING')
-            ->where(function ($query) use ($nowUtc): void {
-                $query->where('attempts', 0)
-                    ->orWhere('available_at_utc', '<=', $nowUtc->format('Y-m-d H:i:s'));
-            })
-            ->orderBy('id')
-            ->get();
+        return DB::table('accepted_usage_records as u')
+            ->join('vouchers as v', 'v.id', '=', 'u.voucher_id')
+            ->join('package_versions as p', 'p.id', '=', 'v.package_version_id')
+            ->where('u.id', $acceptedUsageId)->select('u.voucher_id', 'p.package_id')->first();
+    }
 
+    /**
+     * Process a bounded number of due events. PENDING includes live leases so
+     * maintenance/drain and backlog reporting cannot overlook in-flight work.
+     * Only the oldest unresolved event per voucher is a claim candidate.
+     */
+    public function processPendingOutbox(int $batchLimit = 500): int
+    {
+        $limit = max(1, min($batchLimit, 1000));
+        $examined = 0;
         $processed = 0;
-        foreach ($events as $event) {
-            $payload = json_decode((string) $event->payload_json, true);
-            if (! is_array($payload) || ! isset($payload['accepted_usage_id']) || ! is_numeric($payload['accepted_usage_id']) || (int) $payload['accepted_usage_id'] <= 0) {
-                DB::table('outbox_events')
-                    ->where('id', $event->id)
-                    ->update([
-                        'status' => 'DEAD_LETTER',
-                        'attempts' => ((int) ($event->attempts ?? 0)) + 1,
-                        'processed_at_utc' => $nowUtc,
-                    ]);
-
-                continue;
+        while ($examined < $limit) {
+            $now = Carbon::now('UTC');
+            $ids = DB::table('outbox_events as candidate')
+                ->where('candidate.event_type', 'usage.accepted.v1')
+                ->where('candidate.status', 'PENDING')
+                ->where(fn ($q) => $q->whereNull('candidate.billing_lease_until_utc')->orWhere('candidate.billing_lease_until_utc', '<=', $now))
+                ->where(fn ($q) => $q->where('candidate.attempts', 0)->orWhere('candidate.available_at_utc', '<=', $now))
+                ->whereNotExists(function ($prior): void {
+                    $prior->selectRaw('1')->from('outbox_events as predecessor')
+                        ->whereColumn('predecessor.billing_voucher_id', 'candidate.billing_voucher_id')
+                        ->whereColumn('predecessor.id', '<', 'candidate.id')
+                        ->where('predecessor.event_type', 'usage.accepted.v1')
+                        ->whereIn('predecessor.status', ['PENDING', 'NEEDS_REVIEW', 'DEAD_LETTER', 'FAILED']);
+                })
+                ->orderBy('candidate.id')
+                ->limit($limit - $examined)
+                ->pluck('candidate.id');
+            if ($ids->isEmpty()) {
+                break;
             }
 
-            try {
-                $this->processAcceptedUsage((int) $payload['accepted_usage_id']);
-                $processed++;
-            } catch (Throwable $e) {
-                $reviewCode = null;
-                foreach (['LEGACY_LATE_USAGE_REVIEW_REQUIRED', 'LATE_USAGE_TARGET_REVIEW_REQUIRED'] as $code) {
-                    if ($e instanceof DomainException && str_starts_with($e->getMessage(), $code.':')) {
-                        $reviewCode = $code;
-                        break;
-                    }
-                }
-                if ($reviewCode !== null) {
-                    DB::table('outbox_events')->where('id', $event->id)
-                        ->where('status', 'PENDING')->where('attempts', (int) ($event->attempts ?? 0))
-                        ->update(['status' => 'NEEDS_REVIEW', 'last_error' => $reviewCode]);
-
+            foreach ($ids as $id) {
+                $examined++;
+                $claim = $this->claimBillingEvent((int) $id);
+                if ($claim === null) {
                     continue;
                 }
 
-                $nextAttempts = ((int) ($event->attempts ?? 0)) + 1;
-                if ($nextAttempts >= self::MAX_OUTBOX_ATTEMPTS) {
-                    DB::table('outbox_events')
-                        ->where('id', $event->id)
-                        ->where('status', 'PENDING')->where('attempts', (int) ($event->attempts ?? 0))
-                        ->update([
-                            'status' => 'DEAD_LETTER',
-                            'attempts' => $nextAttempts,
-                            'last_error' => 'USAGE_BILLING_FAILED',
-                            'processed_at_utc' => Carbon::now('UTC'),
-                        ]);
-                } else {
-                    $backoffSeconds = min(300, 10 * (2 ** ($nextAttempts - 1)));
-                    DB::table('outbox_events')
-                        ->where('id', $event->id)
-                        ->where('status', 'PENDING')->where('attempts', (int) ($event->attempts ?? 0))
-                        ->update([
-                            'attempts' => $nextAttempts,
-                            'last_error' => 'USAGE_BILLING_FAILED',
-                            'available_at_utc' => Carbon::now('UTC')->addSeconds($backoffSeconds)->format('Y-m-d H:i:s'),
-                        ]);
+                try {
+                    $this->processAcceptedUsage($claim['usage_id'], outboxEventId: (int) $id, leaseToken: $claim['token']);
+                    $processed++;
+                } catch (Throwable $e) {
+                    if ($e instanceof DomainException && str_starts_with($e->getMessage(), 'OUTBOX_LEASE_LOST:')) {
+                        continue;
+                    }
+                    $reviewCode = null;
+                    foreach (['LEGACY_LATE_USAGE_REVIEW_REQUIRED', 'LATE_USAGE_TARGET_REVIEW_REQUIRED', 'VOUCHER_FUNDING_REVIEW_REQUIRED', 'AMBIGUOUS_TARIFF_SCOPE', 'AMBIGUOUS_COMMISSION_SCOPE'] as $code) {
+                        if ($e instanceof DomainException && str_starts_with($e->getMessage(), $code.':')) {
+                            $reviewCode = $code;
+                            break;
+                        }
+                    }
+                    $changes = [
+                        'billing_lease_token' => null,
+                        'billing_lease_until_utc' => null,
+                        'last_error' => $reviewCode ?? 'USAGE_BILLING_FAILED',
+                    ];
+                    if ($reviewCode !== null) {
+                        $changes['status'] = 'NEEDS_REVIEW';
+                    } elseif ($claim['attempts'] >= self::MAX_OUTBOX_ATTEMPTS) {
+                        $changes['status'] = 'DEAD_LETTER';
+                        $changes['processed_at_utc'] = Carbon::now('UTC');
+                    } else {
+                        $backoffSeconds = min(300, 10 * (2 ** ($claim['attempts'] - 1)));
+                        $changes['available_at_utc'] = Carbon::now('UTC')->addSeconds($backoffSeconds);
+                    }
+
+                    // A stale worker may neither overwrite a reclaimed token
+                    // nor turn a successfully completed event into a failure.
+                    DB::table('outbox_events')->where('id', $id)
+                        ->where('status', 'PENDING')->where('billing_lease_token', $claim['token'])
+                        ->update($changes);
                 }
             }
         }
 
         return $processed;
+    }
+
+    /** Drain a bounded backlog during maintenance; callers still verify zero pending work. */
+    public function drainPendingOutbox(int $maxBatches = 10): int
+    {
+        $processed = 0;
+        for ($batch = 0; $batch < max(1, min($maxBatches, 20)); $batch++) {
+            $before = DB::table('outbox_events')->where('event_type', 'usage.accepted.v1')->where('status', 'PENDING')->count();
+            if ($before === 0) {
+                break;
+            }
+            $processed += $this->processPendingOutbox();
+            $after = DB::table('outbox_events')->where('event_type', 'usage.accepted.v1')->where('status', 'PENDING')->count();
+            if ($after >= $before) {
+                break;
+            }
+        }
+
+        return $processed;
+    }
+
+    /** @return array{usage_id: int, token: string, attempts: int}|null */
+    private function claimBillingEvent(int $eventId): ?array
+    {
+        return DB::transaction(function () use ($eventId): ?array {
+            $now = Carbon::now('UTC');
+            $event = DB::table('outbox_events')->where('id', $eventId)
+                ->where('event_type', 'usage.accepted.v1')->where('status', 'PENDING')
+                ->where(fn ($q) => $q->whereNull('billing_lease_until_utc')->orWhere('billing_lease_until_utc', '<=', $now))
+                ->where(fn ($q) => $q->where('attempts', 0)->orWhere('available_at_utc', '<=', $now))
+                ->lockForUpdate()->first();
+            if (! $event) {
+                return null;
+            }
+
+            $payload = json_decode((string) $event->payload_json, true);
+            $usageId = is_array($payload) && isset($payload['accepted_usage_id'])
+                && (is_int($payload['accepted_usage_id']) || is_string($payload['accepted_usage_id']))
+                ? filter_var($payload['accepted_usage_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
+                : false;
+            $voucherId = $usageId !== false && $event->idempotency_key === 'usage:'.$usageId
+                ? DB::table('accepted_usage_records')->where('id', $usageId)->value('voucher_id')
+                : null;
+            if (! $voucherId || ($event->billing_voucher_id !== null && (int) $event->billing_voucher_id !== (int) $voucherId)) {
+                // Invalid payloads / keys never rate arbitrary accepted records.
+                DB::table('outbox_events')->where('id', $eventId)->update([
+                    'status' => 'DEAD_LETTER',
+                    'attempts' => min(255, (int) $event->attempts + 1),
+                    'last_error' => 'OUTBOX_EVENT_SOURCE_INVALID',
+                    'billing_lease_token' => null,
+                    'billing_lease_until_utc' => null,
+                    'processed_at_utc' => $now,
+                ]);
+
+                return null;
+            }
+
+            if ($event->billing_voucher_id === null) {
+                // Legacy/manual producer compatibility; derive scope from the
+                // immutable accepted record after checking the exact event key.
+                DB::table('outbox_events')->where('id', $eventId)->update(['billing_voucher_id' => $voucherId]);
+            }
+
+            // Recheck ordering while holding the candidate row. The second
+            // predicate catches old/manual unindexed rows with valid usage keys.
+            $predecessor = DB::table('outbox_events as prior')->where('prior.event_type', 'usage.accepted.v1')
+                ->where('prior.id', '<', $eventId)
+                ->whereIn('prior.status', ['PENDING', 'NEEDS_REVIEW', 'DEAD_LETTER', 'FAILED'])
+                ->where(function ($q) use ($voucherId): void {
+                    $q->where('prior.billing_voucher_id', $voucherId)
+                        ->orWhere(function ($legacy) use ($voucherId): void {
+                            $legacy->whereNull('prior.billing_voucher_id')->whereExists(function ($source) use ($voucherId): void {
+                                $source->selectRaw('1')->from('accepted_usage_records as u')
+                                    ->where('u.voucher_id', $voucherId)
+                                    ->whereRaw("prior.idempotency_key = CONCAT('usage:', u.id)");
+                            });
+                        });
+                })->sharedLock()->exists();
+            if ($predecessor) {
+                return null;
+            }
+
+            if ((int) $event->attempts >= self::MAX_OUTBOX_ATTEMPTS) {
+                DB::table('outbox_events')->where('id', $eventId)->update([
+                    'status' => 'DEAD_LETTER',
+                    'last_error' => 'OUTBOX_ATTEMPTS_EXHAUSTED',
+                    'billing_lease_token' => null,
+                    'billing_lease_until_utc' => null,
+                    'processed_at_utc' => $now,
+                ]);
+
+                return null;
+            }
+            $token = Str::uuid()->toString();
+            $attempts = (int) $event->attempts + 1;
+            DB::table('outbox_events')->where('id', $eventId)->update([
+                'attempts' => $attempts,
+                'billing_lease_token' => $token,
+                'billing_lease_until_utc' => $now->copy()->addSeconds(self::OUTBOX_LEASE_SECONDS),
+            ]);
+
+            return ['usage_id' => (int) $usageId, 'token' => $token, 'attempts' => $attempts];
+        }, 3);
     }
 
     private function resolveLateTargetPeriod(object $origin, int $partnerId, string $currency, ?int $requestedPeriodId): object
@@ -498,10 +667,14 @@ final class UsageBillingService
     {
         DB::table('outbox_events')
             ->where('idempotency_key', 'usage:'.$acceptedUsageId)
+            ->where('event_type', 'usage.accepted.v1')
             ->where('status', '!=', 'COMPLETED')
             ->update([
                 'status' => 'COMPLETED',
                 'last_error' => null,
+                'billing_lease_token' => null,
+                'billing_lease_until_utc' => null,
+                'available_at_utc' => now('UTC'),
                 'processed_at_utc' => now('UTC'),
             ]);
     }

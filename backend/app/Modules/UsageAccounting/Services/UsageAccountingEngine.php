@@ -55,6 +55,10 @@ final class UsageAccountingEngine
         $isNasLifecycle = in_array($statusType, self::NAS_LIFECYCLE_STATUS_TYPES, true);
 
         if ((! $isSessionEvent && ! $isNasLifecycle) || $sessionTimeSeconds < 0 || $sessionTimeSeconds >= CounterNormalizer::UINT32_MODULO
+            || ! $this->validIdentity($nasIdentifier, 64)
+            || (! $this->validIdentity($acctSessionId, 96) && ($isSessionEvent || $acctSessionId !== ''))
+            || ($classToken !== null && $classToken !== '' && (! $this->validIdentity($classToken, 128) || str_contains($classToken, '|')))
+            || ($terminateCause !== null && (strlen($terminateCause) > 64 || preg_match('/[\x00-\x1f\x7f]/', $terminateCause) === 1))
             || ($acctDelayTimeSeconds !== null && ($acctDelayTimeSeconds < 0 || $acctDelayTimeSeconds >= CounterNormalizer::UINT32_MODULO))) {
             return [
                 'accepted' => false,
@@ -85,7 +89,7 @@ final class UsageAccountingEngine
         }
 
         $router = DB::table('routers')->where('nas_identifier', $nasIdentifier)->first();
-        if (! $router) {
+        if (! $router || (string) $router->nas_identifier !== $nasIdentifier) {
             return [
                 'accepted' => false,
                 'deduplicated' => false,
@@ -148,17 +152,12 @@ final class UsageAccountingEngine
             return DB::transaction(function () use ($router, $dedupHash, $acctSessionId, $statusType, $parsedEventTime, $acctDelayTimeSeconds): array {
                 // Serialize lifecycle receipts from the same NAS; receipt and
                 // uncertainty transitions must commit together.
-                DB::table('routers')->where('id', $router->id)->lockForUpdate()->first();
+                if (! $this->lockRouterIdentity($router)) {
+                    return $this->identityMismatchResult();
+                }
                 $existing = DB::table('raw_accounting_observations')->where('dedup_hash', $dedupHash)->lockForUpdate()->first();
                 if ($existing) {
-                    return [
-                        'accepted' => true,
-                        'deduplicated' => true,
-                        'delta_bytes' => 0,
-                        'anomaly_flag' => null,
-                        'receipt_uuid' => $existing->receipt_uuid ? (string) $existing->receipt_uuid : null,
-                        'processing_status' => 'DEDUPLICATED',
-                    ];
+                    return $this->duplicateResult($existing);
                 }
 
                 $receiptUuid = Str::uuid()->toString();
@@ -239,17 +238,12 @@ final class UsageAccountingEngine
         ): array {
             // Match the NAS-first order in authorization and lifecycle handling.
             // This prevents another grant reusing the session ID between lookup and Stop.
-            DB::table('routers')->where('id', $router->id)->lockForUpdate()->first();
+            if (! $this->lockRouterIdentity($router)) {
+                return $this->identityMismatchResult();
+            }
             $existingRaw = DB::table('raw_accounting_observations')->where('dedup_hash', $dedupHash)->first();
             if ($existingRaw) {
-                return [
-                    'accepted' => true,
-                    'deduplicated' => true,
-                    'delta_bytes' => 0,
-                    'anomaly_flag' => null,
-                    'receipt_uuid' => $existingRaw->receipt_uuid ? (string) $existingRaw->receipt_uuid : null,
-                    'processing_status' => 'DEDUPLICATED',
-                ];
+                return $this->duplicateResult($existingRaw);
             }
 
             $receiptUuid = Str::uuid()->toString();
@@ -259,18 +253,21 @@ final class UsageAccountingEngine
             } else {
                 // Include terminal sessions: a delayed Stop may belong to an earlier
                 // grant with the same NAS session ID. Never prefer the newest row.
-                $candidateQuery->where('acct_session_id', $acctSessionId);
+                $candidateQuery->where('acct_session_id', $acctSessionId)->whereRaw('BINARY acct_session_id = ?', [$acctSessionId]);
                 if ($acctSessionId === '') {
                     $candidateQuery->whereRaw('1 = 0');
                 }
             }
-            $candidates = $candidateQuery->select('id', 'voucher_id', 'reservation_id')->limit(2)->get();
+            $candidates = $candidateQuery->select('id', 'voucher_id', 'reservation_id', 'acct_session_id')->limit(2)->get();
             $candidateMeta = $candidates->count() === 1 ? $candidates->first() : null;
 
-            if (! $candidateMeta) {
+            // Class is an exact grant identifier, not permission to replace
+            // the NAS session ID supplied in Access-Request (RFC 2866 §5.5).
+            $classMismatch = $candidateMeta !== null && (string) $candidateMeta->acct_session_id !== $acctSessionId;
+            if (! $candidateMeta || $classMismatch) {
                 $ambiguous = $candidates->count() > 1;
-                $anomaly = $ambiguous ? 'AMBIGUOUS_SESSION_ID' : 'ORPHAN_SESSION';
-                $processingStatus = $ambiguous ? 'QUARANTINED_CONFLICT' : 'ORPHAN';
+                $anomaly = $classMismatch ? 'CLASS_SESSION_ID_MISMATCH' : ($ambiguous ? 'AMBIGUOUS_SESSION_ID' : 'ORPHAN_SESSION');
+                $processingStatus = $ambiguous || $classMismatch ? 'QUARANTINED_CONFLICT' : 'ORPHAN';
                 DB::table('raw_accounting_observations')->insert([
                     'receipt_uuid' => $receiptUuid,
                     'dedup_hash' => $dedupHash,
@@ -300,7 +297,7 @@ final class UsageAccountingEngine
 
             // Canonical InnoDB lock order matching QuotaRoamingEngine:
             // vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions
-            DB::table('vouchers')->where('id', $candidateMeta->voucher_id)->lockForUpdate()->first();
+            $voucher = DB::table('vouchers')->where('id', $candidateMeta->voucher_id)->lockForUpdate()->first();
             $quota = DB::table('voucher_quotas')->where('voucher_id', $candidateMeta->voucher_id)->lockForUpdate()->first();
             $reservation = DB::table('quota_reservations')->where('id', $candidateMeta->reservation_id)->lockForUpdate()->first();
             $session = DB::table('roaming_sessions')->where('id', $candidateMeta->id)->lockForUpdate()->first();
@@ -309,14 +306,7 @@ final class UsageAccountingEngine
             // Re-read using a locking current read after serializing this voucher.
             $existingRaw = DB::table('raw_accounting_observations')->where('dedup_hash', $dedupHash)->lockForUpdate()->first();
             if ($existingRaw) {
-                return [
-                    'accepted' => true,
-                    'deduplicated' => true,
-                    'delta_bytes' => 0,
-                    'anomaly_flag' => null,
-                    'receipt_uuid' => $existingRaw->receipt_uuid ? (string) $existingRaw->receipt_uuid : null,
-                    'processing_status' => 'DEDUPLICATED',
-                ];
+                return $this->duplicateResult($existingRaw);
             }
 
             $nowUtc = Carbon::now('UTC');
@@ -324,6 +314,17 @@ final class UsageAccountingEngine
             $deltaBytes = $deltaCalc['delta_bytes'];
             $anomaly = $deltaCalc['anomaly_flag'];
             $deltaSeconds = max(0, $sessionTimeSeconds - (int) $session->last_accepted_seconds);
+            // Aggregate bytes alone cannot detect a reset in just one direction.
+            // Only accepted observations may be used as a monotonic baseline.
+            $previousCounters = DB::table('raw_accounting_observations')
+                ->where('roaming_session_id', $session->id)
+                ->whereIn('processing_status', ['ACCEPTED', 'LATE_CORRECTION_ACCEPTED'])
+                ->orderByDesc('id')->lockForUpdate()->first(['input_octets_64', 'output_octets_64']);
+            if ($sessionTimeSeconds < (int) $session->last_accepted_seconds
+                || ($previousCounters && ($in64 < (int) $previousCounters->input_octets_64
+                    || $out64 < (int) $previousCounters->output_octets_64))) {
+                $anomaly = 'ANOMALY_COUNTER_REGRESSION';
+            }
 
             // Guard against reopening or double-releasing an already-closed session/reservation (Phase 12.4, 13.4)
             $alreadyClosed = $this->stateMachine->isTerminal((string) $session->state)
@@ -446,6 +447,7 @@ final class UsageAccountingEngine
                 DB::table('outbox_events')->insert([
                     'event_uuid' => Str::uuid()->toString(),
                     'event_type' => 'usage.accepted.v1',
+                    'billing_voucher_id' => (int) $session->voucher_id,
                     'idempotency_key' => 'usage:'.$usageId,
                     'payload_json' => json_encode([
                         'accepted_usage_id' => $usageId,
@@ -516,28 +518,17 @@ final class UsageAccountingEngine
             // Quarantine delayed/out-of-order/regressing observations without altering confirmed usage (Step 14.4)
             if ($isQuarantinedConflict) {
                 if ($statusType === 'Stop' && $reservation->state !== 'UNCERTAIN') {
-                    DB::table('quota_reservations')->where('id', $reservation->id)->update([
-                        'state' => 'UNCERTAIN',
-                    ]);
-                    $this->stateMachine->transition(
-                        sessionId: (int) $session->id,
-                        toState: SessionStateMachine::STATE_UNCERTAIN,
-                        reasonCode: 'ACCOUNTING_STOP_COUNTER_REGRESSION',
-                        evidence: [
+                    $this->roaming->markSessionUncertain(
+                        (int) $session->id,
+                        'ACCOUNTING_STOP_COUNTER_REGRESSION',
+                        extraEvidence: [
                             'raw_observation_id' => $rawId,
                             'reported_octets' => $reportedTotal,
                             'last_accepted_octets' => (int) $session->last_accepted_octets,
+                            'reported_seconds' => $sessionTimeSeconds,
+                            'last_accepted_seconds' => (int) $session->last_accepted_seconds,
                         ],
-                        overrideReservationState: 'UNCERTAIN',
                     );
-                    DB::table('voucher_quotas')->where('voucher_id', $session->voucher_id)->update([
-                        'active_bytes_reserved' => max(0, (int) $quota->active_bytes_reserved - (int) $reservation->reserved_bytes),
-                        'uncertain_bytes_locked' => (int) $quota->uncertain_bytes_locked + (int) $reservation->reserved_bytes,
-                        'active_seconds_reserved' => max(0, (int) $quota->active_seconds_reserved - (int) $reservation->reserved_seconds),
-                        'uncertain_seconds_locked' => (int) $quota->uncertain_seconds_locked + (int) $reservation->reserved_seconds,
-                        'version' => (int) $quota->version + 1,
-                        'updated_at' => $nowUtc,
-                    ]);
                 }
 
                 return [
@@ -585,6 +576,7 @@ final class UsageAccountingEngine
                 DB::table('outbox_events')->insert([
                     'event_uuid' => Str::uuid()->toString(),
                     'event_type' => 'usage.accepted.v1',
+                    'billing_voucher_id' => (int) $session->voucher_id,
                     'idempotency_key' => 'usage:'.$usageId,
                     'payload_json' => json_encode([
                         'accepted_usage_id' => $usageId,
@@ -681,6 +673,10 @@ final class UsageAccountingEngine
                     (string) $session->state === SessionStateMachine::STATE_STALE
                     && ! $wasUncertain
                     && $anomaly === null
+                    && $statusType === 'Interim-Update'
+                    && ($deltaBytes > 0 || $deltaSeconds > 0)
+                    && (string) $voucher->status === 'ACTIVE'
+                    && ($voucher->expires_at_utc === null || $nowUtc->lessThan(Carbon::parse($voucher->expires_at_utc, 'UTC')))
                 ) {
                     $this->stateMachine->transition(
                         sessionId: (int) $session->id,
@@ -722,5 +718,50 @@ final class UsageAccountingEngine
                 'processing_status' => 'ACCEPTED',
             ];
         }, 3);
+    }
+
+    private function validIdentity(string $value, int $maxBytes): bool
+    {
+        return $value !== '' && trim($value) === $value && strlen($value) <= $maxBytes
+            && preg_match('/[\x00-\x1f\x7f]/', $value) !== 1;
+    }
+
+    private function lockRouterIdentity(object $router): bool
+    {
+        $current = DB::table('routers')->where('id', $router->id)->lockForUpdate()->first();
+
+        return $current !== null
+            && $current->nas_identifier === $router->nas_identifier
+            && $current->nas_vpn_ip === $router->nas_vpn_ip
+            && (int) $current->network_id === (int) $router->network_id
+            && (int) $current->partner_id === (int) $router->partner_id;
+    }
+
+    private function identityMismatchResult(): array
+    {
+        return [
+            'accepted' => false,
+            'deduplicated' => false,
+            'delta_bytes' => 0,
+            'anomaly_flag' => 'NAS_IDENTITY_MISMATCH',
+            'receipt_uuid' => null,
+            'processing_status' => 'REJECTED_NAS_IDENTITY_MISMATCH',
+        ];
+    }
+
+    private function duplicateResult(object $existing): array
+    {
+        // An unassociated, rejected packet must stay rejected on replay.
+        $rejected = $existing->processing_status === 'ORPHAN'
+            || in_array($existing->anomaly_flag, ['AMBIGUOUS_SESSION_ID', 'CLASS_SESSION_ID_MISMATCH'], true);
+
+        return [
+            'accepted' => ! $rejected,
+            'deduplicated' => true,
+            'delta_bytes' => 0,
+            'anomaly_flag' => $rejected ? $existing->anomaly_flag : null,
+            'receipt_uuid' => $existing->receipt_uuid ? (string) $existing->receipt_uuid : null,
+            'processing_status' => $rejected ? $existing->processing_status : 'DEDUPLICATED',
+        ];
     }
 }

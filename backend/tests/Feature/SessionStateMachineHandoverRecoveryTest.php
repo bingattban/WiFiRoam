@@ -256,6 +256,53 @@ final class SessionStateMachineHandoverRecoveryTest extends TestCase
         $this->assertSame('UNCERTAIN_RESERVATION_LOCKED', $rejectAfterTimeout['reason_code']);
     }
 
+    public function test_device_return_inventory_must_not_override_newer_activity_or_expired_grants(): void
+    {
+        $fixture = $this->createRoamingFixture();
+        $roaming = app(QuotaRoamingEngine::class);
+        $recovery = app(SessionLifecycleRecoveryService::class);
+        $auth = $roaming->authorize($fixture['router_a_nas'], $fixture['voucher_code'], $fixture['voucher_code'], 'sess-readback-fence');
+        $this->assertSame('ACCEPT', $auth['decision']);
+        $sessionId = (int) $auth['session_id'];
+
+        // An earlier complete empty inventory predates the current grant.
+        $old = $recovery->reconcileDeviceReturn($fixture['router_a_id'], [], snapshotAtUtc: now('UTC')->subMinute());
+        $this->assertSame(['confirmed_active' => 0, 'locked_uncertain' => 0], $old);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $sessionId, 'state' => 'ACTIVE']);
+
+        // Accounting newer than a read-back prevents old absence from locking quota.
+        $capture = now('UTC')->subSeconds(10);
+        DB::table('roaming_sessions')->where('id', $sessionId)->update([
+            'started_at_utc' => now('UTC')->subMinutes(2)->format('Y-m-d H:i:s.u'),
+            'last_interim_at_utc' => now('UTC')->format('Y-m-d H:i:s.u'),
+        ]);
+        $staleReadback = $recovery->reconcileDeviceReturn($fixture['router_a_id'], [], snapshotAtUtc: $capture);
+        $this->assertSame(0, $staleReadback['locked_uncertain']);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $sessionId, 'state' => 'ACTIVE']);
+
+        DB::table('vouchers')->where('id', $fixture['voucher_id'])->update([
+            'expires_at_utc' => now('UTC')->subSecond()->format('Y-m-d H:i:s.u'),
+        ]);
+        app(SessionStateMachine::class)->transition($sessionId, SessionStateMachine::STATE_STALE, 'TEST_EXPIRED');
+        $positive = $recovery->reconcileDeviceReturn($fixture['router_a_id'], ['sess-readback-fence']);
+        $this->assertSame(0, $positive['confirmed_active']);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $sessionId, 'state' => 'STALE']);
+
+        // New truthful accounting is retained but never reopens an expired grant.
+        app(UsageAccountingEngine::class)->ingest(
+            $fixture['router_a_nas'], 'sess-readback-fence', 'Interim-Update', 200, 0, 100, 0, 60,
+            (string) $auth['reply_attributes']['Class'],
+        );
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $sessionId, 'state' => 'STALE']);
+        $this->assertSame(300, (int) DB::table('voucher_quotas')->where('voucher_id', $fixture['voucher_id'])->value('confirmed_bytes_consumed'));
+
+        $absence = $recovery->reconcileDeviceReturn($fixture['router_a_id'], []);
+        $replay = $recovery->reconcileDeviceReturn($fixture['router_a_id'], []);
+        $this->assertSame(1, $absence['locked_uncertain']);
+        $this->assertSame(0, $replay['locked_uncertain']);
+        $this->assertSame(1, DB::table('quota_ledger_entries')->where('voucher_id', $fixture['voucher_id'])->where('entry_type', 'LOCK_UNCERTAIN')->count());
+    }
+
     public function test_stale_sweep_admin_disconnect_and_device_return_retain_uncertain_reservations(): void
     {
         $fixture = $this->createRoamingFixture();
@@ -331,6 +378,14 @@ final class SessionStateMachineHandoverRecoveryTest extends TestCase
         DB::table('roaming_sessions')->where('id', $session2Id)->update([
             'started_at_utc' => Carbon::now('UTC')->subMinutes(45)->format('Y-m-d H:i:s.u'),
         ]);
+
+        // A candidate that has received an Interim since selection must not be locked.
+        $this->assertFalse($roaming->markSessionUncertain(
+            $session2Id,
+            'STALE_SESSION_LOCKED_UNCERTAIN',
+            Carbon::now('UTC')->subMinutes(30)->format('Y-m-d H:i:s.u'),
+        ));
+        $this->assertSame('ACTIVE', (string) DB::table('roaming_sessions')->where('id', $session2Id)->value('state'));
 
         $exitCode = Artisan::call('wifi-roam:sweep-stale-sessions');
         $this->assertSame(0, $exitCode);

@@ -225,6 +225,7 @@ final class AuthController
                         'email' => $user->email,
                         'username' => $user->username,
                         'roles' => $user->roleSlugs(),
+                        'capabilities' => $this->portalCapabilities($user),
                         'portal_layer' => $user->portalLayer(),
                         'partner_ids' => $user->authorizedPartnerIds(),
                         'mfa_enabled' => $user->mfa_enabled,
@@ -556,6 +557,7 @@ final class AuthController
             'email' => $user->email,
             'username' => $user->username,
             'roles' => $user->roleSlugs(),
+            'capabilities' => $this->portalCapabilities($user),
             'portal_layer' => $user->portalLayer(),
             'partner_ids' => $user->authorizedPartnerIds(),
             'mfa_enabled' => $user->mfa_enabled,
@@ -579,6 +581,18 @@ final class AuthController
         );
 
         return ApiResponse::ok(['logged_out' => true], 200, $request);
+    }
+
+    /** @return array<string, bool> */
+    private function portalCapabilities(User $user): array
+    {
+        return [
+            'finance_access' => $user->canManageFinance(),
+            'settlement_payment_execute' => $user->canExecuteSettlementPayments(),
+            'monitoring_access' => $user->canReadMonitoringDiagnostics(),
+            'monitoring_metrics' => $user->canReadOperationsMetrics(),
+            'monitoring_backups' => $user->canManageBackups(),
+        ];
     }
 
     private function currentTokenId(User $user): ?int

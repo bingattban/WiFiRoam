@@ -123,6 +123,28 @@ final class Phase24Part1HealthLogsAndMetricsTest extends TestCase
         $this->assertSame('[REDACTED]', $redacted['X-Metrics-Scrape-Token']);
     }
 
+    public function test_monitor_capabilities_match_existing_server_authorization(): void
+    {
+        $roles = [
+            'super_admin' => [true, true, true],
+            'network_ops' => [true, true, true],
+            'support_agent' => [true, false, false],
+            'finance_admin' => [true, true, false],
+            'general_manager' => [false, false, false],
+            'partner_owner' => [false, false, false],
+        ];
+        foreach ($roles as $role => [$access, $metrics, $backups]) {
+            $actor = $this->createUserWithRole($role, $role.'-capability@test.local');
+            $this->actingAs($actor, 'sanctum')->getJson('/api/v1/auth/me')->assertOk()
+                ->assertJsonPath('data.capabilities.monitoring_access', $access)
+                ->assertJsonPath('data.capabilities.monitoring_metrics', $metrics)
+                ->assertJsonPath('data.capabilities.monitoring_backups', $backups);
+            $this->getJson('/api/v1/admin/sessions/stats')->assertStatus($access ? 200 : 403);
+            $this->getJson('/api/v1/admin/monitoring/metrics')->assertStatus($metrics ? 200 : 403);
+            $this->getJson('/api/v1/admin/backups/status')->assertStatus($backups ? 200 : 403);
+        }
+    }
+
     public function test_operations_metrics_alerts_backup_status_and_protected_prometheus_endpoint(): void
     {
         $admin = $this->createUserWithRole('super_admin', 'admin-metrics@test.local');

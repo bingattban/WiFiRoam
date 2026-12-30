@@ -40,6 +40,7 @@ final class BillingRoundingAggregatorService
             ->where('tariff_version_id', $tariffVersionId)
             ->where('status', '!=', 'REVERSED')
             ->selectRaw('COALESCE(SUM(billable_bytes), 0) AS prior_bytes, COALESCE(SUM(gross_amount), 0) AS prior_gross')
+            ->sharedLock()
             ->first();
 
         $priorBytes = (int) ($prior->prior_bytes ?? 0);
@@ -84,6 +85,7 @@ final class BillingRoundingAggregatorService
             ->where('tariff_version_id', $tariffVersionId)
             ->where('status', '!=', 'REVERSED')
             ->selectRaw('COALESCE(SUM(billable_seconds), 0) AS prior_seconds, COALESCE(SUM(gross_amount), 0) AS prior_gross')
+            ->sharedLock()
             ->first();
 
         $priorSeconds = (int) ($prior->prior_seconds ?? 0);
@@ -132,19 +134,22 @@ final class BillingRoundingAggregatorService
         }
 
         if ($exactCumulativeGross !== null && $voucherId !== null && $partnerId !== null && $tariffVersionId !== null) {
-            $priorFee = DB::table('partner_entitlements')
+            $priorRule = DB::table('partner_entitlements')
                 ->where('voucher_id', $voucherId)
                 ->where('partner_id', $partnerId)
                 ->where('tariff_version_id', $tariffVersionId)
                 ->where('commission_rule_version_id', (int) $commissionRule->id)
                 ->where('status', '!=', 'REVERSED')
-                ->selectRaw('COALESCE(SUM(platform_commission_amount), 0) AS prior_fee')
-                ->value('prior_fee');
+                ->selectRaw('COALESCE(SUM(platform_commission_amount), 0) AS prior_fee, COALESCE(SUM(gross_amount), 0) AS prior_rule_gross')
+                ->sharedLock()
+                ->first();
 
-            $priorFeeStr = bcadd((string) ($priorFee ?? '0.0000'), '0', 4);
-            $cumPctRaw = bcdiv(bcmul($exactCumulativeGross, (string) $commissionRule->rate_percent, 12), '100', 12);
+            $priorFeeStr = bcadd((string) ($priorRule->prior_fee ?? '0.0000'), '0', 4);
+            // The current rule applies to its own gross only, never earlier rule versions.
+            $ruleGross = bcadd((string) ($priorRule->prior_rule_gross ?? '0.0000'), $gross, 4);
+            $cumPctRaw = bcdiv(bcmul($ruleGross, (string) $commissionRule->rate_percent, 12), '100', 12);
             $cumPctRounded = $this->calculator->roundDecimal($cumPctRaw, 4, MoneyCalculatorService::ROUND_HALF_UP);
-            // ADR-010: fixed_amount is part of the cumulative target (applied AT MOST ONCE per voucher/partner/tariff, never duplicated per interim)
+            // ADR-010: fixed_amount is part of the cumulative target (applied AT MOST ONCE per voucher/partner/tariff/rule version, never duplicated per interim)
             $cumTargetFee = bcadd($cumPctRounded, (string) $commissionRule->fixed_amount, 4);
             $commission = bcsub($cumTargetFee, $priorFeeStr, 4);
             if (bccomp($commission, '0.0000', 4) < 0) {

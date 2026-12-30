@@ -37,6 +37,11 @@ import {
   fetchCustomerWalletTransactions,
   submitCustomerModificationRequest,
   submitCustomerRechargeRequest,
+  uploadCustomerRechargeEvidence,
+  deleteCustomerRechargeEvidence,
+  cancelCustomerRechargeRequest,
+  downloadRechargeEvidence,
+  type RechargeEvidenceItem,
   type CustomerCardCatalogItem,
   type CustomerDashboardResponse,
   type CustomerModificationRequestItem,
@@ -53,7 +58,14 @@ import { BRANDING_ASSETS } from '../../config/brandingAssets';
 import MetricTile from '../../components/MetricTile.vue';
 import StatusBadge from '../../components/StatusBadge.vue';
 import CustomerCheckoutDialog from './components/CustomerCheckoutDialog.vue';
-import { UiAlert, UiButton, UiInput, UiSelect, type SelectOption } from '../../components/ui';
+import {
+  UiAlert,
+  UiButton,
+  UiConfirmDialog,
+  UiInput,
+  UiSelect,
+  type SelectOption,
+} from '../../components/ui';
 import type { Locale } from '../../i18n/messages';
 import {
   compareDecimalMoney,
@@ -144,12 +156,17 @@ const rechargeAmount = ref('');
 const rechargeMethod = ref('BANK_TRANSFER');
 const rechargeReference = ref('');
 const rechargeNotes = ref('');
+const rechargeFiles = ref<File[]>([]);
+const rechargeFileInput = ref<HTMLInputElement | null>(null);
+const pendingRechargeAction = ref<{ requestId: number; evidence?: RechargeEvidenceItem } | null>(
+  null,
+);
+const customerEvidenceAccept = 'image/jpeg,image/png,image/webp,application/pdf';
 const rechargeMethodOptions = computed<SelectOption[]>(() => [
   { value: 'BANK_TRANSFER', label: t('تحويل بنكي', 'Bank Transfer') },
   { value: 'CASH', label: t('إيداع نقدي', 'Cash') },
-  { value: 'EXCHANGE_OFFICE', label: t('صرافة / مكتب تحويل', 'Exchange Office') },
-  { value: 'MOBILE_WALLET_AGENT', label: t('وكيل محفظة إلكترونية', 'Mobile Wallet Agent') },
-  { value: 'OTHER', label: t('أخرى', 'Other') },
+  { value: 'REMITTANCE', label: t('صرافة / مكتب تحويل', 'Exchange Office') },
+  { value: 'ELECTRONIC_WALLET', label: t('محفظة إلكترونية', 'Electronic Wallet') },
 ]);
 
 // Profile modification request state
@@ -477,12 +494,18 @@ async function handleSubmitRecharge() {
   error.value = null;
   notice.value = null;
   try {
-    await submitCustomerRechargeRequest(props.authToken, {
-      requested_amount: rechargeAmount.value.trim(),
-      payment_method: rechargeMethod.value,
-      payment_reference: rechargeReference.value.trim(),
-      customer_notes: rechargeNotes.value.trim() || undefined,
-    });
+    await submitCustomerRechargeRequest(
+      props.authToken,
+      {
+        requested_amount: rechargeAmount.value.trim(),
+        payment_method: rechargeMethod.value,
+        payment_reference: rechargeReference.value.trim(),
+        customer_notes: rechargeNotes.value.trim() || undefined,
+      },
+      rechargeFiles.value,
+    );
+    rechargeFiles.value = [];
+    if (rechargeFileInput.value) rechargeFileInput.value.value = '';
     rechargeAmount.value = '';
     rechargeReference.value = '';
     rechargeNotes.value = '';
@@ -493,6 +516,63 @@ async function handleSubmitRecharge() {
     await syncAll();
   } catch (err) {
     handleApiError(err, 'تعذر إرسال طلب الشحن.', 'Failed to submit recharge request.');
+  } finally {
+    busy.value = false;
+  }
+}
+
+function setRechargeFiles(event: Event) {
+  const input = event.target as HTMLInputElement;
+  rechargeFiles.value = Array.from(input.files ?? []);
+}
+async function uploadRechargeFiles(requestId: number, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const files = Array.from(input.files ?? []);
+  if (busy.value || files.length === 0) return;
+  busy.value = true;
+  error.value = null;
+  notice.value = null;
+  try {
+    await uploadCustomerRechargeEvidence(props.authToken, requestId, files);
+    notice.value = t('تم رفع إثبات الدفع.', 'Payment evidence uploaded.');
+    await syncAll();
+  } catch (err) {
+    handleApiError(err, 'تعذر رفع الإثبات.', 'Unable to upload evidence.');
+  } finally {
+    input.value = '';
+    busy.value = false;
+  }
+}
+async function downloadCustomerEvidence(requestId: number, evidence: RechargeEvidenceItem) {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = null;
+  try {
+    await downloadRechargeEvidence(props.authToken, requestId, evidence, 'customer');
+  } catch (err) {
+    handleApiError(err, 'تعذر تنزيل الإثبات.', 'Unable to download evidence.');
+  } finally {
+    busy.value = false;
+  }
+}
+async function confirmRechargeAction() {
+  const action = pendingRechargeAction.value;
+  if (!action || busy.value) return;
+  busy.value = true;
+  error.value = null;
+  notice.value = null;
+  try {
+    if (action.evidence) {
+      await deleteCustomerRechargeEvidence(props.authToken, action.requestId, action.evidence.uuid);
+      notice.value = t('تم حذف الإثبات.', 'Evidence removed.');
+    } else {
+      await cancelCustomerRechargeRequest(props.authToken, action.requestId);
+      notice.value = t('تم إلغاء الطلب.', 'Recharge request cancelled.');
+    }
+    pendingRechargeAction.value = null;
+    await syncAll();
+  } catch (err) {
+    handleApiError(err, 'تعذر تعديل طلب الشحن.', 'Unable to update recharge request.');
   } finally {
     busy.value = false;
   }
@@ -1565,6 +1645,30 @@ onMounted(() => {
             v-model="rechargeNotes"
             :label="t('ملاحظات إضافية (اختياري)', 'Additional Notes (Optional)')"
           />
+          <div class="space-y-1">
+            <label for="recharge-evidence-files" class="block text-sm font-medium text-slate-700">
+              {{ t('إثبات الدفع', 'Payment evidence') }}
+            </label>
+            <input
+              id="recharge-evidence-files"
+              ref="rechargeFileInput"
+              type="file"
+              multiple
+              :accept="customerEvidenceAccept"
+              :disabled="busy"
+              data-testid="recharge-evidence-files"
+              class="block w-full text-sm"
+              @change="setRechargeFiles"
+            />
+            <p class="text-xs text-slate-500">
+              {{
+                t(
+                  'ارفع صورة أو PDF لإثبات التحويل. يمكنك إضافة الملف للطلب المعلق لاحقاً. لا تتم إضافة الرصيد قبل اعتماد الإدارة.',
+                  'Upload an image or PDF as proof of payment. You may attach it to a pending request later. Funds are credited only after administrative approval.',
+                )
+              }}
+            </p>
+          </div>
           <UiButton
             type="submit"
             variant="primary"
@@ -1612,9 +1716,87 @@ onMounted(() => {
             <div v-if="req.review_notes" class="mt-1 text-xs text-slate-500">
               {{ t('ملاحظة المراجع:', 'Reviewer note:') }} {{ req.review_notes }}
             </div>
+            <p
+              v-if="req.evidence_required && !req.evidences?.length && req.status === 'PENDING'"
+              class="mt-2 text-xs font-medium text-amber-700"
+            >
+              {{
+                t(
+                  'يتطلب هذا الطلب إثبات دفع قبل الاعتماد.',
+                  'Evidence is required before approval.',
+                )
+              }}
+            </p>
+            <ul v-if="req.evidences?.length" class="mt-2 space-y-2">
+              <li
+                v-for="evidence in req.evidences"
+                :key="evidence.uuid"
+                class="flex flex-wrap items-center gap-2"
+              >
+                <span class="min-w-0 break-all">{{ evidence.original_filename }}</span>
+                <UiButton
+                  size="sm"
+                  variant="secondary"
+                  :disabled="busy"
+                  @click="downloadCustomerEvidence(req.id, evidence)"
+                >
+                  {{ t('تنزيل', 'Download') }}
+                </UiButton>
+                <UiButton
+                  v-if="req.status === 'PENDING' && !evidence.is_locked"
+                  size="sm"
+                  variant="danger"
+                  :disabled="busy"
+                  @click="pendingRechargeAction = { requestId: req.id, evidence }"
+                >
+                  {{ t('حذف الإثبات', 'Remove evidence') }}
+                </UiButton>
+              </li>
+            </ul>
+            <div v-if="req.status === 'PENDING'" class="mt-3 space-y-2">
+              <label :for="`recharge-add-${req.id}`" class="block text-xs font-medium">
+                {{ t('إضافة إثبات دفع', 'Add payment evidence') }}
+              </label>
+              <input
+                :id="`recharge-add-${req.id}`"
+                type="file"
+                multiple
+                :accept="customerEvidenceAccept"
+                :disabled="busy"
+                class="block w-full text-xs"
+                @change="uploadRechargeFiles(req.id, $event)"
+              />
+              <UiButton
+                variant="danger"
+                size="sm"
+                :disabled="busy"
+                @click="pendingRechargeAction = { requestId: req.id }"
+              >
+                {{ t('إلغاء الطلب', 'Cancel request') }}
+              </UiButton>
+            </div>
           </div>
         </div>
       </BaseCard>
+      <UiConfirmDialog
+        :open="pendingRechargeAction !== null"
+        :loading="busy"
+        tone="danger"
+        :error="error"
+        :title="t('تأكيد الإجراء', 'Confirm action')"
+        :message="
+          pendingRechargeAction?.evidence
+            ? t(
+                'حذف إثبات الدفع من الطلب المعلق؟',
+                'Remove this evidence from the pending request?',
+              )
+            : t('إلغاء طلب الشحن المعلق؟', 'Cancel this pending recharge request?')
+        "
+        :confirm-label="t('تأكيد', 'Confirm')"
+        :cancel-label="t('رجوع', 'Back')"
+        @confirm="confirmRechargeAction"
+        @cancel="pendingRechargeAction = null"
+      />
     </div>
 
     <!-- TAB 6: PROFILE & MODIFICATION REQUESTS -->

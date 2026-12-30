@@ -102,6 +102,102 @@ describe('OnboardingPanels', () => {
       w.unmount();
     });
 
+    it('separates approved owner provisioning from review, consumes the capability, and clears secrets', async () => {
+      const application = {
+        id: 7,
+        legal_name: 'Approved LLC',
+        network_name: 'Approved Network',
+        coverage: 'Coverage',
+        contact_name: 'Owner',
+        contact_email: 'owner@example.test',
+        terms_version_id: 1,
+        status: 'APPROVED',
+        receipt_confirmed_at: '2026-12-30',
+        consented_at: '2026-12-30',
+      };
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          response({
+            page: 1,
+            last_page: 1,
+            applications: [application],
+            can_provision_owner: true,
+          }),
+        )
+        .mockResolvedValueOnce(
+          response({
+            partners: [
+              { id: 3, status: 'ACTIVE', display_name_en: 'Approved LLC' },
+              { id: 9, status: 'SUSPENDED', display_name_en: 'Suspended Partner' },
+            ],
+          }),
+        )
+        .mockResolvedValueOnce(response({ id: 44, partner_id: 3, already_provisioned: false }))
+        .mockResolvedValueOnce(
+          response({
+            page: 1,
+            last_page: 1,
+            can_provision_owner: true,
+            applications: [
+              {
+                ...application,
+                owner_user_id: 44,
+                owner_partner_id: 3,
+                owner_provisioned_at: '2026-12-30',
+              },
+            ],
+          }),
+        );
+      vi.stubGlobal('fetch', fetchMock);
+      const wrapper = mount(OnboardingAdminPanel, { props: { authToken: 'admin', locale: 'en' } });
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() === 'Applications')!
+        .trigger('click');
+      await flushPromises();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() === 'Provision owner account')!
+        .trigger('click');
+      await flushPromises();
+      const form = wrapper.get('[data-testid="approved-owner-provisioning"]');
+      expect(form.get('select').text()).not.toContain('Suspended Partner');
+      await form.get('select').setValue('3');
+      const inputs = form.findAll('input');
+      await inputs[0]!.setValue('owner-user');
+      await inputs[1]!.setValue('Strong-Owner#2026');
+      await inputs[3]!.setValue('REVIEW-004');
+      await inputs[4]!.setValue(true);
+      await inputs[5]!.setValue('Admin-Strong#2026');
+      await inputs[6]!.setValue('123456');
+      await form.trigger('submit');
+      await flushPromises();
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/v1/admin/users',
+        expect.objectContaining({
+          method: 'POST',
+          cache: 'no-store',
+          body: JSON.stringify({
+            approved_application_id: 7,
+            partner_id: 3,
+            username: 'owner-user',
+            email: 'owner@example.test',
+            password: 'Strong-Owner#2026',
+            ownership_confirmed: true,
+            handoff_reference: 'REVIEW-004',
+            current_password: 'Admin-Strong#2026',
+            totp_code: '123456',
+            role_slug: 'partner_owner',
+          }),
+        }),
+      );
+      expect(wrapper.find('[data-testid="approved-owner-provisioning"]').exists()).toBe(false);
+      expect(wrapper.text()).toContain('Provisioned owner #44');
+      expect(wrapper.text()).not.toContain('Strong-Owner#2026');
+    });
+
     it('requires an owner reference for legal publication', async () => {
       const versions = {
         page: 1,
@@ -313,6 +409,84 @@ describe('StitchPublicIntegration', () => {
         new_username: 'legacy.name',
       });
       expect(useSessionStore(pinia).authToken).toBe('customer-token');
+    });
+
+    it.each([
+      ['ADMINISTRATION', ['general_manager'], 'admin'],
+      ['PARTNER_READ_ONLY', [], 'partner'],
+      ['CUSTOMER', ['customer_account'], 'customer'],
+    ] as const)(
+      'routes a unified login to the server assigned %s layer',
+      async (layer, roles, portal) => {
+        const pinia = createPinia();
+        const expectFinance = layer === 'ADMINISTRATION';
+        vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+          reply({
+            token: 'assigned-token',
+            user: {
+              portal_layer: layer,
+              roles,
+              partner_ids: layer === 'PARTNER_READ_ONLY' ? [101] : [],
+              capabilities: {
+                finance_access: expectFinance,
+                settlement_payment_execute: expectFinance,
+              },
+            },
+          }),
+        );
+        const wrapper = mount(PortalSignIn, {
+          props: { layer: 'CUSTOMER', locale: 'en', title: 'Customer' },
+          global: { plugins: [pinia] },
+        });
+        await wrapper.get('#portal-email').setValue('assigned.account');
+        await wrapper.get('#portal-password').setValue('Strong-Test-Passphrase');
+        await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+        await flushPromises();
+        const session = useSessionStore(pinia);
+        expect(wrapper.emitted('authenticated')).toEqual([[portal]]);
+        expect(session.userRoles).toEqual(roles);
+        expect(session.canAccessAdminPortal).toBe(layer === 'ADMINISTRATION');
+        expect(session.canAccessPartnerPortal).toBe(layer === 'PARTNER_READ_ONLY');
+        expect(session.canAccessCustomerPortal).toBe(layer === 'CUSTOMER');
+        expect(session.canExecuteSettlementPayments).toBe(expectFinance);
+        session.logout();
+        expect(session.canAccessPartnerPortal).toBe(false);
+        expect(session.canAccessFinance).toBe(false);
+      },
+    );
+
+    it('follows monitoring capabilities for support, finance, and management', () => {
+      const session = useSessionStore(createPinia());
+      session.setAuthenticatedSession('support-token', ['support_agent']);
+      expect(session.canAccessMonitor).toBe(true);
+      expect(session.canReadMonitorMetrics).toBe(false);
+      expect(session.canReadMonitorBackups).toBe(false);
+      session.setAuthenticatedSession('finance-token', ['finance_admin']);
+      expect(session.canAccessMonitor).toBe(true);
+      expect(session.canReadMonitorMetrics).toBe(true);
+      expect(session.canReadMonitorBackups).toBe(false);
+      session.setAuthenticatedSession('manager-token', ['general_manager']);
+      expect(session.canAccessMonitor).toBe(false);
+      session.setAuthenticatedSession('ops-token', ['network_ops'], null, null, 'ADMINISTRATION', {
+        finance_access: false,
+        settlement_payment_execute: false,
+        monitoring_access: true,
+        monitoring_metrics: false,
+        monitoring_backups: false,
+      });
+      expect(session.canReadMonitorMetrics).toBe(false);
+      expect(session.canReadMonitorBackups).toBe(false);
+    });
+
+    it('allows finance administrators to view finance but not execute settlements', () => {
+      const pinia = createPinia();
+      const session = useSessionStore(pinia);
+      session.setAuthenticatedSession('finance-token', ['finance_admin']);
+      expect(session.canAccessFinance).toBe(true);
+      expect(session.canExecuteSettlementPayments).toBe(false);
+      session.setAuthenticatedSession('manager-token', ['general_manager']);
+      expect(session.canAccessFinance).toBe(true);
+      expect(session.canExecuteSettlementPayments).toBe(true);
     });
 
     it('never authenticates an enrollment token before successful MFA verification', async () => {

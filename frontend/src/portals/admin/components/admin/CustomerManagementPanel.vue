@@ -9,6 +9,8 @@ import {
   fetchAdminCustomers,
   fetchAdminModificationRequests,
   fetchAdminRechargeRequests,
+  downloadRechargeEvidence,
+  type RechargeEvidenceItem,
   fundAdminCustomerWallet,
   rejectAdminRechargeRequest,
   reviewAdminModificationRequest,
@@ -79,6 +81,7 @@ const ownershipReviewConfirmed = ref(false);
 const rechargeApprovedAmounts = ref<Record<number, string>>({});
 const rechargeReviewNotes = ref<Record<number, string>>({});
 const rechargeReceiptVerified = ref<Record<number, boolean>>({});
+const rechargeFlagsAcknowledged = ref<Record<number, boolean>>({});
 const modReviewNotes = ref<Record<number, string>>({});
 const modEvidenceReferences = ref<Record<number, string>>({});
 const modReviewerPasswords = ref<Record<number, string>>({});
@@ -136,9 +139,14 @@ async function loadAll() {
         : { modification_requests: [] },
       canViewFinance.value ? fetchAdminCustomerPurchases(props.authToken) : { purchases: [] },
     ]);
+    rechargeReceiptVerified.value = {};
+    rechargeFlagsAcknowledged.value = {};
     rechargeRequests.value = rechRes.recharge_requests;
     for (const r of rechRes.recharge_requests) {
-      if (r.status === 'PENDING' && rechargeApprovedAmounts.value[r.id] === undefined) {
+      if (
+        ['PENDING', 'UNDER_REVIEW'].includes(r.status) &&
+        rechargeApprovedAmounts.value[r.id] === undefined
+      ) {
         rechargeApprovedAmounts.value[r.id] = r.requested_amount;
       }
     }
@@ -264,14 +272,36 @@ async function handleToggleStatus(
   }
 }
 
+function canApproveRecharge(req: CustomerRechargeRequestItem): boolean {
+  return (
+    (req.status === 'PENDING' || req.status === 'UNDER_REVIEW') &&
+    !!rechargeReceiptVerified.value[req.id] &&
+    (!req.evidence_required || !!req.evidences?.length) &&
+    (!req.duplicate_flag_count || !!rechargeFlagsAcknowledged.value[req.id])
+  );
+}
+
+async function downloadAdminEvidence(
+  req: CustomerRechargeRequestItem,
+  evidence: RechargeEvidenceItem,
+) {
+  if (!canViewFinance.value || busy.value) return;
+  busy.value = true;
+  error.value = null;
+  try {
+    await downloadRechargeEvidence(props.authToken, req.id, evidence, 'admin');
+  } catch (err) {
+    error.value =
+      err instanceof ApiRequestError
+        ? err.message
+        : t('تعذر تنزيل الإثبات.', 'Unable to download evidence.');
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function handleApproveRecharge(req: CustomerRechargeRequestItem) {
-  if (
-    !canFundWallets.value ||
-    !props.authToken ||
-    busy.value ||
-    !rechargeReceiptVerified.value[req.id]
-  )
-    return;
+  if (!canFundWallets.value || !props.authToken || busy.value || !canApproveRecharge(req)) return;
   busy.value = true;
   error.value = null;
   notice.value = null;
@@ -283,6 +313,7 @@ async function handleApproveRecharge(req: CustomerRechargeRequestItem) {
       review_notes: notes || undefined,
       idempotency_key: makeKey(`approve-rech-${req.id}`),
       receipt_verified: true,
+      ...(req.duplicate_flag_count ? { acknowledge_suspicious_flags: true } : {}),
     });
     notice.value = t(
       'تم اعتماد طلب الشحن وإضافة الرصيد للمحفظة.',
@@ -829,8 +860,36 @@ onMounted(() => {
             <div v-if="req.review_notes && req.status !== 'PENDING'" class="text-xs text-slate-500">
               {{ req.review_notes }}
             </div>
+            <p
+              v-if="req.evidence_required && !req.evidences?.length"
+              class="text-xs text-amber-700"
+            >
+              {{ t('إثبات الدفع المطلوب غير مرفق.', 'Required payment evidence is missing.') }}
+            </p>
+            <ul v-if="req.evidences?.length" class="space-y-2">
+              <li
+                v-for="evidence in req.evidences"
+                :key="evidence.uuid"
+                class="flex flex-wrap items-center gap-2"
+              >
+                <span class="break-all">{{ evidence.original_filename }}</span>
+                <span class="text-xs">{{ evidence.malware_scan_status }}</span>
+                <span v-if="evidence.rescan_clean_at_utc" class="text-xs text-slate-600">
+                  {{ t('أعيد فحص الإثبات', 'Evidence rescanned') }} —
+                  {{ evidence.rescan_clean_at_utc }} UTC
+                </span>
+                <UiButton
+                  variant="secondary"
+                  size="sm"
+                  :disabled="busy"
+                  @click="downloadAdminEvidence(req, evidence)"
+                >
+                  {{ t('تنزيل الإثبات', 'Download evidence') }}
+                </UiButton>
+              </li>
+            </ul>
             <div
-              v-if="req.status === 'PENDING' && canFundWallets"
+              v-if="(req.status === 'PENDING' || req.status === 'UNDER_REVIEW') && canFundWallets"
               class="flex flex-wrap items-end gap-2"
             >
               <input
@@ -858,10 +917,27 @@ onMounted(() => {
                 />
                 {{ t('أقر باستلام المبلغ فعلياً', 'I confirm actual receipt of funds') }}
               </label>
+              <label
+                v-if="req.duplicate_flag_count"
+                class="flex flex-wrap items-center gap-2 text-xs text-amber-800"
+              >
+                <input
+                  v-model="rechargeFlagsAcknowledged[req.id]"
+                  type="checkbox"
+                  :data-testid="`recharge-flags-ack-${req.id}`"
+                />
+                {{
+                  t(
+                    'تمت مراجعة تنبيهات إثبات الدفع المكرر',
+                    'I reviewed the duplicate payment evidence warnings',
+                  )
+                }}
+                ({{ req.duplicate_flag_count }})
+              </label>
               <UiButton
                 variant="primary"
                 size="sm"
-                :disabled="busy || !rechargeReceiptVerified[req.id]"
+                :disabled="busy || !canApproveRecharge(req)"
                 :data-testid="`approve-recharge-${req.id}`"
                 @click="handleApproveRecharge(req)"
               >

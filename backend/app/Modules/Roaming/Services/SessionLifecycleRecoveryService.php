@@ -88,7 +88,7 @@ final class SessionLifecycleRecoveryService
         $lockedUncertain = 0;
 
         // 1. Transition ACTIVE sessions past stale threshold or voucher expiry to STALE
-        $activeCandidates = DB::table('roaming_sessions')
+        DB::table('roaming_sessions')
             ->join('vouchers', 'roaming_sessions.voucher_id', '=', 'vouchers.id')
             ->where('roaming_sessions.state', SessionStateMachine::STATE_ACTIVE)
             ->where(function ($query) use ($staleCutoff, $nowUtc): void {
@@ -99,43 +99,50 @@ final class SessionLifecycleRecoveryService
                             ->where('vouchers.expires_at_utc', '<=', $nowUtc->format('Y-m-d H:i:s.u'));
                     });
             })
-            ->select(
-                'roaming_sessions.id',
-                'roaming_sessions.last_interim_at_utc',
-                'roaming_sessions.started_at_utc',
-                'vouchers.expires_at_utc',
-            )
-            ->get();
+            ->select('roaming_sessions.id', 'roaming_sessions.voucher_id')
+            ->chunkById(200, function ($candidates) use ($nowUtc, $staleCutoff, &$markedStale): void {
+                foreach ($candidates as $candidate) {
+                    $changed = DB::transaction(function () use ($candidate, $nowUtc, $staleCutoff): bool {
+                        // Recheck eligibility under locks; an Interim or extension may have won the race.
+                        $voucher = DB::table('vouchers')->where('id', $candidate->voucher_id)->lockForUpdate()->first();
+                        $fresh = DB::table('roaming_sessions')->where('id', $candidate->id)->lockForUpdate()->first();
+                        if (! $voucher || ! $fresh || (string) $fresh->state !== SessionStateMachine::STATE_ACTIVE) {
+                            return false;
+                        }
+                        $isExpired = $voucher->expires_at_utc !== null
+                            && $nowUtc->greaterThanOrEqualTo(Carbon::parse($voucher->expires_at_utc, 'UTC'));
+                        $lastActivity = $fresh->last_interim_at_utc ?? $fresh->started_at_utc;
+                        if (! $isExpired && Carbon::parse($lastActivity, 'UTC')->greaterThan(Carbon::parse($staleCutoff, 'UTC'))) {
+                            return false;
+                        }
 
-        foreach ($activeCandidates as $candidate) {
-            $isExpired = $candidate->expires_at_utc !== null
-                && $nowUtc->greaterThanOrEqualTo(Carbon::parse($candidate->expires_at_utc, 'UTC'));
-            $reason = $isExpired ? 'SESSION_EXPIRED_UNCONFIRMED' : 'STALE_INTERIM_TIMEOUT';
+                        $this->stateMachine->transition(
+                            sessionId: (int) $fresh->id,
+                            toState: SessionStateMachine::STATE_STALE,
+                            reasonCode: $isExpired ? 'SESSION_EXPIRED_UNCONFIRMED' : 'STALE_INTERIM_TIMEOUT',
+                            evidence: ['last_activity_utc' => $lastActivity],
+                        );
 
-            DB::transaction(function () use ($candidate, $reason): void {
-                $fresh = DB::table('roaming_sessions')->where('id', $candidate->id)->lockForUpdate()->first();
-                if ($fresh && (string) $fresh->state === SessionStateMachine::STATE_ACTIVE) {
-                    $this->stateMachine->transition(
-                        sessionId: (int) $candidate->id,
-                        toState: SessionStateMachine::STATE_STALE,
-                        reasonCode: $reason,
-                        evidence: ['last_activity_utc' => $candidate->last_interim_at_utc ?? $candidate->started_at_utc],
-                    );
+                        return true;
+                    }, 3);
+                    if ($changed) {
+                        $markedStale++;
+                    }
                 }
-            }, 3);
-            $markedStale++;
-        }
+            }, 'roaming_sessions.id', 'id');
 
-        // 2. Escalate STALE or DISCONNECT_REQUESTED sessions past uncertain cutoff to UNCERTAIN (locks quota conservatively)
-        $uncertainCandidates = DB::table('roaming_sessions')
+        // 2. Escalate prolonged STALE/disconnecting sessions; recheck under canonical locks.
+        DB::table('roaming_sessions')
             ->whereIn('state', [SessionStateMachine::STATE_STALE, SessionStateMachine::STATE_DISCONNECT_REQUESTED])
             ->whereRaw('COALESCE(last_interim_at_utc, started_at_utc) <= ?', [$uncertainCutoff])
-            ->pluck('id');
-
-        foreach ($uncertainCandidates as $sessionId) {
-            $this->roaming->markSessionUncertain((int) $sessionId, 'STALE_SESSION_LOCKED_UNCERTAIN');
-            $lockedUncertain++;
-        }
+            ->select('id')
+            ->chunkById(200, function ($sessions) use ($uncertainCutoff, &$lockedUncertain): void {
+                foreach ($sessions as $session) {
+                    if ($this->roaming->markSessionUncertain((int) $session->id, 'STALE_SESSION_LOCKED_UNCERTAIN', $uncertainCutoff)) {
+                        $lockedUncertain++;
+                    }
+                }
+            });
 
         return [
             'marked_stale' => $markedStale,
@@ -144,8 +151,9 @@ final class SessionLifecycleRecoveryService
     }
 
     /**
-     * Reconcile router state upon device return after connectivity loss or reboot (Phase 13.6, A22).
-     * Compares actual active sessions on the router instead of assuming old grants ended cleanly.
+     * Reconcile a trusted, complete inventory of active sessions captured on the router.
+     * Read-back absence is not final usage evidence: retain the unused quota as UNCERTAIN.
+     * Callers performing real remote I/O must supply its capture timestamp, not completion time.
      *
      * @param  list<string>  $reportedActiveAcctSessionIds
      * @return array{confirmed_active: int, locked_uncertain: int}
@@ -154,42 +162,101 @@ final class SessionLifecycleRecoveryService
         int $routerId,
         array $reportedActiveAcctSessionIds,
         ?int $actorUserId = null,
+        ?Carbon $snapshotAtUtc = null,
     ): array {
+        foreach ($reportedActiveAcctSessionIds as $id) {
+            if (! is_string($id) || $id === '' || trim($id) !== $id || strlen($id) > 96
+                || preg_match('/[\x00-\x1f\x7f]/', $id) === 1) {
+                throw new DomainException('Invalid session identity in router inventory.');
+            }
+        }
+        $snapshotAtUtc = ($snapshotAtUtc ?? Carbon::now('UTC'))->copy()->utc();
+        if ($snapshotAtUtc->greaterThan(Carbon::now('UTC'))) {
+            throw new DomainException('Router inventory capture time cannot be in the future.');
+        }
+        $cutoff = $snapshotAtUtc->format('Y-m-d H:i:s.u');
         $reportedLookup = array_flip($reportedActiveAcctSessionIds);
-        $openSessions = DB::table('roaming_sessions')
-            ->where('router_id', $routerId)
-            ->whereIn('state', [
-                SessionStateMachine::STATE_ACTIVE,
-                SessionStateMachine::STATE_DISCONNECT_REQUESTED,
-                SessionStateMachine::STATE_STALE,
-            ])
-            ->get();
-
+        $states = [
+            SessionStateMachine::STATE_ACTIVE,
+            SessionStateMachine::STATE_DISCONNECT_REQUESTED,
+            SessionStateMachine::STATE_STALE,
+        ];
         $confirmedActive = 0;
         $lockedUncertain = 0;
 
-        foreach ($openSessions as $session) {
-            $acctId = (string) $session->acct_session_id;
+        DB::table('roaming_sessions')
+            ->where('router_id', $routerId)
+            ->whereIn('state', $states)
+            ->where('started_at_utc', '<=', $cutoff)
+            ->select('id', 'voucher_id', 'reservation_id')
+            ->chunkById(200, function ($sessions) use ($routerId, $states, $snapshotAtUtc, $cutoff, $reportedLookup, $actorUserId, &$confirmedActive, &$lockedUncertain): void {
+                foreach ($sessions as $candidate) {
+                    $outcome = DB::transaction(function () use ($candidate, $routerId, $states, $snapshotAtUtc, $cutoff, $reportedLookup, $actorUserId): ?string {
+                        $voucher = DB::table('vouchers')->where('id', $candidate->voucher_id)->lockForUpdate()->first();
+                        DB::table('voucher_quotas')->where('voucher_id', $candidate->voucher_id)->lockForUpdate()->first();
+                        $reservation = DB::table('quota_reservations')->where('id', $candidate->reservation_id)->lockForUpdate()->first();
+                        $session = DB::table('roaming_sessions')->where('id', $candidate->id)->lockForUpdate()->first();
 
-            if (array_key_exists($acctId, $reportedLookup)) {
-                if ((string) $session->state === SessionStateMachine::STATE_STALE) {
-                    DB::transaction(function () use ($session, $actorUserId): void {
-                        $this->stateMachine->transition(
-                            sessionId: (int) $session->id,
-                            toState: SessionStateMachine::STATE_ACTIVE,
-                            reasonCode: 'DEVICE_RETURN_CONFIRMED_ACTIVE',
-                            evidence: ['router_id' => (int) $session->router_id, 'acct_session_id' => (string) $session->acct_session_id],
-                            actorUserId: $actorUserId,
-                        );
+                        if (! $voucher || ! $reservation || ! $session
+                            || (int) $session->router_id !== $routerId
+                            || ! in_array((string) $session->state, $states, true)
+                            || Carbon::parse($session->started_at_utc, 'UTC')->greaterThan($snapshotAtUtc)
+                            || Carbon::parse($session->last_interim_at_utc ?? $session->started_at_utc, 'UTC')->greaterThan($snapshotAtUtc)) {
+                            return null;
+                        }
+
+                        // A stale inventory cannot supersede a state transition
+                        // or accounting observation recorded after its capture.
+                        $latest = DB::table('session_state_transitions')->where('roaming_session_id', $session->id)
+                            ->orderByDesc('id')->lockForUpdate()->first(['transitioned_at_utc']);
+                        if ($latest && Carbon::parse($latest->transitioned_at_utc, 'UTC')->greaterThan($snapshotAtUtc)) {
+                            return null;
+                        }
+
+                        $evidence = [
+                            'router_id' => $routerId,
+                            'acct_session_id' => (string) $session->acct_session_id,
+                            'snapshot_at_utc' => $cutoff,
+                        ];
+
+                        if (array_key_exists((string) $session->acct_session_id, $reportedLookup)) {
+                            // Positive read-back does not cancel a pending disconnect,
+                            // resurrect an expired voucher, or unlock an uncertain grant.
+                            $unexpired = (string) $voucher->status === 'ACTIVE'
+                                && ($voucher->expires_at_utc === null
+                                    || Carbon::now('UTC')->lessThan(Carbon::parse($voucher->expires_at_utc, 'UTC')));
+                            if (! $unexpired || (string) $reservation->state !== 'ACTIVE') {
+                                return null;
+                            }
+                            if ((string) $session->state === SessionStateMachine::STATE_STALE) {
+                                $this->stateMachine->transition(
+                                    sessionId: (int) $session->id,
+                                    toState: SessionStateMachine::STATE_ACTIVE,
+                                    reasonCode: 'DEVICE_RETURN_CONFIRMED_ACTIVE',
+                                    evidence: $evidence,
+                                    actorUserId: $actorUserId,
+                                );
+
+                                return 'CONFIRMED_ACTIVE';
+                            }
+
+                            return (string) $session->state === SessionStateMachine::STATE_ACTIVE ? 'CONFIRMED_ACTIVE' : null;
+                        }
+
+                        return $this->roaming->markSessionUncertain(
+                            (int) $session->id,
+                            'DEVICE_RETURN_MISSING_SESSION',
+                            extraEvidence: $evidence,
+                        ) ? 'LOCKED_UNCERTAIN' : null;
                     }, 3);
+
+                    if ($outcome === 'CONFIRMED_ACTIVE') {
+                        $confirmedActive++;
+                    } elseif ($outcome === 'LOCKED_UNCERTAIN') {
+                        $lockedUncertain++;
+                    }
                 }
-                $confirmedActive++;
-            } else {
-                // Session is missing on returned device: retain uncertain reservation instead of releasing quota
-                $this->roaming->markSessionUncertain((int) $session->id, 'DEVICE_RETURN_MISSING_SESSION');
-                $lockedUncertain++;
-            }
-        }
+            });
 
         return [
             'confirmed_active' => $confirmedActive,

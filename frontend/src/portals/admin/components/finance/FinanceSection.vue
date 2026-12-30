@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import ConsumptionAccountingDashboard from './ConsumptionAccountingDashboard.vue';
+import PlatformCommissionRules from './PlatformCommissionRules.vue';
+import TariffPublication from './TariffPublication.vue';
+import SettlementOperationsPanel from './SettlementOperationsPanel.vue';
 import { computed, ref, watch } from 'vue';
 import {
   BookOpenCheck,
@@ -45,11 +48,13 @@ const props = withDefaults(
   defineProps<{
     authToken?: string;
     canAccessFinance?: boolean;
+    canExecuteSettlementPayments?: boolean;
     locale?: 'ar' | 'en';
   }>(),
   {
     authToken: undefined,
     canAccessFinance: true,
+    canExecuteSettlementPayments: false,
     locale: 'en',
   },
 );
@@ -91,6 +96,7 @@ const selectedStatementId = computed(() => {
 });
 const paymentAllowed = computed(() => {
   if (
+    !props.canExecuteSettlementPayments ||
     !payable.value ||
     payable.value.statement_id !== selectedStatementId.value ||
     payable.value.statement_is_stale ||
@@ -237,8 +243,36 @@ const journalColumns = computed<TableColumn[]>(() => [
 const tariffColumns = computed<TableColumn[]>(() => [
   { key: 'version_number', label: localize('الإصدار', 'Version'), numeric: true },
   { key: 'rate_per_gb', label: localize('السعر لكل GB', 'Rate / GB'), numeric: true },
+  { key: 'network_id', label: localize('رقم الشبكة', 'Network ID'), numeric: true },
+  {
+    key: 'partner_id',
+    label: localize('رقم الشريك', 'Partner ID'),
+    numeric: true,
+    hideOnMobile: true,
+  },
+  {
+    key: 'package_id',
+    label: localize('رقم الباقة', 'Package ID'),
+    numeric: true,
+    hideOnMobile: true,
+  },
   { key: 'approval_status', label: localize('حالة الاعتماد', 'Approval status'), align: 'end' },
 ]);
+
+async function reloadTariffs() {
+  const token = props.authToken;
+  if (!token || !props.canAccessFinance) return;
+  try {
+    const rows = await fetchFinanceTariffs(token);
+    if (token === props.authToken) tariffs.value = rows;
+  } catch {
+    if (token === props.authToken)
+      error.value = localize(
+        'تم نشر التعرفة، لكن تعذر تحديث القائمة. استخدم زر التحديث.',
+        'Tariff published, but the list could not be refreshed. Use Refresh.',
+      );
+  }
+}
 
 async function loadFinanceData(token: string) {
   const [accts, tb, jEntries, tfs] = await Promise.all([
@@ -330,6 +364,10 @@ function preparePayment() {
 async function executeConfirmedAction() {
   if (busy.value || !props.authToken || !props.canAccessFinance || !pendingAction.value) return;
   const action = pendingAction.value;
+  if (action.type === 'payment' && !props.canExecuteSettlementPayments) {
+    pendingAction.value = null;
+    return;
+  }
   const token = props.authToken;
   busy.value = true;
   error.value = null;
@@ -721,7 +759,39 @@ async function verifyArchiveChecksum() {
               }}:
               {{ formatMoney(payable.unallocated_legacy_paid_amount, payable.currency_code) }}
             </p>
-            <UiForm data-testid="finance-payment-form" class="mt-3" @submit="preparePayment">
+            <div v-if="payable && !canExecuteSettlementPayments" class="space-y-2">
+              <h4 class="text-sm font-semibold">
+                {{ localize('توزيع المستحقات حسب الشبكة', 'Payable by network') }}
+              </h4>
+              <div
+                v-for="network in payable.network_allocations"
+                :key="network.network_id"
+                class="rounded-lg border p-3"
+              >
+                <p class="font-semibold">
+                  {{ network.network_name }} (<bdi>{{ network.network_code }}</bdi
+                  >)
+                </p>
+                <p>
+                  {{ localize('المسدد الموثق', 'Allocated paid') }}:
+                  {{ formatMoney(network.allocated_paid_amount, network.currency_code) }}
+                </p>
+                <p>
+                  {{ localize('المتبقي', 'Remaining') }}:
+                  {{
+                    network.remaining_payable_balance === null
+                      ? localize('تحتاج مراجعة', 'Review required')
+                      : formatMoney(network.remaining_payable_balance, network.currency_code)
+                  }}
+                </p>
+              </div>
+            </div>
+            <UiForm
+              v-if="canExecuteSettlementPayments"
+              data-testid="finance-payment-form"
+              class="mt-3"
+              @submit="preparePayment"
+            >
               <div
                 v-if="payable"
                 data-testid="finance-network-allocations"
@@ -857,6 +927,14 @@ async function verifyArchiveChecksum() {
               </UiButton>
             </UiForm>
           </div>
+          <SettlementOperationsPanel
+            v-if="authToken && canAccessFinance"
+            :auth-token="authToken"
+            :locale="locale"
+            :can-execute-settlement-payments="canExecuteSettlementPayments"
+            @statement-selected="statementIdInput = String($event)"
+            @changed="inspectPayable"
+          />
         </section>
 
         <div class="min-w-0 space-y-4">
@@ -880,6 +958,17 @@ async function verifyArchiveChecksum() {
                 />
               </template>
             </UiTable>
+            <TariffPublication
+              v-if="authToken && canAccessFinance"
+              :auth-token="authToken"
+              :locale="locale"
+              @published="reloadTariffs"
+            />
+            <PlatformCommissionRules
+              v-if="authToken && canAccessFinance"
+              :auth-token="authToken"
+              :locale="locale"
+            />
           </section>
 
           <section id="finance-archives" class="finance-anchor finance-panel min-w-0">

@@ -77,6 +77,28 @@ final class DiscoveryAndAsyncExportsController extends Controller
         return ApiResponse::ok($result, $result['deduplicated'] ? 200 : 202, $request);
     }
 
+    public function issueExportDownloadTicket(Request $request, string $jobUuid): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        try {
+            $ticket = $this->scheduler->issueDownloadTicket($user, $jobUuid);
+        } catch (AuthorizationException $e) {
+            return ApiResponse::error('FORBIDDEN_CROSS_TENANT', $e->getMessage(), 403, [], $request);
+        } catch (InvalidArgumentException $e) {
+            return ApiResponse::error('EXPORT_NOT_READY', $e->getMessage(), 422, [], $request);
+        } catch (\RuntimeException $e) {
+            if ($e->getMessage() === 'EXPORT_LINK_EXPIRED') {
+                return ApiResponse::error('EXPORT_LINK_EXPIRED', 'Export download period has expired.', 410, [], $request);
+            }
+            throw $e;
+        }
+
+        return ApiResponse::ok($ticket, 200, $request)
+            ->header('Cache-Control', 'no-store, private')
+            ->header('Referrer-Policy', 'no-referrer');
+    }
+
     public function showExportJobStatus(Request $request, string $jobUuid): JsonResponse
     {
         /** @var User $user */

@@ -34,6 +34,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'observed_discovery.files.*.content',
             'observed_live_html',
             'original_login_html',
+            // RADIUS session attributes are opaque wire identifiers.
+            // Do not normalize a malformed identity into a different valid grant.
+            'nas_id',
+            'acct_session_id',
+            'calling_station_id',
+            'class_token',
         ]);
         $middleware->convertEmptyStringsToNull(except: [
             static fn (Request $request): bool => $request->is('api/v1/admin/login-pages/profiles/qualify'),

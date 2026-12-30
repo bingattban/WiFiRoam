@@ -161,8 +161,14 @@ final class RadiusDisconnectAdapter
 
         $stdinLines = [];
         foreach ($packet['attributes'] as $attr => $val) {
-            $safeVal = str_replace(["\r", "\n", '"', '\\'], '', (string) $val);
-            $stdinLines[] = sprintf('%s = "%s"', $attr, $safeVal);
+            // Do not silently strip bytes from a wire session identifier:
+            // a mutated target could disconnect a different authenticated user.
+            if (! preg_match('/^[A-Za-z0-9-]+$/D', $attr) || ! is_string($val)
+                || preg_match('/[\x00-\x1f\x7f]/', $val) === 1
+                || str_contains($val, '"') || str_contains($val, chr(92))) {
+                throw new DomainException('Invalid Disconnect-Request attribute.');
+            }
+            $stdinLines[] = sprintf('%s = "%s"', $attr, $val);
         }
         $stdinPayload = implode("\n", $stdinLines)."\n";
 

@@ -6,6 +6,7 @@ namespace App\Modules\Billing\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Billing\Services\BillingAnomalyHoldService;
 use App\Modules\Billing\Services\BillingQueryService;
 use App\Modules\Billing\Services\BillingReconciliationService;
@@ -27,6 +28,7 @@ final class BillingController extends Controller
         private readonly BillingQueryService $queries,
         private readonly BillingReconciliationService $reconciliation,
         private readonly BillingAnomalyHoldService $anomalyHolds,
+        private readonly AuditLogger $audit,
     ) {}
 
     public function adminTariffs(Request $request): JsonResponse
@@ -38,6 +40,7 @@ final class BillingController extends Controller
         $tariffs = $this->queries->listTariffVersions(
             partnerId: $request->query('partner_id') !== null ? (int) $request->query('partner_id') : null,
             packageId: $request->query('package_id') !== null ? (int) $request->query('package_id') : null,
+            networkId: $request->query('network_id') !== null ? (int) $request->query('network_id') : null,
         );
 
         return ApiResponse::ok(['tariffs' => $tariffs], 200, $request);
@@ -52,11 +55,12 @@ final class BillingController extends Controller
         /** @var User $user */
         $user = $request->user();
         $validated = $request->validate([
-            'partner_id' => ['nullable', 'integer', 'min:1'],
-            'package_id' => ['nullable', 'integer', 'min:1'],
-            'pricing_basis' => ['nullable', 'string', 'max:32'],
-            'rate_per_gb' => ['required', 'numeric'],
-            'rate_per_hour' => ['nullable', 'numeric'],
+            'partner_id' => ['nullable', 'integer', 'min:1', 'exists:partners,id'],
+            'package_id' => ['nullable', 'integer', 'min:1', 'exists:packages,id'],
+            'network_id' => ['nullable', 'integer', 'min:1', 'exists:networks,id'],
+            'pricing_basis' => ['nullable', 'string', 'in:PER_GB,TIME_ONLY_APPROVED'],
+            'rate_per_gb' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/D'],
+            'rate_per_hour' => ['nullable', 'regex:/^\d{1,14}(\.\d{1,4})?$/D'],
             'currency_code' => ['required', 'string', 'size:3'],
             'effective_from_utc' => ['required', 'date'],
             'approval_status' => ['nullable', 'in:DRAFT,APPROVED'],
@@ -68,17 +72,104 @@ final class BillingController extends Controller
                 packageId: isset($validated['package_id']) ? (int) $validated['package_id'] : null,
                 ratePerGb: (string) $validated['rate_per_gb'],
                 currencyCode: (string) $validated['currency_code'],
-                effectiveFromUtc: Carbon::parse((string) $validated['effective_from_utc'], 'UTC'),
+                effectiveFromUtc: Carbon::parse((string) $validated['effective_from_utc'], 'UTC')->setTimezone('UTC'),
                 approvedByUserId: (int) $user->id,
                 pricingBasis: (string) ($validated['pricing_basis'] ?? TariffManagerService::BASIS_PER_GB),
                 ratePerHour: isset($validated['rate_per_hour']) ? (string) $validated['rate_per_hour'] : null,
                 approvalStatus: (string) ($validated['approval_status'] ?? 'APPROVED'),
+                networkId: isset($validated['network_id']) ? (int) $validated['network_id'] : null,
             );
         } catch (DomainException $e) {
             return ApiResponse::error('TARIFF_PUBLISH_REJECTED', $e->getMessage(), 422, [], $request);
         }
 
         return ApiResponse::ok(['tariff_version_id' => $tariffId], 201, $request);
+    }
+
+    public function adminCommissionRules(Request $request): JsonResponse
+    {
+        if ($denied = $this->denyUnlessFinanceAuthorized($request)) {
+            return $denied;
+        }
+        $rules = DB::table('commission_rule_versions')->where('scope_type', 'PLATFORM_FEE')
+            ->whereNull('agent_id')->orderByDesc('effective_from_utc')->orderByDesc('id')
+            ->paginate(50, ['*']);
+
+        return ApiResponse::ok(['rules' => $rules], 200, $request);
+    }
+
+    public function publishCommissionRule(Request $request): JsonResponse
+    {
+        if ($denied = $this->denyUnlessFinanceAuthorized($request)) {
+            return $denied;
+        }
+        $input = $request->validate([
+            'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
+            'network_id' => ['nullable', 'integer', 'exists:networks,id'],
+            'package_id' => ['nullable', 'integer', 'exists:packages,id'],
+            'rate_percent' => ['required', 'regex:/^\d{1,3}(\.\d{1,4})?$/D', 'numeric', 'between:0,100'],
+            'fixed_amount' => ['required', 'regex:/^\d{1,14}(\.\d{1,4})?$/D'],
+            'currency_code' => ['required', 'string', 'size:3'],
+            'effective_from_utc' => ['required', 'date'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+        /** @var User $user */
+        $user = $request->user();
+        $effective = Carbon::parse((string) $input['effective_from_utc'], 'UTC')->setTimezone('UTC');
+        if ($effective->lessThan(now('UTC'))) {
+            return ApiResponse::error('COMMISSION_PUBLISH_REJECTED', 'Publication cannot rewrite historical effective rules.', 422, [], $request);
+        }
+
+        try {
+            $id = DB::transaction(function () use ($input, $effective, $user, $request): int {
+                $id = $this->tariffs->publishPlatformCommissionRule(
+                    ratePercent: (string) $input['rate_percent'],
+                    fixedAmount: (string) $input['fixed_amount'],
+                    currencyCode: (string) $input['currency_code'],
+                    effectiveFromUtc: $effective,
+                    partnerId: isset($input['partner_id']) ? (int) $input['partner_id'] : null,
+                    packageId: isset($input['package_id']) ? (int) $input['package_id'] : null,
+                    networkId: isset($input['network_id']) ? (int) $input['network_id'] : null,
+                );
+                $this->audit->record(
+                    action: 'billing.platform_commission_published',
+                    actorUserId: (int) $user->id,
+                    partnerId: isset($input['partner_id']) ? (int) $input['partner_id'] : null,
+                    targetType: 'commission_rule_version',
+                    targetId: (string) $id,
+                    metadata: ['reason' => $input['reason'], 'approved_rule' => $input],
+                    request: $request,
+                );
+
+                return $id;
+            }, 3);
+        } catch (DomainException $e) {
+            return ApiResponse::error('COMMISSION_PUBLISH_REJECTED', $e->getMessage(), 422, [], $request);
+        }
+
+        return ApiResponse::ok(['commission_rule_version_id' => $id], 201, $request);
+    }
+
+    public function previewEffectiveBillingRules(Request $request): JsonResponse
+    {
+        if ($denied = $this->denyUnlessFinanceAuthorized($request)) {
+            return $denied;
+        }
+        $input = $request->validate([
+            'partner_id' => ['required', 'integer', 'exists:partners,id'],
+            'network_id' => ['required', 'integer', 'exists:networks,id'],
+            'package_id' => ['required', 'integer', 'exists:packages,id'],
+            'observed_at_utc' => ['required', 'date'],
+        ]);
+        $at = Carbon::parse((string) $input['observed_at_utc'], 'UTC')->setTimezone('UTC');
+        try {
+            $tariff = $this->tariffs->resolveApprovedTariffAt($at, (int) $input['partner_id'], (int) $input['package_id'], (int) $input['network_id']);
+            $commission = $tariff === null ? null : $this->tariffs->resolvePlatformCommissionAt($at, (string) $tariff->currency_code, (int) $input['partner_id'], (int) $input['package_id'], (int) $input['network_id']);
+        } catch (DomainException $e) {
+            return ApiResponse::error('BILLING_RULE_PREVIEW_REJECTED', $e->getMessage(), 422, [], $request);
+        }
+
+        return ApiResponse::ok(['tariff' => $tariff, 'commission_rule' => $commission], 200, $request);
     }
 
     public function adminReconciliation(Request $request): JsonResponse

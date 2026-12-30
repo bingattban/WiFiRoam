@@ -126,6 +126,17 @@ final class BillingPostingReconciliationAndViewsTest extends TestCase
             ->assertStatus(403);
         $this->actingAs($ownerA, 'sanctum')->getJson('/api/v1/admin/billing/reconciliation')->assertStatus(403);
 
+        // Reject numeric exponent syntax and out-of-scale money before BCMath/SQL.
+        foreach (['1e3', '100.00001', '100000000000000.0000'] as $invalidRate) {
+            $this->actingAs($financeAdmin, 'sanctum')
+                ->postJson('/api/v1/admin/billing/tariffs', [
+                    'partner_id' => $partnerA,
+                    'rate_per_gb' => $invalidRate,
+                    'currency_code' => 'YER',
+                    'effective_from_utc' => '2026-01-01 00:00:00',
+                ])->assertUnprocessable();
+        }
+
         // Finance Admin publishes tariffs for A (100 YER/GB) and B (200 YER/GB)
         $this->actingAs($financeAdmin, 'sanctum')
             ->postJson('/api/v1/admin/billing/tariffs', [

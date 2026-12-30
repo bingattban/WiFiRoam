@@ -122,4 +122,78 @@ final class BillingTariffsRatingAndRoundingTest extends TestCase
         $feeAccountId = (int) DB::table('ledger_accounts')->where('code', 'REVENUE:PLATFORM_FEE:YER')->value('id');
         $this->assertSame('16.0000', $ledger->accountBalance($feeAccountId));
     }
+
+    public function test_network_tariffs_resolve_exact_scope_and_preserve_fallback_history(): void
+    {
+        $tariffs = app(TariffManagerService::class);
+        $partner = SyntheticRoamingFixtures::createPartner('RATE-NET');
+        $otherPartner = SyntheticRoamingFixtures::createPartner('RATE-OTHER');
+        $a = SyntheticRoamingFixtures::createNetwork($partner, 'RATE-NET-A');
+        $b = SyntheticRoamingFixtures::createNetwork($partner, 'RATE-NET-B');
+        $now = Carbon::now('UTC');
+        $shared = $tariffs->publishTariffVersion(null, null, '100.0000', 'YER', $now->copy()->subDay(), null);
+        $aId = $tariffs->publishTariffVersion($partner, null, '110.0000', 'YER', $now->copy()->subHour(), null, networkId: $a);
+        $bId = $tariffs->publishTariffVersion($partner, null, '120.0000', 'YER', $now->copy()->subHour(), null, networkId: $b);
+        $aFutureId = $tariffs->publishTariffVersion($partner, null, '130.0000', 'YER', $now->copy()->addHour(), null, networkId: $a);
+        $this->assertSame($aId, (int) $tariffs->resolveApprovedTariffAt($now, $partner, 1, $a)->id);
+        $this->assertSame($bId, (int) $tariffs->resolveApprovedTariffAt($now, $partner, 1, $b)->id);
+        $this->assertSame($shared, (int) $tariffs->resolveApprovedTariffAt($now->copy()->subHours(2), $partner, 1, $a)->id);
+        $this->assertSame($aFutureId, (int) $tariffs->resolveApprovedTariffAt($now->copy()->addHours(2), $partner, 1, $a)->id);
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('NETWORK_SCOPE_INVALID');
+        $tariffs->publishTariffVersion($otherPartner, null, '99.0000', 'YER', $now, null, networkId: $a);
+    }
+
+    public function test_expensive_network_tariff_cannot_be_funded_by_cheaper_customer_card(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('RATE-COST');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'NET-COST');
+        $versionId = SyntheticRoamingFixtures::createPackageVariant('PKG-COST', 'CODE_ONLY', 1000000000, 7200, 86400, '100.0000');
+        $version = DB::table('package_versions')->where('id', $versionId)->firstOrFail();
+        app(TariffManagerService::class)->publishTariffVersion(null, null, '100.0000', 'YER', now('UTC')->subDay(), null);
+        app(TariffManagerService::class)->publishTariffVersion($partner, (int) $version->package_id, '200.0000', 'YER', now('UTC')->addDay(), null, networkId: $network);
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('VOUCHER_FUNDING_EXPOSURE_EXCEEDED');
+        \App\Modules\Vouchers\Services\VoucherBatchFundingService::assertCustomerPurchaseExposure($version, '100.0000', Carbon::now('UTC'));
+    }
+
+    public function test_sub_unit_events_are_preserved_and_commission_rule_changes_do_not_tax_prior_usage(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('RATE-MICRO');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'NET-MICRO');
+        SyntheticRoamingFixtures::createRouter($partner, $network, 'nas-rate-micro', '10.200.17.3', 'V7');
+        $tariffs = app(TariffManagerService::class);
+        $billing = app(UsageBillingService::class);
+        $roaming = app(QuotaRoamingEngine::class);
+        $acct = app(UsageAccountingEngine::class);
+        $tariffs->publishTariffVersion($partner, null, '100.0000', 'YER', now('UTC')->subDay(), null);
+        $tariffs->publishPlatformCommissionRule('10.0000', '0.0000', 'YER', now('UTC')->subDay(), $partner);
+        $variant = SyntheticRoamingFixtures::createPackageVariant('PKG-MICRO', 'CODE_ONLY', 3000000000, 7200, 86400, '400.0000');
+        $voucher = app(VoucherGeneratorService::class)->generateBatch($variant, 1, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'][0];
+        $roaming->authorize('nas-rate-micro', $voucher['username'], '', 'sess-micro', null, '10.200.17.3');
+        $acct->ingest('nas-rate-micro', 'sess-micro', 'Start', 0, 0, 0, 0, 0, null, null, null, '10.200.17.3');
+        for ($i = 1; $i <= 100; $i++) {
+            $acct->ingest('nas-rate-micro', 'sess-micro', 'Interim-Update', $i * 100, 0, 0, 0, $i, null, null, null, '10.200.17.3');
+        }
+        $billing->processPendingOutbox();
+        $entitlements = DB::table('partner_entitlements')->where('voucher_id', $voucher['id']);
+        $this->assertSame(100, (clone $entitlements)->count());
+        $this->assertSame(10000, (int) (clone $entitlements)->sum('billable_bytes'));
+        $this->assertSame('0.0010', bcadd((string) (clone $entitlements)->sum('gross_amount'), '0', 4));
+        $this->assertSame(90, (clone $entitlements)->whereNull('journal_entry_id')->count());
+        $firstUsage = DB::table('accepted_usage_records')->where('voucher_id', $voucher['id'])->where('delta_bytes', '>', 0)->orderBy('id')->firstOrFail();
+        $billing->processAcceptedUsage((int) $firstUsage->id);
+        $this->assertSame(100, (clone $entitlements)->count());
+
+        // A later percentage version applies to newly rated gross, not the preceding gross.
+        $old = app(\App\Modules\Billing\Services\BillingRoundingAggregatorService::class);
+        $ruleId = $tariffs->publishPlatformCommissionRule('20.0000', '0.0000', 'YER', now('UTC')->addSecond(), $partner);
+        $rule = DB::table('commission_rule_versions')->where('id', $ruleId)->firstOrFail();
+        $tariff = $tariffs->resolveApprovedTariffAt(now('UTC'), $partner, 1);
+        $split = $old->splitPlatformCommission('20.0000', $rule, '120.0000', (int) $voucher['id'], $partner, (int) $tariff->id);
+        $this->assertSame('4.0000', $split['platform_commission']);
+        $this->assertSame('16.0000', $split['net_partner_amount']);
+    }
 }

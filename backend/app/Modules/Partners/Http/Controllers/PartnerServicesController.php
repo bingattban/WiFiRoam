@@ -67,7 +67,7 @@ final class PartnerServicesController extends Controller
             return ApiResponse::error('NOT_FOUND', 'Partner not found.', 404, [], $request);
         }
 
-        // Rules apply by partner/package, not by router/network. Show approved applicable
+        // Rules apply by partner, network and package. Show approved applicable
         // candidates, not a fabricated applied-price calculation or financial projection.
         $asOf = now('UTC')->format('Y-m-d H:i:s.u');
         $tariff = DB::table('tariff_versions as v')
@@ -75,7 +75,7 @@ final class PartnerServicesController extends Controller
             ->where('v.approval_status', 'APPROVED')
             ->where(static fn ($q) => $q->whereNull('v.partner_id')->orWhere('v.partner_id', $partnerId))
             ->select([
-                'v.id', 'v.partner_id', 'v.package_id', 'p.code as package_code',
+                'v.id', 'v.partner_id', 'v.network_id', 'v.package_id', 'p.code as package_code',
                 'p.name_ar as package_name_ar', 'p.name_en as package_name_en',
                 'v.version_number', 'v.pricing_basis', 'v.rate_per_gb', 'v.rate_per_hour',
                 'v.currency_code', 'v.effective_from_utc', 'v.effective_to_utc',
@@ -86,7 +86,7 @@ final class PartnerServicesController extends Controller
             ->whereNull('v.agent_id')
             ->where(static fn ($q) => $q->whereNull('v.partner_id')->orWhere('v.partner_id', $partnerId))
             ->select([
-                'v.id', 'v.partner_id', 'v.package_id', 'p.code as package_code',
+                'v.id', 'v.partner_id', 'v.network_id', 'v.package_id', 'p.code as package_code',
                 'p.name_ar as package_name_ar', 'p.name_en as package_name_en',
                 'v.commission_basis', 'v.liable_party', 'v.rate_percent', 'v.fixed_amount',
                 'v.currency_code', 'v.effective_from_utc', 'v.effective_to_utc',

@@ -72,7 +72,9 @@ final class EnsureReleasePortalAccess
                 || str_starts_with($path, 'api/v1/exports/jobs/')
                 || in_array($path, ['api/v1/notifications', 'api/v1/notifications/rules', 'api/v1/operations/anomalies'], true)
             );
-            $export = $request->isMethod('POST') && ($path === 'api/v1/exports/statements' || str_starts_with($path, 'api/v1/exports/reports/'));
+            $export = $request->isMethod('POST') && ($path === 'api/v1/exports/statements'
+                || str_starts_with($path, 'api/v1/exports/reports/')
+                || (bool) preg_match('#^api/v1/exports/jobs/[a-fA-F0-9-]{36}/download-ticket$#D', $path));
 
             $intake = $request->isMethod('POST') && in_array($path, [
                 'api/v1/partner/change-requests', 'api/v1/partner/support-tickets',

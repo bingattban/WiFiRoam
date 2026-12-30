@@ -15,10 +15,10 @@ final class DeviceCredentialLifecycleService
     public function __construct(private readonly AuditLogger $audit) {}
 
     /**
-     * Rotate per-device RADIUS secret and optional VPN peer public key (Phase 10.4, A06).
-     * Never returns the plaintext secret — secure delivery happens strictly via connector-script.
+     * Rotate the desired per-device RADIUS secret and optional VPN peer public key.
+     * Never returns plaintext or claims that the live RADIUS/VPN services were updated.
      *
-     * @return array{router_id: int, status: string, vpn_status: string, rotated_at_utc: string}
+     * @return array{router_id: int, status: string, vpn_status: string, rotated_at_utc: string, runtime_verified: false}
      */
     public function rotate(
         int $routerId,
@@ -38,8 +38,19 @@ final class DeviceCredentialLifecycleService
                 throw new DomainException('Cannot rotate credentials for a revoked router; reprovision or reactivate first.');
             }
 
-            if ($vpnPublicKey !== null && (string) $router->routeros_generation === 'V6' && (string) $router->vpn_transport_type === 'WIREGUARD') {
-                throw new DomainException('RouterOS v6 does not support WireGuard peer keys.');
+            $tunnel = DB::table('vpn_tunnels')->where('router_id', $routerId)->lockForUpdate()->first();
+            if (! $tunnel || (string) $tunnel->tunnel_subnet_ip !== (string) $router->nas_vpn_ip
+                || ! in_array((string) $tunnel->status, DeviceAvailabilityService::ADMITTED_TUNNEL_STATES, true)) {
+                throw new DomainException('Router VPN provisioning is inconsistent; resolve it before credential rotation.');
+            }
+
+            if ($vpnPublicKey !== null) {
+                if ((string) $router->routeros_generation !== 'V7' || (string) $router->vpn_transport_type !== 'WIREGUARD') {
+                    throw new DomainException('WireGuard peer keys require a RouterOS v7 WireGuard tunnel.');
+                }
+                if (! RouterOsConnectorService::isValidWireGuardPublicKey($vpnPublicKey)) {
+                    throw new DomainException('Invalid WireGuard public key: expected canonical base64 for a nonzero 32-byte key.');
+                }
             }
 
             $newSecret = bin2hex(random_bytes(24));
@@ -54,6 +65,7 @@ final class DeviceCredentialLifecycleService
 
             $tunnelUpdate = [
                 'status' => 'PROVISIONED',
+                'handshake_last_seen_utc' => null,
                 'updated_at' => $now,
             ];
             if ($vpnPublicKey !== null) {
@@ -71,7 +83,8 @@ final class DeviceCredentialLifecycleService
                 reasonCode: $reasonCode,
                 metadata: [
                     'nas_identifier' => (string) $router->nas_identifier,
-                    'radius_secret' => $newSecret, // Automatically redacted by SecretRedactor
+                    'radius_secret' => '[REDACTED]',
+                    'runtime_verified' => false,
                     'vpn_public_key_updated' => $vpnPublicKey !== null,
                 ],
                 request: $request,
@@ -82,14 +95,16 @@ final class DeviceCredentialLifecycleService
                 'status' => (string) $router->status,
                 'vpn_status' => 'PROVISIONED',
                 'rotated_at_utc' => $now->toIso8601String(),
+                'runtime_verified' => false,
             ];
         });
     }
 
     /**
-     * Immediately revoke per-device RADIUS secret and VPN peer access (Phase 10.4, A06).
+     * Revoke authoritative database admission and desired VPN access; live
+     * daemon/peer removal remains pending external reconciliation.
      *
-     * @return array{router_id: int, status: string, vpn_status: string, revoked_at_utc: string}
+     * @return array{router_id: int, status: string, vpn_status: string, revoked_at_utc: string, runtime_verified: false}
      */
     public function revoke(
         int $routerId,
@@ -116,11 +131,16 @@ final class DeviceCredentialLifecycleService
                 'updated_at' => $now,
             ]);
 
-            DB::table('vpn_tunnels')->where('router_id', $routerId)->update([
+            $tunnelUpdated = DB::table('vpn_tunnels')->where('router_id', $routerId)->update([
                 'status' => 'REVOKED',
                 'public_key' => null,
+                'handshake_last_seen_utc' => null,
                 'updated_at' => $now,
             ]);
+            $vpnStatus = $tunnelUpdated > 0
+                || DB::table('vpn_tunnels')->where('router_id', $routerId)->where('status', 'REVOKED')->exists()
+                ? 'REVOKED'
+                : 'UNKNOWN';
 
             $this->audit->record(
                 action: 'router.credentials_revoked',
@@ -132,7 +152,9 @@ final class DeviceCredentialLifecycleService
                 reasonCode: $reasonCode,
                 metadata: [
                     'nas_identifier' => (string) $router->nas_identifier,
-                    'radius_secret' => $scrubbedSecret, // Automatically redacted
+                    'radius_secret' => '[REDACTED]',
+                    'runtime_verified' => false,
+                    'vpn_record_status' => $vpnStatus,
                 ],
                 request: $request,
             );
@@ -140,8 +162,9 @@ final class DeviceCredentialLifecycleService
             return [
                 'router_id' => $routerId,
                 'status' => 'REVOKED',
-                'vpn_status' => 'REVOKED',
+                'vpn_status' => $vpnStatus,
                 'revoked_at_utc' => $now->toIso8601String(),
+                'runtime_verified' => false,
             ];
         });
     }

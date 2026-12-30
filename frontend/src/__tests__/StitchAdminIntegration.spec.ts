@@ -89,7 +89,10 @@ describe('Stitch admin screens connected to the current backend contract', () =>
         authToken: 'admin',
         activeSection: 'operations',
         canAccessFinance: false,
-        canAccessMonitor: false,
+        // This fixture verifies authorized session counters; separate role tests cover denial.
+        canAccessMonitor: true,
+        canReadMonitorMetrics: false,
+        canReadMonitorBackups: false,
         canAccessSupport: false,
         canManageIdentity: false,
       },

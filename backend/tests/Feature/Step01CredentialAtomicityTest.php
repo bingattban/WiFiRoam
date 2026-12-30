@@ -253,6 +253,52 @@ final class Step01CredentialAtomicityTest extends TestCase
         ])->assertOk()->assertJsonPath('data.user.mfa_enabled', true);
     }
 
+    public function test_full_tokens_before_mfa_policy_activation_cannot_use_normal_admin_apis(): void
+    {
+        config(['wifi_roam.enforce_privileged_mfa' => false, 'wifi_roam.require_username_transition' => false]);
+        $admin = $this->createUserWithRole('super_admin', 'legacy-full-token@wifi-roam.test', [
+            'mfa_enabled' => false,
+        ]);
+        $legacyToken = $admin->createToken('legacy-admin', ['super_admin'])->plainTextToken;
+
+        $this->withToken($legacyToken)->getJson('/api/v1/admin/users')->assertOk();
+        auth()->forgetGuards();
+        config(['wifi_roam.enforce_privileged_mfa' => true]);
+        $this->withToken($legacyToken)->getJson('/api/v1/admin/users')
+            ->assertForbidden()->assertJsonPath('error.code', 'MFA_ENROLLMENT_REQUIRED');
+        $this->assertSame(0, $admin->tokens()->count());
+        auth()->forgetGuards();
+        $this->withToken($legacyToken)->getJson('/api/v1/admin/users')->assertUnauthorized();
+
+        $totp = app(TotpMfaService::class);
+        $admin->forceFill([
+            'mfa_enabled' => true,
+            'mfa_secret_encrypted' => $totp->encryptSecret($totp->generateSecret()),
+        ])->save();
+        $verifiedToken = $admin->createToken('verified-admin', ['super_admin'])->plainTextToken;
+        auth()->forgetGuards();
+        $this->withToken($verifiedToken)->getJson('/api/v1/admin/users')->assertOk();
+    }
+
+    public function test_membership_only_owner_requires_mfa_and_legacy_token_cannot_bypass_enrollment(): void
+    {
+        config(['wifi_roam.enforce_privileged_mfa' => true]);
+        $owner = User::factory()->create(['status' => 'ACTIVE', 'mfa_enabled' => false]);
+        DB::table('tenant_memberships')->insert([
+            'user_id' => $owner->id,
+            'partner_id' => 101,
+            'role_id' => DB::table('roles')->where('slug', 'partner_owner')->value('id'),
+            'status' => 'ACTIVE',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+        $this->assertTrue($owner->requiresMfa());
+        $token = $owner->createToken('legacy-owner', ['basic'])->plainTextToken;
+        $this->withToken($token)->getJson('/api/v1/partners/101/summary')
+            ->assertForbidden()->assertJsonPath('error.code', 'MFA_ENROLLMENT_REQUIRED');
+        $this->assertSame(0, $owner->tokens()->count());
+    }
+
     public function test_r003_prometheus_metrics_enforces_scrape_separation_mfa_readiness_and_roles(): void
     {
         config([

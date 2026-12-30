@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Modules\RadiusGateway\Services\RadiusDisconnectAdapter;
 use App\Modules\RadiusGateway\Services\RadiusDisconnectDispatcher;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Roaming\Services\SafeHandoverService;
@@ -185,6 +186,17 @@ final class RadiusAccountingDisconnectVpnTest extends TestCase
             ->assertJsonPath('coa_status', 'NAK')
             ->assertJsonPath('session_state', 'UNCERTAIN')
             ->assertJsonPath('quota_released', false);
+    }
+
+    public function test_disconnect_transport_refuses_to_mutate_wire_session_identity(): void
+    {
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage('Invalid Disconnect-Request attribute.');
+        app(RadiusDisconnectAdapter::class)->sendViaRadclient([
+            'target_endpoint' => '127.0.0.1:3799',
+            'secret' => 'synthetic-secret',
+            'attributes' => ['Acct-Session-Id' => 'sess"quoted'],
+        ]);
     }
 
     /**

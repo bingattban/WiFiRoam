@@ -23,13 +23,29 @@ final class SimulatedHotspotDeploymentTransport implements HotspotDeploymentTran
 
     public bool $failNextStaging = false;
 
+    public ?\Closure $beforeNextStage = null;
+
+    public bool $throwAfterNextActivation = false;
+
+    public int $stageCallCount = 0;
+
     public bool $failNextActivation = false;
+
+    public bool $corruptNextStagingHash = false;
 
     public bool $failNextReadBackUnreachable = false;
 
     public bool $corruptNextReadBackHash = false;
 
     public int $rollbackCallCount = 0;
+
+    public bool $omitMissingEvidence = false;
+
+    public bool $ackRollbackWithoutWriting = false;
+
+    public bool $changeLiveBeforeActivation = false;
+
+    private bool $postActivationReadBackPending = false;
 
     public function seedRouterFiles(int $routerId, string $profileName, array $files): void
     {
@@ -47,6 +63,12 @@ final class SimulatedHotspotDeploymentTransport implements HotspotDeploymentTran
 
     public function stageAssets(object $router, object $profile, array $stagedFiles): array
     {
+        $this->stageCallCount++;
+        if ($this->beforeNextStage !== null) {
+            $callback = $this->beforeNextStage;
+            $this->beforeNextStage = null;
+            $callback();
+        }
         if ($this->failNextStaging) {
             $this->failNextStaging = false;
 
@@ -67,6 +89,10 @@ final class SimulatedHotspotDeploymentTransport implements HotspotDeploymentTran
             $hashes[$file['relative_path']] = hash('sha256', $file['content']);
         }
         $this->stagedBuffers[$stageRef] = $buffer;
+        if ($this->corruptNextStagingHash) {
+            $this->corruptNextStagingHash = false;
+            $hashes[array_key_first($hashes)] = str_repeat('0', 64);
+        }
 
         return [
             'staged' => true,
@@ -77,7 +103,7 @@ final class SimulatedHotspotDeploymentTransport implements HotspotDeploymentTran
         ];
     }
 
-    public function activateStagedAssets(object $router, object $profile, string $stageRef, array $targetFiles): array
+    public function activateStagedAssets(object $router, object $profile, string $stageRef, array $targetFiles, array $removeRelativePaths, array $expectedLiveHashes, array $expectedMissingPaths): array
     {
         if ($this->failNextActivation) {
             $this->failNextActivation = false;
@@ -102,10 +128,38 @@ final class SimulatedHotspotDeploymentTransport implements HotspotDeploymentTran
         if (! isset($this->liveFiles[$key])) {
             $this->liveFiles[$key] = [];
         }
+        if ($this->changeLiveBeforeActivation) {
+            $this->changeLiveBeforeActivation = false;
+            $this->liveFiles[$key]['login.html'] .= '<!-- concurrent external edit -->';
+        }
+        $preconditionFailed = false;
+        foreach ($expectedLiveHashes as $path => $hash) {
+            if (! array_key_exists($path, $this->liveFiles[$key]) || ! hash_equals($hash, hash('sha256', $this->liveFiles[$key][$path]))) {
+                $preconditionFailed = true;
+            }
+        }
+        foreach ($expectedMissingPaths as $path) {
+            if (array_key_exists($path, $this->liveFiles[$key])) {
+                $preconditionFailed = true;
+            }
+        }
+        if ($preconditionFailed) {
+            unset($this->stagedBuffers[$stageRef]);
+
+            return ['activated' => false, 'precondition_failed' => true, 'error' => 'Simulated live drift.', 'transport_mode' => self::TRANSPORT_MODE];
+        }
         foreach ($staged as $relPath => $content) {
             $this->liveFiles[$key][$relPath] = $content;
         }
+        foreach ($removeRelativePaths as $path) {
+            unset($this->liveFiles[$key][$path]);
+        }
         unset($this->stagedBuffers[$stageRef]);
+        $this->postActivationReadBackPending = true;
+        if ($this->throwAfterNextActivation) {
+            $this->throwAfterNextActivation = false;
+            throw new \RuntimeException('Simulated loss of activation response.');
+        }
 
         return [
             'activated' => true,
@@ -116,12 +170,15 @@ final class SimulatedHotspotDeploymentTransport implements HotspotDeploymentTran
 
     public function readBackVerify(object $router, object $profile, array $expectedRelativePaths): array
     {
-        if ($this->failNextReadBackUnreachable) {
+        $postActivation = $this->postActivationReadBackPending;
+        $this->postActivationReadBackPending = false;
+        if ($postActivation && $this->failNextReadBackUnreachable) {
             $this->failNextReadBackUnreachable = false;
 
             return [
                 'reachable' => false,
                 'observed_files' => [],
+                'missing_paths' => [],
                 'observed_at_utc' => gmdate('c'),
                 'error' => 'Simulated timeout during independent read-back verification.',
                 'transport_mode' => self::TRANSPORT_MODE,
@@ -131,13 +188,18 @@ final class SimulatedHotspotDeploymentTransport implements HotspotDeploymentTran
         $key = $this->routerKey((int) $router->id, (string) $profile->profile_name);
         $files = $this->liveFiles[$key] ?? [];
         $observed = [];
+        $missing = [];
 
         foreach ($expectedRelativePaths as $relPath) {
             if (! array_key_exists($relPath, $files)) {
+                if (! $this->omitMissingEvidence) {
+                    $missing[] = $relPath;
+                }
+
                 continue;
             }
             $content = $files[$relPath];
-            $sha = $this->corruptNextReadBackHash
+            $sha = $postActivation && $this->corruptNextReadBackHash
                 ? hash('sha256', $content.'__corrupted_on_wire__')
                 : hash('sha256', $content);
             $observed[$relPath] = [
@@ -145,26 +207,34 @@ final class SimulatedHotspotDeploymentTransport implements HotspotDeploymentTran
                 'sha256' => $sha,
             ];
         }
-        $this->corruptNextReadBackHash = false;
+        if ($postActivation) {
+            $this->corruptNextReadBackHash = false;
+        }
 
         return [
             'reachable' => true,
             'observed_files' => $observed,
+            'missing_paths' => $missing,
             'observed_at_utc' => gmdate('c'),
             'error' => null,
             'transport_mode' => self::TRANSPORT_MODE,
         ];
     }
 
-    public function rollbackStagedOrRestore(object $router, object $profile, array $restoreFiles): array
+    public function rollbackStagedOrRestore(object $router, object $profile, array $restoreFiles, array $removeRelativePaths): array
     {
         $this->rollbackCallCount++;
         $key = $this->routerKey((int) $router->id, (string) $profile->profile_name);
         if (! isset($this->liveFiles[$key])) {
             $this->liveFiles[$key] = [];
         }
-        foreach ($restoreFiles as $file) {
-            $this->liveFiles[$key][$file['relative_path']] = $file['content'];
+        if (! $this->ackRollbackWithoutWriting) {
+            foreach ($restoreFiles as $file) {
+                $this->liveFiles[$key][$file['relative_path']] = $file['content'];
+            }
+            foreach ($removeRelativePaths as $path) {
+                unset($this->liveFiles[$key][$path]);
+            }
         }
 
         return [

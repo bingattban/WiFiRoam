@@ -194,13 +194,26 @@ export async function fetchAdminRoles(token: string): Promise<AdminRole[]> {
   return payload.data.roles;
 }
 
-export async function fetchAdminUsers(token: string): Promise<AdminUser[]> {
-  const res = await fetch('/api/v1/admin/users', { headers: authHeaders(token) });
+export interface AdminUsersPage {
+  users: AdminUser[];
+  next_after_id?: number | null;
+}
+
+export async function fetchAdminUsersPage(
+  token: string,
+  afterId?: number,
+): Promise<AdminUsersPage> {
+  const query = afterId === undefined ? '' : `?after_id=${afterId}`;
+  const res = await fetch(`/api/v1/admin/users${query}`, { headers: authHeaders(token) });
   if (!res.ok) {
     throw new Error(`HTTP_${res.status}`);
   }
-  const payload = (await res.json()) as { data: { users: AdminUser[] } };
-  return payload.data.users;
+  const payload = (await res.json()) as { data: AdminUsersPage };
+  return payload.data;
+}
+
+export async function fetchAdminUsers(token: string): Promise<AdminUser[]> {
+  return (await fetchAdminUsersPage(token)).users;
 }
 
 export async function createAdminUser(
@@ -541,6 +554,9 @@ export interface FinanceJournalEntryItem {
 
 export interface FinanceTariffItem {
   id: number;
+  network_id?: number | null;
+  partner_id?: number | null;
+  package_id?: number | null;
   version_number: number;
   currency_code: string;
   rate_per_gb: string;
@@ -904,12 +920,21 @@ export interface IdentityReadiness {
   terms_version_id: number | null;
 }
 
+export interface PortalCapabilities {
+  finance_access: boolean;
+  settlement_payment_execute: boolean;
+  monitoring_access?: boolean;
+  monitoring_metrics?: boolean;
+  monitoring_backups?: boolean;
+}
+
 export interface AuthUserProfile {
   id: number;
   name: string;
   email: string | null;
   username?: string | null;
   roles: string[];
+  capabilities?: PortalCapabilities;
   portal_layer?:
     'ADMINISTRATION' | 'PARTNER_READ_ONLY' | 'CUSTOMER' | 'DEFERRED_AGENT' | 'DEFERRED_CUSTOMER';
   partner_ids?: number[];
@@ -1215,6 +1240,7 @@ export interface ScopedExportResponse {
   job_uuid: string;
   report_type: string;
   format: string;
+  currency_code?: string | null;
   row_count: number;
   content_sha256: string;
   file_name: string;
@@ -1368,7 +1394,14 @@ export async function exportScopedReport(
 export async function enqueueAsyncReport(
   token: string,
   reportType: string,
-  body: { format: 'PDF' | 'XLSX'; idempotency_key: string; retention_days?: number },
+  body: {
+    format: 'PDF' | 'XLSX';
+    idempotency_key: string;
+    retention_days?: number;
+    date_from?: string;
+    date_to?: string;
+    currency_code?: string;
+  },
 ): Promise<AsyncExportEnqueueResponse> {
   const res = await fetch(`/api/v1/exports/reports/${encodeURIComponent(reportType)}/async`, {
     method: 'POST',
@@ -1399,6 +1432,72 @@ export async function fetchExportJobStatus(
 
 export function buildExportDownloadUrl(jobUuid: string, downloadToken: string): string {
   return `/api/v1/exports/jobs/${encodeURIComponent(jobUuid)}/download?token=${encodeURIComponent(downloadToken)}`;
+}
+
+/**
+ * Download via the authenticated API, not navigation to a signed URL.
+ * The server rechecks the report capability and tenant scope; the browser also
+ * verifies that bytes match the digest displayed in the export receipt.
+ */
+export type ExportDownloadReceipt = Pick<
+  ScopedExportResponse,
+  'job_uuid' | 'download_token' | 'content_sha256' | 'file_name' | 'mime_type' | 'expires_at_utc'
+>;
+
+export async function issueExportDownloadTicket(
+  token: string,
+  jobUuid: string,
+): Promise<ExportDownloadReceipt> {
+  const response = await fetch(
+    `/api/v1/exports/jobs/${encodeURIComponent(jobUuid)}/download-ticket`,
+    {
+      method: 'POST',
+      headers: authHeaders(token),
+      cache: 'no-store',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+    },
+  );
+  if (!response.ok) throw new Error(`HTTP_${response.status}`);
+  const result = (await response.json()) as { data: ExportDownloadReceipt };
+  if (result.data.job_uuid !== jobUuid) throw new Error('EXPORT_JOB_MISMATCH');
+  return result.data;
+}
+
+export async function fetchVerifiedExportFile(
+  token: string,
+  receipt: ExportDownloadReceipt,
+): Promise<Blob> {
+  const expected = receipt.content_sha256.toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(expected)) throw new Error('INVALID_EXPORT_DIGEST');
+  const response = await fetch(
+    `/api/v1/exports/jobs/${encodeURIComponent(receipt.job_uuid)}/download`,
+    {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: receipt.mime_type,
+        'X-Export-Download-Token': receipt.download_token,
+      },
+      cache: 'no-store',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+    },
+  );
+  if (!response.ok) throw new Error(`HTTP_${response.status}`);
+  if (
+    response.headers.get('X-Content-SHA256')?.toLowerCase() !== expected ||
+    response.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase() !==
+      receipt.mime_type.split(';')[0]?.trim().toLowerCase()
+  ) {
+    throw new Error('EXPORT_RECEIPT_MISMATCH');
+  }
+  const bytes = await response.arrayBuffer();
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+  if (digest !== expected) throw new Error('EXPORT_INTEGRITY_MISMATCH');
+  return new Blob([bytes], { type: receipt.mime_type });
 }
 
 export async function printVoucherBatch(
@@ -1481,6 +1580,7 @@ export interface LoginPageProfileItem {
   router_name: string;
   profile_name: string;
   deployment_status: string;
+  unresolved_deployment_status?: string | null;
   desired_release_tag: string | null;
   observed_release_tag: string | null;
   desired_release_id?: number | null;

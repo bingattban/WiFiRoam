@@ -58,7 +58,7 @@ final class AccountingMetricsController
     {
         /** @var User $user */
         $user = $request->user();
-        if (! $user->hasAnyRole(['super_admin', 'network_ops', 'finance_admin', 'support_agent'])) {
+        if (! $user->canReadMonitoringDiagnostics()) {
             return response()->json(['error' => ['code' => 'FORBIDDEN']], 403);
         }
 

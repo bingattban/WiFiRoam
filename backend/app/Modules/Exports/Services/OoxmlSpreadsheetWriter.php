@@ -210,23 +210,39 @@ final class OoxmlSpreadsheetWriter
         }
 
         if (is_int($value)) {
-            return '<c r="'.$ref.'" s="3"><v>'.$value.'</v></c>';
+            return $this->exactNumberCell($ref, (string) $value, 3);
         }
 
         if (is_float($value)) {
             return '<c r="'.$ref.'" s="2"><v>'.sprintf('%.4f', $value).'</v></c>';
         }
 
-        // Exact DECIMAL(18,4) strings preserved numerically with 4-decimal format
+        // Excel has at most 15 significant digits. Never allow an exact
+        // DECIMAL(18,4) value or a large integer to be rounded on opening.
         if (preg_match('/^-?\d+\.\d{4}$/', $value) === 1) {
-            return '<c r="'.$ref.'" s="2"><v>'.$value.'</v></c>';
+            return $this->exactNumberCell($ref, $value, 2);
         }
 
-        if (preg_match('/^-?\d+$/', $value) === 1 && strlen($value) <= 15) {
-            return '<c r="'.$ref.'" s="3"><v>'.$value.'</v></c>';
+        if (preg_match('/^-?\d+$/', $value) === 1) {
+            return $this->exactNumberCell($ref, $value, 3);
         }
 
         return $this->inlineStringCell($ref, $value, 0);
+    }
+
+    /**
+     * Only called with validated decimal/integer literals. Large values and
+     * identifiers with leading zeros are literal text, never formulas.
+     */
+    private function exactNumberCell(string $ref, string $value, int $styleIndex): string
+    {
+        $unsigned = ltrim($value, '-');
+        $digits = ltrim(str_replace('.', '', $unsigned), '0');
+        if (strlen($digits) > 15 || preg_match('/^0\d+$/', $unsigned) === 1) {
+            return '<c r="'.$ref.'" s="0" t="inlineStr"><is><t xml:space="preserve">'.$value.'</t></is></c>';
+        }
+
+        return '<c r="'.$ref.'" s="'.$styleIndex.'"><v>'.$value.'</v></c>';
     }
 
     private function inlineStringCell(string $ref, string $text, int $styleIndex): string

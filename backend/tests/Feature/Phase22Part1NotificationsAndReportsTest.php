@@ -893,6 +893,17 @@ final class Phase22Part1NotificationsAndReportsTest extends TestCase
             ->assertJsonMissingPath('data.rows.0.username_display')
             ->assertDontSee($shared['username'], false);
 
+        $export = $this->postJson('/api/v1/exports/reports/user_activity', ['format' => 'csv'])
+            ->assertCreated()
+            ->assertJsonPath('data.row_count', 2)
+            ->assertJsonPath('data.totals.confirmed_bytes', 800)
+            ->assertJsonPath('data.totals.pending_reserved_bytes', null);
+        $csv = $this->get((string) $export->json('data.download_path'))->assertOk()->getContent();
+        $this->assertIsString($csv);
+        $this->assertStringContainsString('N/A', $csv);
+        $this->assertStringNotContainsString($shared['username'], $csv);
+        $this->assertStringNotContainsString('2000000000', $csv);
+
         $this->getJson($route.'?network_id='.$netA1)->assertOk()
             ->assertJsonPath('data.totals.confirmed_bytes', 300)
             ->assertJsonPath('data.totals.confirmed_seconds', 120)

@@ -334,7 +334,7 @@ final class FinanceSettlementController extends Controller
 
         $validated = $request->validate([
             'target_open_period_id' => ['required', 'integer'],
-            'delta_amount' => ['required', 'regex:/^-?\d+(\.\d{1,4})?$/'],
+            'delta_amount' => ['required', 'regex:/^-?\d{1,14}(\.\d{1,4})?$/D'],
             'reason_code' => ['required', 'string', 'max:64'],
             'idempotency_key' => ['required', 'string', 'max:128'],
             'source_event_type' => ['nullable', 'string', 'max:64'],

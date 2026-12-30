@@ -24,6 +24,7 @@ const props = defineProps<{
   locale: Locale;
   title: string;
 }>();
+const emit = defineEmits<{ authenticated: [portal: 'admin' | 'partner' | 'customer'] }>();
 const session = useSessionStore();
 const { isNightMode, themeBackgroundUrl } = useThemeMode();
 const ar = computed(() => props.locale === 'ar');
@@ -93,15 +94,15 @@ const subtitle = computed(() => {
     }
     if (mode.value === 'signIn') {
       return ar.value
-        ? 'سجّل الدخول إلى بوابة العميل لعرض المحفظة وشراء الكروت ومتابعة الطلبات.'
-        : 'Sign in to the Customer Portal to view your wallet, purchase cards, and track requests.';
+        ? 'سجّل الدخول وسيتم توجيهك إلى البوابة المخصصة لحسابك.'
+        : 'Sign in to open the portal assigned to your account.';
     }
     return ar.value ? 'استعادة كلمة مرور حساب العميل.' : 'Recover your customer account password.';
   }
   return mode.value === 'signIn'
     ? ar.value
-      ? 'للمشرفين المعتمدين والشركاء المصرح لهم فقط.'
-      : 'Authorized administrators and partners only.'
+      ? 'سجّل الدخول وسيتم توجيهك إلى البوابة المخصصة لحسابك.'
+      : 'Sign in to open the portal assigned to your account.'
     : ar.value
       ? 'استعادة حساب إداري أو حساب شريك معتمد فقط، وليست لاستعادة كروت الضيوف.'
       : 'For approved administrative or partner accounts only, not guest vouchers.';
@@ -164,7 +165,16 @@ async function submit() {
       code.value || undefined,
       usernameSetup.value ? newUsername.value.trim() : undefined,
     );
-    if (disposed || result.user.portal_layer !== props.layer) {
+    const assignedLayer = result.user.portal_layer;
+    const assignedPortal =
+      assignedLayer === 'ADMINISTRATION'
+        ? 'admin'
+        : assignedLayer === 'PARTNER_READ_ONLY'
+          ? 'partner'
+          : assignedLayer === 'CUSTOMER'
+            ? 'customer'
+            : null;
+    if (disposed || assignedPortal === null) {
       await logoutPortal(result.token).catch(() => undefined);
       if (!disposed) {
         error.value = ar.value
@@ -190,16 +200,15 @@ async function submit() {
       }
       return;
     }
-    const roles = result.user.roles;
     session.setAuthenticatedSession(
       result.token,
-      props.layer === 'PARTNER_READ_ONLY' &&
-        !roles.some((r) => r === 'partner_owner' || r === 'partner_operator')
-        ? ['partner_owner']
-        : roles,
-      props.layer === 'CUSTOMER' ? null : (result.user.partner_ids?.[0]?.toString() ?? null),
+      result.user.roles,
+      assignedPortal === 'customer' ? null : (result.user.partner_ids?.[0]?.toString() ?? null),
       result.user.identity_readiness ?? null,
+      assignedLayer,
+      result.user.capabilities ?? null,
     );
+    emit('authenticated', assignedPortal);
     clearCredentials();
   } catch (err) {
     if (!disposed) {
@@ -260,16 +269,20 @@ async function submitRegister() {
         ? { terms_version_id: legalVersion.value.id, accepted_terms: true }
         : {}),
     });
-    if (!disposed) {
-      session.setAuthenticatedSession(
-        result.token,
-        result.user.roles,
-        null,
-        result.user.identity_readiness ?? null,
-      );
-      registrationUsername.value = '';
-      clearCredentials();
+    if (disposed) {
+      await logoutPortal(result.token).catch(() => undefined);
+      return;
     }
+    session.setAuthenticatedSession(
+      result.token,
+      result.user.roles,
+      null,
+      result.user.identity_readiness ?? null,
+      'CUSTOMER',
+    );
+    emit('authenticated', 'customer');
+    registrationUsername.value = '';
+    clearCredentials();
   } catch (err) {
     if (!disposed) {
       const msg = err instanceof Error ? err.message : '';

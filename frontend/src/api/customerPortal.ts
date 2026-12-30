@@ -17,17 +17,21 @@ export class ApiRequestError extends Error {
 async function apiRequest<T>(
   path: string,
   options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
+    method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
     token?: string;
     body?: unknown;
   } = {},
 ): Promise<T> {
   const headers = jsonHeaders(options.token || undefined);
 
+  const isMultipart = options.body instanceof FormData;
+  if (isMultipart) delete headers['Content-Type'];
   const response = await fetch(`${API_BASE}${path}`, {
     method: options.method ?? 'GET',
     headers,
-    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    ...(options.body !== undefined
+      ? { body: isMultipart ? (options.body as FormData) : JSON.stringify(options.body) }
+      : {}),
   });
 
   const payload = (await response.json().catch(() => null)) as {
@@ -200,6 +204,17 @@ export interface CustomerWalletTransactionItem {
   created_at: string;
 }
 
+export interface RechargeEvidenceItem {
+  uuid: string;
+  original_filename: string;
+  mime_type: string;
+  file_size_bytes: number;
+  malware_scan_status: string;
+  original_malware_scan_status?: string;
+  rescan_clean_at_utc?: string | null;
+  is_locked: boolean;
+}
+
 export interface CustomerRechargeRequestItem {
   id: number;
   user_id: number;
@@ -212,7 +227,10 @@ export interface CustomerRechargeRequestItem {
   payment_method: string;
   payment_reference: string;
   customer_notes: string | null;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+  evidence_required?: boolean | number;
+  duplicate_flag_count?: number;
+  evidences?: RechargeEvidenceItem[];
   reviewed_by_user_id: number | null;
   reviewed_at_utc: string | null;
   review_notes: string | null;
@@ -313,6 +331,7 @@ export interface AdminAccountingDashboardResponse {
     customer_card_purchases_total: string;
     customer_card_purchases_count: number;
     unconsumed_prepaid_obligations_balance: string;
+    unconsumed_prepaid_obligations_review_required?: boolean;
     active_and_generated_cards_count: number;
     active_and_generated_cards_nominal_value_non_revenue: string;
   };
@@ -477,12 +496,85 @@ export function submitCustomerRechargeRequest(
     payment_reference: string;
     customer_notes?: string;
   },
+  attachments: readonly File[] = [],
 ): Promise<{ recharge_request: CustomerRechargeRequestItem }> {
-  return apiRequest('/customer/wallet/recharge-requests', {
-    method: 'POST',
-    token,
-    body: input,
-  });
+  if (attachments.length === 0) {
+    return apiRequest('/customer/wallet/recharge-requests', {
+      method: 'POST',
+      token,
+      body: input,
+    });
+  }
+  const form = new FormData();
+  for (const [key, value] of Object.entries(input)) {
+    if (value !== undefined) form.append(key, value);
+  }
+  for (const file of attachments) form.append('attachments[]', file);
+  return apiRequest('/customer/wallet/recharge-requests', { method: 'POST', token, body: form });
+}
+
+export function uploadCustomerRechargeEvidence(
+  token: string,
+  requestId: number,
+  files: readonly File[],
+) {
+  const form = new FormData();
+  for (const file of files) form.append('attachments[]', file);
+  return apiRequest<{ evidences: RechargeEvidenceItem[] }>(
+    `/customer/wallet/recharge-requests/${requestId}/evidences`,
+    { method: 'POST', token, body: form },
+  );
+}
+
+export function deleteCustomerRechargeEvidence(token: string, requestId: number, uuid: string) {
+  return apiRequest<{ deleted: boolean; uuid: string }>(
+    `/customer/wallet/recharge-requests/${requestId}/evidences/${encodeURIComponent(uuid)}`,
+    { method: 'DELETE', token },
+  );
+}
+
+export function cancelCustomerRechargeRequest(token: string, requestId: number) {
+  return apiRequest<{ recharge_request: CustomerRechargeRequestItem }>(
+    `/customer/wallet/recharge-requests/${requestId}/cancel`,
+    { method: 'POST', token, body: {} },
+  );
+}
+
+/** Download as an attachment, not HTML or a preview; token stays in the Authorization header. */
+export async function downloadRechargeEvidence(
+  token: string,
+  requestId: number,
+  evidence: RechargeEvidenceItem,
+  scope: 'customer' | 'admin',
+): Promise<void> {
+  const prefix =
+    scope === 'admin' ? '/admin/wallet-recharge-requests' : '/customer/wallet/recharge-requests';
+  const response = await fetch(
+    `${API_BASE}${prefix}/${requestId}/evidences/${encodeURIComponent(evidence.uuid)}/download`,
+    {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/octet-stream' },
+      cache: 'no-store',
+    },
+  );
+  if (!response.ok) {
+    throw new ApiRequestError(
+      response.status,
+      'EVIDENCE_DOWNLOAD_FAILED',
+      'Evidence download failed.',
+    );
+  }
+  const bytes = await response.blob();
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = evidence.original_filename.replace(/[^\p{L}\p{N}._ -]/gu, '_') || 'receipt';
+  try {
+    document.body.appendChild(link);
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }
 
 export function fetchCustomerCardsCatalog(
@@ -631,6 +723,7 @@ export function approveAdminRechargeRequest(
     review_notes?: string;
     idempotency_key: string;
     receipt_verified: true;
+    acknowledge_suspicious_flags?: boolean;
   },
 ): Promise<{
   idempotent_replay: boolean;

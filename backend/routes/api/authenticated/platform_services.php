@@ -27,4 +27,6 @@ Route::post('/exports/reports/{reportType}/async', [DiscoveryAndAsyncExportsCont
 Route::get('/exports/jobs/{jobUuid}', [DiscoveryAndAsyncExportsController::class, 'showExportJobStatus']);
 Route::get('/operations/anomalies', [DiscoveryAndAsyncExportsController::class, 'anomalyVisibility']);
 Route::get('/exports/jobs/{jobUuid}/download', [ExportsPrintController::class, 'downloadExport']);
+Route::post('/exports/jobs/{jobUuid}/download-ticket', [DiscoveryAndAsyncExportsController::class, 'issueExportDownloadTicket'])
+    ->whereUuid('jobUuid')->middleware('throttle:10,1,export-download-ticket');
 Route::post('/vouchers/print', [ExportsPrintController::class, 'printVouchers']);

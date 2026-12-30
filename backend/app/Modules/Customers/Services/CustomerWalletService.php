@@ -467,141 +467,150 @@ final class CustomerWalletService
             );
         }
 
-        return DB::transaction(function () use (
-            $customerUserId,
-            $wallet,
-            $amount,
-            $method,
-            $ref,
-            $normalizedDate,
-            $cleanProvider,
-            $cleanMaskedAcct,
-            $identity,
-            $internalCashReceipt,
-            $evidenceRequired,
-            $customerNotes,
-            $attachments,
-            $request
-        ): array {
-            $customer = User::query()->where('id', $customerUserId)->sharedLock()->first();
-            if (! $customer || ! $customer->isActiveAccount() || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
-                throw new DomainException('CUSTOMER_NOT_ELIGIBLE: Active customer account required.');
-            }
-            $wallet = DB::table('customer_wallets')->where('id', $wallet->id)->sharedLock()->firstOrFail();
-            if ((string) $wallet->status !== 'ACTIVE') {
-                throw new DomainException('WALLET_NOT_ACTIVE: Wallet is not active.');
-            }
+        $attachmentBatch = $attachments === [] ? null : $this->evidences->prepareAttachmentBatch($attachments);
 
-            $nowUtc = Carbon::now('UTC');
-            $id = DB::table('customer_wallet_recharge_requests')->insertGetId([
-                'user_id' => $customerUserId,
-                'wallet_id' => (int) $wallet->id,
-                'requested_amount' => $amount,
-                'approved_amount' => null,
-                'currency_code' => (string) $wallet->currency_code,
-                'payment_method' => $method,
-                'payment_reference' => $ref,
-                'payment_date' => $normalizedDate,
-                'provider_name' => $cleanProvider,
-                'provider_account_masked' => $cleanMaskedAcct,
-                'normalized_provider_namespace' => $identity['provider_namespace'],
-                'normalized_payment_reference' => $identity['external_reference_normalized'],
-                'funding_identity_hash' => $identity['funding_identity_hash'],
-                'internal_receipt_id' => $internalCashReceipt,
-                'evidence_required' => $evidenceRequired,
-                'evidence_count' => 0,
-                'duplicate_flag_count' => 0,
-                'has_suspicious_evidence' => false,
-                'customer_notes' => $customerNotes !== null ? trim($customerNotes) : null,
-                'status' => 'PENDING',
-                'decision' => null,
-                'created_at' => $nowUtc,
-                'updated_at' => $nowUtc,
-            ]);
+        try {
+            return DB::transaction(function () use (
+                $customerUserId,
+                $wallet,
+                $amount,
+                $method,
+                $ref,
+                $normalizedDate,
+                $cleanProvider,
+                $cleanMaskedAcct,
+                $identity,
+                $internalCashReceipt,
+                $evidenceRequired,
+                $customerNotes,
+                $attachmentBatch,
+                $request
+            ): array {
+                $customer = User::query()->where('id', $customerUserId)->sharedLock()->first();
+                if (! $customer || ! $customer->isActiveAccount() || ! $customer->hasAnyRole(User::CUSTOMER_ROLES)) {
+                    throw new DomainException('CUSTOMER_NOT_ELIGIBLE: Active customer account required.');
+                }
+                $wallet = DB::table('customer_wallets')->where('id', $wallet->id)->sharedLock()->firstOrFail();
+                if ((string) $wallet->status !== 'ACTIVE') {
+                    throw new DomainException('WALLET_NOT_ACTIVE: Wallet is not active.');
+                }
 
-            // Flag cross-customer open pending requests sharing the same funding identity for admin investigation
-            $crossCustomerPending = DB::table('customer_wallet_recharge_requests')
-                ->where('id', '!=', $id)
-                ->where('user_id', '!=', $customerUserId)
-                ->where('funding_identity_hash', $identity['funding_identity_hash'])
-                ->whereIn('status', ['PENDING', 'UNDER_REVIEW'])
-                ->get();
-
-            foreach ($crossCustomerPending as $conflict) {
-                $this->fundingRegistry->recordDuplicateFlag(
-                    flagType: 'CROSS_CUSTOMER_EVIDENCE_REUSE',
-                    severity: 'CRITICAL',
-                    rechargeRequestId: $id,
-                    customerUserId: $customerUserId,
-                    conflictingRechargeRequestId: (int) $conflict->id,
-                    conflictingCustomerUserId: (int) $conflict->user_id,
-                    fundingIdentityHash: $identity['funding_identity_hash'],
-                    details: [
-                        'stage' => 'cross_customer_pending_collision',
-                        'payment_method' => $method,
-                        'provider_namespace' => $identity['provider_namespace'],
-                    ],
-                    request: $request,
-                );
-                $this->fundingRegistry->recordDuplicateFlag(
-                    flagType: 'CROSS_CUSTOMER_EVIDENCE_REUSE',
-                    severity: 'CRITICAL',
-                    rechargeRequestId: (int) $conflict->id,
-                    customerUserId: (int) $conflict->user_id,
-                    conflictingRechargeRequestId: $id,
-                    conflictingCustomerUserId: $customerUserId,
-                    fundingIdentityHash: $identity['funding_identity_hash'],
-                    details: [
-                        'stage' => 'cross_customer_pending_collision_peer',
-                        'payment_method' => $method,
-                        'provider_namespace' => $identity['provider_namespace'],
-                    ],
-                    request: $request,
-                );
-            }
-
-            $this->recordStateTransition(
-                rechargeRequestId: $id,
-                fromStatus: null,
-                toStatus: 'PENDING',
-                actorUserId: $customerUserId,
-                actorRole: 'customer_account',
-                reason: 'Customer submitted manual wallet recharge request.',
-                metadata: [
-                    'payment_method' => $method,
-                    'evidence_required' => $evidenceRequired,
-                ],
-                nowUtc: $nowUtc,
-            );
-
-            $storedEvidences = [];
-            if ($attachments !== []) {
-                $storedEvidences = $this->evidences->storeAttachments($id, $customerUserId, $attachments, $request);
-            }
-
-            $this->audit->record(
-                action: 'customer.recharge_request_submitted',
-                actorUserId: $customerUserId,
-                actorRole: 'customer_account',
-                targetType: 'customer_wallet_recharge_request',
-                targetId: (string) $id,
-                metadata: [
+                $nowUtc = Carbon::now('UTC');
+                $id = DB::table('customer_wallet_recharge_requests')->insertGetId([
+                    'user_id' => $customerUserId,
+                    'wallet_id' => (int) $wallet->id,
                     'requested_amount' => $amount,
+                    'approved_amount' => null,
                     'currency_code' => (string) $wallet->currency_code,
                     'payment_method' => $method,
+                    'payment_reference' => $ref,
                     'payment_date' => $normalizedDate,
                     'provider_name' => $cleanProvider,
+                    'provider_account_masked' => $cleanMaskedAcct,
+                    'normalized_provider_namespace' => $identity['provider_namespace'],
+                    'normalized_payment_reference' => $identity['external_reference_normalized'],
+                    'funding_identity_hash' => $identity['funding_identity_hash'],
+                    'internal_receipt_id' => $internalCashReceipt,
                     'evidence_required' => $evidenceRequired,
-                    'evidence_count' => count($storedEvidences),
-                ],
-                request: $request,
-            );
+                    'evidence_count' => 0,
+                    'duplicate_flag_count' => 0,
+                    'has_suspicious_evidence' => false,
+                    'customer_notes' => $customerNotes !== null ? trim($customerNotes) : null,
+                    'status' => 'PENDING',
+                    'decision' => null,
+                    'created_at' => $nowUtc,
+                    'updated_at' => $nowUtc,
+                ]);
 
-            $row = (array) DB::table('customer_wallet_recharge_requests')->where('id', $id)->firstOrFail();
-            $row['evidences'] = $storedEvidences;
+                // Flag cross-customer open pending requests sharing the same funding identity for admin investigation
+                $crossCustomerPending = DB::table('customer_wallet_recharge_requests')
+                    ->where('id', '!=', $id)
+                    ->where('user_id', '!=', $customerUserId)
+                    ->where('funding_identity_hash', $identity['funding_identity_hash'])
+                    ->whereIn('status', ['PENDING', 'UNDER_REVIEW'])
+                    ->get();
 
-            return $row;
-        });
+                foreach ($crossCustomerPending as $conflict) {
+                    $this->fundingRegistry->recordDuplicateFlag(
+                        flagType: 'CROSS_CUSTOMER_EVIDENCE_REUSE',
+                        severity: 'CRITICAL',
+                        rechargeRequestId: $id,
+                        customerUserId: $customerUserId,
+                        conflictingRechargeRequestId: (int) $conflict->id,
+                        conflictingCustomerUserId: (int) $conflict->user_id,
+                        fundingIdentityHash: $identity['funding_identity_hash'],
+                        details: [
+                            'stage' => 'cross_customer_pending_collision',
+                            'payment_method' => $method,
+                            'provider_namespace' => $identity['provider_namespace'],
+                        ],
+                        request: $request,
+                    );
+                    $this->fundingRegistry->recordDuplicateFlag(
+                        flagType: 'CROSS_CUSTOMER_EVIDENCE_REUSE',
+                        severity: 'CRITICAL',
+                        rechargeRequestId: (int) $conflict->id,
+                        customerUserId: (int) $conflict->user_id,
+                        conflictingRechargeRequestId: $id,
+                        conflictingCustomerUserId: $customerUserId,
+                        fundingIdentityHash: $identity['funding_identity_hash'],
+                        details: [
+                            'stage' => 'cross_customer_pending_collision_peer',
+                            'payment_method' => $method,
+                            'provider_namespace' => $identity['provider_namespace'],
+                        ],
+                        request: $request,
+                    );
+                }
+
+                $this->recordStateTransition(
+                    rechargeRequestId: $id,
+                    fromStatus: null,
+                    toStatus: 'PENDING',
+                    actorUserId: $customerUserId,
+                    actorRole: 'customer_account',
+                    reason: 'Customer submitted manual wallet recharge request.',
+                    metadata: [
+                        'payment_method' => $method,
+                        'evidence_required' => $evidenceRequired,
+                    ],
+                    nowUtc: $nowUtc,
+                );
+
+                $storedEvidences = [];
+                if ($attachmentBatch !== null) {
+                    $storedEvidences = ($attachmentBatch['persist'])($id, $customerUserId, $request);
+                }
+
+                $this->audit->record(
+                    action: 'customer.recharge_request_submitted',
+                    actorUserId: $customerUserId,
+                    actorRole: 'customer_account',
+                    targetType: 'customer_wallet_recharge_request',
+                    targetId: (string) $id,
+                    metadata: [
+                        'requested_amount' => $amount,
+                        'currency_code' => (string) $wallet->currency_code,
+                        'payment_method' => $method,
+                        'payment_date' => $normalizedDate,
+                        'provider_name' => $cleanProvider,
+                        'evidence_required' => $evidenceRequired,
+                        'evidence_count' => count($storedEvidences),
+                    ],
+                    request: $request,
+                );
+
+                $row = (array) DB::table('customer_wallet_recharge_requests')->where('id', $id)->firstOrFail();
+                $row['evidences'] = $storedEvidences;
+
+                return $row;
+            });
+        } catch (\Throwable $e) {
+            if ($attachmentBatch !== null) {
+                ($attachmentBatch['cleanup'])();
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -834,7 +843,7 @@ final class CustomerWalletService
                     ->whereNull('deleted_at_utc')
                     ->orderBy('id')
                     ->sharedLock()
-                    ->get(['id', 'sha256_checksum']);
+                    ->get(['id', 'sha256_checksum', 'malware_scan_status']);
                 $approvalFingerprint = hash('sha256', json_encode([
                     'version' => 1,
                     'request_id' => $rechargeRequestId,
@@ -885,6 +894,10 @@ final class CustomerWalletService
                     throw new DomainException(
                         "EVIDENCE_REQUIRED_FOR_APPROVAL: Payment method {$req->payment_method} requires at least one verified payment evidence attachment before approval."
                     );
+                }
+
+                if (app()->isProduction() && $evidence->contains(fn (object $item): bool => ! $this->evidences->hasPassedMalwareScan($item))) {
+                    throw new DomainException('EVIDENCE_SCAN_REQUIRED: All attached evidence must pass malware scanning before approval.');
                 }
 
                 // Require explicit admin acknowledgment or prior resolution if suspicious evidence flags are OPEN

@@ -41,6 +41,7 @@ final class QuotaRoamingEngine
         private readonly FundingEligibilityService $eligibility,
         private readonly SessionStateMachine $stateMachine,
         private readonly MikrotikAttributeMapper $attributeMapper,
+        private readonly HandoverRequestService $handoverRequests,
     ) {}
 
     /**
@@ -69,6 +70,17 @@ final class QuotaRoamingEngine
         ?string $callingStationId = null,
         ?string $nasSourceIp = null,
     ): array {
+        // The subsequent accounting and Disconnect-Request must identify the
+        // actual NAS session; never invent an identifier for a missing wire value.
+        if ($nasIdentifier === '' || trim($nasIdentifier) !== $nasIdentifier || strlen($nasIdentifier) > 64
+            || preg_match('/[\x00-\x1f\x7f]/', $nasIdentifier) === 1
+            || $acctSessionId === '' || trim($acctSessionId) !== $acctSessionId || strlen($acctSessionId) > 96
+            || preg_match('/[\x00-\x1f\x7f]/', $acctSessionId) === 1
+            || ($callingStationId !== null && (trim($callingStationId) !== $callingStationId
+                || strlen($callingStationId) > 64 || preg_match('/[\x00-\x1f\x7f]/', $callingStationId) === 1))) {
+            return ['decision' => 'REJECT', 'reason_code' => 'INVALID_SESSION_IDENTITY'];
+        }
+
         if (Cache::get(RollbackRecoveryService::RECOVERY_GRANT_HOLD_CACHE_KEY) !== null) {
             $this->audit->record(
                 action: 'ROAMING_AUTHORIZE_BLOCKED_RECOVERY_HOLD',
@@ -93,7 +105,7 @@ final class QuotaRoamingEngine
             )
             ->first();
 
-        if (! $router || (string) $router->status !== 'ACTIVE') {
+        if (! $router || (string) $router->nas_identifier !== $nasIdentifier || (string) $router->status !== 'ACTIVE') {
             return ['decision' => 'REJECT', 'reason_code' => 'UNKNOWN_OR_INACTIVE_NAS'];
         }
 
@@ -107,7 +119,7 @@ final class QuotaRoamingEngine
 
         $lookupHash = VoucherGeneratorService::lookupHash($username);
 
-        return DB::transaction(function () use ($router, $lookupHash, $password, $acctSessionId, $callingStationId): array {
+        return DB::transaction(function () use ($router, $lookupHash, $password, $acctSessionId, $callingStationId, $nasSourceIp): array {
             $currentRouter = DB::table('routers')->where('id', $router->id)->lockForUpdate()->first();
             if (! $currentRouter || (string) $currentRouter->status !== 'ACTIVE'
                 || $currentRouter->nas_vpn_ip !== $router->nas_vpn_ip
@@ -213,8 +225,10 @@ final class QuotaRoamingEngine
                     $existingSession
                     && (int) $existingSession->router_id === (int) $router->id
                     && (string) $existingSession->acct_session_id === $acctSessionId
+                    && (string) ($existingSession->calling_station_id ?? '') === (string) ($callingStationId ?? '')
                     && (string) $existingSession->state === SessionStateMachine::STATE_ACTIVE
                     && (int) $existingSession->last_accepted_octets === 0
+                    && (int) $existingSession->last_accepted_seconds === 0
                 ) {
                     $version = DB::table('package_versions')->where('id', $voucher->package_version_id)->first();
                     $expiresAt = $voucher->expires_at_utc
@@ -239,7 +253,48 @@ final class QuotaRoamingEngine
                     ];
                 }
 
+                // A re-login from another admitted NAS may only request release
+                // of the *same station's* grant, after voucher authentication,
+                // eligibility and target status checks above. A different/unknown
+                // station never gets authority to disconnect the current user.
+                if ($existingSession && (int) $existingSession->router_id !== (int) $router->id
+                    && $nasSourceIp !== null && $nasSourceIp !== ''
+                    && $callingStationId !== null && $callingStationId !== ''
+                    && (string) $existingSession->calling_station_id === $callingStationId
+                    && (string) $existingSession->state === SessionStateMachine::STATE_ACTIVE) {
+                    $handover = $this->handoverRequests->initiateHandover((int) $voucher->id, (int) $router->id);
+                    if ($handover['status'] === 'DISCONNECT_REQUESTED') {
+                        return ['decision' => 'REJECT', 'reason_code' => 'HANDOVER_CLOSURE_PENDING'];
+                    }
+                }
+
                 return ['decision' => 'REJECT', 'reason_code' => 'GLOBAL_SINGLE_SESSION_CONFLICT'];
+            }
+
+            // The NAS row lock serializes grants on this device. Acct-Session-Id
+            // identifies the wire session and cannot safely target two open grants.
+            // A pending disconnect for a previously closed grant must also finish
+            // before its identifier can ever be reused on this router.
+            $openNasSession = DB::table('roaming_sessions')
+                ->where('router_id', $router->id)
+                ->where('acct_session_id', $acctSessionId)
+                ->whereIn('state', [
+                    SessionStateMachine::STATE_PENDING_AUTH,
+                    SessionStateMachine::STATE_ACTIVE,
+                    SessionStateMachine::STATE_STALE,
+                    SessionStateMachine::STATE_DISCONNECT_REQUESTED,
+                    SessionStateMachine::STATE_UNCERTAIN,
+                ])->lockForUpdate()->first(['id']);
+            $pendingDisconnect = DB::table('coa_requests as c')
+                ->join('roaming_sessions as s', 's.id', '=', 'c.roaming_session_id')
+                ->where('s.router_id', $router->id)
+                ->where('s.acct_session_id', $acctSessionId)
+                ->where('c.request_type', 'DISCONNECT')
+                ->where('c.status', 'PENDING')
+                ->lockForUpdate()->first(['c.id']);
+
+            if ($openNasSession || $pendingDisconnect) {
+                return ['decision' => 'REJECT', 'reason_code' => 'NAS_SESSION_ID_CONFLICT'];
             }
 
             $safelyAvailableBytes = (int) $quota->total_bytes_granted
@@ -417,9 +472,13 @@ final class QuotaRoamingEngine
      * Conservatively lock an unconfirmed session as UNCERTAIN without releasing quota (A22).
      * Canonical lock order: vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
      */
-    public function markSessionUncertain(int $sessionId, string $reason = 'NAS_UNREACHABLE'): void
-    {
-        DB::transaction(function () use ($sessionId, $reason): void {
+    public function markSessionUncertain(
+        int $sessionId,
+        string $reason = 'NAS_UNREACHABLE',
+        ?string $staleCutoff = null,
+        array $extraEvidence = [],
+    ): bool {
+        return DB::transaction(function () use ($sessionId, $reason, $staleCutoff, $extraEvidence): bool {
             $meta = DB::table('roaming_sessions')
                 ->where('id', $sessionId)
                 ->select('voucher_id', 'reservation_id')
@@ -446,10 +505,15 @@ final class QuotaRoamingEngine
             // A second recovery/lifecycle event must not re-lock a completed
             // session or roll back other successfully persisted observations.
             if ($this->stateMachine->isTerminal((string) $session->state) || (string) $session->state === SessionStateMachine::STATE_UNCERTAIN) {
-                return;
+                return false;
             }
             if (! in_array((string) $session->state, $allowedSourceStates, true)) {
                 throw new DomainException('Active, stale, or disconnecting session not found.');
+            }
+
+            if ($staleCutoff !== null && (! in_array((string) $session->state, [SessionStateMachine::STATE_STALE, SessionStateMachine::STATE_DISCONNECT_REQUESTED], true)
+                || Carbon::parse($session->last_interim_at_utc ?? $session->started_at_utc, 'UTC')->greaterThan(Carbon::parse($staleCutoff, 'UTC')))) {
+                return false;
             }
 
             $nowUtc = now('UTC');
@@ -466,7 +530,7 @@ final class QuotaRoamingEngine
                     'previous_state' => (string) $session->state,
                     'locked_bytes' => (int) $reservation->reserved_bytes,
                     'locked_seconds' => (int) $reservation->reserved_seconds,
-                ],
+                ] + $extraEvidence,
                 extraSessionColumns: ['terminate_cause' => $reason],
                 overrideReservationState: 'UNCERTAIN',
             );
@@ -489,6 +553,8 @@ final class QuotaRoamingEngine
                 'reason' => $reason,
                 'created_at_utc' => $nowUtc,
             ]);
+
+            return true;
         }, 3);
     }
 

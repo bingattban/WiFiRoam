@@ -36,9 +36,11 @@ const props = withDefaults(
   defineProps<{
     authToken?: string;
     canManageLoginPages?: boolean;
+    canReadMetrics?: boolean;
+    canReadBackupStatus?: boolean;
     locale?: 'ar' | 'en';
   }>(),
-  { locale: 'en' },
+  { locale: 'en', canReadMetrics: true, canReadBackupStatus: true },
 );
 const t = (ar: string, en: string) => (props.locale === 'ar' ? ar : en);
 
@@ -103,7 +105,9 @@ const routerColumns = computed<TableColumn[]>(() => [
   { key: 'nas_identifier', label: 'NAS Identifier', numeric: true },
   { key: 'availability_state', label: t('الاتصال', 'Connectivity') },
   { key: 'freshness', label: t('الرصد', 'Observation') },
-  { key: 'actions', label: t('صفحة الدخول', 'Login Page'), align: 'end' },
+  ...(props.canManageLoginPages === false
+    ? []
+    : [{ key: 'actions', label: t('صفحة الدخول', 'Login Page'), align: 'end' as const }]),
 ]);
 
 const enrichedRouters = computed(() =>
@@ -165,8 +169,8 @@ async function refreshMonitor() {
       fetchAdminRouters(props.authToken),
       fetchAdminSessionStats(props.authToken),
       fetchAdminAccountingDiagnostics(props.authToken),
-      fetchBackupStatus(props.authToken),
-      fetchAdminOperationsMetrics(props.authToken),
+      props.canReadBackupStatus ? fetchBackupStatus(props.authToken) : Promise.resolve(null),
+      props.canReadMetrics ? fetchAdminOperationsMetrics(props.authToken) : Promise.resolve(null),
     ]);
     routers.value = rtrs.status === 'fulfilled' ? rtrs.value : [];
     sessionStats.value = stats.status === 'fulfilled' ? stats.value : null;
@@ -326,13 +330,14 @@ async function handleRouterProfileOp(
         "
       />
       <MetricTile
+        v-if="canReadBackupStatus"
         data-testid="monitor-backup-status"
         :label="t('التحقق من النسخ الاحتياطي', 'Backup Verification')"
         :value="backupStatusLabel"
       />
     </div>
 
-    <div class="mb-5 space-y-3" data-testid="monitor-active-alerts">
+    <div v-if="canReadMetrics" class="mb-5 space-y-3" data-testid="monitor-active-alerts">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="flex items-center gap-2 text-base font-semibold">
           <TriangleAlert :size="19" class="text-amber-700" aria-hidden="true" />
@@ -448,10 +453,11 @@ async function handleRouterProfileOp(
       </template>
       <template #cell-actions="{ row }">
         <UiButton
+          v-if="canManageLoginPages !== false"
           :data-testid="`router-login-page-btn-${row.id}`"
           variant="secondary"
           size="sm"
-          :disabled="!authToken || routerLpLoading || canManageLoginPages === false"
+          :disabled="!authToken || routerLpLoading"
           @click="openRouterLoginPageDetail(row as unknown as PartnerRouterItem)"
         >
           {{ t('صفحة الدخول', 'Login Page') }}

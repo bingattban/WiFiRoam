@@ -111,12 +111,12 @@ return [
     ],
     'wallet_recharge_evidence' => [
         'disk' => env('WIFI_ROAM_RECHARGE_EVIDENCE_DISK', 'recharge_evidence'),
-        'max_file_size_bytes' => max(65_536, (int) env('WIFI_ROAM_RECHARGE_EVIDENCE_MAX_BYTES', 5_242_880)),
+        'max_file_size_bytes' => max(65_536, min(5_242_880, (int) env('WIFI_ROAM_RECHARGE_EVIDENCE_MAX_BYTES', 5_242_880))),
         'max_attachments_per_request' => max(1, min(10, (int) env('WIFI_ROAM_RECHARGE_EVIDENCE_MAX_FILES', 5))),
         'allowed_mime_types' => ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
         'allowed_extensions' => ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
         'evidence_required_methods' => ['BANK_TRANSFER', 'REMITTANCE', 'ELECTRONIC_WALLET'],
-        'malware_scanner_enabled' => (bool) env('WIFI_ROAM_MALWARE_SCANNER_ENABLED', false),
+        'malware_scanner_enabled' => (bool) env('WIFI_ROAM_MALWARE_SCANNER_ENABLED', env('APP_ENV') === 'production'),
         'malware_scanner_binary' => env('WIFI_ROAM_MALWARE_SCANNER_BIN', 'clamscan'),
         'malware_scanner_fail_closed' => (bool) env('WIFI_ROAM_MALWARE_SCANNER_FAIL_CLOSED', true),
     ],
@@ -124,6 +124,11 @@ return [
         'cash_receipt_prefix' => env('WIFI_ROAM_CASH_RECEIPT_PREFIX', 'CASH'),
         'provider_aliases' => [],
         'strip_leading_zeros_providers' => ['KURAIMI', 'CAC_BANK'],
+    ],
+    'hotspot_management' => [
+        // Enable only after per-device enrollment and VPN-only egress qualification.
+        'discovery_enabled' => (bool) env('WIFI_ROAM_HOTSPOT_DISCOVERY_ENABLED', false),
+        'credential_dir' => env('WIFI_ROAM_HOTSPOT_CREDENTIAL_DIR', ''),
     ],
     'feature_flags' => [
         'time_only_and_open_plan_enabled' => (bool) env('WIFI_ROAM_OPEN_PLAN_ENABLED', false), // ADR-012: deferred by default

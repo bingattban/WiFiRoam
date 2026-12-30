@@ -572,6 +572,112 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
         }
     }
 
+    public function test_auth_requires_session_identity_and_retries_cannot_merge_different_stations(): void
+    {
+        $fixture = $this->seedThreePartnerNetworksAndVoucher('CODE_ONLY');
+        $voucher = $fixture['voucher'];
+        $engine = app(QuotaRoamingEngine::class);
+
+        foreach (['', '   ', str_repeat('x', 97)] as $invalidSessionId) {
+            $reject = $engine->authorize($fixture['nas_a'], $voucher['username'], '', $invalidSessionId, 'AA:BB:CC:DD:EE:01');
+            $this->assertSame('REJECT', $reject['decision']);
+            $this->assertSame('INVALID_SESSION_IDENTITY', $reject['reason_code']);
+        }
+        $this->assertSame(0, DB::table('roaming_sessions')->count());
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/authorize', [
+                'nas_id' => $fixture['nas_a'],
+                'username' => $voucher['username'],
+                'password' => '',
+            ])->assertStatus(401)->assertJsonPath('Reply-Message', 'INVALID_SESSION_IDENTITY');
+
+        $first = $engine->authorize($fixture['nas_a'], $voucher['username'], '', 'same-session', 'AA:BB:CC:DD:EE:01');
+        $this->assertSame('ACCEPT', $first['decision']);
+        $repeat = $engine->authorize($fixture['nas_a'], $voucher['username'], '', 'same-session', 'AA:BB:CC:DD:EE:01');
+        $this->assertSame('AUTHORIZED_IDEMPOTENT_RETRY', $repeat['reason_code']);
+        $this->assertSame($first['session_id'], $repeat['session_id']);
+        foreach (['AA:BB:CC:DD:EE:02', null] as $otherStation) {
+            $reject = $engine->authorize($fixture['nas_a'], $voucher['username'], '', 'same-session', $otherStation);
+            $this->assertSame('REJECT', $reject['decision']);
+            $this->assertSame('GLOBAL_SINGLE_SESSION_CONFLICT', $reject['reason_code']);
+        }
+        $this->assertSame(1, DB::table('roaming_sessions')->count());
+    }
+
+    public function test_same_nas_session_id_cannot_identify_two_open_grants_or_be_reused_during_disconnect(): void
+    {
+        $fixture = $this->seedThreePartnerNetworksAndVoucher('CODE_ONLY');
+        $voucher = $fixture['voucher'];
+        $versionId = (int) DB::table('vouchers')->where('id', $voucher['id'])->value('package_version_id');
+        $other = app(VoucherGeneratorService::class)->generateBatch(
+            packageVersionId: $versionId,
+            quantity: 1,
+            fundingType: 'COMMERCIAL_PREPAID',
+            markAsSold: true,
+        )['vouchers'][0];
+        $engine = app(QuotaRoamingEngine::class);
+        $first = $engine->authorize($fixture['nas_a'], $voucher['username'], '', 'reused-active-id');
+        $this->assertSame('ACCEPT', $first['decision']);
+
+        $duplicate = $engine->authorize($fixture['nas_a'], $other['username'], '', 'reused-active-id');
+        $this->assertSame('REJECT', $duplicate['decision']);
+        $this->assertSame('NAS_SESSION_ID_CONFLICT', $duplicate['reason_code']);
+        $this->assertSame(0, DB::table('quota_reservations')->where('voucher_id', $other['id'])->count());
+
+        // A Stop can close the old grant before the asynchronous disconnect
+        // worker finishes. Reusing the NAS ID during that window could cause
+        // the old Disconnect-Request to terminate the new voucher's session.
+        $targetRouterId = (int) DB::table('routers')->where('nas_identifier', $fixture['nas_b'])->value('id');
+        $handover = app(\App\Modules\Roaming\Services\SafeHandoverService::class);
+        $pending = $handover->initiateHandover($voucher['id'], $targetRouterId);
+        $this->assertSame('DISCONNECT_REQUESTED', $pending['status']);
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/accounting', [
+                'nas_id' => $fixture['nas_a'],
+                'acct_session_id' => 'reused-active-id',
+                'class_token' => $first['reply_attributes']['Class'],
+                'status_type' => 'Stop',
+                'in_octets' => 100,
+                'session_time' => 10,
+            ])->assertOk()->assertJsonPath('accepted', true);
+
+        $duringDisconnect = $engine->authorize($fixture['nas_a'], $other['username'], '', 'reused-active-id');
+        $this->assertSame('REJECT', $duringDisconnect['decision']);
+        $this->assertSame('NAS_SESSION_ID_CONFLICT', $duringDisconnect['reason_code']);
+        $handover->recordDisconnectResult((int) $pending['coa_request_id'], 'ACK');
+        $afterDisconnect = $engine->authorize($fixture['nas_a'], $other['username'], '', 'reused-active-id');
+        $this->assertSame('ACCEPT', $afterDisconnect['decision']);
+        $this->assertNotSame($first['session_id'], $afterDisconnect['session_id']);
+    }
+
+    public function test_verified_same_station_handover_requests_one_disconnect_without_second_grant(): void
+    {
+        $fixture = $this->seedThreePartnerNetworksAndVoucher('DISTINCT_CREDENTIALS');
+        $voucher = $fixture['voucher'];
+        $engine = app(QuotaRoamingEngine::class);
+        $station = 'AA:BB:CC:DD:EE:01';
+        $first = $engine->authorize($fixture['nas_a'], $voucher['username'], $voucher['password'], 'handover-source', $station, '10.250.9.1');
+        $this->assertSame('ACCEPT', $first['decision']);
+
+        $wrongPassword = $engine->authorize($fixture['nas_b'], $voucher['username'], 'wrong', 'handover-target', $station, '10.250.9.2');
+        $this->assertSame('INVALID_CREDENTIALS', $wrongPassword['reason_code']);
+        $otherDevice = $engine->authorize($fixture['nas_b'], $voucher['username'], $voucher['password'], 'handover-target', 'AA:BB:CC:DD:EE:02', '10.250.9.2');
+        $this->assertSame('GLOBAL_SINGLE_SESSION_CONFLICT', $otherDevice['reason_code']);
+        $unverified = $engine->authorize($fixture['nas_b'], $voucher['username'], $voucher['password'], 'handover-target', $station);
+        $this->assertSame('GLOBAL_SINGLE_SESSION_CONFLICT', $unverified['reason_code']);
+        $this->assertSame(0, DB::table('coa_requests')->count());
+
+        for ($i = 0; $i < 2; $i++) {
+            $pending = $engine->authorize($fixture['nas_b'], $voucher['username'], $voucher['password'], 'handover-target', $station, '10.250.9.2');
+            $this->assertSame('REJECT', $pending['decision']);
+            $this->assertSame('HANDOVER_CLOSURE_PENDING', $pending['reason_code']);
+        }
+        $this->assertSame(1, DB::table('coa_requests')->count());
+        $this->assertSame(1, DB::table('roaming_sessions')->count());
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $first['session_id'], 'state' => 'DISCONNECT_REQUESTED']);
+        $this->assertDatabaseHas('coa_requests', ['roaming_session_id' => $first['session_id'], 'status' => 'PENDING']);
+    }
+
     public function test_suspended_partner_network_rejected_and_repeat_authorize_is_idempotent_across_nas(): void
     {
         $fixture = $this->seedThreePartnerNetworksAndVoucher('CODE_ONLY');

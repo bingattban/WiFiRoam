@@ -52,6 +52,10 @@ final class MonthlySettlementService
                 ->lockForUpdate()
                 ->first();
 
+            if ($existing && (string) $existing->currency_code !== $currencyCode) {
+                throw new DomainException('Statement currency is immutable; another currency requires financial review.');
+            }
+
             if ($existing && $existing->lifecycle_status !== 'OPEN') {
                 throw new DomainException("Cannot refresh statement in lifecycle_status {$existing->lifecycle_status} (A34).");
             }
@@ -616,6 +620,7 @@ final class MonthlySettlementService
             ->join('monthly_statements AS orig', 'orig.id', '=', 'sa.origin_statement_id')
             ->where('orig.partner_id', $statement->partner_id)
             ->where('sa.target_open_period_id', $statement->accounting_period_id)
+            ->where('sa.currency_code', $statement->currency_code)
             ->select(['sa.*'])
             ->orderBy('sa.id')
             ->get()

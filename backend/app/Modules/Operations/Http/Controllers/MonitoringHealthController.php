@@ -6,8 +6,8 @@ namespace App\Modules\Operations\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Identity\Services\CurrentIdentityAccessGate;
 use App\Modules\Identity\Services\IdentityReadiness;
-use App\Modules\Identity\Services\TotpMfaService;
 use App\Modules\Operations\Services\OperationsMetricsService;
 use App\Modules\Operations\Services\ServiceHealthService;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +19,7 @@ final class MonitoringHealthController extends Controller
     public function __construct(
         private readonly ServiceHealthService $healthService,
         private readonly OperationsMetricsService $metricsService,
-        private readonly TotpMfaService $totp,
+        private readonly CurrentIdentityAccessGate $identityGate,
     ) {}
 
     public function health(): JsonResponse
@@ -79,7 +79,7 @@ final class MonitoringHealthController extends Controller
     public function metrics(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (! $user instanceof User || ! $user->hasAnyRole(['super_admin', 'network_ops', 'finance_admin'])) {
+        if (! $user instanceof User || ! $user->canReadOperationsMetrics()) {
             return response()->json([
                 'error' => [
                     'code' => 'FORBIDDEN_MONITORING_ACCESS',
@@ -137,45 +137,9 @@ final class MonitoringHealthController extends Controller
             ], 403);
         }
 
-        $token = $user->currentAccessToken();
-        $abilities = is_array($token->abilities ?? null) ? $token->abilities : [];
-        if ($abilities === ['mfa:enroll']) {
-            return response()->json([
-                'error' => [
-                    'code' => 'MFA_ENROLLMENT_REQUIRED',
-                    'message' => 'Privileged account must complete MFA enrollment before accessing protected API endpoints.',
-                ],
-            ], 403);
-        }
-
-        $requiresUsername = (bool) config('wifi_roam.require_username_transition', false);
-        $enforcePrivilegedMfa = $requiresUsername || (bool) config('wifi_roam.enforce_privileged_mfa', false);
-
-        if ($enforcePrivilegedMfa && $user->requiresMfa() && ! $user->mfa_enabled) {
-            return response()->json([
-                'error' => [
-                    'code' => 'MFA_ENROLLMENT_REQUIRED',
-                    'message' => 'Privileged account must complete MFA enrollment before accessing protected API endpoints.',
-                ],
-            ], 403);
-        }
-
-        if ($user->mfa_enabled && $this->totp->tryDecryptValidSecret($user->mfa_secret_encrypted) === null) {
-            return response()->json([
-                'error' => [
-                    'code' => 'MFA_CONFIGURATION_INVALID',
-                    'message' => 'Account requires administrative review.',
-                ],
-            ], 403);
-        }
-
-        if ($requiresUsername && $user->username === null) {
-            return response()->json([
-                'error' => [
-                    'code' => 'USERNAME_SETUP_REQUIRED',
-                    'message' => 'Complete username setup before accessing protected API endpoints.',
-                ],
-            ], 403);
+        $violation = $this->identityGate->violation($user);
+        if ($violation !== null) {
+            return response()->json(['error' => $violation], 403);
         }
 
         if (IdentityReadiness::enforced()) {
