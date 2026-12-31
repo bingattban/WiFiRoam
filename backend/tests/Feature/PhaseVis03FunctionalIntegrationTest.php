@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 final class PhaseVis03FunctionalIntegrationTest extends TestCase
@@ -33,6 +34,8 @@ final class PhaseVis03FunctionalIntegrationTest extends TestCase
         $this->customerUser = $this->createUserWithRole('cust-vis03@wifiroam.test', 'customer_account');
     }
 
+    // Real Chromium shares the private renderer lock and should not compete with ParaTest workers.
+    #[Group('serial')]
     public function test_visual_tier_persists_to_print_pdf_and_qr_without_altering_vouchers_or_balances(): void
     {
         /** @var PackageManagerService $pkgSvc */
