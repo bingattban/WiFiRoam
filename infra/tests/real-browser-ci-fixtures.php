@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 // Invoked only via stdin in the production-image disposable CI stack.
 use App\Models\User;
+use App\Modules\Billing\Services\TariffManagerService;
 use App\Modules\Customers\Services\CustomerAccountService;
 use App\Modules\Vouchers\Services\CustomerInventoryApprovalService;
 use App\Modules\Customers\Services\CustomerWalletService;
@@ -62,6 +63,8 @@ $customer = app(CustomerAccountService::class)->registerCustomer(
 app(CustomerWalletService::class)->fundWalletByAdmin((int) $customer['user']->id, '2000.0000', 'CI-BROWSER-RECEIPT', 'ci-browser-funding', (int) $admin->id);
 $versionId = SyntheticRoamingFixtures::createPackageVariant('CI-BROWSER-PKG', 'CODE_ONLY', 1_000_000_000, 3600, 86400, '1000.0000');
 $packageId = (int) DB::table('package_versions')->where('id', $versionId)->value('package_id');
+// Use the actual production tariff policy, including immutable funded exposure.
+app(TariffManagerService::class)->publishTariffVersion(null, $packageId, '100.0000', 'YER', now('UTC')->subDay(), (int) $admin->id);
 $batch = app(VoucherGeneratorService::class)->generateBatch($versionId, 2, 'COMMERCIAL_PREPAID', markAsSold: false);
 app(CustomerInventoryApprovalService::class)->approveBatchForCustomerPurchase((int) $batch['batch_id'], (int) $admin->id);
 
