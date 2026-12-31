@@ -13,7 +13,7 @@ import { chromium } from 'playwright-core';
  * Drives live browser screens (Guest, Website, Auth, Customer, Partner, Admin) and verifies
  * resulting authoritative API/ledger state independently from UI toasts.
  * External boundaries (live SMTP, live ClamAV signatures, physical RouterOS lab) are reported
- * honestly as BLOCKED unless explicitly qualified in the live test environment.
+ * honestly as BLOCKED: this suite cannot qualify those external services.
  */
 
 const BASE_URL = (process.env.E2E_BASE_URL || '').replace(/\/+$/, '');
@@ -162,10 +162,11 @@ async function run() {
   const summary = {
     base_url: BASE_URL,
     checks: {},
+    // External qualification requires separately recorded live proof, never an env flag.
     external_boundaries: {
-      smtp_live: process.env.E2E_LIVE_SMTP_QUALIFIED === 'true' ? 'QUALIFIED' : 'BLOCKED',
-      clamav_live: process.env.E2E_LIVE_CLAMAV_QUALIFIED === 'true' ? 'QUALIFIED' : 'BLOCKED',
-      hardware_router_live: process.env.E2E_LIVE_ROUTER_LAB_QUALIFIED === 'true' ? 'QUALIFIED' : 'BLOCKED',
+      smtp_live: 'BLOCKED',
+      clamav_live: 'BLOCKED',
+      hardware_router_live: 'BLOCKED',
     },
     sanitized_console_errors: [],
   };
@@ -309,6 +310,9 @@ async function run() {
 
       const recon = await apiJson(BASE_URL, '/api/v1/admin/ledger/independent-reconciliation', { token: adminToken });
       assert.equal(recon.status, 200, 'Admin independent financial reconciliation must return 200');
+      const report = recon.payload?.data?.reconciliation;
+      assert.equal(report?.status, 'RECONCILED', 'Authoritative reconciliation must reconcile the disposable fixture ledger');
+      assert.equal(report?.discrepancy_count, 0, 'Authoritative reconciliation must have zero discrepancies');
 
       await apiJson(BASE_URL, '/api/v1/auth/logout', { method: 'POST', token: adminToken });
       const adminStale = await apiJson(BASE_URL, '/api/v1/admin/login-pages', { token: adminToken });

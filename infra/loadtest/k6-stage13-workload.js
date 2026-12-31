@@ -11,9 +11,12 @@ import exec from 'k6/execution';
  *   (customer registration, catalog browsing, FIFO card purchasing, recharge requests,
  *    FreeRADIUS internal accounting webhooks, partner financial reporting,
  *    admin settlement/reconciliation reads, and public branding manifest ETag/304 caching).
- * - Production stack: Nginx + PHP-FPM (pm.max_children >= 32) + MariaDB 10.11 (InnoDB) + Redis/DB queues.
+ * - Isolated staging: Nginx + PHP-FPM + MariaDB 10.11 (InnoDB) + database queues.
+ * - The 60s workload is a bounded mixed baseline, NOT sustained spike/soak qualification.
+ * - Run on the approved staging host; the internal RADIUS REST bridge stays on loopback.
  * - Run command:
  *   k6 run -e WIFI_ROAM_LOADTEST_STAGING=1 -e BASE_URL=https://staging.wifiroam.local \
+ *          -e RADIUS_BASE_URL=http://127.0.0.1:8080 \
  *          -e CUSTOMER_TOKEN=... \
  *          -e PARTNER_TOKEN=... \
  *          -e ADMIN_TOKEN=... \
@@ -24,15 +27,17 @@ import exec from 'k6/execution';
  *          infra/loadtest/k6-stage13-workload.js
  */
 
-const BASE_URL = __ENV.BASE_URL || '';
+const BASE_URL = (__ENV.BASE_URL || '').replace(/\/+$/, '');
+const RADIUS_BASE_URL = (__ENV.RADIUS_BASE_URL || '').replace(/\/+$/, '');
 const CUSTOMER_TOKEN = __ENV.CUSTOMER_TOKEN || '';
 const PARTNER_TOKEN = __ENV.PARTNER_TOKEN || '';
 const ADMIN_TOKEN = __ENV.ADMIN_TOKEN || '';
 const RADIUS_INTERNAL_TOKEN = __ENV.RADIUS_INTERNAL_TOKEN || '';
-const PACKAGE_ID = Number(__ENV.PACKAGE_ID || 1);
+const PACKAGE_ID = Number(__ENV.PACKAGE_ID || 0);
 const NAS_IDENTIFIER = __ENV.NAS_IDENTIFIER || '';
 const NAS_SRC_IP = __ENV.NAS_SRC_IP || '';
 const RADIUS_VUS = 10;
+const REGISTER_ITERATIONS = 3;
 const INTERIMS_PER_SESSION = 20;
 const BYTES_PER_INTERIM = 1536;
 
@@ -42,21 +47,23 @@ const radiusAcctLatency = new Trend('stage13_radius_acct_ms');
 const reportLatency = new Trend('stage13_report_ms');
 const brandingManifestLatency = new Trend('vis04_branding_manifest_ms');
 const errorRate = new Rate('stage13_http_errors');
+const registrationsCompleted = new Counter('stage13_registrations_completed');
 const radiusCompleted = new Counter('stage13_radius_sessions_completed');
 const radiusAcceptedUpdates = new Counter('stage13_radius_usage_updates');
 const radiusDedupChecks = new Counter('stage13_radius_dedup_checks');
 
 export const options = {
+  // A redirect must never forward a staging bearer or internal gateway token.
+  maxRedirects: 0,
   scenarios: {
     customer_registration: {
-      executor: 'ramping-vus',
+      // Public registration is deliberately limited to 5/minute with a 3-request
+      // burst. Measure three real registrations rather than bypassing security.
+      executor: 'shared-iterations',
       exec: 'scenarioRegister',
-      startVUs: 1,
-      stages: [
-        { duration: '15s', target: 5 },
-        { duration: '30s', target: 5 },
-        { duration: '15s', target: 0 },
-      ],
+      vus: 1,
+      iterations: REGISTER_ITERATIONS,
+      maxDuration: '60s',
     },
     catalog_browsing: {
       executor: 'constant-vus',
@@ -106,6 +113,7 @@ export const options = {
   },
   thresholds: {
     stage13_http_errors: ['rate<0.01'],
+    stage13_registrations_completed: [`count>=${REGISTER_ITERATIONS}`],
     stage13_catalog_ms: ['p(95)<400'],
     stage13_purchase_ms: ['p(95)<800'],
     stage13_radius_acct_ms: ['p(95)<250'],
@@ -143,6 +151,7 @@ export function scenarioRegister() {
   );
   const ok = check(res, { 'register 201': (r) => r.status === 201 });
   errorRate.add(!ok);
+  if (ok) registrationsCompleted.add(1);
   sleep(0.5);
 }
 
@@ -151,7 +160,7 @@ export function scenarioCatalog() {
   catalogLatency.add(res.timings.duration);
   const ok = check(res, { 'catalog 200': (r) => r.status === 200 });
   errorRate.add(!ok);
-  sleep(0.2);
+  sleep(1.5);
 }
 
 export function scenarioPurchase() {
@@ -171,7 +180,7 @@ export function scenarioPurchase() {
   purchaseLatency.add(res.timings.duration);
   const ok = check(res, { 'purchase 201/200': (r) => r.status === 201 || r.status === 200 });
   errorRate.add(!ok);
-  sleep(0.3);
+  sleep(2);
 }
 
 export function scenarioRecharge() {
@@ -187,15 +196,26 @@ export function scenarioRecharge() {
   );
   const ok = check(res, { 'recharge 201': (r) => r.status === 201 });
   errorRate.add(!ok);
-  sleep(0.4);
+  sleep(2);
 }
 
 // Run only against an explicitly approved disposable staging dataset. These requests
 // create accounts, debit staging wallets and consume real fixture quota.
 export function setup() {
   if (__ENV.WIFI_ROAM_LOADTEST_STAGING !== '1' || !BASE_URL || !CUSTOMER_TOKEN ||
-      !PARTNER_TOKEN || !ADMIN_TOKEN || !RADIUS_INTERNAL_TOKEN || !NAS_IDENTIFIER || !NAS_SRC_IP) {
-    throw new Error('Explicit staging opt-in, URL, all tokens and registered NAS identity/source are required.');
+      !PARTNER_TOKEN || !ADMIN_TOKEN || !RADIUS_INTERNAL_TOKEN || !NAS_IDENTIFIER || !NAS_SRC_IP ||
+      !Number.isSafeInteger(PACKAGE_ID) || PACKAGE_ID <= 0) {
+    throw new Error('Explicit staging opt-in, URL, all tokens, package and registered NAS identity/source are required.');
+  }
+  // The HTTPS public proxy must deny /api/internal/. Only a separately
+  // supplied loopback bridge on the approved staging host may receive the token.
+  if (!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(RADIUS_BASE_URL) ||
+      RADIUS_BASE_URL === BASE_URL ||
+      Number(RADIUS_BASE_URL.split(':').pop()) > 65535) {
+    throw new Error('RADIUS_BASE_URL must be a separate loopback HTTP origin on the approved staging host.');
+  }
+  if (!/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?$/.test(BASE_URL)) {
+    throw new Error('BASE_URL must be the approved HTTPS staging origin with no path or credentials.');
   }
   let vouchers;
   try {
@@ -222,7 +242,7 @@ function radiusHeaders() {
 }
 
 function radiusAccounting(payload, expectedDelta, duplicate = false) {
-  const res = http.post(`${BASE_URL}/api/internal/radius/accounting`, JSON.stringify(payload), radiusHeaders());
+  const res = http.post(`${RADIUS_BASE_URL}/api/internal/radius/accounting`, JSON.stringify(payload), radiusHeaders());
   radiusAcctLatency.add(res.timings.duration);
   let data;
   try {
@@ -246,7 +266,7 @@ export function scenarioRadiusAccounting(fixtures) {
     exec.test.abort('Radius scenario lacks a distinct fixture.');
   }
   const acctSessionId = `k6-sess-${__VU}-${Date.now()}`;
-  const auth = http.post(`${BASE_URL}/api/internal/radius/authorize`, JSON.stringify({
+  const auth = http.post(`${RADIUS_BASE_URL}/api/internal/radius/authorize`, JSON.stringify({
     username: voucher.username,
     password: voucher.password,
     nas_id: NAS_IDENTIFIER,
@@ -302,7 +322,7 @@ export function scenarioPartnerReporting() {
   reportLatency.add(res.timings.duration);
   const ok = check(res, { 'partner report 200': (r) => r.status === 200 });
   errorRate.add(!ok);
-  sleep(0.5);
+  sleep(2);
 }
 
 export function scenarioSettlementReads() {
@@ -310,7 +330,7 @@ export function scenarioSettlementReads() {
   reportLatency.add(res.timings.duration);
   const ok = check(res, { 'reconciliation 200': (r) => r.status === 200 });
   errorRate.add(!ok);
-  sleep(0.5);
+  sleep(3);
 }
 
 export function scenarioBrandingManifestCaching() {
@@ -333,5 +353,5 @@ export function scenarioBrandingManifestCaching() {
     const okCached = check(cached, { 'branding manifest ETag 304': (r) => r.status === 304 });
     errorRate.add(!okCached);
   }
-  sleep(0.3);
+  sleep(2);
 }

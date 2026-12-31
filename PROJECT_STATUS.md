@@ -1,5 +1,9 @@
 # Wi-Fi Roam (تجوال واي فاي) — Project Status
 
+## Next staging qualification — follow-up to merged PR #105 (2026-12-31)
+
+See [pinned 283-step structural audit and staging handoff](docs/STAGING_QUALIFICATION_HANDOFF_2026-12-31.md), including the exact baseline GitHub evidence, actionable verifier fixes, and [per-step crosswalk](docs/STAGING_283_STEP_CROSSWALK_2026-12-31.tsv). The offline-candidate statements below remain historical and do not supersede the newer linked evidence. Software gates for this follow-up must pass freshly; external staging, physical RouterOS, provider recovery, commercial/legal and owner production gates remain blocked. No actual host/router or commercial change was performed.
+
 ## Completion Execution Closeout — Prompts 001–029 (2026-12-31, Local Offline Candidate)
 
 - **Candidate Basis:** `WiFiRoam-main.zip` (`SHA-256: a72f5eec4f0d37a0a85dcde761dc8074d4cc87ef53db00a325d3d3c610d70aee`) + verified local remediation Steps `001`–`029` (see [Completion Execution Tracker](docs/COMPLETION_EXECUTION_TRACKER.md) and [Final Audit & Owner Go/No-Go](docs/FINAL_AUDIT_AND_OWNER_GO_NO_GO_029.md)).

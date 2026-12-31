@@ -80,4 +80,16 @@ with open(sys.argv[1], encoding="utf-8") as f:
 env = dict(os.environ, **fixtures)
 subprocess.run(["bash", "infra/scripts/run-real-browser-e2e.sh"], env=env, check=True)
 BROWSER
+# Execute the existing post-load read-only verifier against the actual migrated
+# MariaDB schema and purchased fictional voucher, not a mocked SQL schema.
+# Use the container's client and restricted application DB identity. No new
+# service, host port, credentials in argv, or production network access.
+cat > "$lab/mariadb" <<'CLIENT'
+#!/usr/bin/env bash
+set -euo pipefail
+exec docker exec -i "$WR_VERIFY_DB_CONTAINER" sh -c 'export MYSQL_PWD="$MARIADB_PASSWORD"; exec mariadb "$@"' sh "$@"
+CLIENT
+chmod 700 "$lab/mariadb"
+WR_VERIFY_DB_CONTAINER="$(dc ps -q mariadb)" PATH="$lab:$PATH" \
+  python3 infra/loadtest/verify_post_load_invariants.py --host 127.0.0.1 --user wifi_roam_app --db wifi_roam
 echo 'PRODUCTION_COMPOSE_SMOKE_PASS (disposable CI; no VPS/device/provider qualification)'

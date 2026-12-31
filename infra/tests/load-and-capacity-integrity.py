@@ -19,6 +19,13 @@ def check_k6_workload_integrity() -> None:
     k6 = (ROOT / "infra/loadtest/k6-stage13-workload.js").read_text(encoding="utf-8")
     for token in (
         "WIFI_ROAM_LOADTEST_STAGING !== '1'",
+        "RADIUS_BASE_URL",
+        "${RADIUS_BASE_URL}/api/internal/radius/authorize",
+        "${RADIUS_BASE_URL}/api/internal/radius/accounting",
+        "maxRedirects: 0",
+        "iterations: REGISTER_ITERATIONS",
+        "const REGISTER_ITERATIONS = 3;",
+        "stage13_registrations_completed:",
         "new Set(vouchers.map(v => v.username)).size !== RADIUS_VUS",
         "status_type: 'Start'",
         "status_type: 'Interim-Update'",
@@ -29,6 +36,8 @@ def check_k6_workload_integrity() -> None:
     ):
         if token not in k6:
             fail(f"k6-stage13-workload.js missing required workload safeguard: {token}")
+    if "${BASE_URL}/api/internal/radius/" in k6:
+        fail("Internal RADIUS token must not target the public staging proxy.")
     print("PASS: k6-stage13-workload.js staging opt-in, unique VUs/vouchers, Start/Interim/Replay/Stop & thresholds")
 
 
@@ -66,7 +75,31 @@ def check_post_load_invariant_evaluator() -> None:
     if mod.evaluate_invariants(pending_drained, require_drained=True)["passed"]:
         fail("Pending outbox must fail when require_drained=True.")
 
-    print("PASS: verify_post_load_invariants.py evaluator rejects all 5 violation classes & undrained backlog")
+    # A missing/malformed SQL result must never be interpreted as zero.
+    if mod.evaluate_invariants({})["passed"]:
+        fail("Missing invariant counts must fail.")
+    if mod.evaluate_invariants(dict(clean, negative_wallet_balances=-1))["passed"]:
+        fail("Invalid negative count must fail.")
+    for key in ("quota_time_conservation_violations", "duplicate_active_grants", "journal_entries_without_lines"):
+        if key not in clean or mod.evaluate_invariants(dict(clean, **{key: 1}))["passed"]:
+            fail(f"Invariant must reject {key}.")
+    if mod.evaluate_invariants(dict(clean, outbox_needs_review=1), require_drained=True)["passed"]:
+        fail("A review-required outbox item is not a drained backlog.")
+    # Strict tabular parser: reject empty, duplicate, unexpected, non-integer SQL output.
+    rows = "\n".join(f"{key}\t0" for key in clean)
+    if mod.parse_counts(rows) != clean:
+        fail("Complete MariaDB result set should parse exactly.")
+    for malformed in ("", rows + "\nnegative_wallet_balances\t0", rows.replace("\t0", "\tbad", 1)):
+        try:
+            mod.parse_counts(malformed)
+        except ValueError:
+            pass
+        else:
+            fail("Incomplete, duplicate or malformed SQL output must not pass.")
+    if "WHERE balance < 0" not in mod.INVARIANT_QUERIES["negative_wallet_balances"]:
+        fail("Wallet invariant must use the authoritative customer_wallets.balance column.")
+
+    print("PASS: verify_post_load_invariants.py evaluator rejects missing/invalid counts, quota, wallet, ledger and undrained backlog")
 
 
 def main() -> None:
