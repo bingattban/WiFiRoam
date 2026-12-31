@@ -51,7 +51,14 @@ class RadiusRestContract(unittest.TestCase):
                 for key, expansion in ACCT_WIRE_UINT.items():
                     if key in acct:
                         self.assertEqual(acct[key], expansion)
-                self.assertFalse(set(auth) - set(AUTH))
+                if "freeradius/" in path:
+                    self.assertEqual(auth.get("auth_method"), "PAP")
+                    policy = ROOT / path.replace("mods-enabled/rest", "sites-enabled/wifi-roam")
+                    for attribute in ("CHAP-Password", "CHAP-Challenge", "MS-CHAP-Response",
+                                      "MS-CHAP2-Response", "MS-CHAP-Challenge", "EAP-Message",
+                                      "User-Password"):
+                        self.assertIn("&" + attribute, policy.read_text())
+                self.assertFalse(set(auth) - set(AUTH) - {"auth_method"})
                 self.assertFalse(set(acct) - set(ACCT_TEXT) - set(ACCT_UINT) - set(ACCT_WIRE_UINT))
                 self.assertTrue({"nas_id", "username", "password", "acct_session_id"} <= set(auth))
                 self.assertTrue({"nas_id", "acct_session_id", "status_type", "in_octets",

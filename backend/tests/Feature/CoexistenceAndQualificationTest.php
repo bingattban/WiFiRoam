@@ -86,4 +86,55 @@ final class CoexistenceAndQualificationTest extends TestCase
             }
         }
     }
+
+    public function test_idempotent_reapply_conflict_guards_and_exact_inverse_rollback(): void
+    {
+        $connector = new RouterOsConnectorService;
+        $wgPubKey = base64_encode(str_repeat('K', 32));
+
+        $withoutPrior = $connector->generateScripts([
+            'nas_identifier' => 'NAS-IDEMP-V7',
+            'nas_vpn_ip' => '10.250.22.10',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+            'radius_secret' => 'SuperSecretTestKey123',
+            'coa_port' => 3799,
+            'coexistence_mode' => 'LOCAL_HOTSPOT_USERS',
+            'radius_realm_prefix' => null,
+            'hotspot_profile_name' => 'hsprof-local',
+            'vpn_endpoint_host' => 'vpn.wifi-roam.test',
+            'vpn_server_public_key' => $wgPubKey,
+        ]);
+
+        $this->assertTrue($withoutPrior['idempotent_reapply_supported']);
+        $this->assertSame('wifi-roam-managed', $withoutPrior['managed_marker']);
+        $this->assertFalse($withoutPrior['exact_inverse_ready']);
+        $this->assertFalse($withoutPrior['runtime_applied']);
+        $this->assertSame(['prior_radius_incoming', 'prior_hotspot_profile'], $withoutPrior['missing_inverse_inputs']);
+        $this->assertStringContainsString('WIFIROAM_CONFLICT: unmanaged wg-wifi-roam exists', $withoutPrior['onboarding_script']);
+        $this->assertStringContainsString('/ip firewall filter remove [find comment="wifi-roam-managed"]', $withoutPrior['onboarding_script']);
+        $this->assertStringContainsString('protocol=udp dst-port=3799 in-interface=!wg-wifi-roam action=drop place-before=0', $withoutPrior['onboarding_script']);
+        $this->assertStringContainsString('FAIL-CLOSED INVERSE NOTICE', $withoutPrior['rollback_script']);
+
+        $withPrior = $connector->generateScripts([
+            'nas_identifier' => 'NAS-IDEMP-V7',
+            'nas_vpn_ip' => '10.250.22.10',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+            'radius_secret' => 'DifferentSecretValue456',
+            'coa_port' => 3799,
+            'coexistence_mode' => 'LOCAL_HOTSPOT_USERS',
+            'radius_realm_prefix' => null,
+            'hotspot_profile_name' => 'hsprof-local',
+            'vpn_endpoint_host' => 'vpn.wifi-roam.test',
+            'vpn_server_public_key' => $wgPubKey,
+            'prior_radius_incoming' => ['accept' => false, 'port' => 3799],
+            'prior_hotspot_profile' => ['use_radius' => false, 'radius_accounting' => false, 'radius_interim_update' => '00:00:00'],
+        ]);
+
+        $this->assertTrue($withPrior['exact_inverse_ready']);
+        $this->assertSame([], $withPrior['missing_inverse_inputs']);
+        $this->assertStringContainsString('/radius incoming set accept=no port=3799', $withPrior['rollback_script']);
+        $this->assertStringContainsString('/ip hotspot profile set [find name="hsprof-local"] use-radius=no radius-accounting=no radius-interim-update=00:00:00', $withPrior['rollback_script']);
+    }
 }

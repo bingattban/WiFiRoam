@@ -178,7 +178,7 @@ onMounted(() => {
           :rows="(status?.recent_runs ?? []) as unknown as Record<string, unknown>[]"
           row-key="run_uuid"
           :loading="busy"
-          loading-label="Loading..."
+          loading-label="Loading…"
           empty-title="No update or rollback runs recorded yet. | لا توجد عمليات تحديث مسجلة بعد."
         />
       </div>

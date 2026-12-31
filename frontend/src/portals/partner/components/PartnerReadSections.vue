@@ -297,7 +297,7 @@ const sections = computed(() => [
         :rows="sessions as unknown as Record<string, unknown>[]"
         row-key="id"
         :loading="state.sessions === 'loading'"
-        :loading-label="t('جاري التحميل...', 'Loading...')"
+        :loading-label="t('جاري التحميل…', 'Loading…')"
         :empty-title="t('لا توجد جلسات مطابقة.', 'No matching sessions.')"
       >
         <template #cell-network_id="{ row }">{{ networkName(Number(row.network_id)) }}</template>
@@ -342,7 +342,7 @@ const sections = computed(() => [
         :rows="(usage?.by_network ?? []) as unknown as Record<string, unknown>[]"
         row-key="network_id"
         :loading="state.usage === 'loading'"
-        :loading-label="t('جاري التحميل...', 'Loading...')"
+        :loading-label="t('جاري التحميل…', 'Loading…')"
         :empty-title="t('لا توجد سجلات استخدام مقبولة.', 'No accepted usage records.')"
       >
         <template #cell-network_id="{ row }">{{ networkName(Number(row.network_id)) }}</template>
@@ -360,7 +360,7 @@ const sections = computed(() => [
         :rows="entitlements as unknown as Record<string, unknown>[]"
         row-key="id"
         :loading="state.entitlements === 'loading'"
-        :loading-label="t('جاري التحميل...', 'Loading...')"
+        :loading-label="t('جاري التحميل…', 'Loading…')"
         :empty-title="t('لا توجد استحقاقات مطابقة.', 'No matching entitlements.')"
       >
         <template #cell-network_id="{ row }">{{

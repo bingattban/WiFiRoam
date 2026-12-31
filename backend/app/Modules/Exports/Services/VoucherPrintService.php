@@ -259,7 +259,7 @@ final class VoucherPrintService
             ? number_format(((float) $batch->data_limit_bytes) / 1000000000, 2, '.', '').' GB'
             : 'حسب الباقة';
         $formattedPrice = is_numeric($batch->list_price)
-            ? number_format((float) $batch->list_price, 2, '.', '')
+            ? bcadd((string) $batch->list_price, '0', 2)
             : (string) $batch->list_price;
         $priceLabel = $formattedPrice.' '.(string) $batch->currency_code;
         $visualTier = (string) ($batch->package_visual_tier ?? 'generic');

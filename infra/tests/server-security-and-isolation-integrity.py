@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Static security & tenant isolation integrity gate for Step 022."""
+
+from __future__ import annotations
+
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def fail(msg: str) -> None:
+    print(f"FAIL: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def check_default_deny_routes_and_middleware() -> None:
+    api_php = (ROOT / "backend/routes/api.php").read_text(encoding="utf-8")
+    for required in (
+        "'auth:sanctum'",
+        "EnsureReleasePortalAccess::class",
+        "EnsureMfaNotPending::class",
+        "EnsureIdentityReady::class",
+    ):
+        if required not in api_php:
+            fail(f"backend/routes/api.php missing mandatory default-deny middleware: {required}")
+
+    sec_mw = (ROOT / "backend/app/Modules/Core/Http/Middleware/SecurityHeadersMiddleware.php").read_text(encoding="utf-8")
+    for token in ("api/v1/auth/*", "api/internal/*", "no-store, private", "X-Frame-Options", "X-Content-Type-Options"):
+        if token not in sec_mw:
+            fail(f"SecurityHeadersMiddleware.php missing required control: {token}")
+    print("PASS: Default-deny route middleware stack & SecurityHeadersMiddleware no-store controls")
+
+
+def check_no_dangerous_php_primitives() -> None:
+    forbidden = re.compile(r"\b(exec|shell_exec|system|passthru|popen|proc_open|eval|unserialize)\s*\(")
+    for php_file in sorted((ROOT / "backend/app").rglob("*.php")):
+        txt = php_file.read_text(encoding="utf-8")
+        m = forbidden.search(txt)
+        if m:
+            fail(f"Forbidden primitive {m.group(1)} found in {php_file}")
+    print("PASS: Zero shell/eval/unserialize primitives in backend/app")
+
+
+def check_nginx_proxy_and_internal_isolation() -> None:
+    proxy_sh = (ROOT / "infra/docker/nginx/15-trusted-host-proxy.sh").read_text(encoding="utf-8")
+    for token in ("set_real_ip_from $gateway/32;", "real_ip_header X-Real-IP;", "real_ip_recursive off;"):
+        if token not in proxy_sh:
+            fail(f"15-trusted-host-proxy.sh missing trusted-hop control: {token}")
+
+    nginx_conf = (ROOT / "infra/docker/nginx/default.conf").read_text(encoding="utf-8")
+    for token in (
+        "if ($wifi_roam_host_proxy) { return 403; }",
+        "deny all;",
+        "server_tokens off;",
+        "X-Frame-Options",
+        "Content-Security-Policy",
+        "limit_req zone=wifi_roam_auth",
+    ):
+        if token not in nginx_conf:
+            fail(f"infra/docker/nginx/default.conf missing security control: {token}")
+    print("PASS: Nginx trusted-proxy single-hop, /api/internal/ isolation, rate limits & security headers")
+
+
+def check_gitleaksignore_narrow_fingerprints() -> None:
+    gl_path = ROOT / ".gitleaksignore"
+    lines = [ln.strip() for ln in gl_path.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    if not lines:
+        fail(".gitleaksignore unexpectedly empty")
+    fp_re = re.compile(r"^[0-9a-f]{40}:[^:]+:[a-z0-9-]+:\d+$")
+    for ln in lines:
+        if not fp_re.match(ln):
+            fail(f"Non-narrow or malformed .gitleaksignore entry: {ln}")
+    print(f"PASS: .gitleaksignore contains {len(lines)} strictly narrow commit:file:rule:line fingerprints")
+
+
+def main() -> None:
+    check_default_deny_routes_and_middleware()
+    check_no_dangerous_php_primitives()
+    check_nginx_proxy_and_internal_isolation()
+    check_gitleaksignore_narrow_fingerprints()
+    print("SERVER_SECURITY_AND_ISOLATION_INTEGRITY_PASS")
+
+
+if __name__ == "__main__":
+    main()

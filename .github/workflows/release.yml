@@ -254,7 +254,7 @@ jobs:
       - name: Prepare real backup test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends restic rclone
+          sudo apt-get install -y --no-install-recommends restic rclone freeradius
       - name: Verify Shell Scripts, VIS Gates & Step 25.7 Network Templates
         run: |
           for f in *.sh infra/scripts/*.sh infra/freeradius/*.sh infra/network/*.sh infra/poc-radius-07-9/*.sh; do
@@ -265,6 +265,23 @@ jobs:
           bash infra/network/verify-templates.sh
           bash infra/tests/production-env-integrity.sh
           python3 infra/tests/radius-rest-json-contract.py
+          command -v freeradius
+          python3 infra/tests/billing-precision-integrity.py
+          python3 infra/tests/clamav-updater-and-evidence-integrity.py
+          python3 infra/tests/durable-outbox-and-scalability-integrity.py
+          python3 infra/tests/freeradius-reconciler-integrity.py
+          python3 infra/tests/identity-migration-and-recovery-integrity.py
+          python3 infra/tests/load-and-capacity-integrity.py
+          python3 infra/tests/portal-ui-and-a11y-integrity.py
+          python3 infra/tests/real-browser-e2e-integrity.py
+          python3 infra/tests/reconciliation-and-settlement-integrity.py
+          python3 infra/tests/report-export-and-settlement-ops-integrity.py
+          python3 infra/tests/roaming-lock-order-integrity.py
+          python3 infra/tests/server-security-and-isolation-integrity.py
+          python3 infra/tests/staging-monitoring-and-dr-integrity.py
+          python3 infra/tests/trusted-vpn-observer-integrity.py
+          python3 infra/tests/vpn-peer-reconciler-integrity.py
+          python3 infra/tests/wallet-purchase-integrity.py
           python3 infra/tests/release-artifact-integrity.py
           python3 infra/scripts/verify-vis-gates.py
           python3 infra/scripts/verify-stitch-source.py
@@ -352,6 +369,14 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked browser acceptance dependencies
+        working-directory: frontend
+        run: npm ci
       - name: Boot and verify production Compose candidate (disposable Linux)
         env:
           WR_RUN_DISPOSABLE_COMPOSE_TEST: 'true'

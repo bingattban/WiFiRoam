@@ -12,7 +12,7 @@ rest {
         method = 'post'
         body = 'json'
         # rlm_rest custom JSON data is not escaped automatically; quote every text attribute.
-        data = '{"nas_id":"%{jsonquote:%{NAS-Identifier}}","username":"%{jsonquote:%{User-Name}}","password":"%{jsonquote:%{User-Password}}","acct_session_id":"%{jsonquote:%{Acct-Session-Id}}","calling_station_id":"%{jsonquote:%{Calling-Station-Id}}","nas_src_ip":"%{jsonquote:%{Packet-Src-IP-Address}}"}'
+        data = '{"auth_method":"PAP","nas_id":"%{jsonquote:%{NAS-Identifier}}","username":"%{jsonquote:%{User-Name}}","password":"%{jsonquote:%{User-Password}}","acct_session_id":"%{jsonquote:%{Acct-Session-Id}}","calling_station_id":"%{jsonquote:%{Calling-Station-Id}}","nas_src_ip":"%{jsonquote:%{Packet-Src-IP-Address}}"}'
         tls = ${..tls}
     }
 

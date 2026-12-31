@@ -207,9 +207,10 @@ final class LoginPageManagementController extends Controller
 
         /** @var User $actor */
         $actor = $request->user();
+        $maxBatch = max(1, min(100, (int) config('wifi_roam.hotspot_management.max_batch_profiles', 25)));
         $validated = $request->validate([
             'release_id' => ['required', 'integer', 'min:1'],
-            'profile_ids' => ['required', 'array', 'min:1'],
+            'profile_ids' => ['required', 'array', 'min:1', 'max:'.$maxBatch],
             'profile_ids.*' => ['integer', 'min:1', 'distinct'],
             'idempotency_key' => ['required', 'string', 'max:128'],
         ]);

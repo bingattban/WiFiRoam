@@ -223,7 +223,7 @@ const emit = defineEmits<{
       <UiStatePanel
         v-if="discoveryLoading"
         state="loading"
-        :title="locale === 'ar' ? 'جارٍ تحميل الشبكات...' : 'Loading networks…'"
+        :title="locale === 'ar' ? 'جارٍ تحميل الشبكات…' : 'Loading networks…'"
       />
       <UiStatePanel
         v-else-if="discoveryError"

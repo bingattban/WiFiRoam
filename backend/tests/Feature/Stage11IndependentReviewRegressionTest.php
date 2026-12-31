@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Finance\Services\AccountingPeriodService;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use App\Modules\Finance\Services\IndependentFinancialReconciliationService;
+use App\Modules\Settlement\Services\MonthlySettlementService;
 use App\Modules\Settlement\Services\PartnerStatementProjectionService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use DomainException;
@@ -69,7 +70,6 @@ final class Stage11IndependentReviewRegressionTest extends TestCase
 
         /** @var DoubleEntryLedgerService $ledger */
         $ledger = app(DoubleEntryLedgerService::class);
-        $payableAcct = $ledger->ensureAccount('LIABILITY:PARTNER_PAYABLE:1:YER', 'Partner 1 Payable', 'LIABILITY', 'PARTNER', 1);
         $cashAcct = $ledger->ensureAccount('ASSET:CASH_ON_HAND:YER', 'Cash on Hand', 'ASSET');
 
         $partnerId = DB::table('partners')->insertGetId([
@@ -91,6 +91,22 @@ final class Stage11IndependentReviewRegressionTest extends TestCase
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+
+        $payableAcct = $ledger->ensureAccount("LIABILITY:PARTNER_PAYABLE:{$partnerId}:YER", 'Partner Payable', 'LIABILITY', 'PARTNER', $partnerId);
+
+        // Establish an independent authorized payable source, not just a stored statement total.
+        $priorPeriod = $periods->resolveOrCreateForUtc($now->copy()->subMonthNoOverflow());
+        $originId = DB::table('monthly_statements')->insertGetId([
+            'statement_uuid' => Str::uuid()->toString(),
+            'partner_id' => $partnerId,
+            'accounting_period_id' => (int) $priorPeriod->id,
+            'currency_code' => 'YER',
+            'lifecycle_status' => 'RECONCILED',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $actor = User::factory()->create();
+        app(MonthlySettlementService::class)->postLateAdjustment($originId, (int) $period->id, '1000.0000', 'TEST_CORRECTION', $actor->id, 's11-reg-payable-adjustment');
 
         // Seed 500.0000 YER executed payout + its journal entry
         $executedJeId = $ledger->postEntry(
@@ -131,8 +147,8 @@ final class Stage11IndependentReviewRegressionTest extends TestCase
             'partner_id' => $partnerId,
             'accounting_period_id' => (int) $period->id,
             'currency_code' => 'YER',
-            'gross_entitlement_amount' => '1000.0000',
-            'adjustments_amount' => '0.0000',
+            'gross_entitlement_amount' => '0.0000',
+            'adjustments_amount' => '1000.0000',
             'holds_amount' => '0.0000',
             'net_payable_amount' => '1000.0000',
             'paid_amount' => '500.0000',

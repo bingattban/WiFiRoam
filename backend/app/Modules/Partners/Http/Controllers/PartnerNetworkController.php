@@ -208,8 +208,11 @@ final class PartnerNetworkController
                 $diag = $this->availability->diagnostics((int) $router->id);
 
                 return array_merge((array) $router, [
+                    'vpn_status' => $diag['vpn_status'],
+                    'admission_state' => $diag['admission_state'],
                     'availability_state' => $diag['availability_state'],
                     'last_verified_contact_utc' => $diag['last_verified_contact_utc'],
+                    'hardware_qualification_required' => $diag['hardware_qualification_required'],
                 ]);
             })->all();
 
@@ -261,7 +264,11 @@ final class PartnerNetworkController
             $routerId = DB::transaction(function () use ($validated, $user, $request): int {
                 $network = DB::table('networks')->where('id', $validated['network_id'])->lockForUpdate()->first();
                 if ($network === null) {
-                    throw new DomainException('Network not found.');
+                    throw new DomainException('NETWORK_NOT_FOUND:Network not found.');
+                }
+                $partner = DB::table('partners')->where('id', $network->partner_id)->sharedLock()->first();
+                if ($partner === null || (string) $network->status !== 'ACTIVE' || (string) $partner->status !== 'ACTIVE') {
+                    throw new DomainException('NETWORK_OR_PARTNER_SUSPENDED:Cannot provision router under an inactive network or partner.');
                 }
                 $now = now('UTC');
                 $routerId = DB::table('routers')->insertGetId([
@@ -299,13 +306,19 @@ final class PartnerNetworkController
             // never leave an orphaned router row or expose database internals.
             return ApiResponse::error('ROUTER_ADDRESS_CONFLICT', 'NAS identifier or VPN address is already allocated.', 422, [], $request);
         } catch (DomainException $e) {
-            return ApiResponse::error('NETWORK_NOT_FOUND', $e->getMessage(), 404, [], $request);
+            if (str_starts_with($e->getMessage(), 'NETWORK_OR_PARTNER_SUSPENDED:')) {
+                return ApiResponse::error('NETWORK_OR_PARTNER_SUSPENDED', substr($e->getMessage(), strlen('NETWORK_OR_PARTNER_SUSPENDED:')), 422, [], $request);
+            }
+
+            return ApiResponse::error('NETWORK_NOT_FOUND', str_replace('NETWORK_NOT_FOUND:', '', $e->getMessage()), 404, [], $request);
         }
 
         return ApiResponse::ok([
             'id' => $routerId,
             'nas_identifier' => $validated['nas_identifier'],
             'routeros_generation' => $validated['routeros_generation'],
+            'runtime_verified' => false,
+            'hardware_qualification_required' => true,
         ], 201, $request);
     }
 
@@ -336,30 +349,60 @@ final class PartnerNetworkController
             return ApiResponse::error('VALIDATION_ERROR', 'Provide at least one updatable router field.', 422, [], $request);
         }
 
-        // Deny conflicting cross-partner network reassignment (preserves historical partner attribution, 10.3)
-        if (isset($validated['network_id'])) {
-            $targetNetwork = DB::table('networks')->where('id', $validated['network_id'])->first();
-            if (! $targetNetwork || (int) $targetNetwork->partner_id !== (int) $router->partner_id) {
-                return ApiResponse::error(
-                    'CONFLICTING_NETWORK_OWNERSHIP',
-                    'Cannot reassign router to a network owned by a different partner.',
-                    422,
-                    [],
-                    $request,
-                );
+        $updateOutcome = DB::transaction(function () use ($routerId, $validated): string {
+            $lockedRouter = DB::table('routers')->where('id', $routerId)->lockForUpdate()->first();
+            if (! $lockedRouter) {
+                return 'NOT_FOUND';
             }
-        }
+            if ((string) $lockedRouter->status === 'REVOKED') {
+                return 'ROUTER_REVOKED';
+            }
 
-        $update = array_merge($validated, ['updated_at' => now('UTC')]);
-        if (isset($validated['status']) || isset($validated['network_id'])) {
-            $update['last_radius_contact_utc'] = null;
-            $update['last_radius_contact_source'] = null;
+            // Deny conflicting cross-partner or suspended network reassignment under lock (preserves historical partner attribution, 10.3)
+            if (isset($validated['network_id'])) {
+                $targetNetwork = DB::table('networks')->where('id', $validated['network_id'])->sharedLock()->first();
+                if (! $targetNetwork || (int) $targetNetwork->partner_id !== (int) $lockedRouter->partner_id) {
+                    return 'CONFLICTING_NETWORK_OWNERSHIP';
+                }
+                if ((string) $targetNetwork->status !== 'ACTIVE') {
+                    return 'NETWORK_OR_PARTNER_SUSPENDED';
+                }
+            }
+
+            $update = array_merge($validated, ['updated_at' => now('UTC')]);
+            if (isset($validated['status']) || isset($validated['network_id'])) {
+                $update['last_radius_contact_utc'] = null;
+                $update['last_radius_contact_source'] = null;
+            }
+
+            DB::table('routers')->where('id', $routerId)->where('status', '!=', 'REVOKED')->update($update);
+
+            return 'OK';
+        });
+
+        if ($updateOutcome === 'NOT_FOUND') {
+            return ApiResponse::error('NOT_FOUND', 'Router not found.', 404, [], $request);
         }
-        // A concurrent credential revocation must not be overwritten by a
-        // previously validated administrative edit.
-        DB::table('routers')->where('id', $routerId)->where('status', '!=', 'REVOKED')->update($update);
-        if (DB::table('routers')->where('id', $routerId)->value('status') === 'REVOKED') {
+        if ($updateOutcome === 'ROUTER_REVOKED') {
             return ApiResponse::error('ROUTER_REVOKED', 'Cannot update a revoked router.', 409, [], $request);
+        }
+        if ($updateOutcome === 'CONFLICTING_NETWORK_OWNERSHIP') {
+            return ApiResponse::error(
+                'CONFLICTING_NETWORK_OWNERSHIP',
+                'Cannot reassign router to a network owned by a different partner.',
+                422,
+                [],
+                $request,
+            );
+        }
+        if ($updateOutcome === 'NETWORK_OR_PARTNER_SUSPENDED') {
+            return ApiResponse::error(
+                'NETWORK_OR_PARTNER_SUSPENDED',
+                'Cannot reassign router to a suspended network.',
+                422,
+                [],
+                $request,
+            );
         }
 
         $this->audit->record('router.updated', $user->id, $user->roleSlugs()[0] ?? null, (int) $router->partner_id, 'router', (string) $routerId, null, $validated, $request);
@@ -393,6 +436,13 @@ final class PartnerNetworkController
             'vpn_endpoint_host' => ['nullable', 'string', 'max:191'],
             'vpn_server_public_key' => ['nullable', 'string', 'max:128'],
             'ipsec_identity_ref' => ['nullable', 'string', 'max:128'],
+            'prior_radius_incoming' => ['nullable', 'array'],
+            'prior_radius_incoming.accept' => ['required_with:prior_radius_incoming', 'boolean'],
+            'prior_radius_incoming.port' => ['required_with:prior_radius_incoming', 'integer', 'min:1024', 'max:65535'],
+            'prior_hotspot_profile' => ['nullable', 'array'],
+            'prior_hotspot_profile.use_radius' => ['required_with:prior_hotspot_profile', 'boolean'],
+            'prior_hotspot_profile.radius_accounting' => ['required_with:prior_hotspot_profile', 'boolean'],
+            'prior_hotspot_profile.radius_interim_update' => ['required_with:prior_hotspot_profile', 'string', 'max:32'],
         ]);
 
         $router = DB::table('routers')
@@ -437,6 +487,8 @@ final class PartnerNetworkController
                 'vpn_server_public_key' => $validated['vpn_server_public_key'] ?? null,
                 'ipsec_identity_ref' => $validated['ipsec_identity_ref'] ?? null,
                 'include_secret' => $includeSecret,
+                'prior_radius_incoming' => $validated['prior_radius_incoming'] ?? null,
+                'prior_hotspot_profile' => $validated['prior_hotspot_profile'] ?? null,
             ]);
         } catch (InvalidArgumentException $e) {
             return ApiResponse::error('INVALID_CONNECTOR_INPUT', $e->getMessage(), 422, [], $request);
@@ -455,6 +507,9 @@ final class PartnerNetworkController
                 'secret_included' => $includeSecret,
                 'configuration_ready' => $scripts['configuration_ready'],
                 'missing_inputs' => $scripts['missing_inputs'],
+                'exact_inverse_ready' => $scripts['exact_inverse_ready'],
+                'desired_manifest_sha256' => $scripts['desired_manifest_sha256'],
+                'runtime_applied' => false,
             ],
             request: $request,
         );
@@ -652,8 +707,11 @@ final class PartnerNetworkController
                 'routeros_generation' => (string) $router->routeros_generation,
                 'vpn_transport_type' => (string) $router->vpn_transport_type,
                 'status' => (string) $router->status,
+                'vpn_status' => $diag['vpn_status'],
+                'admission_state' => $diag['admission_state'],
                 'availability_state' => $diag['availability_state'],
                 'last_verified_contact_utc' => $diag['last_verified_contact_utc'],
+                'hardware_qualification_required' => $diag['hardware_qualification_required'],
             ];
         })->all();
 

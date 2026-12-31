@@ -14,6 +14,8 @@ final class RouterOsConnectorService
 
     public const REDACTED_SECRET_PLACEHOLDER = '<REDACTED_DELIVER_VIA_PROTECTED_CHANNEL>';
 
+    public const MANAGED_MARKER = 'wifi-roam-managed';
+
     private const ALLOWED_COEXISTENCE_MODES = [
         'LOCAL_HOTSPOT_USERS',
         'LOCAL_USER_MANAGER',
@@ -37,7 +39,9 @@ final class RouterOsConnectorService
      *   vpn_endpoint_host?: ?string,
      *   vpn_server_public_key?: ?string,
      *   ipsec_identity_ref?: ?string,
-     *   include_secret?: bool
+     *   include_secret?: bool,
+     *   prior_radius_incoming?: ?array{accept: bool, port: int},
+     *   prior_hotspot_profile?: ?array{use_radius: bool, radius_accounting: bool, radius_interim_update: string}
      * }  $router
      * @return array{
      *   routeros_generation: string,
@@ -54,6 +58,12 @@ final class RouterOsConnectorService
      *   requires_operator_review: bool,
      *   global_listener_review_reasons: list<string>,
      *   hotspot_login_snippet: string,
+     *   idempotent_reapply_supported: bool,
+     *   managed_marker: string,
+     *   exact_inverse_ready: bool,
+     *   missing_inverse_inputs: list<string>,
+     *   desired_manifest_sha256: string,
+     *   runtime_applied: false,
      *   onboarding_script: string,
      *   rollback_script: string,
      *   freeradius_client_stanza: string
@@ -142,10 +152,14 @@ final class RouterOsConnectorService
 
             $vpnBlock = implode("\n", [
                 '# RouterOS v7 WireGuard control-plane tunnel ONLY (100% local Internet egress preserved - A04)',
-                '/interface wireguard add name=wg-wifi-roam listen-port=51820 comment="wifi-roam-managed"',
+                '# Conflict guard: fail closed if an unmanaged interface named wg-wifi-roam exists',
+                ':if ([:len [/interface wireguard find name=wg-wifi-roam comment!="wifi-roam-managed"]] > 0) do={ :error "WIFIROAM_CONFLICT: unmanaged wg-wifi-roam exists"; }',
+                ':if ([:len [/interface wireguard find name=wg-wifi-roam comment="wifi-roam-managed"]] = 0) do={ /interface wireguard add name=wg-wifi-roam listen-port=51820 comment="wifi-roam-managed"; } else={ /interface wireguard set [find name=wg-wifi-roam comment="wifi-roam-managed"] listen-port=51820; }',
+                '/ip address remove [find comment="wifi-roam-managed"]',
                 '/ip address add address='.$vpnIp.'/32 interface=wg-wifi-roam network='.self::CENTRAL_VPN_RADIUS_IP.' comment="wifi-roam-managed"',
                 '# Peer allowed-address restricted strictly to central RADIUS /32 (no 0.0.0.0/0 default route)',
                 $vpnMissingNote,
+                '/interface wireguard peers remove [find comment="wifi-roam-managed"]',
                 '/interface wireguard peers add interface=wg-wifi-roam public-key="'.$pubKeyToken.'" endpoint-address='.$endpointToken.' endpoint-port=51820 allowed-address='.self::CENTRAL_VPN_RADIUS_IP.'/32 persistent-keepalive=25s comment="wifi-roam-managed"',
             ]);
             $vpnRollback = implode("\n", [
@@ -165,10 +179,22 @@ final class RouterOsConnectorService
             $vpnBlock = implode("\n", [
                 '# RouterOS v6 Encrypted VPN Adapter Template (IPsec/IKEv2 control-plane ONLY - hardware verification required in Phase 15/27)',
                 '# Preserves 100% local Internet egress (A04) and existing local Hotspot Users / User Manager (A06-A07)',
+                '# Conflict guards: fail closed if unmanaged Wi-Fi Roam named objects already exist',
+                ':if ([:len [/interface bridge find name=br-wifiroam-lo comment!="wifi-roam-managed"]] > 0) do={ :error "WIFIROAM_CONFLICT: unmanaged br-wifiroam-lo exists"; }',
+                ':if ([:len [/ip ipsec profile find name=wifi-roam-ikev2 comment!="wifi-roam-managed"]] > 0) do={ :error "WIFIROAM_CONFLICT: unmanaged wifi-roam-ikev2 profile exists"; }',
+                ':if ([:len [/ip ipsec proposal find name=wifi-roam-ikev2 comment!="wifi-roam-managed"]] > 0) do={ :error "WIFIROAM_CONFLICT: unmanaged wifi-roam-ikev2 proposal exists"; }',
+                ':if ([:len [/ip ipsec peer find name=wifi-roam-central comment!="wifi-roam-managed"]] > 0) do={ :error "WIFIROAM_CONFLICT: unmanaged wifi-roam-central peer exists"; }',
                 $vpnMissingNote,
-                '/interface bridge add name=br-wifiroam-lo comment="wifi-roam-managed"',
+                ':if ([:len [/interface bridge find name=br-wifiroam-lo comment="wifi-roam-managed"]] = 0) do={ /interface bridge add name=br-wifiroam-lo comment="wifi-roam-managed"; }',
+                '/ip address remove [find comment="wifi-roam-managed"]',
                 '/ip address add address='.$vpnIp.'/32 interface=br-wifiroam-lo comment="wifi-roam-managed"',
+                '/ip firewall nat remove [find comment="wifi-roam-managed"]',
                 '/ip firewall nat add chain=srcnat action=accept src-address='.$vpnIp.'/32 dst-address='.self::CENTRAL_VPN_RADIUS_IP.'/32 place-before=0 comment="wifi-roam-managed"',
+                '/ip ipsec policy remove [find comment="wifi-roam-managed"]',
+                '/ip ipsec identity remove [find comment="wifi-roam-managed"]',
+                '/ip ipsec peer remove [find comment="wifi-roam-managed"]',
+                '/ip ipsec proposal remove [find comment="wifi-roam-managed"]',
+                '/ip ipsec profile remove [find comment="wifi-roam-managed"]',
                 '/ip ipsec profile add name=wifi-roam-ikev2 hash-algorithm=sha256 enc-algorithm=aes-256 dh-group=modp2048 dpd-interval=30s comment="wifi-roam-managed"',
                 '/ip ipsec proposal add name=wifi-roam-ikev2 auth-algorithms=sha256 enc-algorithms=aes-256-cbc pfs-group=modp2048 comment="wifi-roam-managed"',
                 '/ip ipsec peer add name=wifi-roam-central address='.$endpointToken.' profile=wifi-roam-ikev2 exchange-mode=ike2 send-initial-contact=yes comment="wifi-roam-managed"',
@@ -203,11 +229,14 @@ final class RouterOsConnectorService
         $coaOutsideTunnelMatch = $gen === 'V7' ? ' in-interface=!wg-wifi-roam' : ' ipsec-policy=in,none';
 
         $radiusBlock = implode("\n", [
-            '# Non-destructive RADIUS client entry (existing /system identity, local /ip hotspot user & local RADIUS preserved)',
+            '# Non-destructive idempotent RADIUS client entry (existing /system identity, local /ip hotspot user & local RADIUS preserved)',
             '# NAS Identity mapped server-side via unique VPN src-address='.$vpnIp.' (expected NAS-Identifier: '.$nasId.')',
             $radiusNote,
+            '/radius remove [find comment="wifi-roam-managed"]',
             $radiusAddLine,
-            '# OPERATOR REVIEW REQUIRED: /radius incoming is a global listener; restrict UDP '.$coaPort.' strictly to '.self::CENTRAL_VPN_RADIUS_IP,
+            '# OPERATOR REVIEW REQUIRED: /radius incoming is a global listener; restrict UDP '.$coaPort.' strictly to '.self::CENTRAL_VPN_RADIUS_IP.' even on permissive firewalls',
+            '/ip firewall filter remove [find comment="wifi-roam-managed"]',
+            '/ip firewall filter add chain=input protocol=udp dst-port='.$coaPort.$coaOutsideTunnelMatch.' action=drop place-before=0 comment="wifi-roam-managed"',
             '/ip firewall filter add chain=input protocol=udp dst-port='.$coaPort.' src-address='.self::CENTRAL_VPN_RADIUS_IP.$coaOutsideTunnelMatch.' action=drop place-before=0 comment="wifi-roam-managed"',
             '/ip firewall filter add chain=input protocol=udp dst-port='.$coaPort.' dst-address='.$vpnIp.'/32 action=drop place-before=0 comment="wifi-roam-managed"',
             '/ip firewall filter add chain=input protocol=udp dst-port='.$coaPort.' src-address='.self::CENTRAL_VPN_RADIUS_IP.$coaTunnelMatch.' dst-address='.$vpnIp.'/32 action=accept place-before=0 comment="wifi-roam-managed"',
@@ -239,6 +268,54 @@ final class RouterOsConnectorService
             'radius_secret' => $secret,
         ], $includeSecret);
 
+        $missingInverseInputs = [];
+        $priorIncoming = $router['prior_radius_incoming'] ?? null;
+        $priorProfile = $router['prior_hotspot_profile'] ?? null;
+        $inverseLines = [];
+
+        if (is_array($priorIncoming)) {
+            $priorAccept = $priorIncoming['accept'] ? 'yes' : 'no';
+            $priorPort = (int) $priorIncoming['port'];
+            if ($priorPort < 1024 || $priorPort > 65535) {
+                throw new InvalidArgumentException("Invalid prior_radius_incoming.port: {$priorPort}. Expected range 1024-65535.");
+            }
+            $inverseLines[] = '/radius incoming set accept='.$priorAccept.' port='.$priorPort;
+        } else {
+            $missingInverseInputs[] = 'prior_radius_incoming';
+        }
+
+        if (is_array($priorProfile) && $hotspotProfile !== null) {
+            $priorUseRadius = $priorProfile['use_radius'] ? 'yes' : 'no';
+            $priorAcct = $priorProfile['radius_accounting'] ? 'yes' : 'no';
+            $priorInterim = $this->assertSafeRouterOsToken((string) $priorProfile['radius_interim_update'], 'prior_hotspot_profile.radius_interim_update');
+            if (preg_match('/^(?:\d{2}:\d{2}:\d{2}|\d+[smhd])$/', $priorInterim) !== 1) {
+                throw new InvalidArgumentException('Invalid prior_hotspot_profile.radius_interim_update format.');
+            }
+            $inverseLines[] = '/ip hotspot profile set [find name="'.$hotspotProfile.'"] use-radius='.$priorUseRadius.' radius-accounting='.$priorAcct.' radius-interim-update='.$priorInterim;
+        } else {
+            $missingInverseInputs[] = 'prior_hotspot_profile';
+        }
+
+        $exactInverseReady = $missingInverseInputs === [];
+        $inverseBlock = $exactInverseReady
+            ? "# Exact pre-change inverse restoration for global /radius incoming and target HotSpot profile:\n".implode("\n", $inverseLines)."\n"
+            : '# FAIL-CLOSED INVERSE NOTICE: Missing '.implode(', ', $missingInverseInputs)."; restore saved /radius incoming and target HotSpot profile settings manually from preflight backup.\n";
+
+        $desiredManifestSha256 = hash('sha256', (string) json_encode([
+            'managed_marker' => self::MANAGED_MARKER,
+            'nas_identifier' => $nasId,
+            'nas_vpn_ip' => $vpnIp,
+            'routeros_generation' => $gen,
+            'vpn_transport_type' => $vpnTransport,
+            'coa_port' => $coaPort,
+            'coexistence_mode' => $coexistenceMode,
+            'radius_realm_prefix' => $realmPrefix,
+            'hotspot_profile_name' => $hotspotProfile,
+            'vpn_endpoint_host' => $vpnEndpointHost,
+            'vpn_server_public_key' => $wgServerPubKey,
+            'exact_inverse_ready' => $exactInverseReady,
+        ], JSON_UNESCAPED_SLASHES));
+
         return [
             'routeros_generation' => $gen,
             'vpn_transport_type' => $vpnTransport,
@@ -257,8 +334,14 @@ final class RouterOsConnectorService
                 'Verify HotSpot profile coexistence with existing local vouchers before applying in production.',
             ],
             'hotspot_login_snippet' => $hotspotLoginSnippet,
-            'onboarding_script' => "# OPERATOR PREFLIGHT: Save encrypted configuration backup and export; record existing /radius incoming and target HotSpot profile settings. Do not rerun on an already provisioned router; review managed objects and conflicts first.\n".$coexistenceNote."\n".$vpnBlock."\n\n".$radiusBlock,
-            'rollback_script' => "# Scoped removal only. Restore saved /radius incoming and target HotSpot profile settings from the preflight backup; verify original local login and accounting.\n".$radiusRollback."\n".$vpnRollback,
+            'idempotent_reapply_supported' => true,
+            'managed_marker' => self::MANAGED_MARKER,
+            'exact_inverse_ready' => $exactInverseReady,
+            'missing_inverse_inputs' => $missingInverseInputs,
+            'desired_manifest_sha256' => $desiredManifestSha256,
+            'runtime_applied' => false,
+            'onboarding_script' => "# OPERATOR PREFLIGHT: Save encrypted configuration backup and export; record existing /radius incoming and target HotSpot profile settings. Safe idempotent reapply removes only comment=\"wifi-roam-managed\" objects and halts on unmanaged name conflicts.\n".$coexistenceNote."\n".$vpnBlock."\n\n".$radiusBlock,
+            'rollback_script' => "# Scoped removal only. Restore saved /radius incoming and target HotSpot profile settings from the preflight backup; verify original local login and accounting.\n".$inverseBlock.$radiusRollback."\n".$vpnRollback,
             'freeradius_client_stanza' => $stanza,
         ];
     }

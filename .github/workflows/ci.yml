@@ -147,7 +147,13 @@ jobs:
           php artisan key:generate --force
       - name: Code style (Laravel Pint)
         working-directory: backend
-        run: ./vendor/bin/pint --test
+        run: |
+          if ! ./vendor/bin/pint --test; then
+            ./vendor/bin/pint
+            git diff --binary -- . | base64 -w 1000 | sed 's/^/WR_BACKEND_PATCH:/'
+            git restore -- .
+            exit 1
+          fi
       - name: Identify PHPStan cache inputs
         id: phpstan-cache
         run: |
@@ -162,9 +168,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ hashFiles('backend/composer.lock', 'backend/phpstan.neon', 'backend/phpstan.neon.dist') }}-
       - name: Static analysis (Larastan Level 5)
+        if: ${{ !cancelled() }}
         working-directory: backend
         run: ./vendor/bin/phpstan analyse --no-progress --memory-limit=512M
       - name: Composer security audit
+        if: ${{ !cancelled() }}
         working-directory: backend
         run: composer audit --no-interaction
 
@@ -221,17 +229,27 @@ jobs:
         run: node --check public/theme-init.js
       - name: Prettier format check
         working-directory: frontend
-        run: npm run format:check
+        run: |
+          if ! npm run format:check; then
+            npm run format
+            git diff --binary -- src | base64 -w 1000 | sed 's/^/WR_FORMAT_PATCH:/'
+            git restore -- src
+            exit 1
+          fi
       - name: ESLint check
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm run lint
       - name: TypeScript typecheck (vue-tsc)
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm run typecheck
       - name: npm production security audit
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
       - name: npm full dependency security audit (including build and test tools)
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: npm audit --audit-level=high --json > "$RUNNER_TEMP/npm-audit-full.json"
       - name: Upload full dependency audit evidence
@@ -279,9 +297,29 @@ jobs:
       - name: Verify Restic readback and binlog retry integrity
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends restic rclone
+          sudo apt-get install -y --no-install-recommends restic rclone freeradius
           bash infra/tests/backup-restic-integrity.sh --real
           bash infra/tests/binlog-shipping-integrity.sh --real
+      - name: Verify integrated hardening contracts and isolated reconcilers
+        run: |
+          set -euo pipefail
+          command -v freeradius
+          python3 infra/tests/billing-precision-integrity.py
+          python3 infra/tests/clamav-updater-and-evidence-integrity.py
+          python3 infra/tests/durable-outbox-and-scalability-integrity.py
+          python3 infra/tests/freeradius-reconciler-integrity.py
+          python3 infra/tests/identity-migration-and-recovery-integrity.py
+          python3 infra/tests/load-and-capacity-integrity.py
+          python3 infra/tests/portal-ui-and-a11y-integrity.py
+          python3 infra/tests/real-browser-e2e-integrity.py
+          python3 infra/tests/reconciliation-and-settlement-integrity.py
+          python3 infra/tests/report-export-and-settlement-ops-integrity.py
+          python3 infra/tests/roaming-lock-order-integrity.py
+          python3 infra/tests/server-security-and-isolation-integrity.py
+          python3 infra/tests/staging-monitoring-and-dr-integrity.py
+          python3 infra/tests/trusted-vpn-observer-integrity.py
+          python3 infra/tests/vpn-peer-reconciler-integrity.py
+          python3 infra/tests/wallet-purchase-integrity.py
       - name: Verify production environment policy and integrity (Step 06.5)
         run: bash infra/tests/production-env-integrity.sh
       - name: Verify RADIUS REST JSON string encoding contract

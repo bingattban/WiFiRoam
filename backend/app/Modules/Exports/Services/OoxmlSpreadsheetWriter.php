@@ -25,8 +25,8 @@ final class OoxmlSpreadsheetWriter
             return '';
         }
 
-        $firstChar = $text[0];
-        if (in_array($firstChar, ['=', '+', '-', '@', "\t", "\r"], true)) {
+        if (in_array($text[0], ['=', '+', '-', '@', "\t", "\r", "\n"], true)
+            || preg_match('/\A[\s\t\r\n]*[=+\-@]/u', $text) === 1) {
             return "'".$text;
         }
 

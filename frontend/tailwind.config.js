@@ -2,6 +2,7 @@ import { COLOR_TOKENS } from './src/design/tokens.ts';
 
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: ['class', '[data-theme="night"]'],
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
   theme: {
     extend: {

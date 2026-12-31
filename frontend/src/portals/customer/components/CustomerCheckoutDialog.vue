@@ -499,8 +499,8 @@ onBeforeUnmount(() => {
           <RefreshCw class="h-3.5 w-3.5 animate-spin text-wr-primary" aria-hidden="true" />
           <span>{{
             t(
-              'جاري التحقق من السعر المعتمد والمخزون ورصيد المحفظة...',
-              'Verifying authoritative price, inventory, and wallet balance...',
+              'جاري التحقق من السعر المعتمد والمخزون ورصيد المحفظة…',
+              'Verifying authoritative price, inventory, and wallet balance…',
             )
           }}</span>
         </div>
@@ -689,7 +689,7 @@ onBeforeUnmount(() => {
                 :aria-invalid="Boolean(quantityErrorText)"
                 aria-describedby="checkout-qty-error-msg"
                 data-testid="checkout-qty-input"
-                class="wr-num h-9 w-20 rounded-lg border px-2 text-center text-sm font-semibold text-slate-900 focus:border-wr-primary focus:outline-none focus:ring-2 focus:ring-wr-primary/20"
+                class="wr-num h-9 w-20 rounded-lg border px-2 text-center text-sm font-semibold text-slate-900 focus:border-wr-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary/20"
                 :class="
                   quantityErrorText ? 'border-rose-400 bg-rose-50' : 'border-slate-300 bg-white'
                 "
@@ -841,7 +841,7 @@ onBeforeUnmount(() => {
             <CheckCircle2 v-else class="h-4 w-4 animate-pulse" aria-hidden="true" />
             {{
               submitting
-                ? t('جاري إتمام الشراء...', 'Completing Purchase...')
+                ? t('جاري إتمام الشراء…', 'Completing Purchase…')
                 : networkRetryNeeded
                   ? t('إعادة المحاولة الآمنة', 'Retry Safely')
                   : t('تأكيد الشراء الفوري', 'Confirm Purchase')

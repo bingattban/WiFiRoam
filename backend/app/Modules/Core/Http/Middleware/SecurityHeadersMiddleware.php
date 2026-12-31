@@ -20,7 +20,14 @@ final class SecurityHeadersMiddleware
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()', false);
 
-        if ($request->user() !== null && ! str_contains(strtolower((string) $response->headers->get('Cache-Control', '')), 'no-store')) {
+        $sensitiveEndpoint = $request->user() !== null || $request->is(
+            'api/v1/auth/*',
+            'api/internal/*',
+            'api/v1/public/voucher*',
+            'api/v1/public/customer-registrations*',
+            'api/v1/public/router-enrollment*',
+        );
+        if ($sensitiveEndpoint && ! str_contains(strtolower((string) $response->headers->get('Cache-Control', '')), 'no-store')) {
             $response->headers->set('Cache-Control', 'no-store, private');
         }
 

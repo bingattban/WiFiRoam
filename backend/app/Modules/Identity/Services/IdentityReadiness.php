@@ -27,8 +27,14 @@ final class IdentityReadiness
      *   username_transition_enabled: bool,
      *   identity_readiness_enabled: bool,
      *   smtp_encrypted_configured: bool,
+     *   external_smtp_delivery_qualified: bool,
+     *   owner_rollout_authorization_required: bool,
      *   published_legal_version_id: ?int,
      *   legacy_users_without_username_count: int,
+     *   legacy_customers_missing_phone_count: int,
+     *   reserved_duplicate_phone_conflicts_count: int,
+     *   users_with_unverified_email_count: int,
+     *   users_missing_current_legal_consent_count: ?int,
      *   ready_for_production_activation: bool
      * }
      */
@@ -39,14 +45,52 @@ final class IdentityReadiness
         $legacyWithoutUsername = (int) DB::table('users')
             ->whereNull('username')
             ->count();
+        $legacyCustomersMissingPhone = (int) DB::table('users as u')
+            ->join('role_user as ru', 'ru.user_id', '=', 'u.id')
+            ->join('roles as r', 'r.id', '=', 'ru.role_id')
+            ->where('u.status', 'ACTIVE')
+            ->whereIn('r.slug', User::CUSTOMER_ROLES)
+            ->whereNull('u.phone_normalized')
+            ->distinct()
+            ->count('u.id');
+        $reservedDuplicatePhones = (int) DB::table('account_phone_claims')
+            ->whereNull('user_id')
+            ->count();
+        $usersWithUnverifiedEmail = (int) DB::table('users')
+            ->where('status', 'ACTIVE')
+            ->whereNotNull('email')
+            ->whereNull('email_verified_at')
+            ->count();
+        $usersMissingLegalConsent = null;
+        if ($legalVersionId !== null) {
+            $usersMissingLegalConsent = (int) DB::table('users as u')
+                ->join('role_user as ru', 'ru.user_id', '=', 'u.id')
+                ->join('roles as r', 'r.id', '=', 'ru.role_id')
+                ->where('u.status', 'ACTIVE')
+                ->whereIn('r.slug', array_merge(User::CUSTOMER_ROLES, User::PARTNER_ROLES))
+                ->whereNotExists(function ($q) use ($legalVersionId): void {
+                    $q->selectRaw('1')
+                        ->from('user_legal_acceptances as ula')
+                        ->whereColumn('ula.user_id', 'u.id')
+                        ->where('ula.legal_version_id', $legalVersionId);
+                })
+                ->distinct()
+                ->count('u.id');
+        }
 
         return [
             'username_transition_enabled' => self::usernameTransitionEnforced(),
             'identity_readiness_enabled' => self::enforced(),
             'smtp_encrypted_configured' => $smtpConfigured,
+            'external_smtp_delivery_qualified' => false,
+            'owner_rollout_authorization_required' => true,
             'published_legal_version_id' => $legalVersionId,
             'legacy_users_without_username_count' => $legacyWithoutUsername,
-            'ready_for_production_activation' => $smtpConfigured && $legalVersionId !== null,
+            'legacy_customers_missing_phone_count' => $legacyCustomersMissingPhone,
+            'reserved_duplicate_phone_conflicts_count' => $reservedDuplicatePhones,
+            'users_with_unverified_email_count' => $usersWithUnverifiedEmail,
+            'users_missing_current_legal_consent_count' => $usersMissingLegalConsent,
+            'ready_for_production_activation' => $smtpConfigured && $legalVersionId !== null && $reservedDuplicatePhones === 0,
         ];
     }
 

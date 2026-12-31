@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\Group;
 use RuntimeException;
 use Tests\TestCase;
 use ZipArchive;
@@ -135,6 +136,8 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         ];
     }
 
+    // Real Chromium shares the private renderer lock and should not compete with ParaTest workers.
+    #[Group('serial')]
     public function test_pdf_and_xlsx_exports_render_arabic_rtl_and_exact_financial_totals(): void
     {
         $seed = $this->seedTwoPartnersWithStatements();
@@ -179,7 +182,8 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         $pdfRes = $this->postJson('/api/v1/exports/reports/statements', [
             'format' => 'pdf',
         ]);
-        $pdfRes->assertStatus(201)
+        $this->assertSame(201, $pdfRes->getStatusCode(), 'PDF export failed: '.(string) $pdfRes->json('error.code').' '.(string) $pdfRes->json('error.message'));
+        $pdfRes
             ->assertJsonPath('data.format', 'PDF')
             ->assertJsonPath('data.row_count', 1);
 
@@ -271,6 +275,7 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         $filter->paginate((clone $query)->where('id', '<=', 10000), 'id', 'asc', 1, 100, completeExport: true);
     }
 
+    #[Group('serial')]
     public function test_voucher_printing_all_three_credential_modes_qr_codes_audit_redaction_and_scope(): void
     {
         config(['wifi_roam.release_access.agent_sales_enabled' => true]); // Retained deferred agent print contract.
@@ -593,6 +598,7 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
             ->assertJsonPath('error.code', 'PDF_RENDERER_UNAVAILABLE');
     }
 
+    #[Group('serial')]
     public function test_pdf_render_retries_a_transient_process_exit_with_real_chromium(): void
     {
         $renderer = app(ArabicRtlPdfRenderer::class);

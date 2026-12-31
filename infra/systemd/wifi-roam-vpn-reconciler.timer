@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodically reconcile staged WireGuard/IKEv2 /32 router peers (Step 007)
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=60s
+Unit=wifi-roam-vpn-reconciler.service
+
+[Install]
+WantedBy=timers.target

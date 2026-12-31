@@ -81,7 +81,11 @@ final class ExportsPrintController extends Controller
                 return ApiResponse::error('EXPORT_LINK_EXPIRED', 'Export download link has expired.', 410, [], $request);
             }
 
-            return ApiResponse::error('EXPORT_ERROR', $e->getMessage(), 500, [], $request);
+            $safeMessage = $e->getMessage() === 'EXPORT_INTEGRITY_MISMATCH'
+                ? 'Export artifact integrity verification failed.'
+                : 'Export download could not be completed.';
+
+            return ApiResponse::error('EXPORT_ERROR', $safeMessage, 500, [], $request);
         } catch (InvalidArgumentException $e) {
             return ApiResponse::error('NOT_FOUND', $e->getMessage(), 404, [], $request);
         }

@@ -23,6 +23,7 @@ final class SecretRedactor
         'private_key',
         'encryption_key',
         'recovery_key',
+        'recovery_code',
         'backup_key',
         'api_key',
         'credential',
@@ -76,26 +77,47 @@ final class SecretRedactor
     /**
      * Redact inline credential/token patterns from free-text error summaries (Step 23.4 / LP-06).
      */
+    /** @var list<string> */
+    private const EXTRA_TEXT_KEYS = [
+        'shared_secret',
+        'download_token',
+        'hmac',
+    ];
+
     public static function redactText(?string $text): ?string
     {
         if ($text === null || $text === '') {
             return $text;
         }
 
-        $patterns = [
-            '/(password|passphrase|radius_secret|shared_secret|client_secret|secret|x-radius-internal-token|x-metrics-scrape-token|access_token|refresh_token|download_token|token|api_key|authorization|hmac|totp_code|provisioning_secret)\s*([=:])\s*([^\s&;,"\']+)/i' => '$1$2[REDACTED]',
-            '/Bearer\s+[A-Za-z0-9._~+\/-]+=*/i' => 'Bearer [REDACTED]',
-        ];
+        $keys = array_values(array_unique(array_merge(self::SENSITIVE_KEYS, self::EXTRA_TEXT_KEYS)));
+        usort($keys, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
+        $escapedKeys = implode('|', array_map(static fn (string $k): string => preg_quote($k, '/'), $keys));
 
-        $sanitized = $text;
-        foreach ($patterns as $pattern => $replacement) {
-            $result = preg_replace($pattern, $replacement, $sanitized);
-            if (is_string($result)) {
-                $sanitized = $result;
-            }
-        }
+        $keyValuePattern = '/(["\']?)\b('.$escapedKeys.')\b\1(\s*[=:]\s*)("(?:[^"\\\\]|\\\\.)*"|\'(?:[^\'\\\\]|\\\\.)*\'|[^\s,;&}\\]"\']+)/i';
 
-        return $sanitized;
+        $bearer = preg_replace('/Bearer\s+[A-Za-z0-9._~+\/-]+=*/i', 'Bearer [REDACTED]', $text);
+        $working = is_string($bearer) ? $bearer : $text;
+
+        $sanitized = preg_replace_callback(
+            $keyValuePattern,
+            static function (array $matches): string {
+                $keyQuote = $matches[1];
+                $key = $matches[2];
+                $sep = $matches[3];
+                $val = $matches[4];
+                if (($val[0] ?? '') === '"' || ($val[0] ?? '') === "'") {
+                    $q = $val[0];
+
+                    return $keyQuote.$key.$keyQuote.$sep.$q.'[REDACTED]'.$q;
+                }
+
+                return $keyQuote.$key.$keyQuote.$sep.'[REDACTED]';
+            },
+            $working,
+        );
+
+        return is_string($sanitized) ? $sanitized : $working;
     }
 
     private static function isSensitiveKey(string $key): bool

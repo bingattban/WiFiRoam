@@ -87,9 +87,13 @@ final class BillingAnomalyHoldService
                 }
             }
 
-            // Also check global idempotency_key uniqueness in case caller reused key across entitlements
+            // Fail closed if caller reused an idempotency_key across a different entitlement
             $existingGlobal = DB::table('billing_anomaly_holds')->where('idempotency_key', $key)->first();
             if ($existingGlobal) {
+                if ((int) $existingGlobal->partner_entitlement_id !== $entitlementId) {
+                    throw new DomainException("ANOMALY_HOLD_IDEMPOTENCY_CONFLICT: Idempotency key [{$key}] is already bound to partner entitlement #{$existingGlobal->partner_entitlement_id}.");
+                }
+
                 return (int) $existingGlobal->id;
             }
 

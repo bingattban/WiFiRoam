@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f8fafc" />
     <meta http-equiv="pragma" content="no-cache" />
     <meta http-equiv="expires" content="-1" />
     <title>تجوال واي فاي | Wi-Fi Roam</title>
@@ -130,6 +132,24 @@
       .field { margin-bottom: 16px; }
       label { font-size: 0.875rem; margin-bottom: 6px; }
       input, .submit-btn { min-height: 44px; border-radius: 8px; font-size: 1rem; }
+      html {
+        color-scheme: light;
+      }
+      a,
+      button,
+      input {
+        touch-action: manipulation;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
     </style>
   </head>
   <body>
@@ -141,7 +161,7 @@
       <p id="subtitle" class="sub">تسجيل الدخول بكرت تجوال واي فاي الموحد — بدون إنشاء حساب أو تطبيق.</p>
 
       $(if error)
-      <div id="server-error" class="err" role="alert">$(error)</div>
+      <div id="server-error" class="err" role="alert" aria-live="polite">$(error)</div>
       $(endif)
 
       <form id="wr-login-form" name="login" action="$(link-login-only)" method="post" autocomplete="off">

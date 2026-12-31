@@ -45,3 +45,57 @@ groups:
         annotations:
           summary: "Durable billing outbox backlog growing"
           description: "More than 50 pending outbox events are queued for ledger posting."
+
+      - alert: WiFiRoamDatabaseDown
+        expr: wifi_roam_database_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Authoritative MariaDB probe failed"
+          description: "MariaDB SELECT 1 health probe returned 0."
+
+      - alert: WiFiRoamRadiusGatewayDegraded
+        expr: wifi_roam_radius_gateway_healthy == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "FreeRADIUS gateway boundary unhealthy"
+          description: "FreeRADIUS gateway health probe reported degraded or unknown status."
+
+      - alert: WiFiRoamCoaDisconnectStalled
+        expr: wifi_roam_coa_oldest_pending_seconds > 120
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pending RADIUS CoA disconnect request stalled (>120s)"
+          description: "Oldest pending CoA disconnect request has waited longer than 120 seconds."
+
+      - alert: WiFiRoamOutboxFailedEvents
+        expr: wifi_roam_outbox_failed > 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Failed/dead-lettered outbox events detected"
+          description: "One or more transactional outbox events failed and require operator inspection."
+
+      - alert: WiFiRoamBackupUnverified
+        expr: wifi_roam_backup_verified == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Latest encrypted backup is missing, stale, or unverified"
+          description: "Local and off-host encrypted backup freshness/verification check returned 0."
+
+      - alert: WiFiRoamBackupOffHostUnverified
+        expr: wifi_roam_backup_off_host_verified == 0
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Off-host backup retrieval/verification missing"
+          description: "Latest encrypted backup lacks verified off-host storage evidence."

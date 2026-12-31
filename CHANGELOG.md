@@ -1,3 +1,17 @@
+## [Unreleased] — Post-029 Surgical Software Gap Closure (2026-12-31, Local Offline Candidate)
+
+- **Step `013` HotSpot Lease Fencing:** Wired active `lease_owner`, `lease_expires_at_utc`, `fencing_generation`, and `phase_checkpoint` transitions with `STALE_JOB_CONFLICT` fencing in `LoginPageManagementService.php`.
+- **Step `018` Scoped & Chunked Reconciliation:** Extended keyset chunking to wallet, card purchase, and settlement reconciliation in `IndependentFinancialReconciliationService.php`; wired `runScopedReconciliation` to `LedgerAdminController::independentReconciliation` and read-only `wifi-roam:reconcile-financials`.
+- **Steps `006`–`008` Host Reconciler Units & Durable Job:** Added hardened `systemd` service/timer units for `freeradius-reconciler` and `vpn-peer-reconciler`; added `ReconcileTrustedDeviceReturnJob` (`ShouldQueue` + `DurableJobContract`) wired via `--async` in `wifi-roam:ingest-trusted-device-return`.
+- **Step `023` Expanded Real-Stack Browser E2E:** Expanded `frontend/e2e/real-stack-acceptance.e2e.mjs` across Guest, Auth, Website, Customer, Partner, and Admin live browser screens with zero mocking and revoked-token `401` checks.
+
+## [Unreleased] - 2026-12-31 — Completion Execution Hardening & Independent Audit (Prompts 001–029)
+
+### Added & Fixed
+- **Routers, VPN, FreeRADIUS, CoA & HotSpot (Steps 004–014, 027):** Added unified `RouterAdmissionPolicy`, idempotent RouterOS v6/v7 conflict guards & exact inverse rollback, host FreeRADIUS & VPN `/32` peer reconcilers, HMAC-signed trusted device return (`wifi-roam:ingest-trusted-device-return`), wire-level PAP-only FreeRADIUS enforcement, canonical AB-BA lock-order fix in `SessionLifecycleRecoveryService`, default-off `RouterOsHotspotDeploymentTransport` (`discovery_enabled`/`deployment_enabled`/`deployment_field_qualified` all `false`), lease-fenced HotSpot crash recovery (`2026_12_31_000001`), bounded canary & stop-on-failure (`HotspotRolloutPolicy`), and Step 027 physical lab plan.
+- **Wallet, ClamAV, Billing, Reconciliation, Exports & Identity (Steps 015–020):** Closed `FundedIssuanceService` promo-grant and `BillingAnomalyHoldService` cross-entitlement idempotency conflicts; added isolated non-root `clamav-updater` & freshness checker (`<=7d` UTC) identically to `compose.yaml` & `docker-compose.prod.yml`; upgraded `IndependentFinancialReconciliationService` with historical-source statement re-derivation & keyset chunking; fixed `ReportExportTabularMapper` nullable `journal_entry_id` & leading-newline formula neutralization; enriched `IdentityReadiness::rolloutChecklist()` & registered `wifi-roam:identity-rollout-preflight` (staged flags OFF, `R-006 CLOSED_NOT_REQUIRED`).
+- **Portals, Security, E2E, Scalability, Monitoring, Capacity & Go/No-Go (Steps 021–029):** Fixed `UiDialog.vue` duplicate ARIA IDs via Vue 3.5 `useId()`; hardened `SecurityHeadersMiddleware` (`no-store, private` on unauthenticated auth/voucher/internal endpoints) & `SecretRedactor` (`recovery_code`); added zero-mock real-stack Playwright E2E harness (`test:e2e:real` + `run-real-browser-e2e.sh`), additive worker-polling composite indexes (`2026_12_31_000002`), `6` missing Prometheus operational alert rules (`11/11` matched to `OperationsMetricsService`), read-only post-load MariaDB invariant verifier (`verify_post_load_invariants.py`), and `docs/FINAL_AUDIT_AND_OWNER_GO_NO_GO_029.md`.
+
 ## [Unreleased] - 2026-12-29 — CI compatibility and PDF rendering reliability
 
 ### Fixed

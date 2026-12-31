@@ -67,4 +67,17 @@ fi
 dc exec -T app php artisan migrate --force
 dc exec -T app sh -c 'command -v radclient >/dev/null'
 bash healthcheck.sh
+# One browser suite against the very same disposable production-image stack.
+dc exec -T -e WR_RUN_DISPOSABLE_COMPOSE_TEST=true -e GITHUB_ACTIONS=true app php < infra/tests/real-browser-ci-fixtures.php > "$lab/browser-fixtures.json"
+export PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+export E2E_BASE_URL=http://127.0.0.1:8080
+export E2E_ARTIFACTS_DIR="$lab/browser-artifacts"
+# Export fixture variables only to the test child; never echo JSON or secrets.
+python3 - "$lab/browser-fixtures.json" <<'BROWSER'
+import json, os, subprocess, sys
+with open(sys.argv[1], encoding="utf-8") as f:
+    fixtures = json.load(f)
+env = dict(os.environ, **fixtures)
+subprocess.run(["bash", "infra/scripts/run-real-browser-e2e.sh"], env=env, check=True)
+BROWSER
 echo 'PRODUCTION_COMPOSE_SMOKE_PASS (disposable CI; no VPS/device/provider qualification)'

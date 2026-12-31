@@ -99,12 +99,17 @@ final class AdministrativeRecoveryController
         $success = DB::transaction(function () use ($actor, $reference, $input, $request): bool {
             $reviewer = User::query()->whereKey($actor->id)->lockForUpdate()->first();
             $reviewerSecret = $reviewer ? $this->totp->tryDecryptValidSecret($reviewer->mfa_secret_encrypted) : null;
+            $lastUsedStep = $reviewer && $reviewer->mfa_last_used_step !== null ? (int) $reviewer->mfa_last_used_step : null;
+            $matchedStep = $reviewerSecret !== null
+                ? $this->totp->verifyAndReturnMatchedStep($reviewerSecret, (string) $input['totp_code'], $lastUsedStep)
+                : null;
             if (! $reviewer || ! $reviewer->isActiveAccount() || ! $reviewer->hasRole('super_admin')
                 || ! $reviewer->mfa_enabled || $reviewerSecret === null
                 || ! Hash::check((string) $input['current_password'], $reviewer->password)
-                || ! $this->totp->verify($reviewerSecret, (string) $input['totp_code'])) {
+                || $matchedStep === null) {
                 return false;
             }
+            $reviewer->forceFill(['mfa_last_used_step' => $matchedStep])->save();
             $row = DB::table('account_recovery_reviews')->where('id', $reference)->first();
             $target = $row ? User::query()->whereKey($row->user_id)->lockForUpdate()->first() : null;
             if (! $target || $target->id === $reviewer->id || ! $this->eligible($target)) {

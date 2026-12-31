@@ -14,7 +14,7 @@ rest {
         method = 'post'
         body = 'json'
         # rlm_rest custom JSON data is not escaped automatically; quote every text attribute.
-        data = '{"username":"%{jsonquote:%{User-Name}}","password":"%{jsonquote:%{User-Password}}","nas_id":"%{jsonquote:%{NAS-Identifier}}","nas_src_ip":"%{jsonquote:%{Packet-Src-IP-Address}}","acct_session_id":"%{jsonquote:%{Acct-Session-Id}}","calling_station_id":"%{jsonquote:%{Calling-Station-Id}}"}'
+        data = '{"auth_method":"PAP","username":"%{jsonquote:%{User-Name}}","password":"%{jsonquote:%{User-Password}}","nas_id":"%{jsonquote:%{NAS-Identifier}}","nas_src_ip":"%{jsonquote:%{Packet-Src-IP-Address}}","acct_session_id":"%{jsonquote:%{Acct-Session-Id}}","calling_station_id":"%{jsonquote:%{Calling-Station-Id}}"}'
         force_to = 'json'
     }
 
