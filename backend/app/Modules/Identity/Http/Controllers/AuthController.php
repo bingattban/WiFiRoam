@@ -86,7 +86,7 @@ final class AuthController
                     ? User::query()->where('username', $username)
                     : User::query()->where('email', $email)->whereNull('username');
                 /** @var User|null $user */
-                $user = $newUsername !== null ? $query->lockForUpdate()->first() : $query->sharedLock()->first();
+                $user = $query->lockForUpdate()->first();
 
                 if ($user === null) {
                     Hash::check($validated['password'], self::DUMMY_BCRYPT_HASH);
@@ -152,7 +152,9 @@ final class AuthController
                         return ApiResponse::error('MFA_REQUIRED', 'A 6-digit TOTP verification code is required.', 403, [], $request);
                     }
 
-                    if (! $this->totp->verify($plainSecret, $code)) {
+                    $lastUsedStep = $user->mfa_last_used_step !== null ? (int) $user->mfa_last_used_step : null;
+                    $matchedStep = $this->totp->verifyAndReturnMatchedStep($plainSecret, $code, $lastUsedStep);
+                    if ($matchedStep === null) {
                         $this->loginThrottle->recordFailure($canonicalIdentifier, $clientIp);
                         $this->audit->record(
                             action: 'auth.mfa_failed',
@@ -165,6 +167,8 @@ final class AuthController
 
                         return ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 401, [], $request);
                     }
+
+                    $user->forceFill(['mfa_last_used_step' => $matchedStep])->save();
                 }
 
                 $requiresMfa = $user->requiresMfa();
@@ -417,6 +421,7 @@ final class AuthController
                 restrictedToken: $isEnrollmentOnlyToken,
             );
             $user->mfa_enabled = false;
+            $user->mfa_last_used_step = null;
             $user->save();
 
             $this->audit->record(

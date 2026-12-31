@@ -223,6 +223,10 @@ class PartnerNetworkConnectorTest extends TestCase
             'status' => 'SUSPENDED',
         ])->assertOk()->assertJsonPath('data.network.status', 'SUSPENDED');
 
+        // Re-enable both tenant and target network before exercising admitted device operations.
+        $this->actingAs($admin, 'sanctum')->patchJson("/api/v1/admin/partners/{$p1}", ['status' => 'ACTIVE'])->assertOk();
+        $this->actingAs($admin, 'sanctum')->patchJson("/api/v1/admin/networks/{$n1b}", ['status' => 'ACTIVE'])->assertOk();
+
         // 10.3: Unique NAS identity & VPN IP; same-partner reassignment allowed; cross-partner reassignment denied
         $routerId = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
             'network_id' => $n1a,
@@ -743,6 +747,78 @@ class PartnerNetworkConnectorTest extends TestCase
             }
             $this->assertSame($content, file_get_contents($next['target_file']));
             $this->assertSame('previous live generation', file_get_contents($liveFile));
+        } finally {
+            File::deleteDirectory($root);
+        }
+    }
+
+    public function test_unified_admission_policy_blocks_suspended_provisioning_and_incompatible_freeradius_rows(): void
+    {
+        $adminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        $admin = User::query()->create([
+            'name' => 'Admission Admin',
+            'email' => 'admission-admin@wifi-roam.test',
+            'password' => Hash::make('AdminPass123!'),
+            'status' => 'ACTIVE',
+        ]);
+        DB::table('role_user')->insert(['user_id' => $admin->id, 'role_id' => $adminRoleId]);
+
+        $partnerId = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/partners', [
+            'legal_name' => 'Admission Partner',
+            'display_name_ar' => 'شريك القبول',
+            'display_name_en' => 'Admission Partner',
+        ])->assertStatus(201)->json('data.id');
+
+        $activeNetworkId = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $partnerId,
+            'code' => 'NET-ADM-ACT',
+            'name' => 'Active Net',
+        ])->assertStatus(201)->json('data.id');
+
+        $suspendedNetworkId = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/networks', [
+            'partner_id' => $partnerId,
+            'code' => 'NET-ADM-SUSP',
+            'name' => 'Suspended Net',
+        ])->assertStatus(201)->json('data.id');
+
+        $this->actingAs($admin, 'sanctum')->patchJson("/api/v1/admin/networks/{$suspendedNetworkId}", [
+            'status' => 'SUSPENDED',
+        ])->assertOk();
+
+        // Provisioning under a suspended network must fail closed.
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $suspendedNetworkId,
+            'nas_identifier' => 'NAS-SUSP-NET',
+            'nas_vpn_ip' => '10.250.14.10',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(422)->assertJsonPath('error.code', 'NETWORK_OR_PARTNER_SUSPENDED');
+
+        $routerId = (int) $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+            'network_id' => $activeNetworkId,
+            'nas_identifier' => 'NAS-ADM-V7',
+            'nas_vpn_ip' => '10.250.14.11',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+        ])->assertStatus(201)
+            ->assertJsonPath('data.runtime_verified', false)
+            ->assertJsonPath('data.hardware_qualification_required', true)
+            ->json('data.id');
+
+        // Reassigning an active router to a suspended network must fail closed.
+        $this->actingAs($admin, 'sanctum')->patchJson("/api/v1/admin/routers/{$routerId}", [
+            'network_id' => $suspendedNetworkId,
+        ])->assertStatus(422)->assertJsonPath('error.code', 'NETWORK_OR_PARTNER_SUSPENDED');
+
+        // Simulate incompatible transport drift directly in DB: FreeRADIUS staging must exclude it.
+        DB::table('routers')->where('id', $routerId)->update(['vpn_transport_type' => 'IPSEC_IKEV2']);
+        $root = sys_get_temp_dir().'/wifi-roam-adm-'.bin2hex(random_bytes(8));
+        try {
+            $sync = app(FreeRadiusClientSyncService::class);
+            $staged = $sync->stageFromDatabase($root.'/desired/clients.d', $root.'/desired/backups');
+            $this->assertSame(0, $staged['synced_clients']);
+            $this->assertSame(1, $staged['excluded_inactive_or_revoked']);
+            $this->assertSame('DENIED', app(DeviceAvailabilityService::class)->diagnostics($routerId)['admission_state']);
         } finally {
             File::deleteDirectory($root);
         }

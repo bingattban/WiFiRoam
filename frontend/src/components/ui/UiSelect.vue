@@ -55,11 +55,11 @@ function onChange(event: Event) {
       :disabled="disabled"
       :aria-invalid="error ? 'true' : undefined"
       :aria-describedby="describedBy"
-      class="w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100"
+      class="w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 transition focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100"
       :class="
         error
-          ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-200'
-          : 'border-slate-300 focus:border-wr-primary focus:ring-teal-100'
+          ? 'border-rose-400 focus:border-rose-500 focus-visible:ring-rose-200'
+          : 'border-slate-300 focus:border-wr-primary focus-visible:ring-teal-100'
       "
       @change="onChange"
     >

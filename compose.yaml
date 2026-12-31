@@ -44,6 +44,10 @@ services:
       dockerfile: infra/docker/php/Dockerfile
       target: production
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     env_file:
       - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
     volumes:
@@ -65,6 +69,10 @@ services:
       dockerfile: infra/docker/php/Dockerfile
       target: production
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     command: ["php", "artisan", "queue:work", "database", "--queue=mail,accounting,default", "--sleep=2", "--tries=3", "--max-time=3600"]
     healthcheck:
       test: ["CMD", "php", "-r", "exit(str_contains((string) file_get_contents('/proc/1/cmdline'), 'queue:work') ? 0 : 1);"]
@@ -90,6 +98,10 @@ services:
       dockerfile: infra/docker/php/Dockerfile
       target: production
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     command: ["php", "artisan", "queue:work", "database", "--queue=reports", "--sleep=5", "--tries=3", "--max-time=3600"]
     healthcheck:
       test: ["CMD", "php", "-r", "exit(str_contains((string) file_get_contents('/proc/1/cmdline'), '--queue=reports') ? 0 : 1);"]
@@ -115,6 +127,10 @@ services:
       dockerfile: infra/docker/php/Dockerfile
       target: production
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     command: ["php", "artisan", "schedule:work"]
     healthcheck:
       test: ["CMD", "php", "-r", "exit(str_contains((string) file_get_contents('/proc/1/cmdline'), 'schedule:work') ? 0 : 1);"]
@@ -175,6 +191,32 @@ services:
     depends_on:
       nginx:
         condition: service_healthy
+
+  clamav-updater:
+    # Step 016: Isolated, bounded FreshClam signature updater (run on demand via `--profile clamav-updater`).
+    # - Mounts ONLY `clamav_signatures` read-write and pinned official `freshclam.conf` read-only.
+    # - ZERO app env_file, ZERO database/cache network, ZERO app_storage_data, customer attachments, or backup key mounts.
+    build:
+      context: .
+      dockerfile: infra/docker/php/Dockerfile
+      target: production
+    profiles: ["clamav-updater"]
+    restart: "no"
+    user: "clamav:clamav"
+    entrypoint: ["/bin/sh", "-eu", "-c"]
+    command:
+      - "umask 022 && freshclam --config-file=/etc/clamav/wifi-roam-freshclam.conf --stdout"
+    volumes:
+      - clamav_signatures:/var/lib/clamav
+      - ./infra/clamav/freshclam.conf:/etc/clamav/wifi-roam-freshclam.conf:ro
+    networks:
+      - wifi_roam_edge
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
 
 networks:
   wifi_roam_internal:

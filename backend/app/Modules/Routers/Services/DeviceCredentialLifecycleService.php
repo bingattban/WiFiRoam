@@ -16,9 +16,21 @@ final class DeviceCredentialLifecycleService
 
     /**
      * Rotate the desired per-device RADIUS secret and optional VPN peer public key.
-     * Never returns plaintext or claims that the live RADIUS/VPN services were updated.
+     * Locks partner + network + router + tunnel scope, enforces RouterAdmissionPolicy,
+     * emits deterministic non-secret generation fingerprint, and keeps runtime_verified=false
+     * until both VPN and RADIUS host workers confirm live convergence.
      *
-     * @return array{router_id: int, status: string, vpn_status: string, rotated_at_utc: string, runtime_verified: false}
+     * @return array{
+     *   router_id: int,
+     *   status: string,
+     *   vpn_status: string,
+     *   rotated_at_utc: string,
+     *   credential_generation_sha256: string,
+     *   reconciliation_state: string,
+     *   new_grants_held: true,
+     *   execution_order: list<string>,
+     *   runtime_verified: false
+     * }
      */
     public function rotate(
         int $routerId,
@@ -38,11 +50,28 @@ final class DeviceCredentialLifecycleService
                 throw new DomainException('Cannot rotate credentials for a revoked router; reprovision or reactivate first.');
             }
 
+            $partner = DB::table('partners')->where('id', (int) $router->partner_id)->lockForUpdate()->first();
+            $network = DB::table('networks')->where('id', (int) $router->network_id)->lockForUpdate()->first();
             $tunnel = DB::table('vpn_tunnels')->where('router_id', $routerId)->lockForUpdate()->first();
-            if (! NasVpnAddressPolicy::isAssignable((string) $router->nas_vpn_ip)
-                || ! $tunnel || (string) $tunnel->tunnel_subnet_ip !== (string) $router->nas_vpn_ip
-                || ! in_array((string) $tunnel->status, DeviceAvailabilityService::ADMITTED_TUNNEL_STATES, true)) {
-                throw new DomainException('Router VPN provisioning is inconsistent; resolve it before credential rotation.');
+
+            if (! $partner || ! $network) {
+                throw new DomainException('Router parent partner or network record not found.');
+            }
+
+            $admission = RouterAdmissionPolicy::evaluate(
+                partnerStatus: (string) $partner->status,
+                networkStatus: (string) $network->status,
+                routerStatus: (string) $router->status,
+                routerosGeneration: (string) $router->routeros_generation,
+                vpnTransportType: (string) $router->vpn_transport_type,
+                nasVpnIp: (string) $router->nas_vpn_ip,
+                tunnelStatus: $tunnel ? (string) $tunnel->status : null,
+                tunnelSubnetIp: $tunnel ? (string) $tunnel->tunnel_subnet_ip : null,
+                networkPartnerId: (int) $network->partner_id,
+                routerPartnerId: (int) $router->partner_id,
+            );
+            if (! $admission['admitted']) {
+                throw new DomainException('Router admission or VPN provisioning is inconsistent; resolve it before credential rotation.');
             }
 
             if ($vpnPublicKey !== null) {
@@ -56,6 +85,14 @@ final class DeviceCredentialLifecycleService
 
             $newSecret = bin2hex(random_bytes(24));
             $now = now('UTC');
+            $generationSha = hash('sha256', implode('|', [
+                'ROTATE',
+                (string) $routerId,
+                (string) $router->nas_vpn_ip,
+                $now->toIso8601String(),
+                hash('sha256', $newSecret),
+                $vpnPublicKey !== null ? hash('sha256', $vpnPublicKey) : 'UNCHANGED_KEY',
+            ]));
 
             DB::table('routers')->where('id', $routerId)->update([
                 'radius_secret_encrypted' => Crypt::encryptString($newSecret),
@@ -67,6 +104,9 @@ final class DeviceCredentialLifecycleService
             $tunnelUpdate = [
                 'status' => 'PROVISIONED',
                 'handshake_last_seen_utc' => null,
+                'peer_generation_sha256' => null,
+                'credential_reconciliation_pending' => true,
+                'last_device_return_sequence' => null,
                 'updated_at' => $now,
             ];
             if ($vpnPublicKey !== null) {
@@ -85,6 +125,9 @@ final class DeviceCredentialLifecycleService
                 metadata: [
                     'nas_identifier' => (string) $router->nas_identifier,
                     'radius_secret' => '[REDACTED]',
+                    'credential_generation_sha256' => $generationSha,
+                    'reconciliation_state' => 'PENDING_RECONCILIATION',
+                    'new_grants_held' => true,
                     'runtime_verified' => false,
                     'vpn_public_key_updated' => $vpnPublicKey !== null,
                 ],
@@ -96,6 +139,10 @@ final class DeviceCredentialLifecycleService
                 'status' => (string) $router->status,
                 'vpn_status' => 'PROVISIONED',
                 'rotated_at_utc' => $now->toIso8601String(),
+                'credential_generation_sha256' => $generationSha,
+                'reconciliation_state' => 'PENDING_RECONCILIATION',
+                'new_grants_held' => true,
+                'execution_order' => CredentialReconciliationCoordinator::ORDER_ROTATE,
                 'runtime_verified' => false,
             ];
         });
@@ -103,9 +150,20 @@ final class DeviceCredentialLifecycleService
 
     /**
      * Revoke authoritative database admission and desired VPN access; live
-     * daemon/peer removal remains pending external reconciliation.
+     * daemon/peer removal remains pending external reconciliation. Preserves
+     * session history and does not re-enable obsolete keys.
      *
-     * @return array{router_id: int, status: string, vpn_status: string, revoked_at_utc: string, runtime_verified: false}
+     * @return array{
+     *   router_id: int,
+     *   status: string,
+     *   vpn_status: string,
+     *   revoked_at_utc: string,
+     *   credential_generation_sha256: string,
+     *   reconciliation_state: string,
+     *   new_grants_held: true,
+     *   execution_order: list<string>,
+     *   runtime_verified: false
+     * }
      */
     public function revoke(
         int $routerId,
@@ -119,10 +177,20 @@ final class DeviceCredentialLifecycleService
             if (! $router) {
                 throw new DomainException('Router not found.');
             }
+            DB::table('partners')->where('id', (int) $router->partner_id)->lockForUpdate()->first();
+            DB::table('networks')->where('id', (int) $router->network_id)->lockForUpdate()->first();
+            DB::table('vpn_tunnels')->where('router_id', $routerId)->lockForUpdate()->first();
 
             $now = now('UTC');
             // Replace stored secret with an unissued random secret so obsolete secrets can never match
             $scrubbedSecret = bin2hex(random_bytes(24));
+            $generationSha = hash('sha256', implode('|', [
+                'REVOKE',
+                (string) $routerId,
+                (string) $router->nas_vpn_ip,
+                $now->toIso8601String(),
+                hash('sha256', $scrubbedSecret),
+            ]));
 
             DB::table('routers')->where('id', $routerId)->update([
                 'radius_secret_encrypted' => Crypt::encryptString($scrubbedSecret),
@@ -136,6 +204,9 @@ final class DeviceCredentialLifecycleService
                 'status' => 'REVOKED',
                 'public_key' => null,
                 'handshake_last_seen_utc' => null,
+                'peer_generation_sha256' => null,
+                'credential_reconciliation_pending' => true,
+                'last_device_return_sequence' => null,
                 'updated_at' => $now,
             ]);
             $vpnStatus = $tunnelUpdated > 0
@@ -154,6 +225,9 @@ final class DeviceCredentialLifecycleService
                 metadata: [
                     'nas_identifier' => (string) $router->nas_identifier,
                     'radius_secret' => '[REDACTED]',
+                    'credential_generation_sha256' => $generationSha,
+                    'reconciliation_state' => 'REVOKED_PENDING_RUNTIME',
+                    'new_grants_held' => true,
                     'runtime_verified' => false,
                     'vpn_record_status' => $vpnStatus,
                 ],
@@ -165,6 +239,10 @@ final class DeviceCredentialLifecycleService
                 'status' => 'REVOKED',
                 'vpn_status' => $vpnStatus,
                 'revoked_at_utc' => $now->toIso8601String(),
+                'credential_generation_sha256' => $generationSha,
+                'reconciliation_state' => 'REVOKED_PENDING_RUNTIME',
+                'new_grants_held' => true,
+                'execution_order' => CredentialReconciliationCoordinator::ORDER_REVOKE,
                 'runtime_verified' => false,
             ];
         });

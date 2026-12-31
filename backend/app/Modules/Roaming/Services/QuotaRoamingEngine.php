@@ -159,6 +159,10 @@ final class QuotaRoamingEngine
                 return ['decision' => 'REJECT', 'reason_code' => 'NAS_TUNNEL_NOT_ADMITTED'];
             }
 
+            if ($tunnel !== null && (bool) $tunnel->credential_reconciliation_pending) {
+                return ['decision' => 'REJECT', 'reason_code' => 'CREDENTIAL_RECONCILIATION_PENDING'];
+            }
+
             $voucher = DB::table('vouchers')
                 ->where('code_lookup_hash', $lookupHash)
                 ->lockForUpdate()

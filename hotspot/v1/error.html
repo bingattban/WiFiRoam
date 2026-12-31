@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f8fafc" />
     <title>تنبيه الاتصال | Wi-Fi Roam Hotspot Error</title>
     <style>
       body {
@@ -90,12 +92,30 @@
       a.btn:hover { background: #115e59; }
 
       .card { border-top-color: #be123c; }
+      html {
+        color-scheme: light;
+      }
+      a,
+      button,
+      input {
+        touch-action: manipulation;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
     </style>
   </head>
   <body>
     <main class="card" role="main">
       <h1 style="margin: 0 0 8px; font-size: 1.1rem; color: #be123c">تعذر إتمام الاتصال</h1>
-      <p style="font-size: 0.85rem; color: #475569" role="alert">$(error)</p>
+      <p style="font-size: 0.85rem; color: #475569" role="alert" aria-live="polite">$(error)</p>
       <a class="btn" href="$(link-login)">العودة لتسجيل الدخول / Back to Login</a>
     </main>
   </body>

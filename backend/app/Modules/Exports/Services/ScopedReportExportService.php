@@ -302,7 +302,10 @@ final class ScopedReportExportService
 
     private function sanitizeCsvCell(string $value): string
     {
-        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) && ! is_numeric($value)) {
+        if ($value !== ''
+            && ! is_numeric(trim($value))
+            && (in_array($value[0], ['=', '+', '-', '@', "\t", "\r", "\n"], true)
+                || preg_match('/\A[\s\t\r\n]*[=+\-@]/u', $value) === 1)) {
             return "'".$value;
         }
 

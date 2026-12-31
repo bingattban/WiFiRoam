@@ -61,8 +61,24 @@ final class LedgerAdminController extends Controller
             return $denied;
         }
 
+        $validated = $request->validate([
+            'accounting_period_id' => ['nullable', 'integer', 'min:1'],
+            'partner_id' => ['nullable', 'integer', 'min:1'],
+            'chunk_size' => ['nullable', 'integer', 'min:50', 'max:2000'],
+        ]);
+
+        $periodId = isset($validated['accounting_period_id']) ? (int) $validated['accounting_period_id'] : null;
+        $partnerId = isset($validated['partner_id']) ? (int) $validated['partner_id'] : null;
+        $chunkSize = isset($validated['chunk_size'])
+            ? (int) $validated['chunk_size']
+            : IndependentFinancialReconciliationService::DEFAULT_CHUNK_SIZE;
+
+        $report = ($periodId !== null || $partnerId !== null)
+            ? $this->independentReconciliation->runScopedReconciliation($periodId, $partnerId, $chunkSize)
+            : $this->independentReconciliation->runFullReconciliation($chunkSize);
+
         return ApiResponse::ok([
-            'reconciliation' => $this->independentReconciliation->runFullReconciliation(),
+            'reconciliation' => $report,
         ], 200, $request);
     }
 

@@ -1,4 +1,4 @@
-# Wi-Fi Roam — Fail-Closed Virtual Server Unlang Policy (Phase 15.1-15.4)
+# Wi-Fi Roam — Fail-Closed Virtual Server Unlang Policy (Phase 15.1-15.4, Step 009)
 server wifi_roam {
     listen {
         type = auth
@@ -13,6 +13,14 @@ server wifi_roam {
     }
 
     authorize {
+        # Step 009: Explicitly enforce PAP (User-Password) only; reject CHAP/EAP/missing password fail-closed.
+        if (&CHAP-Password || &CHAP-Challenge || &MS-CHAP-Response || &MS-CHAP2-Response || &MS-CHAP-Challenge || &EAP-Message || !&User-Password) {
+            update reply {
+                &Reply-Message := "UNSUPPORTED_AUTH_METHOD_PAP_ONLY"
+            }
+            reject
+        }
+
         # Inject internal bearer header for rlm_rest (FreeRADIUS 3.2.x REST-HTTP-Header)
         update control {
             &REST-HTTP-Header := "X-Radius-Internal-Token: $ENV{RADIUS_REST_INTERNAL_TOKEN}"

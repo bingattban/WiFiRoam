@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f8fafc" />
     <meta http-equiv="pragma" content="no-cache" />
     <meta http-equiv="expires" content="-1" />
     <title>تجوال واي فاي | Wi-Fi Roam Hotspot</title>
@@ -182,6 +184,24 @@
       .field { margin-bottom: 16px; }
       label { font-size: 0.875rem; margin-bottom: 6px; }
       input, .submit-btn { min-height: 44px; border-radius: 8px; font-size: 1rem; }
+      html {
+        color-scheme: light;
+      }
+      a,
+      button,
+      input {
+        touch-action: manipulation;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
     </style>
   </head>
   <body>
@@ -200,7 +220,7 @@
       </div>
 
       $(if error)
-      <div id="server-error" class="error" role="alert" data-raw-error="$(error)">$(error)</div>
+      <div id="server-error" class="error" role="alert" aria-live="polite" data-raw-error="$(error)">$(error)</div>
       $(endif)
 
       <!-- POST-only submission ensures voucher secrets are never placed in URLs or browser history -->

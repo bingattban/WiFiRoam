@@ -27,7 +27,7 @@ const props = withDefaults(
   }>(),
   {
     loading: false,
-    loadingLabel: 'Loading...',
+    loadingLabel: 'Loading…',
     emptyTitle: 'No records',
     emptyDescription: '',
     error: null,

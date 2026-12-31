@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f8fafc" />
     <meta http-equiv="refresh" content="30" />
     <title>حالة الاتصال | Wi-Fi Roam Status</title>
     <style>
@@ -107,6 +109,24 @@
         border-radius: 8px;
       }
       .btn:hover { background: #9f1239; }
+      html {
+        color-scheme: light;
+      }
+      a,
+      button,
+      input {
+        touch-action: manipulation;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
     </style>
   </head>
   <body>

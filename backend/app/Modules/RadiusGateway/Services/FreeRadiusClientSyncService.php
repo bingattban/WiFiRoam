@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\RadiusGateway\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
-use App\Modules\Routers\Services\DeviceAvailabilityService;
+use App\Modules\Routers\Services\RouterAdmissionPolicy;
 use App\Modules\Routers\Services\RouterOsConnectorService;
 use DomainException;
 use Illuminate\Support\Facades\Crypt;
@@ -104,6 +104,7 @@ final class FreeRadiusClientSyncService
                     'routers.nas_identifier',
                     'routers.nas_vpn_ip',
                     'routers.routeros_generation',
+                    'routers.vpn_transport_type',
                     'routers.radius_secret_encrypted',
                     'routers.status as router_status',
                     'routers.partner_id as router_partner_id',
@@ -118,12 +119,19 @@ final class FreeRadiusClientSyncService
 
             $normalizedRows = [];
             foreach ($rows as $row) {
-                $isActive = strtoupper((string) $row->router_status) === 'ACTIVE'
-                    && strtoupper((string) $row->network_status) === 'ACTIVE'
-                    && strtoupper((string) $row->partner_status) === 'ACTIVE'
-                    && (int) $row->router_partner_id === (int) $row->network_partner_id
-                    && in_array(strtoupper((string) $row->vpn_status), DeviceAvailabilityService::ADMITTED_TUNNEL_STATES, true)
-                    && (string) $row->tunnel_subnet_ip === (string) $row->nas_vpn_ip;
+                $admission = RouterAdmissionPolicy::evaluate(
+                    routerStatus: (string) $row->router_status,
+                    networkStatus: (string) $row->network_status,
+                    partnerStatus: (string) $row->partner_status,
+                    routerPartnerId: (int) $row->router_partner_id,
+                    networkPartnerId: (int) $row->network_partner_id,
+                    nasVpnIp: (string) $row->nas_vpn_ip,
+                    routerosGeneration: (string) $row->routeros_generation,
+                    vpnTransportType: (string) $row->vpn_transport_type,
+                    tunnelStatus: $row->vpn_status !== null ? (string) $row->vpn_status : null,
+                    tunnelSubnetIp: $row->tunnel_subnet_ip !== null ? (string) $row->tunnel_subnet_ip : null,
+                );
+                $isActive = $admission['admitted'];
 
                 $secret = '';
                 if ($isActive) {
@@ -235,31 +243,52 @@ final class FreeRadiusClientSyncService
         }
 
         $changed = $previous === null || ! hash_equals(hash('sha256', $previous), hash('sha256', $rendered['content']));
-        if ($changed) {
-            $this->writePrivateAtomically($targetFile, $rendered['content']);
-        } else {
-            // Even an unchanged file must not retain excessive permissions.
-            if (! @chmod($targetFile, 0600)) {
-                throw new DomainException('Failed to enforce private FreeRADIUS clients file permissions.');
-            }
-        }
-
         $binaryValidated = false;
         if ($validateWithBinary) {
+            $binary = (string) config('wifi_roam.radius.freeradius_binary', 'freeradius');
+            $configDir = rtrim((string) config('wifi_roam.radius.freeradius_config_dir', '/etc/raddb'), '/');
+            // Require an explicit matching directory include in the live clients.conf.
+            $mainClientsConfig = @file_get_contents($configDir.'/clients.conf');
+            $actualDir = realpath($clientsDir);
+            $matches = [];
+            if (! is_string($mainClientsConfig) || $actualDir === false
+                || preg_match_all('/^\s*\$INCLUDE\s+([^\s#]+)\/\s*$/m', $mainClientsConfig, $matches) === false
+                || ! array_filter($matches[1], static fn (string $directory): bool => realpath($directory) === $actualDir)) {
+                throw new DomainException('FreeRADIUS configuration must include the synchronized clients directory.');
+            }
+
+            // Stage candidate file in an isolated temp directory and run `freeradius -CX` BEFORE touching live targetFile.
+            $stageRoot = rtrim(sys_get_temp_dir(), '/').'/wr-freeradius-stage-'.bin2hex(random_bytes(8));
+            $stageClientsDir = $stageRoot.'/clients.d';
+            $stageConfigDir = $stageRoot.'/raddb';
             try {
-                $binary = (string) config('wifi_roam.radius.freeradius_binary', 'freeradius');
-                $configDir = (string) config('wifi_roam.radius.freeradius_config_dir', '/etc/raddb');
-                // A successful parser invocation against another configuration proves
-                // nothing about this candidate. Require an explicit matching directory include.
-                $mainClientsConfig = @file_get_contents(rtrim($configDir, '/').'/clients.conf');
-                $actualDir = realpath($clientsDir);
-                $matches = [];
-                if (! is_string($mainClientsConfig) || $actualDir === false
-                    || preg_match_all('/^\s*\$INCLUDE\s+([^\s#]+)\/\s*$/m', $mainClientsConfig, $matches) === false
-                    || ! array_filter($matches[1], static fn (string $directory): bool => realpath($directory) === $actualDir)) {
-                    throw new DomainException('FreeRADIUS configuration must include the synchronized clients directory.');
+                if (! @mkdir($stageClientsDir, 0700, true) || ! @mkdir($stageConfigDir, 0700, true)) {
+                    throw new DomainException('Failed to create FreeRADIUS staging directory.');
                 }
-                $proc = new Process([$binary, '-CX', '-d', $configDir]);
+                $this->writePrivateAtomically($stageClientsDir.'/per-nas-clients.conf', $rendered['content']);
+
+                $entries = @scandir($configDir);
+                if (is_array($entries)) {
+                    foreach ($entries as $entry) {
+                        if ($entry === '.' || $entry === '..' || $entry === 'clients.conf') {
+                            continue;
+                        }
+                        @symlink($configDir.'/'.$entry, $stageConfigDir.'/'.$entry);
+                    }
+                }
+                $stagedClientsConf = preg_replace_callback(
+                    '/^(\s*\$INCLUDE\s+)([^\s#]+)(\/\s*)$/m',
+                    static function (array $m) use ($actualDir, $stageClientsDir): string {
+                        return realpath($m[2]) === $actualDir ? $m[1].$stageClientsDir.$m[3] : $m[0];
+                    },
+                    $mainClientsConfig,
+                );
+                $this->writePrivateAtomically(
+                    $stageConfigDir.'/clients.conf',
+                    is_string($stagedClientsConf) ? $stagedClientsConf : $mainClientsConfig,
+                );
+
+                $proc = new Process([$binary, '-CX', '-d', $stageConfigDir]);
                 $proc->setTimeout(15.0);
                 $proc->run();
                 if (! $proc->isSuccessful()) {
@@ -267,18 +296,32 @@ final class FreeRadiusClientSyncService
                 }
                 $binaryValidated = true;
             } catch (\Throwable) {
-                // Process startup errors and timeouts must roll back just like a nonzero exit.
-                try {
-                    if ($changed && $previous !== null) {
-                        $this->writePrivateAtomically($targetFile, $previous);
-                    } elseif ($changed && ! @unlink($targetFile)) {
-                        throw new DomainException('Failed to remove unvalidated clients file.');
+                // Live targetFile was never modified; never disclose shared secrets from parser output.
+                throw new DomainException('FreeRADIUS config validation (-CX) failed; live clients snapshot untouched.');
+            } finally {
+                @unlink($stageClientsDir.'/per-nas-clients.conf');
+                @rmdir($stageClientsDir);
+                if (is_dir($stageConfigDir)) {
+                    $stageEntries = @scandir($stageConfigDir);
+                    if (is_array($stageEntries)) {
+                        foreach ($stageEntries as $se) {
+                            if ($se !== '.' && $se !== '..') {
+                                @unlink($stageConfigDir.'/'.$se);
+                            }
+                        }
                     }
-                } catch (\Throwable) {
-                    throw new DomainException('FreeRADIUS validation and rollback failed; operator intervention required.');
+                    @rmdir($stageConfigDir);
                 }
-                // Never include process output or exceptions that may disclose a shared secret.
-                throw new DomainException('FreeRADIUS config validation (-CX) failed; previous clients snapshot restored.');
+                @rmdir($stageRoot);
+            }
+        }
+
+        if ($changed) {
+            $this->writePrivateAtomically($targetFile, $rendered['content']);
+        } else {
+            // Even an unchanged file must not retain excessive permissions.
+            if (! @chmod($targetFile, 0600)) {
+                throw new DomainException('Failed to enforce private FreeRADIUS clients file permissions.');
             }
         }
 

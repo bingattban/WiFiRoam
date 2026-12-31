@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-
-let dialogUidCounter = 0;
+import { nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue';
 
 const props = withDefaults(
   defineProps<{
@@ -23,9 +21,9 @@ const emit = defineEmits<{
   close: [];
 }>();
 
-dialogUidCounter += 1;
-const titleId = `wr-dialog-title-${dialogUidCounter}`;
-const descriptionId = `wr-dialog-desc-${dialogUidCounter}`;
+const dialogUid = useId();
+const titleId = `wr-dialog-title-${dialogUid}`;
+const descriptionId = `wr-dialog-desc-${dialogUid}`;
 
 const dialogRef = ref<HTMLElement | null>(null);
 let previouslyFocused: HTMLElement | null = null;

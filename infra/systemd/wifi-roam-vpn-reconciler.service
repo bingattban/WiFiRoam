@@ -1,0 +1,15 @@
+[Unit]
+Description=Wi-Fi Roam least-privilege VPN /32 peer reconciler (Step 007)
+After=network-online.target
+ConditionPathExists=/etc/wifi-roam/vpn-peer-reconciler.json
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/etc/wireguard /etc/swanctl /var/lib/wifi-roam/vpn-reconciler /run/wifi-roam
+ExecStart=/usr/bin/python3 /var/www/wifi-roam/infra/scripts/vpn-peer-reconciler.py --config /etc/wifi-roam/vpn-peer-reconciler.json
+TimeoutStartSec=120

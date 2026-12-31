@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodically reconcile staged FreeRADIUS NAS clients (Step 006)
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=60s
+Unit=wifi-roam-freeradius-reconciler.service
+
+[Install]
+WantedBy=timers.target

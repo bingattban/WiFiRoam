@@ -13,6 +13,10 @@ final class MikrotikAttributeMapper
 
     public const APPROVED_INTERIM_INTERVAL_SECONDS = 300;
 
+    public const SUPPORTED_AUTH_METHODS = ['PAP'];
+
+    public const UNSUPPORTED_AUTH_METHODS = ['CHAP', 'MS-CHAP', 'MS-CHAPv2', 'EAP'];
+
     /**
      * Map an approved session quota grant to validated MikroTik RADIUS reply attributes (Phase 15.3, A09, A17, OD-20261220 [N]/[O]).
      * Never strips data/time bounds or emits unsupported attributes.
@@ -80,6 +84,8 @@ final class MikrotikAttributeMapper
 
         return [
             'routeros_generation' => $generation,
+            'supported_auth_methods' => self::SUPPORTED_AUTH_METHODS,
+            'unsupported_auth_methods' => self::UNSUPPORTED_AUTH_METHODS,
             'supported_attributes' => [
                 'Session-Timeout',
                 'Acct-Interim-Interval',

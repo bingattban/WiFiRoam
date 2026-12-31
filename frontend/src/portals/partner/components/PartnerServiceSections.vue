@@ -1000,7 +1000,7 @@ const commissionColumns = computed<TableColumn[]>(() => [
   color: var(--wr-text-muted);
 }
 .service-input {
-  @apply w-full rounded-lg border px-3 py-2.5 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-teal-500;
+  @apply w-full rounded-lg border px-3 py-2.5 text-sm font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500;
   background-color: var(--wr-surface);
   border-color: var(--wr-border-strong);
   color: var(--wr-brand-ink);

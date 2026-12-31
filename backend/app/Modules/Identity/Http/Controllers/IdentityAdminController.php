@@ -244,11 +244,16 @@ final class IdentityAdminController extends Controller
             return DB::transaction(function () use ($actor, $data, $username, $email, $phone, $request): JsonResponse {
                 $reviewer = User::query()->whereKey($actor->id)->lockForUpdate()->firstOrFail();
                 $secret = $reviewer->mfa_enabled ? $this->totp->tryDecryptValidSecret($reviewer->mfa_secret_encrypted) : null;
+                $lastUsedStep = $reviewer->mfa_last_used_step !== null ? (int) $reviewer->mfa_last_used_step : null;
+                $matchedStep = $secret !== null
+                    ? $this->totp->verifyAndReturnMatchedStep($secret, (string) $data['totp_code'], $lastUsedStep)
+                    : null;
                 if (! $reviewer->isActiveAccount() || ! $reviewer->hasRole('super_admin')
                     || ! Hash::check($data['current_password'], $reviewer->password)
-                    || $secret === null || ! $this->totp->verify($secret, $data['totp_code'])) {
+                    || $secret === null || $matchedStep === null) {
                     return ApiResponse::error('OWNER_PROVISIONING_REAUTH_REQUIRED', 'Fresh administrator password and MFA required.', 403, [], $request);
                 }
+                $reviewer->forceFill(['mfa_last_used_step' => $matchedStep])->save();
 
                 $application = DB::table('partner_applications')->where('id', $data['approved_application_id'])->lockForUpdate()->first();
                 if ($application === null || $application->status !== 'APPROVED' || $application->receipt_confirmed_at === null || $application->reviewed_by === null || $application->reviewed_at === null) {

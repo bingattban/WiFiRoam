@@ -1108,8 +1108,8 @@ onMounted(() => {
               v-model="catalogSearch"
               type="search"
               data-testid="catalog-search-input"
-              :placeholder="t('ابحث بالاسم أو الرمز...', 'Search by package name or code...')"
-              class="h-10 w-full rounded-lg border border-slate-300 bg-white pe-3 ps-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-wr-primary focus:outline-none focus:ring-2 focus:ring-wr-primary/20"
+              :placeholder="t('ابحث بالاسم أو الرمز…', 'Search by package name or code…')"
+              class="h-10 w-full rounded-lg border border-slate-300 bg-white pe-3 ps-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-wr-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary/20"
             />
           </div>
         </div>
@@ -1271,7 +1271,7 @@ onMounted(() => {
                     :disabled="!isPackageAvailable(pkg)"
                     :aria-invalid="Boolean(getPackageQtyError(pkg))"
                     :data-testid="`pkg-qty-input-${pkg.package_id}`"
-                    class="wr-num h-7 w-14 rounded-md border px-1.5 text-center text-xs font-semibold text-slate-900 focus:border-wr-primary focus:outline-none"
+                    class="wr-num h-7 w-14 rounded-md border px-1.5 text-center text-xs font-semibold text-slate-900 focus:border-wr-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary/30"
                     :class="
                       getPackageQtyError(pkg)
                         ? 'border-rose-400 bg-rose-50'
@@ -1677,7 +1677,7 @@ onMounted(() => {
           >
             {{
               busy
-                ? t('جاري الإرسال...', 'Submitting...')
+                ? t('جاري الإرسال…', 'Submitting…')
                 : t('إرسال طلب الشحن', 'Submit Recharge Request')
             }}
           </UiButton>

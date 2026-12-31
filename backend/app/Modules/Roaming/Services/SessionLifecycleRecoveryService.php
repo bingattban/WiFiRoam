@@ -25,6 +25,18 @@ final class SessionLifecycleRecoveryService
     public function requestAdministrativeDisconnect(int $sessionId, int $actorUserId, string $reasonCode): array
     {
         return DB::transaction(function () use ($sessionId, $actorUserId, $reasonCode): array {
+            $meta = DB::table('roaming_sessions')
+                ->where('id', $sessionId)
+                ->select('id', 'voucher_id', 'reservation_id')
+                ->first();
+            if (! $meta) {
+                throw new DomainException('Roaming session not found.');
+            }
+
+            // Acquire locks in canonical deadlock-free order matching QuotaRoamingEngine & UsageAccountingEngine.
+            DB::table('vouchers')->where('id', $meta->voucher_id)->lockForUpdate()->first();
+            DB::table('voucher_quotas')->where('voucher_id', $meta->voucher_id)->lockForUpdate()->first();
+            DB::table('quota_reservations')->where('id', $meta->reservation_id)->lockForUpdate()->first();
             $session = DB::table('roaming_sessions')->where('id', $sessionId)->lockForUpdate()->first();
             if (! $session) {
                 throw new DomainException('Roaming session not found.');
@@ -93,7 +105,13 @@ final class SessionLifecycleRecoveryService
             ->where('roaming_sessions.state', SessionStateMachine::STATE_ACTIVE)
             ->where(function ($query) use ($staleCutoff, $nowUtc): void {
                 $query
-                    ->whereRaw('COALESCE(roaming_sessions.last_interim_at_utc, roaming_sessions.started_at_utc) <= ?', [$staleCutoff])
+                    ->where(function ($staleQuery) use ($staleCutoff): void {
+                        $staleQuery->where('roaming_sessions.last_interim_at_utc', '<=', $staleCutoff)
+                            ->orWhere(function ($nullInterim) use ($staleCutoff): void {
+                                $nullInterim->whereNull('roaming_sessions.last_interim_at_utc')
+                                    ->where('roaming_sessions.started_at_utc', '<=', $staleCutoff);
+                            });
+                    })
                     ->orWhere(function ($q) use ($nowUtc): void {
                         $q->whereNotNull('vouchers.expires_at_utc')
                             ->where('vouchers.expires_at_utc', '<=', $nowUtc->format('Y-m-d H:i:s.u'));
@@ -134,7 +152,13 @@ final class SessionLifecycleRecoveryService
         // 2. Escalate prolonged STALE/disconnecting sessions; recheck under canonical locks.
         DB::table('roaming_sessions')
             ->whereIn('state', [SessionStateMachine::STATE_STALE, SessionStateMachine::STATE_DISCONNECT_REQUESTED])
-            ->whereRaw('COALESCE(last_interim_at_utc, started_at_utc) <= ?', [$uncertainCutoff])
+            ->where(function ($query) use ($uncertainCutoff): void {
+                $query->where('last_interim_at_utc', '<=', $uncertainCutoff)
+                    ->orWhere(function ($nullInterim) use ($uncertainCutoff): void {
+                        $nullInterim->whereNull('last_interim_at_utc')
+                            ->where('started_at_utc', '<=', $uncertainCutoff);
+                    });
+            })
             ->select('id')
             ->chunkById(200, function ($sessions) use ($uncertainCutoff, &$lockedUncertain): void {
                 foreach ($sessions as $session) {

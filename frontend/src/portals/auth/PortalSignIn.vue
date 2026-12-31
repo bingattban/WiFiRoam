@@ -523,7 +523,7 @@ async function resetPassword() {
             pattern="[0-9]{6}"
             :required="!!secret"
             :disabled="busy"
-            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-center font-mono tracking-widest focus:border-wr-primary focus:outline-none focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100"
+            class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-center font-mono tracking-widest focus:border-wr-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-100 disabled:bg-slate-100"
           />
         </label>
         <UiButton type="submit" :loading="busy" block>
@@ -647,7 +647,7 @@ async function resetPassword() {
           :disabled="busy"
         />
         <p v-if="legalLoading" class="text-sm">
-          {{ ar ? 'جاري تحميل الشروط...' : 'Loading terms...' }}
+          {{ ar ? 'جاري تحميل الشروط…' : 'Loading terms…' }}
         </p>
         <div v-if="legalVersion" class="space-y-2 rounded-lg border p-3">
           <p class="font-semibold">

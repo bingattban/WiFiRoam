@@ -26,6 +26,49 @@ final class FundedIssuanceService
     ) {}
 
     /**
+     * Build a deterministic journal idempotency key for promotional grants that always fits VARCHAR(128).
+     */
+    public static function buildPromotionalGrantJournalKey(string $idempotencyKey): string
+    {
+        $trimmed = trim($idempotencyKey);
+        if ($trimmed === '' || mb_strlen($trimmed) > 128) {
+            throw new DomainException('INVALID_IDEMPOTENCY_KEY: Promotional grant idempotency_key (1-128 chars) is required.');
+        }
+
+        $candidate = 'je:promo_grant:'.$trimmed;
+
+        return strlen($candidate) <= 128
+            ? $candidate
+            : 'je:promo_grant_v2:'.hash('sha256', $trimmed);
+    }
+
+    /**
+     * Verify that an existing promotional grant journal entry matches the exact replayed voucher and budget.
+     * Fails closed on same-key / different-payload collisions.
+     */
+    public static function assertPromotionalGrantReplayMatches(
+        object $existingEntry,
+        int $voucherId,
+        int $promotionalBudgetId,
+    ): void {
+        $existingMetadata = is_string($existingEntry->audit_metadata_json ?? null)
+            ? json_decode((string) $existingEntry->audit_metadata_json, true)
+            : null;
+        $recordedBudgetId = is_array($existingMetadata) && isset($existingMetadata['promotional_budget_id'])
+            ? (int) $existingMetadata['promotional_budget_id']
+            : null;
+
+        if ((string) ($existingEntry->event_type ?? '') !== 'PROMO_FUNDING_ISSUE'
+            || (string) ($existingEntry->reference_type ?? '') !== 'voucher_promo_grant'
+            || (string) ($existingEntry->reference_id ?? '') !== (string) $voucherId
+            || $recordedBudgetId !== $promotionalBudgetId) {
+            throw new DomainException(
+                'PROMO_GRANT_IDEMPOTENCY_CONFLICT: This idempotency key was already used for a different promotional grant.'
+            );
+        }
+    }
+
+    /**
      * Atomically sell/issue a COMMERCIAL_PREPAID voucher with a balanced ledger entry.
      *
      * @return array{sales_order_id: int, journal_entry_id: int, voucher_id: int, status: string}
@@ -82,19 +125,30 @@ final class FundedIssuanceService
         int $actorUserId,
         ?int $accountingPeriodId = null,
     ): array {
+        $journalKey = self::buildPromotionalGrantJournalKey($idempotencyKey);
+
         return DB::transaction(function () use (
             $voucherId,
             $promotionalBudgetId,
-            $idempotencyKey,
+            $journalKey,
             $actorUserId,
             $accountingPeriodId
         ): array {
             $existingEntry = DB::table('journal_entries')
-                ->where('idempotency_key', 'je:promo_grant:'.$idempotencyKey)
+                ->where('idempotency_key', $journalKey)
+                ->sharedLock()
                 ->first();
             if ($existingEntry) {
-                $v = DB::table('vouchers')->where('id', $voucherId)->first();
-                $version = DB::table('package_versions')->where('id', $v->package_version_id)->first();
+                self::assertPromotionalGrantReplayMatches($existingEntry, $voucherId, $promotionalBudgetId);
+
+                $v = DB::table('vouchers')->where('id', $voucherId)->sharedLock()->first();
+                if (! $v) {
+                    throw new DomainException('Voucher not found.');
+                }
+                $version = DB::table('package_versions')->where('id', $v->package_version_id)->sharedLock()->first();
+                if (! $version) {
+                    throw new DomainException('Package version not found.');
+                }
 
                 return [
                     'journal_entry_id' => (int) $existingEntry->id,
@@ -170,7 +224,7 @@ final class FundedIssuanceService
             $nowUtc = Carbon::now('UTC');
 
             $journalEntryId = $this->ledger->postEntry(
-                idempotencyKey: 'je:promo_grant:'.$idempotencyKey,
+                idempotencyKey: $journalKey,
                 eventType: 'PROMO_FUNDING_ISSUE',
                 referenceType: 'voucher_promo_grant',
                 referenceId: (string) $voucherId,

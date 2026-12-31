@@ -161,6 +161,31 @@ final class RadiusGatewayAndMikrotikMappingTest extends TestCase
         }
     }
 
+    public function test_strict_pap_wire_contract_accepts_valid_pap_and_rejects_unsupported_authentication(): void
+    {
+        config()->set('wifi_roam.radius.require_pap_only', true);
+        $partner = SyntheticRoamingFixtures::createPartner('PAP');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'PAP-NET');
+        SyntheticRoamingFixtures::createRouter($partner, $network, 'pap-nas', '10.250.9.11');
+        $version = SyntheticRoamingFixtures::createPackageVariant('PAP-PKG', 'EQUAL_CREDENTIALS');
+        $voucher = app(VoucherGeneratorService::class)->generateBatch($version, 1, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'][0];
+        $payload = [
+            'nas_id' => 'pap-nas',
+            'nas_src_ip' => '10.250.9.11',
+            'username' => $voucher['username'],
+            'password' => $voucher['username'],
+            'acct_session_id' => 'pap-001',
+        ];
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken);
+        foreach ([[], ['auth_method' => 'CHAP'], ['auth_method' => 'MSCHAP'], ['auth_method' => 'EAP'],
+            ['auth_method' => 'PAP', 'mschap_present' => true], ['auth_method' => ['PAP']]] as $invalid) {
+            $this->postJson('/api/internal/radius/authorize', array_merge($payload, $invalid))
+                ->assertUnauthorized()->assertJsonPath('Reply-Message', 'UNSUPPORTED_AUTH_METHOD_PAP_ONLY');
+        }
+        $this->postJson('/api/internal/radius/authorize', $payload + ['auth_method' => 'PAP'])
+            ->assertOk()->assertJsonPath('control:Auth-Type', 'Accept');
+    }
+
     /**
      * File 007 (Steps 15.1, 15.6, 15.8): Strict nas_src_ip validation prevents omitting or spoofing
      * VPN tunnel source IP on both authorize and accounting endpoints.

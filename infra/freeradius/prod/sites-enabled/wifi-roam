@@ -1,4 +1,4 @@
-# Wi-Fi Roam — Production Fail-Closed Virtual Server (Docker 0.0.0.0:1812/1813)
+# Wi-Fi Roam — Production Fail-Closed Virtual Server (Docker 0.0.0.0:1812/1813, Step 009)
 server default {
     listen {
         type = auth
@@ -14,6 +14,13 @@ server default {
 
     authorize {
         preprocess
+        # Step 009: Explicitly enforce PAP (User-Password) only; reject CHAP/EAP/missing password fail-closed.
+        if (&CHAP-Password || &CHAP-Challenge || &MS-CHAP-Response || &MS-CHAP2-Response || &MS-CHAP-Challenge || &EAP-Message || !&User-Password) {
+            update reply {
+                &Reply-Message := "UNSUPPORTED_AUTH_METHOD_PAP_ONLY"
+            }
+            reject
+        }
         update control {
             &REST-HTTP-Header += "X-Radius-Internal-Token: $ENV{RADIUS_REST_INTERNAL_TOKEN}"
         }

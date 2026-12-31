@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "format:check": "prettier --check \"src/**/*.{ts,vue,css}\"",
     "format": "prettier --write \"src/**/*.{ts,vue,css}\"",
-    "test:e2e:mock": "E2E_DIST_DIR=dist node e2e/customer-checkout.e2e.mjs && E2E_DIST_DIR=dist node e2e/visual-identity-vis04.e2e.mjs"
+    "test:e2e:mock": "E2E_DIST_DIR=dist node e2e/customer-checkout.e2e.mjs && E2E_DIST_DIR=dist node e2e/visual-identity-vis04.e2e.mjs",
+    "test:e2e:real": "node e2e/real-stack-acceptance.e2e.mjs"
   },
   "dependencies": {
     "chart.js": "^4.6.4",

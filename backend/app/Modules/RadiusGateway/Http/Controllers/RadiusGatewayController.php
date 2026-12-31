@@ -34,6 +34,20 @@ final class RadiusGatewayController
             return response()->json(['Reply-Message' => $sourceIpError], 401);
         }
 
+        // Step 009: Defense-in-depth PAP-only wire auth policy; reject CHAP/MS-CHAP/EAP explicitly.
+        $authMethod = $request->input('auth_method');
+        $requirePapOnly = app()->environment('production') || (bool) config('wifi_roam.radius.require_pap_only', false);
+        $authMethodInvalid = $authMethod === null
+            ? $requirePapOnly
+            : (! is_string($authMethod) || strtoupper(trim($authMethod)) !== 'PAP');
+
+        if ($authMethodInvalid
+            || $this->parseStrictBooleanFlag($request->input('chap_present'))
+            || $this->parseStrictBooleanFlag($request->input('mschap_present'))
+            || $this->parseStrictBooleanFlag($request->input('eap_present'))) {
+            return response()->json(['Reply-Message' => 'UNSUPPORTED_AUTH_METHOD_PAP_ONLY'], 401);
+        }
+
         $sessionId = $request->input('acct_session_id');
         $stationId = $request->input('calling_station_id');
         if (! is_string($sessionId) || ($stationId !== null && ! is_string($stationId))
@@ -275,5 +289,25 @@ final class RadiusGatewayController
         $provided = (string) $request->header('X-Radius-Internal-Token', '');
 
         return $expected !== '' && hash_equals($expected, $provided);
+    }
+
+    /**
+     * Parse boolean wire flags strictly; malformed values fail closed (true = reject).
+     */
+    private function parseStrictBooleanFlag(mixed $raw): bool
+    {
+        if ($raw === null || $raw === '') {
+            return false;
+        }
+        if (is_bool($raw)) {
+            return $raw;
+        }
+        if (! is_int($raw) && ! is_string($raw)) {
+            return true;
+        }
+
+        $parsed = filter_var($raw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+        return $parsed === null ? true : $parsed;
     }
 }

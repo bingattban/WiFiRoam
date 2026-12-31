@@ -108,7 +108,7 @@ async function act(action: 'send' | 'verify' | 'accept' | 'refresh') {
     </div>
     <div v-if="readiness.terms_required" class="space-y-3">
       <h3 class="font-semibold">{{ ar ? 'الشروط والخصوصية' : 'Terms and privacy' }}</h3>
-      <p v-if="legalLoading">{{ ar ? 'جاري التحميل...' : 'Loading...' }}</p>
+      <p v-if="legalLoading">{{ ar ? 'جاري التحميل…' : 'Loading…' }}</p>
       <template v-else-if="legal">
         <p>{{ legal.version }}</p>
         <div class="max-h-48 overflow-auto whitespace-pre-wrap text-sm">

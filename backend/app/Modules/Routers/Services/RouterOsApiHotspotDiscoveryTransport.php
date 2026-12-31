@@ -77,8 +77,9 @@ final class RouterOsApiHotspotDiscoveryTransport implements HotspotDiscoveryTran
     private function assertAdmittedRouter(object $router): void
     {
         $ip = (string) $router->nas_vpn_ip;
-        // Accept only the enrolled control-plane allocation, not arbitrary LANs.
-        if (! NasVpnAddressPolicy::isAssignable($ip)
+        // Accept only the enrolled control-plane allocation and supported capability, not arbitrary LANs.
+        if (! RouterAdmissionPolicy::isAssignableVpnIp($ip)
+            || ! RouterAdmissionPolicy::supportsCapability((string) $router->routeros_generation, (string) $router->vpn_transport_type)
             || ! DB::table('routers')
                 ->join('networks', 'networks.id', '=', 'routers.network_id')
                 ->join('partners', 'partners.id', '=', 'routers.partner_id')
@@ -87,6 +88,7 @@ final class RouterOsApiHotspotDiscoveryTransport implements HotspotDiscoveryTran
                 ->where('routers.nas_identifier', $router->nas_identifier)
                 ->where('routers.nas_vpn_ip', $ip)
                 ->where('routers.routeros_generation', $router->routeros_generation)
+                ->where('routers.vpn_transport_type', $router->vpn_transport_type)
                 ->where('routers.partner_id', (int) $router->partner_id)
                 ->where('routers.network_id', (int) $router->network_id)
                 ->whereColumn('networks.partner_id', 'routers.partner_id')

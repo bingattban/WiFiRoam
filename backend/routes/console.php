@@ -5,12 +5,18 @@ use App\Modules\Core\Services\ProductionBootstrapService;
 use App\Modules\Customers\Services\CustomerStatusEmailService;
 use App\Modules\Exports\Services\BackgroundReportSchedulerService;
 use App\Modules\Finance\Services\AccountingPeriodService;
+use App\Modules\Finance\Services\IndependentFinancialReconciliationService;
+use App\Modules\Identity\Services\IdentityReadiness;
 use App\Modules\Operations\Services\BackupAndRecoveryService;
 use App\Modules\Operations\Services\HostUpdateCoordinator;
 use App\Modules\Operations\Services\RecoveryReconciliationService;
 use App\Modules\RadiusGateway\Services\FreeRadiusClientSyncService;
 use App\Modules\RadiusGateway\Services\RadiusDisconnectDispatcher;
 use App\Modules\Roaming\Services\SessionLifecycleRecoveryService;
+use App\Modules\Routers\Jobs\ReconcileTrustedDeviceReturnJob;
+use App\Modules\Routers\Services\CredentialReconciliationCoordinator;
+use App\Modules\Routers\Services\HotspotJobCrashRecoveryService;
+use App\Modules\Routers\Services\TrustedDeviceReturnService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -312,3 +318,101 @@ Artisan::command('wifi-roam:ingest-recovery-drill-receipt {file? : Path to authe
         return self::FAILURE;
     }
 })->purpose('Ingest an HMAC-SHA256 authenticated isolated PITR recovery drill receipt (Steps 24.8-24.10 / File 018)');
+
+Artisan::command('wifi-roam:ingest-trusted-device-return {file? : Path to HMAC-SHA256 authenticated host VPN/device-return observation JSON (or stdin)} {--async : Verify HMAC signature then enqueue durable ReconcileTrustedDeviceReturnJob}', function (TrustedDeviceReturnService $trustedReturn, SessionLifecycleRecoveryService $recovery): int {
+    $file = $this->argument('file');
+    $raw = is_string($file) && trim($file) !== ''
+        ? @file_get_contents($file)
+        : stream_get_contents(STDIN);
+
+    if (! is_string($raw) || trim($raw) === '') {
+        $this->error('DEVICE_RETURN_EMPTY_INPUT');
+
+        return self::FAILURE;
+    }
+
+    try {
+        $decoded = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+        if (! is_array($decoded)) {
+            $this->error('DEVICE_RETURN_INVALID_JSON');
+
+            return self::FAILURE;
+        }
+        if ((bool) $this->option('async')) {
+            $secret = (string) config('wifi_roam.vpn.observer_hmac_secret', '');
+            $trustedReturn->verifySignedObservation($decoded, $secret);
+            $job = new ReconcileTrustedDeviceReturnJob($decoded);
+            ReconcileTrustedDeviceReturnJob::dispatch($decoded, $job->jobUuid);
+            $this->line(json_encode([
+                'queued' => true,
+                'job' => $job->durableContract()->toAuditMetadata(),
+            ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+            return self::SUCCESS;
+        }
+        $result = $trustedReturn->ingestObservationAndReconcile($decoded, $recovery);
+        $this->line(json_encode($result, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+        return self::SUCCESS;
+    } catch (Throwable $e) {
+        $this->error($e->getMessage());
+
+        return self::FAILURE;
+    }
+})->purpose('Ingest an HMAC-SHA256 authenticated trusted host VPN/device-return observation and invoke reconcileDeviceReturn (Step 008)');
+
+Artisan::command('wifi-roam:reconcile-orphaned-hotspot-jobs', function (HotspotJobCrashRecoveryService $recovery): int {
+    $res = $recovery->reconcileExpiredInProgressJobs();
+    $this->info("HotSpot crash-recovery sweep scanned {$res['scanned']} IN_PROGRESS job(s) and fenced {$res['fenced_to_recovery_required']} to RECOVERY_REQUIRED.");
+
+    return self::SUCCESS;
+})->purpose('Fence expired orphaned IN_PROGRESS HotSpot deployment jobs to RECOVERY_REQUIRED without assuming success (Step 013)');
+
+Schedule::command('wifi-roam:reconcile-orphaned-hotspot-jobs')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(2);
+
+Artisan::command('wifi-roam:identity-rollout-preflight', function (): int {
+    $checklist = IdentityReadiness::rolloutChecklist();
+    $this->line(json_encode($checklist, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+    return 0;
+})->purpose('Read-only preflight counts for staged identity migration, phone conflicts, SMTP config, and legal consent readiness');
+
+Artisan::command('wifi-roam:reconcile-financials {--period= : Optional accounting_period_id filter} {--partner= : Optional partner_id filter} {--chunk=500 : Keyset chunk size (50-2000)}', function (IndependentFinancialReconciliationService $reconciliation): int {
+    $periodOpt = $this->option('period');
+    $partnerOpt = $this->option('partner');
+    $chunkOpt = $this->option('chunk');
+
+    $periodId = is_numeric($periodOpt) && (int) $periodOpt > 0 ? (int) $periodOpt : null;
+    $partnerId = is_numeric($partnerOpt) && (int) $partnerOpt > 0 ? (int) $partnerOpt : null;
+    $chunkSize = is_numeric($chunkOpt) ? max(50, min(2000, (int) $chunkOpt)) : 500;
+
+    $result = ($periodId !== null || $partnerId !== null)
+        ? $reconciliation->runScopedReconciliation($periodId, $partnerId, $chunkSize)
+        : $reconciliation->runFullReconciliation($chunkSize);
+
+    $this->line(json_encode([
+        'status' => $result['status'],
+        'checked_at_utc' => $result['checked_at_utc'],
+        'scope' => $result['scope'],
+        'discrepancy_count' => $result['discrepancy_count'],
+        'legacy_unassigned_payment_count' => $result['legacy_unassigned_payment_count'],
+        'summary' => $result['summary'],
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+    return $result['status'] === 'RECONCILED' ? 0 : 1;
+})->purpose('Run read-only independent full or scoped financial & settlement reconciliation (Step 018)');
+
+Artisan::command('wifi-roam:qualify-reconciled-router {routerId} {vpnGeneration} {radiusGeneration}', function (CredentialReconciliationCoordinator $coordinator): int {
+    try {
+        $result = $coordinator->qualifyRouter((int) $this->argument('routerId'), (string) $this->argument('vpnGeneration'), (string) $this->argument('radiusGeneration'));
+        $this->line(json_encode($result, JSON_THROW_ON_ERROR));
+
+        return self::SUCCESS;
+    } catch (DomainException $e) {
+        $this->error($e->getMessage());
+
+        return self::FAILURE;
+    }
+})->purpose('Lift a credential reconciliation hold only after independently verified host VPN and RADIUS generations');

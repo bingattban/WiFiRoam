@@ -25,7 +25,14 @@ return [
         'max_ip_backoff_seconds' => max(5, (int) env('WIFI_ROAM_LOGIN_THROTTLE_MAX_IP_BACKOFF', 120)),
     ],
     'password_recovery_ttl_minutes' => (int) env('WIFI_ROAM_PASSWORD_RECOVERY_TTL_MINUTES', 60),
+    'vpn' => [
+        // Externally provisioned host collector credential; never commit a value.
+        'observer_hmac_secret' => env('WIFI_ROAM_VPN_OBSERVER_HMAC_SECRET', ''),
+        'reconciler_state_file' => env('WIFI_ROAM_VPN_RECONCILER_STATE_FILE', ''),
+    ],
     'radius' => [
+        'require_pap_only' => (bool) env('WIFI_ROAM_RADIUS_REQUIRE_PAP_ONLY', false),
+        'reconciler_state_file' => env('WIFI_ROAM_RADIUS_RECONCILER_STATE_FILE', ''),
         'interim_update_seconds' => (int) env('WIFI_ROAM_INTERIM_UPDATE_SECONDS', 300), // OD-20261220 [N]: 300s (5 minutes)
         'radclient_binary' => env('WIFI_ROAM_RADCLIENT_BIN', 'radclient'),
         'disconnect_timeout_seconds' => (int) env('WIFI_ROAM_DISCONNECT_TIMEOUT_SECONDS', 3),
@@ -131,6 +138,12 @@ return [
         // Enable only after per-device enrollment and VPN-only egress qualification.
         'discovery_enabled' => (bool) env('WIFI_ROAM_HOTSPOT_DISCOVERY_ENABLED', false),
         'credential_dir' => env('WIFI_ROAM_HOTSPOT_CREDENTIAL_DIR', ''),
+        // Live HotSpot deployment stays OFF until Steps 013, 014, and Step 027 hardware qualification pass.
+        'deployment_enabled' => (bool) env('WIFI_ROAM_HOTSPOT_DEPLOYMENT_ENABLED', false),
+        'deployment_field_qualified' => (bool) env('WIFI_ROAM_HOTSPOT_DEPLOYMENT_FIELD_QUALIFIED', false),
+        'deployment_credential_dir' => env('WIFI_ROAM_HOTSPOT_DEPLOYMENT_CREDENTIAL_DIR', ''),
+        'max_batch_profiles' => max(1, min(100, (int) env('WIFI_ROAM_HOTSPOT_MAX_BATCH_PROFILES', 25))),
+        'max_concurrent_deployments' => 1,
     ],
     'feature_flags' => [
         'time_only_and_open_plan_enabled' => (bool) env('WIFI_ROAM_OPEN_PLAN_ENABLED', false), // ADR-012: deferred by default

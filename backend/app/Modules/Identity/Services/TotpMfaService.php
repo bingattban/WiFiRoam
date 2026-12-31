@@ -160,7 +160,7 @@ final class TotpMfaService
 
     public function computeCode(string $base32Secret, ?int $timestamp = null): string
     {
-        $ts = $timestamp ?? time();
+        $ts = $timestamp ?? Carbon::now('UTC')->timestamp;
         $counter = intdiv($ts, self::PERIOD_SECONDS);
         $binarySecret = $this->base32Decode($base32Secret);
         $counterBytes = pack('N*', 0, $counter);
@@ -179,19 +179,41 @@ final class TotpMfaService
 
     public function verify(string $base32Secret, string $code, ?int $timestamp = null, int $window = 1): bool
     {
+        return $this->verifyAndReturnMatchedStep($base32Secret, $code, null, $timestamp, $window) !== null;
+    }
+
+    /**
+     * Verify a 6-digit TOTP code and enforce RFC 6238 §5.2 monotonic step replay resistance.
+     * Returns the matched time-step counter on success, or null on invalid/replayed codes.
+     */
+    public function verifyAndReturnMatchedStep(
+        string $base32Secret,
+        string $code,
+        ?int $lastUsedStep = null,
+        ?int $timestamp = null,
+        int $window = 1,
+    ): ?int {
         if (! preg_match('/^\d{6}$/', $code)) {
-            return false;
+            return null;
         }
 
-        $ts = $timestamp ?? time();
-        for ($step = -$window; $step <= $window; $step++) {
-            $expected = $this->computeCode($base32Secret, $ts + ($step * self::PERIOD_SECONDS));
+        $ts = $timestamp ?? Carbon::now('UTC')->timestamp;
+        $baseStep = intdiv($ts, self::PERIOD_SECONDS);
+        for ($offset = -$window; $offset <= $window; $offset++) {
+            $candidateStep = $baseStep + $offset;
+            if ($candidateStep < 0) {
+                continue;
+            }
+            if ($lastUsedStep !== null && $candidateStep <= $lastUsedStep) {
+                continue;
+            }
+            $expected = $this->computeCode($base32Secret, $candidateStep * self::PERIOD_SECONDS);
             if (hash_equals($expected, $code)) {
-                return true;
+                return $candidateStep;
             }
         }
 
-        return false;
+        return null;
     }
 
     private function base32Decode(string $encoded): string

@@ -75,7 +75,10 @@ final class DeviceAvailabilityService
      *   seconds_since_contact: ?int,
      *   stale_threshold_seconds: int,
      *   contact_source: string,
-     *   subscriber_connectivity_implied: bool
+     *   subscriber_connectivity_implied: bool,
+     *   admission_state: string,
+     *   admission_reason_code: ?string,
+     *   hardware_qualification_required: bool
      * }
      */
     public function diagnostics(int $routerId, ?Carbon $nowUtc = null): array
@@ -88,6 +91,8 @@ final class DeviceAvailabilityService
             ->select(
                 'routers.nas_identifier',
                 'routers.nas_vpn_ip',
+                'routers.routeros_generation',
+                'routers.vpn_transport_type',
                 'routers.status',
                 'routers.partner_id as router_partner_id',
                 'routers.last_radius_contact_utc',
@@ -107,9 +112,19 @@ final class DeviceAvailabilityService
 
         $routerStatus = (string) $router->status;
         $storedVpnStatus = (string) $router->tunnel_status;
-        $tunnelMatches = NasVpnAddressPolicy::isAssignable((string) $router->nas_vpn_ip)
-            && in_array($storedVpnStatus, self::ADMITTED_TUNNEL_STATES, true)
-            && (string) $router->tunnel_subnet_ip === (string) $router->nas_vpn_ip;
+        $admission = RouterAdmissionPolicy::evaluate(
+            routerStatus: $routerStatus,
+            networkStatus: (string) $router->network_status,
+            partnerStatus: (string) $router->partner_status,
+            routerPartnerId: (int) $router->router_partner_id,
+            networkPartnerId: (int) $router->network_partner_id,
+            nasVpnIp: (string) $router->nas_vpn_ip,
+            routerosGeneration: (string) $router->routeros_generation,
+            vpnTransportType: (string) $router->vpn_transport_type,
+            tunnelStatus: $router->tunnel_status !== null ? (string) $router->tunnel_status : null,
+            tunnelSubnetIp: $router->tunnel_subnet_ip !== null ? (string) $router->tunnel_subnet_ip : null,
+        );
+        $tunnelMatches = $admission['admitted'];
         // Legacy handshake fields were writable by manual reports; do not
         // promote them to trusted runtime evidence or infer tunnel state.
         $vpnStatus = in_array($storedVpnStatus, ['PROVISIONED', 'REVOKED'], true)
@@ -145,6 +160,9 @@ final class DeviceAvailabilityService
             'stale_threshold_seconds' => self::STALE_THRESHOLD_SECONDS,
             'contact_source' => $ageSeconds !== null ? $source : 'NONE',
             'subscriber_connectivity_implied' => false,
+            'admission_state' => $admission['admission_state'],
+            'admission_reason_code' => $admission['reason_code'],
+            'hardware_qualification_required' => $admission['hardware_qualification_required'],
         ];
     }
 }

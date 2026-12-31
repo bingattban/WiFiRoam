@@ -789,7 +789,10 @@ HTML;
 
         if ($op === 'VERIFY') {
             $pending = $this->unresolvedDeployments($profileId)->orderByDesc('id')->first();
-            if ($pending !== null && in_array((string) $pending->status, ['RECOVERY_REQUIRED', 'AWAITING_VERIFICATION', 'FAILED'], true)) {
+            if ($pending !== null && (
+                in_array((string) $pending->status, ['RECOVERY_REQUIRED', 'AWAITING_VERIFICATION', 'FAILED'], true)
+                || HotspotJobCrashRecoveryService::isOrphanedInProgressExpired($pending)
+            )) {
                 return $this->verifyPendingDeployment($actor, $profileId, $pending, $request);
             }
         }
@@ -1082,6 +1085,14 @@ HTML;
                 $rollbackRemovePaths = array_values(array_intersect($preOpMissingPaths, $affectedPaths));
 
                 $jobUuid = (string) Str::uuid();
+                $leaseOwner = sprintf(
+                    'worker:%s:%d:%s',
+                    substr((string) (gethostname() ?: 'app'), 0, 64),
+                    (int) (getmypid() ?: 0),
+                    substr($jobUuid, 0, 8),
+                );
+                $fencingGeneration = 1;
+                $leaseExpiresAt = $now->copy()->addSeconds(HotspotJobCrashRecoveryService::DEFAULT_LEASE_SECONDS);
                 $jobId = DB::table('login_page_deployment_jobs')->insertGetId([
                     'job_uuid' => $jobUuid,
                     'idempotency_key' => $idempotencyKey,
@@ -1092,6 +1103,11 @@ HTML;
                     'previous_release_id' => $previousReleaseId,
                     'placement_anchor' => $anchor,
                     'status' => 'IN_PROGRESS',
+                    'lease_owner' => $leaseOwner,
+                    'lease_expires_at_utc' => $leaseExpiresAt,
+                    'fencing_generation' => $fencingGeneration,
+                    'phase_checkpoint' => 'PREPARED',
+                    'attempt_count' => 1,
                     'diff_preview' => $diffPreview,
                     'target_manifest_json' => json_encode([
                         'request_sha256' => $this->operationRequestHash($op, $payload),
@@ -1133,7 +1149,7 @@ HTML;
                     'updated_at' => $now,
                 ]);
 
-                return ['idempotent_replay' => false, 'execution' => compact('jobId', 'jobUuid', 'router', 'profile', 'preOpSnapshotId', 'targetReleaseId', 'previousReleaseId', 'anchor', 'buttonVisible', 'resultingHash', 'targetFiles', 'removeTargetPaths', 'affectedPaths', 'restorePreOpFiles', 'rollbackRemovePaths', 'preOpHashes', 'preOpMissingPaths')];
+                return ['idempotent_replay' => false, 'execution' => compact('jobId', 'jobUuid', 'leaseOwner', 'fencingGeneration', 'router', 'profile', 'preOpSnapshotId', 'targetReleaseId', 'previousReleaseId', 'anchor', 'buttonVisible', 'resultingHash', 'targetFiles', 'removeTargetPaths', 'affectedPaths', 'restorePreOpFiles', 'rollbackRemovePaths', 'preOpHashes', 'preOpMissingPaths')];
             });
 
             if ($prepared['idempotent_replay']) {
@@ -1143,6 +1159,8 @@ HTML;
             [
                 'jobId' => $jobId,
                 'jobUuid' => $jobUuid,
+                'leaseOwner' => $leaseOwner,
+                'fencingGeneration' => $fencingGeneration,
                 'router' => $router,
                 'profile' => $profile,
                 'preOpSnapshotId' => $preOpSnapshotId,
@@ -1178,6 +1196,7 @@ HTML;
                     $observedReleaseId = $previousReleaseId;
                     $observedHash = $profile->observed_content_hash;
                 } elseif ($op === 'VERIFY') {
+                    $this->advanceJobCheckpoint($jobId, $fencingGeneration, $leaseOwner, 'VERIFYING');
                     $expectedPaths = ['login.html'];
                     if ($previousReleaseId !== null) {
                         $expectedPaths[] = 'wifi-roam-login.html';
@@ -1222,6 +1241,7 @@ HTML;
                     }
                 } else {
                     // Stage -> Activate -> Independent Read-Back Verify
+                    $this->advanceJobCheckpoint($jobId, $fencingGeneration, $leaseOwner, 'STAGING');
                     $stage = $this->deploymentTransport->stageAssets($router, $profile, $targetFiles);
                     $transportMode = $this->transportText($stage, 'transport_mode') ?? 'UNKNOWN';
                     $stageRef = $this->transportText($stage, 'stage_ref');
@@ -1237,6 +1257,7 @@ HTML;
                             ? 'STAGING_INTEGRITY_FAILURE: Staged file hashes are missing or mismatch.'
                             : 'STAGING_TRANSFER_INTERRUPTED: '.($this->transportText($stage, 'error') ?? 'Unable to stage HotSpot files.');
                     } else {
+                        $this->advanceJobCheckpoint($jobId, $fencingGeneration, $leaseOwner, 'ACTIVATING');
                         $activate = $this->deploymentTransport->activateStagedAssets($router, $profile, $stageRef, $targetFiles, $removeTargetPaths, $preOpHashes, $preOpMissingPaths);
                         if (! $this->transportConfirmed($activate, 'activated')) {
                             if ($this->transportConfirmed($activate, 'precondition_failed')) {
@@ -1244,6 +1265,7 @@ HTML;
                                 $externalDrift = true;
                                 $deploymentStatus = 'EXTERNAL_DRIFT';
                             } else {
+                                $this->advanceJobCheckpoint($jobId, $fencingGeneration, $leaseOwner, 'ROLLING_BACK');
                                 $rollbackAttempted = true;
                                 $rollbackSucceeded = $this->restoreAndVerify($router, $profile, $restorePreOpFiles, $rollbackRemovePaths);
                                 $deploymentStatus = $rollbackSucceeded ? 'FAILED' : 'ROLLBACK_PENDING';
@@ -1255,6 +1277,7 @@ HTML;
                                 ? 'ACTIVATION_PRECONDITION_FAILED: Device changed; no mutation or rollback authorized.'
                                 : 'ACTIVATION_FAILED: '.($this->transportText($activate, 'error') ?? 'Activation failed; inspect independently verified rollback result.');
                         } else {
+                            $this->advanceJobCheckpoint($jobId, $fencingGeneration, $leaseOwner, 'VERIFYING');
                             $expectedPaths = $affectedPaths;
                             $readBack = $this->deploymentTransport->readBackVerify($router, $profile, $expectedPaths);
 
@@ -1281,6 +1304,7 @@ HTML;
                                     $allMatched = $allMatched && $this->readBackConfirmsMissing($readBack, $path);
                                 }
                                 if (! $allMatched) {
+                                    $this->advanceJobCheckpoint($jobId, $fencingGeneration, $leaseOwner, 'ROLLING_BACK');
                                     $rollbackAttempted = true;
                                     $rollbackSucceeded = $this->restoreAndVerify($router, $profile, $restorePreOpFiles, $rollbackRemovePaths);
                                     $jobStatus = 'FAILED';
@@ -1307,6 +1331,9 @@ HTML;
                     }
                 }
             } catch (Throwable $e) {
+                if ($e instanceof DomainException && str_starts_with($e->getMessage(), 'STALE_JOB_CONFLICT:')) {
+                    throw $e;
+                }
                 // A transport exception cannot establish whether an activation happened.
                 // Do not replay writes or promote observed state from an ambiguous outcome.
                 Log::warning('HotSpot operation ended without independent outcome evidence.', [
@@ -1322,7 +1349,7 @@ HTML;
             }
 
             return DB::transaction(function () use (
-                $actor, $profileId, $op, $request, $jobUuid, $jobId, $profile, $preOpSnapshotId,
+                $actor, $profileId, $op, $request, $jobUuid, $jobId, $leaseOwner, $fencingGeneration, $profile, $preOpSnapshotId,
                 $targetReleaseId, $observedReleaseId, $observedHash, $verifiedByReadBack, $anchor,
                 $buttonVisible, $deploymentStatus, $externalDrift, $failureReason, $jobStatus,
                 $transportMode, $stageRef, $readBackObservedHashes, $rollbackAttempted, $rollbackSucceeded,
@@ -1330,12 +1357,18 @@ HTML;
             ): array {
                 $locked = DB::table('router_hotspot_profiles')->where('id', $profileId)->lockForUpdate()->first();
                 $job = DB::table('login_page_deployment_jobs')->where('id', $jobId)->lockForUpdate()->first();
-                if ($locked === null || $job === null || (string) $job->status !== 'IN_PROGRESS') {
-                    throw new DomainException('STALE_JOB_CONFLICT: The prepared deployment is no longer the active journal.');
+                $fencedOut = $job !== null && (
+                    (property_exists($job, 'fencing_generation') && (int) ($job->fencing_generation ?? 1) !== $fencingGeneration)
+                    || (property_exists($job, 'lease_owner') && $job->lease_owner !== null && (string) $job->lease_owner !== $leaseOwner)
+                );
+                if ($locked === null || $job === null || (string) $job->status !== 'IN_PROGRESS' || $fencedOut) {
+                    throw new DomainException('STALE_JOB_CONFLICT: The prepared deployment lease was fenced or is no longer the active journal.');
                 }
                 $now = now('UTC');
                 DB::table('login_page_deployment_jobs')->where('id', $jobId)->update([
                     'status' => $jobStatus,
+                    'lease_expires_at_utc' => null,
+                    'phase_checkpoint' => $jobStatus,
                     'observed_outcome_json' => json_encode([
                         'verified_by_independent_readback' => $verifiedByReadBack,
                         'transport_mode' => $transportMode,
@@ -1426,6 +1459,9 @@ HTML;
         string $idempotencyKey,
         ?Request $request = null,
     ): array {
+        $maxBatch = max(1, min(100, (int) config('wifi_roam.hotspot_management.max_batch_profiles', HotspotRolloutPolicy::DEFAULT_MAX_BATCH_PROFILES)));
+        $profileIds = HotspotRolloutPolicy::validateAndNormalizeTargets($profileIds, $maxBatch);
+
         $batchUuid = (string) Str::uuid();
         // The first target uses a batch-wide key independent of its profile ID.
         // All retries must carry the same release and ordered target list.
@@ -1439,16 +1475,22 @@ HTML;
         $skippedOrFailed = 0;
         $canaryHalted = false;
         $canaryStatus = null;
+        $rolloutHalted = false;
+        $haltTriggerStatus = null;
+        $haltTriggerProfileId = null;
 
         foreach ($profileIds as $idx => $profileId) {
-            if ($canaryHalted) {
+            if ($canaryHalted || $rolloutHalted) {
                 $skippedOrFailed++;
+                $haltedStatus = HotspotRolloutPolicy::haltedTargetStatus($canaryHalted, $canaryHalted ? $canaryStatus : $haltTriggerStatus);
                 $results[] = [
                     'profile_id' => $profileId,
                     'canary' => false,
-                    'status' => $canaryStatus === 'AWAITING_VERIFICATION' ? 'HALTED_CANARY_PENDING' : 'HALTED_CANARY_FAILED',
+                    'status' => $haltedStatus,
                     'job_uuid' => null,
-                    'error' => 'Rollout halted until the canary is independently verified.',
+                    'error' => $canaryHalted
+                        ? 'Rollout halted until the canary is independently verified.'
+                        : "Rollout halted after target profile #{$haltTriggerProfileId} ended in {$haltTriggerStatus}; no further devices were mutated.",
                 ];
 
                 continue;
@@ -1498,11 +1540,19 @@ HTML;
                     $succeeded++;
                 } elseif ($status === 'AWAITING_VERIFICATION') {
                     $awaitingVerification++;
-                    if ($idx === 0 && count($profileIds) > 1) {
-                        $canaryHalted = true;
+                    if (count($profileIds) > ($idx + 1)) {
+                        $rolloutHalted = true;
+                        $haltTriggerStatus = $status;
+                        $haltTriggerProfileId = $profileId;
+                        if ($idx === 0) {
+                            $canaryHalted = true;
+                        }
                     }
                 } else {
                     $skippedOrFailed++;
+                    $rolloutHalted = true;
+                    $haltTriggerStatus = $status;
+                    $haltTriggerProfileId = $profileId;
                     if ($idx === 0) {
                         $canaryHalted = true;
                     }
@@ -1516,6 +1566,9 @@ HTML;
                 ];
             } catch (DomainException $e) {
                 $skippedOrFailed++;
+                $rolloutHalted = true;
+                $haltTriggerStatus = 'SKIPPED_OR_BLOCKED';
+                $haltTriggerProfileId = $profileId;
                 if ($idx === 0) {
                     $canaryStatus = 'SKIPPED_OR_BLOCKED';
                     $canaryHalted = true;
@@ -1545,6 +1598,9 @@ HTML;
             'overall_status' => $overallStatus,
             'canary_status' => $canaryStatus,
             'canary_halted' => $canaryHalted,
+            'rollout_halted' => $rolloutHalted,
+            'halt_trigger_profile_id' => $haltTriggerProfileId,
+            'max_batch_profiles' => $maxBatch,
             'counts' => [
                 'total' => count($profileIds),
                 'verified' => $succeeded,
@@ -1766,7 +1822,12 @@ HTML;
         return DB::transaction(function () use ($actor, $profileId, $profile, $pending, $manifest, $hashes, $observed, $readBack, $request): array {
             $locked = DB::table('router_hotspot_profiles')->where('id', $profileId)->lockForUpdate()->first();
             $job = $this->unresolvedDeployments($profileId)->where('id', $pending->id)->lockForUpdate()->first();
+            $fencingChanged = $job !== null
+                && property_exists($job, 'fencing_generation')
+                && property_exists($pending, 'fencing_generation')
+                && (int) ($job->fencing_generation ?? 1) !== (int) ($pending->fencing_generation ?? 1);
             if ($locked === null || $job === null || (string) $job->status !== (string) $pending->status
+                || $fencingChanged
                 || $this->profileReadVersion($locked) !== $this->profileReadVersion($profile)) {
                 throw new DomainException('STALE_JOB_CONFLICT: Pending deployment changed during verification.');
             }
@@ -1776,6 +1837,10 @@ HTML;
             $now = now('UTC');
             DB::table('login_page_deployment_jobs')->where('id', $job->id)->update([
                 'status' => $status,
+                'fencing_generation' => ((int) ($job->fencing_generation ?? 1)) + 1,
+                'lease_owner' => null,
+                'lease_expires_at_utc' => null,
+                'phase_checkpoint' => 'RECONCILED_VERIFIED',
                 'observed_outcome_json' => json_encode([
                     'verified_by_independent_readback' => true,
                     'reconciled_after_pending_outcome' => true,
@@ -1820,6 +1885,29 @@ HTML;
                 'resulting_sha256' => $hashes['login.html'],
             ];
         });
+    }
+
+    /**
+     * Advance phase checkpoint and renew lease strictly for the active fencing generation & owner.
+     * Throws STALE_JOB_CONFLICT if the job was fenced out by crash recovery while running.
+     */
+    private function advanceJobCheckpoint(int $jobId, int $fencingGeneration, string $leaseOwner, string $phase): void
+    {
+        $now = now('UTC');
+        $updated = DB::table('login_page_deployment_jobs')
+            ->where('id', $jobId)
+            ->where('status', 'IN_PROGRESS')
+            ->where('fencing_generation', $fencingGeneration)
+            ->where('lease_owner', $leaseOwner)
+            ->update([
+                'phase_checkpoint' => $phase,
+                'lease_expires_at_utc' => $now->copy()->addSeconds(HotspotJobCrashRecoveryService::DEFAULT_LEASE_SECONDS),
+                'updated_at' => $now,
+            ]);
+
+        if ($updated !== 1) {
+            throw new DomainException('STALE_JOB_CONFLICT: Active deployment lease was fenced before phase '.$phase.'.');
+        }
     }
 
     /** @param array<string, mixed> $payload */

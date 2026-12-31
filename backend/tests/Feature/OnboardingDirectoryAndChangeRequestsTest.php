@@ -148,19 +148,31 @@ final class OnboardingDirectoryAndChangeRequestsTest extends TestCase
 
         $this->postJson('/api/v1/admin/users', array_replace($body, ['current_password' => 'Incorrect']))
             ->assertForbidden()->assertJsonPath('error.code', 'OWNER_PROVISIONING_REAUTH_REQUIRED');
+        // Each valid privileged action consumes its MFA code, even when the business request is rejected.
+        $this->postJson('/api/v1/admin/users', $body)->assertForbidden()->assertJsonPath('error.code', 'OWNER_PROVISIONING_REAUTH_REQUIRED');
+        $this->travel(30)->seconds();
+        $body['totp_code'] = $totp->computeCode($secret);
         $this->postJson('/api/v1/admin/users', array_replace($body, ['partner_id' => $inactivePartnerId]))
             ->assertConflict()->assertJsonPath('error.code', 'OWNER_PARTNER_NOT_ACTIVE');
         $conflict = $this->account('customer_account');
         $conflict->forceFill(['email' => $body['email']])->save();
+        $this->travel(30)->seconds();
+        $body['totp_code'] = $totp->computeCode($secret);
         $this->postJson('/api/v1/admin/users', $body)->assertConflict()->assertJsonPath('error.code', 'OWNER_IDENTITY_UNAVAILABLE');
         $this->assertTrue($conflict->hasRole('customer_account'));
         $conflict->forceFill(['email' => 'separate-customer@example.test'])->save();
 
+        $this->travel(30)->seconds();
+        $body['totp_code'] = $totp->computeCode($secret);
         $created = $this->postJson('/api/v1/admin/users', $body)->assertCreated()
             ->assertJsonPath('data.already_provisioned', false)->assertJsonMissingPath('data.password');
         $ownerId = (int) $created->json('data.id');
+        $this->travel(30)->seconds();
+        $body['totp_code'] = $totp->computeCode($secret);
         $this->postJson('/api/v1/admin/users', array_replace($body, ['password' => 'Different-Owner#2026']))
             ->assertOk()->assertJsonPath('data.already_provisioned', true)->assertJsonPath('data.id', $ownerId);
+        $this->travel(30)->seconds();
+        $body['totp_code'] = $totp->computeCode($secret);
         $this->postJson('/api/v1/admin/users', array_replace($body, ['partner_id' => $otherPartnerId]))
             ->assertConflict()->assertJsonPath('error.code', 'OWNER_ALREADY_PROVISIONED');
         $owner = User::query()->findOrFail($ownerId);

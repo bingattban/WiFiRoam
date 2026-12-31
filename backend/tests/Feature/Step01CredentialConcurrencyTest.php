@@ -210,7 +210,7 @@ final class Step01CredentialConcurrencyTest extends TestCase
                 'email' => $admin->email,
                 'password' => 'SuperAdmin#2026',
             ]);
-            $this->waitForUsersRowLock($loginWorker, 'lock in share mode');
+            $this->waitForUsersRowLock($loginWorker, 'for update');
 
             DB::commit();
 
