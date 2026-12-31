@@ -36,6 +36,11 @@ def check_real_e2e_no_mocking_and_boundaries() -> None:
         fail("real-stack-acceptance.e2e.mjs must use /api/v1/admin/login-pages (not /overview).")
     if "executedRoleChecks === 0" not in text:
         fail("real-stack-acceptance.e2e.mjs must fail non-zero when zero role checks execute.")
+    # This browser harness cannot certify external hardware/provider services.
+    if "E2E_LIVE_SMTP_QUALIFIED" in text or "E2E_LIVE_CLAMAV_QUALIFIED" in text or "E2E_LIVE_ROUTER_LAB_QUALIFIED" in text:
+        fail("Environment booleans cannot establish external qualification.")
+    if "report?.status, 'RECONCILED'" not in text or "report?.discrepancy_count, 0" not in text:
+        fail("Admin browser acceptance must inspect authoritative reconciliation result, not HTTP 200 alone.")
     for required in (
         "E2E_BASE_URL",
         "/api/v1/health/ready",

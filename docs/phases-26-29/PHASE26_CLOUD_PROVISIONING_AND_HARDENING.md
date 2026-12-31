@@ -48,7 +48,7 @@
 - **Database & Backup Key Readiness (`ADR-013`)**:
   - MariaDB `10.11+` configured with `bind-address=127.0.0.1` (or private Docker network only), `log_bin=ON`, `binlog_format=ROW`, `expire_logs_days=7`, `innodb_flush_log_at_trx_commit=1`, `sync_binlog=1`.
   - Backup encryption key stored outside DB and outside Google Drive (`/etc/wifi-roam/backup.key`, `chmod 0400 root:root`, with an independent offline copy in the owner's vault).
-  - Run `sudo bash infra/cloud/vps-preflight-check.sh` and record non-secret verification output.
+  - Run `sudo bash infra/cloud/vps-preflight-check.sh --require-ready` and record non-secret verification output. Exit 0 means only the local checks were clear; exit 1 indicates a detected failure and exit 2 indicates incomplete preparation or unverified checks. Do not advance on warnings. The default invocation without `--require-ready` remains a preparation checklist, not authorization to deploy. Inspect effective SSH Match contexts, the full firewall and Docker NAT rules, and independently probe protected ports from outside before accepting this gate.
 
 ### 2.3 Host Hardening Verification Checklist (Execute on Approved VPS)
 - [ ] Authorized `deploy` SSH key login succeeds; password & root login rejected.

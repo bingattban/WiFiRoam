@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import os
 import pathlib
+import subprocess
+import tempfile
 import re
 import sys
 import yaml
@@ -71,10 +74,40 @@ def check_dr_scripts_and_reconciliation() -> None:
     print("PASS: All 5 DR/preflight scripts & RecoveryReconciliationService present")
 
 
+def check_preflight_unverified_socket_and_ssh() -> None:
+    # No real firewall, SSH or network operations: force deterministic command
+    # results with read-only command fixtures, while executing the actual script.
+    with tempfile.TemporaryDirectory() as tmp:
+        fixtures = pathlib.Path(tmp)
+        for name, body in {
+            "ss": "exit 1",
+            "sshd": "printf 'permitrootlogin yes\\npasswordauthentication no\\n'",
+            "docker": "exit 0",
+            "nft": "exit 0",
+            "timedatectl": "exit 1",
+        }.items():
+            fake = fixtures / name
+            fake.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
+            fake.chmod(0o700)
+        env = dict(os.environ, PATH=f"{tmp}:{os.environ['PATH']}", WIFI_ROAM_BACKUP_KEY_FILE=f"{tmp}/missing.key")
+        result = subprocess.run(
+            ["bash", str(ROOT / "infra/cloud/vps-preflight-check.sh"), "--require-ready"],
+            env=env, text=True, capture_output=True, timeout=20,
+        )
+        if result.returncode not in (1, 2) or "Socket inspection unavailable or failed" not in result.stdout:
+            fail("Failed socket inspection must block strict staging preflight.")
+        if "Effective global SSH PermitRootLogin no not verified" not in result.stdout:
+            fail("Effective SSH configuration must be inspected, not just matched in files.")
+        if "HOST_PRECHECK_PASS" in result.stdout or "No wildcard listener observed" in result.stdout:
+            fail("Unavailable socket inspection cannot report a verified listener state.")
+    print("PASS: strict preflight blocks unverifiable socket inspection and ineffective SSH hardening")
+
+
 def main() -> None:
     check_alerts_match_exported_metrics()
     check_prometheus_and_tls_templates()
     check_dr_scripts_and_reconciliation()
+    check_preflight_unverified_socket_and_ssh()
     print("STAGING_MONITORING_AND_DR_INTEGRITY_PASS")
 
 
