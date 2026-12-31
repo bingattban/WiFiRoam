@@ -6,12 +6,13 @@ namespace App\Modules\Identity\Http\Middleware;
 
 use App\Models\User;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Identity\Services\CurrentIdentityAccessGate;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step 09.3: Enforce MFA enrollment gate for privileged accounts issued a restricted ['mfa:enroll'] token.
+ * Gate current account MFA/username state, including full tokens issued before policy enforcement.
  */
 final class EnsureMfaNotPending
 {
@@ -27,6 +28,8 @@ final class EnsureMfaNotPending
         'api.v1.auth.mfa.confirm',
     ];
 
+    public function __construct(private readonly CurrentIdentityAccessGate $gate) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -34,19 +37,23 @@ final class EnsureMfaNotPending
             return $next($request);
         }
 
-        $token = $user->currentAccessToken();
-        $abilities = $token->abilities ?? [];
-        if ($abilities === ['mfa:enroll']) {
-            $routeName = $request->route()?->getName();
-            if (! is_string($routeName) || ! in_array($routeName, self::ALLOWED_ROUTE_NAMES, true)) {
-                return ApiResponse::error(
-                    'MFA_ENROLLMENT_REQUIRED',
-                    'Privileged account must complete MFA enrollment before accessing protected API endpoints.',
-                    403,
-                    ['allowed_endpoints' => ['/api/v1/auth/me', '/api/v1/auth/mfa/enroll', '/api/v1/auth/mfa/confirm', '/api/v1/auth/logout']],
-                    $request,
-                );
-            }
+        $routeName = $request->route()?->getName();
+        if (in_array($routeName, ['api.v1.auth.me', 'api.v1.auth.logout'], true)) {
+            return $next($request);
+        }
+
+        $enrollmentOnly = $this->gate->isEnrollmentOnly($user);
+        if ($enrollmentOnly && in_array($routeName, self::ALLOWED_ROUTE_NAMES, true)) {
+            return $next($request);
+        }
+
+        $violation = $this->gate->violation($user);
+        if ($violation !== null) {
+            $details = $enrollmentOnly
+                ? ['allowed_endpoints' => ['/api/v1/auth/me', '/api/v1/auth/mfa/enroll', '/api/v1/auth/mfa/confirm', '/api/v1/auth/logout']]
+                : [];
+
+            return ApiResponse::error($violation['code'], $violation['message'], 403, $details, $request);
         }
 
         return $next($request);

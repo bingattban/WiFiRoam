@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   approveLoginPageRelease,
   executeLoginPageOperation,
@@ -56,6 +56,11 @@ const accentColor = ref('#0f766e');
 const selectedReleaseId = ref<string>('');
 const selectedProfileId = ref<string>('');
 const batchCanaryOnly = ref(true);
+const pendingBatch = ref<{
+  release_id: number;
+  profile_ids: number[];
+  idempotency_key: string;
+} | null>(null);
 
 const pendingConfirm = ref<{
   title: string;
@@ -63,6 +68,14 @@ const pendingConfirm = ref<{
   tone: 'primary' | 'danger';
   action: () => Promise<void>;
 } | null>(null);
+
+watch(
+  () => props.authToken,
+  () => {
+    pendingBatch.value = null;
+    pendingConfirm.value = null;
+  },
+);
 
 const placementOptions = computed<SelectOption[]>(() => [
   {
@@ -235,39 +248,80 @@ async function handleProfileOperation(
 }
 
 async function handleBatchPublish(): Promise<void> {
-  if (!props.authToken || !selectedReleaseId.value) return;
-  const targetProfiles = batchCanaryOnly.value ? profiles.value.slice(0, 1) : profiles.value;
-  if (targetProfiles.length === 0) return;
+  const token = props.authToken;
+  if (!token) return;
+  if (!pendingBatch.value) {
+    if (!selectedReleaseId.value) return;
+    const targets = batchCanaryOnly.value ? profiles.value.slice(0, 1) : profiles.value;
+    if (targets.length === 0) return;
+    if (typeof globalThis.crypto?.randomUUID !== 'function') {
+      errorMessage.value = isAr.value
+        ? 'يتطلب النشر اتصالاً آمناً (HTTPS) لإنشاء مفتاح المحاولة.'
+        : 'Rollout requires a secure connection (HTTPS) to generate a request key.';
+      return;
+    }
+    pendingBatch.value = {
+      release_id: Number(selectedReleaseId.value),
+      profile_ids: targets.map((p) => p.id),
+      idempotency_key: `lp-batch-${crypto.randomUUID()}`,
+    };
+  }
+  const body = pendingBatch.value;
   loading.value = true;
   errorMessage.value = '';
   successMessage.value = '';
   try {
-    const res = await publishLoginPageBatch(props.authToken, {
-      release_id: Number(selectedReleaseId.value),
-      profile_ids: targetProfiles.map((p) => p.id),
-      idempotency_key: `lp-batch-${selectedReleaseId.value}-${Date.now()}`,
-    });
+    const res = await publishLoginPageBatch(token, body);
+    if (props.authToken !== token) return;
     const summary = isAr.value
       ? `${res.overall_status}: تم التحقق من ${res.counts.verified}، بانتظار التحقق ${res.counts.awaiting_verification}، تعذر أو فشل ${res.counts.skipped_or_failed}.`
       : `${res.overall_status}: ${res.counts.verified} verified, ${res.counts.awaiting_verification} awaiting verification, ${res.counts.skipped_or_failed} skipped or failed.`;
     await refreshOverview();
-    if (res.overall_status === 'COMPLETE_VERIFIED') successMessage.value = summary;
-    else errorMessage.value = summary;
+    if (props.authToken !== token) return;
+    if (res.overall_status === 'COMPLETE_VERIFIED') {
+      pendingBatch.value = null;
+      successMessage.value = summary;
+    } else errorMessage.value = summary;
   } catch (err) {
-    errorMessage.value = err instanceof Error ? err.message : 'BATCH_FAILED';
+    if (props.authToken === token)
+      errorMessage.value = err instanceof Error ? err.message : 'BATCH_FAILED';
   } finally {
     loading.value = false;
   }
 }
 
 function requestBatchPublishConfirm(): void {
+  const resuming = pendingBatch.value !== null;
   requestConfirm(
-    isAr.value ? 'تأكيد النشر على الملفات المؤهلة' : 'Confirm Publish to Qualified Profiles',
-    isAr.value
-      ? 'سيتم نشر الإصدار المعتمد بعد التحقق من النسخة الأصلية المحفوظة. هل تريد المتابعة؟'
-      : 'The approved release will be published using verified original backups. Continue?',
+    resuming
+      ? isAr.value
+        ? 'استئناف دفعة النشر'
+        : 'Resume rollout'
+      : isAr.value
+        ? 'تأكيد نشر الإصدار'
+        : 'Confirm release rollout',
+    resuming
+      ? isAr.value
+        ? 'سيتم إعادة إرسال الطلب نفسه دون تكرار التعديلات المكتملة، والتحقق مجدداً من الأجهزة.'
+        : 'The same request will be retried without repeating completed writes; devices will be checked again.'
+      : isAr.value
+        ? 'سيتم نشر الإصدار المعتمد بعد التحقق من النسخة الأصلية المحفوظة. هل تريد المتابعة؟'
+        : 'The approved release will be published using verified original backups. Continue?',
     'primary',
     handleBatchPublish,
+  );
+}
+
+function discardLocalBatch(): void {
+  requestConfirm(
+    isAr.value ? 'نسيان طلب الاستئناف المحلي' : 'Forget local resume request',
+    isAr.value
+      ? 'هذا لا يلغي أي عملية على الخادم أو الراوتر. راجع سجل النشر قبل إنشاء دفعة جديدة.'
+      : 'This does not cancel server or router operations. Review deployment history before starting a new batch.',
+    'danger',
+    async () => {
+      pendingBatch.value = null;
+    },
   );
 }
 
@@ -496,6 +550,7 @@ function requestRestoreConfirm(
           <select
             id="lp-approved-release"
             v-model="selectedReleaseId"
+            :disabled="loading || pendingBatch !== null"
             class="w-full rounded border border-slate-300 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary"
           >
             <option value="">{{ isAr ? 'اختر إصداراً معتمداً' : 'Select approved release' }}</option>
@@ -505,21 +560,47 @@ function requestRestoreConfirm(
           </select>
         </div>
         <label class="flex items-center gap-2 text-sm">
-          <input v-model="batchCanaryOnly" type="checkbox" />
-          <span>{{
-            isAr ? 'تطبيق تجريبي أولاً (Canary First)' : 'Canary First (stop on error)'
-          }}</span>
+          <input
+            v-model="batchCanaryOnly"
+            type="checkbox"
+            :disabled="loading || pendingBatch !== null"
+          />
+          <span>{{ isAr ? 'نشر على الجهاز التجريبي فقط' : 'Canary only' }}</span>
         </label>
         <UiButton
           data-testid="lp-batch-publish-btn"
           variant="primary"
           size="sm"
-          :disabled="loading || !selectedReleaseId"
+          :disabled="loading || (!pendingBatch && !selectedReleaseId)"
           @click="requestBatchPublishConfirm"
         >
-          {{ isAr ? 'نشر على جميع الملفات المؤهلة' : 'Publish to Qualified Profiles' }}
+          {{
+            pendingBatch
+              ? isAr
+                ? 'استئناف الدفعة'
+                : 'Resume rollout'
+              : isAr
+                ? 'نشر الإصدار'
+                : 'Publish release'
+          }}
+        </UiButton>
+        <UiButton
+          v-if="pendingBatch"
+          variant="secondary"
+          size="sm"
+          :disabled="loading"
+          @click="discardLocalBatch"
+        >
+          {{ isAr ? 'نسيان الطلب المحلي' : 'Forget local request' }}
         </UiButton>
       </div>
+      <p v-if="pendingBatch" class="text-xs text-slate-600" data-testid="lp-pending-batch">
+        {{
+          isAr
+            ? `طلب الإصدار ${pendingBatch.release_id} على ${pendingBatch.profile_ids.length} ملف محفوظ للاستئناف في هذه الشاشة فقط؛ لا تُغلقها قبل التحقق أو مراجعة السجل.`
+            : `Release ${pendingBatch.release_id} for ${pendingBatch.profile_ids.length} profiles is retained on this screen only; verify or review history before leaving.`
+        }}
+      </p>
 
       <div class="overflow-x-auto">
         <table class="w-full text-sm border-collapse">
@@ -544,13 +625,30 @@ function requestRestoreConfirm(
                 {{ prof.observed_release_tag ?? '-' }}
               </td>
               <td class="py-2 px-2">
-                <StatusBadge :label="prof.deployment_status" tone="info" />
+                <StatusBadge
+                  :label="prof.deployment_status"
+                  :tone="prof.unresolved_deployment_status ? 'warning' : 'info'"
+                />
+                <p
+                  v-if="prof.unresolved_deployment_status"
+                  class="mt-1 max-w-64 text-xs text-slate-600"
+                >
+                  {{
+                    prof.unresolved_deployment_status === 'IN_PROGRESS'
+                      ? isAr
+                        ? 'العملية قيد التنفيذ أو تحتاج مراجعة المشغل.'
+                        : 'Execution is in progress or requires operator review.'
+                      : isAr
+                        ? 'الكتابة محجوبة حتى التحقق المستقل من الملفات.'
+                        : 'Writes are blocked pending independent file verification.'
+                  }}
+                </p>
               </td>
               <td class="py-2 px-2 flex flex-wrap gap-1">
                 <UiButton
                   size="sm"
                   variant="primary"
-                  :disabled="loading"
+                  :disabled="loading || Boolean(prof.unresolved_deployment_status)"
                   @click="handleProfileOperation(prof.id, 'ADD')"
                 >
                   {{ isAr ? 'إضافة/تحديث' : 'Add/Update' }}
@@ -558,7 +656,7 @@ function requestRestoreConfirm(
                 <UiButton
                   size="sm"
                   variant="secondary"
-                  :disabled="loading"
+                  :disabled="loading || Boolean(prof.unresolved_deployment_status)"
                   @click="handleProfileOperation(prof.id, prof.button_visible ? 'HIDE' : 'SHOW')"
                 >
                   {{ prof.button_visible ? (isAr ? 'إخفاء' : 'Hide') : isAr ? 'إظهار' : 'Show' }}
@@ -566,7 +664,7 @@ function requestRestoreConfirm(
                 <UiButton
                   size="sm"
                   variant="secondary"
-                  :disabled="loading"
+                  :disabled="loading || prof.unresolved_deployment_status === 'IN_PROGRESS'"
                   @click="handleProfileOperation(prof.id, 'VERIFY')"
                 >
                   {{ isAr ? 'تحقق' : 'Verify' }}

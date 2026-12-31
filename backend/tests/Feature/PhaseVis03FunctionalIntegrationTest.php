@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Exports\Services\VoucherPrintService;
+use App\Modules\Identity\Services\TotpMfaService;
 use App\Modules\Packages\Services\PackageManagerService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -132,12 +133,14 @@ final class PhaseVis03FunctionalIntegrationTest extends TestCase
 
     private function createUserWithRole(string $email, string $roleSlug): User
     {
+        $totp = app(TotpMfaService::class);
         $user = User::query()->create([
             'name' => $roleSlug,
             'email' => $email,
             'password' => Hash::make('StrongPass#2026!'),
             'status' => 'ACTIVE',
             'mfa_enabled' => true,
+            'mfa_secret_encrypted' => $totp->encryptSecret($totp->generateSecret()),
         ]);
 
         $roleId = DB::table('roles')->where('slug', $roleSlug)->value('id');

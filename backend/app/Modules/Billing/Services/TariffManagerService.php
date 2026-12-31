@@ -31,6 +31,7 @@ final class TariffManagerService
         string $pricingBasis = self::BASIS_PER_GB,
         ?string $ratePerHour = null,
         string $approvalStatus = 'APPROVED',
+        ?int $networkId = null,
     ): int {
         $currency = strtoupper(trim($currencyCode));
         if (! in_array($currency, ChartOfAccountsService::APPROVED_CURRENCIES, true)) {
@@ -46,13 +47,18 @@ final class TariffManagerService
         }
 
         if ($pricingBasis === self::BASIS_PER_GB) {
-            if (! is_numeric($ratePerGb) || bccomp($ratePerGb, '0.0000', 4) <= 0) {
+            if (! $this->isDecimal($ratePerGb) || bccomp($ratePerGb, '0.0000', 4) <= 0) {
                 throw new DomainException('Per-GB tariff rate must be strictly positive.');
             }
-        } elseif ($ratePerHour === null || ! is_numeric($ratePerHour) || bccomp($ratePerHour, '0.0000', 4) <= 0) {
+        } elseif ($ratePerHour === null || ! $this->isDecimal($ratePerHour) || bccomp($ratePerHour, '0.0000', 4) <= 0) {
             throw new DomainException('Approved time-only tariff requires a strictly positive rate_per_hour.');
         }
 
+        if (! $this->isDecimal($ratePerGb) || ($ratePerHour !== null && ! $this->isDecimal($ratePerHour))) {
+            throw new DomainException('Tariff rates must be plain nonnegative DECIMAL(18,4) values.');
+        }
+
+        $effectiveFromUtc = $effectiveFromUtc->copy()->setTimezone('UTC');
         if (! in_array($approvalStatus, ['DRAFT', 'APPROVED'], true)) {
             throw new DomainException("Invalid tariff approval status: {$approvalStatus}.");
         }
@@ -66,26 +72,33 @@ final class TariffManagerService
             $effectiveFromUtc,
             $approvedByUserId,
             $pricingBasis,
-            $approvalStatus
+            $approvalStatus,
+            $networkId
         ): int {
             VoucherBatchFundingService::lockTariffFundingPolicy();
+            $this->assertNetworkOwner($networkId, $partnerId);
             if ($approvalStatus === 'APPROVED') {
+                $this->assertNoRatedHistoryAfter($effectiveFromUtc, $partnerId, $packageId, $networkId);
                 VoucherBatchFundingService::assertTariffCompatible($packageId, $ratePerGb, $currency, $pricingBasis);
             }
 
             $scope = DB::table('tariff_versions');
+            $networkId === null ? $scope->whereNull('network_id') : $scope->where('network_id', $networkId);
             $partnerId === null ? $scope->whereNull('partner_id') : $scope->where('partner_id', $partnerId);
             $packageId === null ? $scope->whereNull('package_id') : $scope->where('package_id', $packageId);
 
             $latestAny = (clone $scope)->orderByDesc('version_number')->lockForUpdate()->first();
             $nextVersion = $latestAny ? ((int) $latestAny->version_number + 1) : 1;
 
-            $latestApproved = (clone $scope)
+            $openApproved = (clone $scope)
                 ->where('approval_status', 'APPROVED')
                 ->whereNull('effective_to_utc')
                 ->orderByDesc('version_number')
-                ->lockForUpdate()
-                ->first();
+                ->limit(2)->lockForUpdate()->get();
+            if ($openApproved->count() > 1) {
+                throw new DomainException('AMBIGUOUS_TARIFF_SCOPE: Multiple open approved tariff versions require reconciliation.');
+            }
+            $latestApproved = $openApproved->first();
 
             if ($latestApproved && $approvalStatus === 'APPROVED') {
                 $latestStart = Carbon::parse((string) $latestApproved->effective_from_utc, 'UTC');
@@ -105,6 +118,7 @@ final class TariffManagerService
             $now = now('UTC');
 
             return DB::table('tariff_versions')->insertGetId([
+                'network_id' => $networkId,
                 'partner_id' => $partnerId,
                 'package_id' => $packageId,
                 'version_number' => $nextVersion,
@@ -131,6 +145,7 @@ final class TariffManagerService
         ?int $packageId = null,
         string $commissionBasis = 'CONFIRMED_USAGE',
         string $liableParty = 'PLATFORM',
+        ?int $networkId = null,
     ): int {
         $currency = strtoupper(trim($currencyCode));
         $basis = strtoupper(trim($commissionBasis));
@@ -145,25 +160,45 @@ final class TariffManagerService
         if (! in_array($liable, ['PLATFORM', 'PARTNER', 'AGENT'], true)) {
             throw new DomainException("Unsupported commission liable_party: {$liable}.");
         }
-        if (! is_numeric($ratePercent) || bccomp($ratePercent, '0', 4) < 0 || bccomp($ratePercent, '100', 4) > 0) {
+        if (! $this->isDecimal($ratePercent, 3) || bccomp($ratePercent, '0', 4) < 0 || bccomp($ratePercent, '100', 4) > 0) {
             throw new DomainException('Platform commission rate_percent must be between 0 and 100.');
         }
-        if (! is_numeric($fixedAmount) || bccomp($fixedAmount, '0', 4) < 0) {
+        if (! $this->isDecimal($fixedAmount) || bccomp($fixedAmount, '0', 4) < 0) {
             throw new DomainException('Platform commission fixed_amount cannot be negative.');
         }
 
-        return DB::transaction(function () use ($ratePercent, $fixedAmount, $currency, $effectiveFromUtc, $partnerId, $packageId, $basis, $liable): int {
+        $effectiveFromUtc = $effectiveFromUtc->copy()->setTimezone('UTC');
+
+        return DB::transaction(function () use ($ratePercent, $fixedAmount, $currency, $effectiveFromUtc, $partnerId, $packageId, $basis, $liable, $networkId): int {
+            VoucherBatchFundingService::lockTariffFundingPolicy();
+            $this->assertNetworkOwner($networkId, $partnerId);
+            if ($basis === 'CONFIRMED_USAGE') {
+                $this->assertNoRatedHistoryAfter($effectiveFromUtc, $partnerId, $packageId, $networkId, $currency);
+            }
             $scope = DB::table('commission_rule_versions')
                 ->where('scope_type', 'PLATFORM_FEE')
                 ->where('currency_code', $currency)
-                ->where('commission_basis', $basis)
+                ->where(function ($q) use ($basis): void {
+                    $q->where('commission_basis', $basis);
+                    if ($basis === 'CONFIRMED_USAGE') {
+                        $q->orWhereNull('commission_basis');
+                    }
+                })
                 ->whereNull('effective_to_utc');
+            $networkId === null ? $scope->whereNull('network_id') : $scope->where('network_id', $networkId);
             $partnerId === null ? $scope->whereNull('partner_id') : $scope->where('partner_id', $partnerId);
             $packageId === null ? $scope->whereNull('package_id') : $scope->where('package_id', $packageId);
 
-            $latest = $scope->orderByDesc('id')->lockForUpdate()->first();
+            $openRules = $scope->orderByDesc('id')->limit(2)->lockForUpdate()->get();
+            if ($openRules->count() > 1) {
+                throw new DomainException('AMBIGUOUS_COMMISSION_SCOPE: Multiple open rules require reconciliation.');
+            }
+            $latest = $openRules->first();
 
             if ($latest) {
+                if ($effectiveFromUtc->lessThanOrEqualTo(Carbon::parse((string) $latest->effective_from_utc, 'UTC'))) {
+                    throw new DomainException('New commission effective_from_utc must be strictly after the previous version effective_from_utc.');
+                }
                 DB::table('commission_rule_versions')
                     ->where('id', $latest->id)
                     ->update([
@@ -179,6 +214,7 @@ final class TariffManagerService
                 'commission_basis' => $basis,
                 'liable_party' => $liable,
                 'agent_id' => null,
+                'network_id' => $networkId,
                 'partner_id' => $partnerId,
                 'package_id' => $packageId,
                 'rate_percent' => bcadd($ratePercent, '0', 4),
@@ -194,19 +230,14 @@ final class TariffManagerService
 
     /**
      * Resolve the single APPROVED tariff active at observedAtUtc.
-     * Specificity priority: (partner, package) -> (partner, null) -> (null, package) -> (null, null).
+     * Network-specific package, then network-wide; otherwise preserve existing partner/package precedence.
      */
-    public function resolveApprovedTariffAt(Carbon $observedAtUtc, int $partnerId, int $packageId): ?object
+    public function resolveApprovedTariffAt(Carbon $observedAtUtc, int $partnerId, int $packageId, ?int $networkId = null): ?object
     {
-        $ts = $observedAtUtc->format('Y-m-d H:i:s.u');
-        $candidates = [
-            [$partnerId, $packageId],
-            [$partnerId, null],
-            [null, $packageId],
-            [null, null],
-        ];
+        $ts = $observedAtUtc->copy()->setTimezone('UTC')->format('Y-m-d H:i:s.u');
+        $candidates = $this->scopeCandidates($partnerId, $packageId, $networkId);
 
-        foreach ($candidates as [$pId, $pkgId]) {
+        foreach ($candidates as [$netId, $pId, $pkgId]) {
             $query = DB::table('tariff_versions')
                 ->where('approval_status', 'APPROVED')
                 ->where('effective_from_utc', '<=', $ts)
@@ -214,12 +245,19 @@ final class TariffManagerService
                     $q->whereNull('effective_to_utc')->orWhere('effective_to_utc', '>', $ts);
                 });
 
+            $netId === null ? $query->whereNull('network_id') : $query->where('network_id', $netId);
             $pId === null ? $query->whereNull('partner_id') : $query->where('partner_id', $pId);
             $pkgId === null ? $query->whereNull('package_id') : $query->where('package_id', $pkgId);
 
-            $found = $query->orderByDesc('version_number')->first();
-            if ($found) {
-                return $found;
+            if (DB::transactionLevel() > 0) {
+                $query->sharedLock();
+            }
+            $matches = $query->orderByDesc('version_number')->limit(2)->get();
+            if ($matches->count() > 1) {
+                throw new DomainException('AMBIGUOUS_TARIFF_SCOPE: Multiple approved tariff versions are effective for one scope.');
+            }
+            if ($matches->isNotEmpty()) {
+                return $matches->first();
             }
         }
 
@@ -228,26 +266,22 @@ final class TariffManagerService
 
     /**
      * Resolve the single unambiguous CONFIRMED_USAGE platform commission rule active at observedAtUtc (ADR-010).
-     * Specificity priority: (partner, package) -> (partner, null) -> (null, package) -> (null, null).
+     * Network-specific package, then network-wide; otherwise preserve existing partner/package precedence.
      */
     public function resolvePlatformCommissionAt(
         Carbon $observedAtUtc,
         string $currencyCode,
         ?int $partnerId = null,
         ?int $packageId = null,
+        ?int $networkId = null,
     ): ?object {
-        $ts = $observedAtUtc->format('Y-m-d H:i:s.u');
+        $ts = $observedAtUtc->copy()->setTimezone('UTC')->format('Y-m-d H:i:s.u');
         $currency = strtoupper($currencyCode);
-        $candidates = [
-            [$partnerId, $packageId],
-            [$partnerId, null],
-            [null, $packageId],
-            [null, null],
-        ];
+        $candidates = $this->scopeCandidates($partnerId, $packageId, $networkId);
         $seen = [];
 
-        foreach ($candidates as [$pId, $pkgId]) {
-            $sig = ($pId ?? 'null').':'.($pkgId ?? 'null');
+        foreach ($candidates as [$netId, $pId, $pkgId]) {
+            $sig = ($netId ?? 'null').':'.($pId ?? 'null').':'.($pkgId ?? 'null');
             if (isset($seen[$sig])) {
                 continue;
             }
@@ -264,15 +298,76 @@ final class TariffManagerService
                     $q->whereNull('effective_to_utc')->orWhere('effective_to_utc', '>', $ts);
                 });
 
+            $netId === null ? $query->whereNull('network_id') : $query->where('network_id', $netId);
             $pId === null ? $query->whereNull('partner_id') : $query->where('partner_id', $pId);
             $pkgId === null ? $query->whereNull('package_id') : $query->where('package_id', $pkgId);
 
-            $found = $query->orderByDesc('id')->first();
-            if ($found) {
-                return $found;
+            if (DB::transactionLevel() > 0) {
+                $query->sharedLock();
+            }
+            $matches = $query->orderByDesc('id')->limit(2)->get();
+            if ($matches->count() > 1) {
+                throw new DomainException('AMBIGUOUS_COMMISSION_SCOPE: Multiple platform commission rules are effective for one scope.');
+            }
+            if ($matches->isNotEmpty()) {
+                return $matches->first();
             }
         }
 
         return null;
+    }
+
+    /** Network scopes cannot be applied to another partner. */
+    private function assertNetworkOwner(?int $networkId, ?int $partnerId): void
+    {
+        if ($networkId !== null && ($partnerId === null || ! DB::table('networks')
+            ->where('id', $networkId)->where('partner_id', $partnerId)->exists())) {
+            throw new DomainException('NETWORK_SCOPE_INVALID: Network must belong to the selected partner.');
+        }
+    }
+
+    /** @return list<array{?int, ?int, ?int}> */
+    private function scopeCandidates(?int $partnerId, ?int $packageId, ?int $networkId): array
+    {
+        $this->assertNetworkOwner($networkId, $partnerId);
+
+        return array_merge(
+            $networkId === null ? [] : [[$networkId, $partnerId, $packageId], [$networkId, $partnerId, null]],
+            [[null, $partnerId, $packageId], [null, $partnerId, null], [null, null, $packageId], [null, null, null]],
+        );
+    }
+
+    /**
+     * Publishing a historic effective date is legitimate before first rating,
+     * but never silently changes the applicable catalogue for posted history.
+     * A broad scope is checked conservatively, including specific overrides.
+     */
+    private function assertNoRatedHistoryAfter(Carbon $effectiveFromUtc, ?int $partnerId, ?int $packageId, ?int $networkId, ?string $currency = null): void
+    {
+        $history = DB::table('partner_entitlements as e')
+            ->join('accepted_usage_records as u', 'u.id', '=', 'e.accepted_usage_id')
+            ->join('vouchers as v', 'v.id', '=', 'u.voucher_id')
+            ->join('package_versions as p', 'p.id', '=', 'v.package_version_id')
+            ->where('u.observed_at_utc', '>=', $effectiveFromUtc->format('Y-m-d H:i:s.u'));
+        if ($partnerId !== null) {
+            $history->where('u.partner_id', $partnerId);
+        }
+        if ($packageId !== null) {
+            $history->where('p.package_id', $packageId);
+        }
+        if ($networkId !== null) {
+            $history->where('u.network_id', $networkId);
+        }
+        if ($currency !== null) {
+            $history->where('e.currency_code', $currency);
+        }
+        if ($history->sharedLock()->exists()) {
+            throw new DomainException('RATED_HISTORY_REWRITE_REJECTED: Effective date overlaps previously rated usage.');
+        }
+    }
+
+    private function isDecimal(string $amount, int $integerDigits = 14): bool
+    {
+        return preg_match('/^\d{1,'.$integerDigits.'}(\.\d{1,4})?$/D', $amount) === 1;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Billing\Services;
 
+use DomainException;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -45,7 +46,7 @@ final class BillingReconciliationService
                     $postedCount++;
                 }
             } catch (Throwable $e) {
-                $reason = mb_substr($e->getMessage(), 0, 250);
+                $reason = $e instanceof DomainException ? mb_substr($e->getMessage(), 0, 250) : 'USAGE_BILLING_FAILED';
                 $blockers[] = [
                     'accepted_usage_id' => $usageId,
                     'reason' => $reason,
@@ -54,10 +55,13 @@ final class BillingReconciliationService
                 DB::table('outbox_events')
                     ->where('idempotency_key', 'usage:'.$usageId)
                     ->where('status', '!=', 'COMPLETED')
+                    ->where(fn ($q) => $q->whereNull('billing_lease_token')->orWhere('billing_lease_until_utc', '<=', now('UTC')))
                     ->update([
                         'status' => 'NEEDS_REVIEW',
-                        'attempts' => DB::raw('attempts + 1'),
+                        'attempts' => DB::raw('LEAST(attempts + 1, 255)'),
                         'last_error' => $reason,
+                        'billing_lease_token' => null,
+                        'billing_lease_until_utc' => null,
                     ]);
             }
         }

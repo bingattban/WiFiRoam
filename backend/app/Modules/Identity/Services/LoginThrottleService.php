@@ -88,8 +88,11 @@ final class LoginThrottleService
      */
     public function clearOnSuccess(string $canonicalIdentifier, string $ip): void
     {
-        Cache::forget($this->pairKey($canonicalIdentifier, $ip));
-        Cache::forget($this->identifierKey($canonicalIdentifier));
+        foreach ([$this->pairKey($canonicalIdentifier, $ip), $this->identifierKey($canonicalIdentifier)] as $key) {
+            Cache::lock($key.':lock', 10)->block(3, static function () use ($key): void {
+                Cache::forget($key);
+            });
+        }
     }
 
     /**
@@ -112,27 +115,33 @@ final class LoginThrottleService
         int $maxSeconds,
         int $decaySeconds,
     ): int {
-        $now = Carbon::now('UTC')->getTimestamp();
-        $state = $this->readState($key, $now);
+        // A lock on the shared cache serializes read/modify/write across API workers.
+        // Lock/write failures propagate rather than silently allowing uncounted logins.
+        return Cache::lock($key.':lock', 10)->block(3, function () use ($key, $threshold, $baseSeconds, $maxSeconds, $decaySeconds): int {
+            $now = Carbon::now('UTC')->getTimestamp();
+            $state = $this->readState($key, $now);
 
-        $attempts = $state['attempts'] + 1;
-        $blockedUntil = $state['blocked_until'];
-        $backoffSeconds = 0;
+            $attempts = $state['attempts'] + 1;
+            $blockedUntil = $state['blocked_until'];
+            $backoffSeconds = 0;
 
-        if ($attempts >= $threshold) {
-            $exponent = min(10, $attempts - $threshold);
-            $backoffSeconds = min($maxSeconds, $baseSeconds * (1 << $exponent));
-            $blockedUntil = max($blockedUntil, $now + $backoffSeconds);
-        }
+            if ($attempts >= $threshold) {
+                $exponent = min(10, $attempts - $threshold);
+                $backoffSeconds = min($maxSeconds, $baseSeconds * (1 << $exponent));
+                $blockedUntil = max($blockedUntil, $now + $backoffSeconds);
+            }
 
-        $ttl = max($decaySeconds, ($blockedUntil - $now) + 60);
-        Cache::put($key, [
-            'attempts' => $attempts,
-            'blocked_until' => $blockedUntil,
-            'window_expires_at' => $now + $decaySeconds,
-        ], $ttl);
+            $ttl = max($decaySeconds, ($blockedUntil - $now) + 60);
+            if (! Cache::put($key, [
+                'attempts' => $attempts,
+                'blocked_until' => $blockedUntil,
+                'window_expires_at' => $now + $decaySeconds,
+            ], $ttl)) {
+                throw new DomainException('Unable to persist login failure state.');
+            }
 
-        return $backoffSeconds;
+            return $backoffSeconds;
+        });
     }
 
     private function blockedUntil(string $key): int
@@ -157,8 +166,7 @@ final class LoginThrottleService
         $blockedUntil = (int) ($raw['blocked_until'] ?? 0);
 
         if ($windowExpiresAt > 0 && $now >= $windowExpiresAt && $now >= $blockedUntil) {
-            Cache::forget($key);
-
+            // Read-only expiry avoids deleting a newer value written concurrently.
             return ['attempts' => 0, 'blocked_until' => 0, 'window_expires_at' => 0];
         }
 

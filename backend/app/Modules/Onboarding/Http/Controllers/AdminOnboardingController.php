@@ -73,19 +73,27 @@ final class AdminOnboardingController
 
     public function applications(Request $request): JsonResponse
     {
-        $this->manage($request);
+        $actor = $this->manage($request);
         $data = $request->validate(['status' => ['nullable', 'in:PENDING_RECEIPT,PENDING_REVIEW,NEEDS_CLARIFICATION,APPROVED,REJECTED']]);
-        $query = DB::table('partner_applications');
+        $query = DB::table('partner_applications as application')
+            ->leftJoin('partner_application_owner_provisionings as provisioning', 'provisioning.application_id', '=', 'application.id');
         if (! empty($data['status'])) {
-            $query->where('status', $data['status']);
+            $query->where('application.status', $data['status']);
         }
-        $records = $query->orderByDesc('id')->paginate(30, [
-            'id', 'reference', 'legal_name', 'network_name', 'coverage', 'contact_name', 'contact_email', 'contact_phone',
-            'terms_version_id', 'consented_at', 'receipt_confirmed_at', 'status', 'review_reason', 'reviewed_at', 'created_at',
+        $records = $query->orderByDesc('application.id')->paginate(30, [
+            'application.id', 'application.reference', 'application.legal_name', 'application.network_name',
+            'application.coverage', 'application.contact_name', 'application.contact_email', 'application.contact_phone',
+            'application.terms_version_id', 'application.consented_at', 'application.receipt_confirmed_at',
+            'application.status', 'application.review_reason', 'application.reviewed_at', 'application.created_at',
+            'provisioning.owner_user_id', 'provisioning.partner_id as owner_partner_id', 'provisioning.provisioned_at as owner_provisioned_at',
         ]);
+        $canProvisionOwner = $actor->hasRole('super_admin')
+            && (config('wifi_roam.enforce_privileged_mfa', false) || config('wifi_roam.require_username_transition', false));
 
-        return ApiResponse::ok(['applications' => $records->items(), 'page' => $records->currentPage(), 'last_page' => $records->lastPage()], request: $request)
-            ->header('Cache-Control', 'no-store');
+        return ApiResponse::ok([
+            'applications' => $records->items(), 'page' => $records->currentPage(), 'last_page' => $records->lastPage(),
+            'can_provision_owner' => $canProvisionOwner,
+        ], request: $request)->header('Cache-Control', 'no-store');
     }
 
     public function applicationReview(Request $request, int $applicationId, AuditLogger $audit): JsonResponse

@@ -706,7 +706,8 @@ final class FinancialLedgerIntegrityAndReconciliationStage06Test extends TestCas
     {
         $admin = $this->createUserWithRole('super_admin', 's06-adm7@example.com', 'S06 Admin 7');
         $customer = $this->createUserWithRole('customer_account', 's06-c7@example.com', 'S06 Customer 7');
-        $cards = $this->seedApprovedCommercialCards((int) $admin->id, '1000.0000', 1, 1_000_000_000);
+        // Keep the full grant covered even by the later 2000 YER/GB version; historical event remains 500 MB.
+        $cards = $this->seedApprovedCommercialCards((int) $admin->id, '1000.0000', 1, 500_000_000);
         $net = $this->seedPartnerNetworkRouter('S06-D7', '10.60.7.1');
 
         $t1 = Carbon::now('UTC')->subDays(5);
@@ -897,5 +898,39 @@ final class FinancialLedgerIntegrityAndReconciliationStage06Test extends TestCas
         $this->assertSame('777.0000', DB::table('customer_wallets')->where('user_id', $customer->id)->value('balance'));
         $this->assertSame('99.0000', DB::table('partner_entitlements')->where('id', $entId)->value('platform_commission_amount'));
         $this->assertSame('450.0000', DB::table('monthly_statements')->where('id', $statementId)->value('paid_amount'));
+    }
+
+    public function test_independent_reconciliation_detects_wrong_effective_tariff_and_balanced_wrong_account(): void
+    {
+        $admin = $this->createUserWithRole('super_admin', 's06-scope-admin@example.com', 'Scope Admin');
+        $customer = $this->createUserWithRole('customer_account', 's06-scope-customer@example.com', 'Scope Customer');
+        $cards = $this->seedApprovedCommercialCards((int) $admin->id, '1000.0000', 1, 1_000_000_000);
+        $net = $this->seedPartnerNetworkRouter('S06-SCOPE', '10.60.9.1');
+        $tariffs = app(TariffManagerService::class);
+        $shared = $tariffs->publishTariffVersion(null, (int) $cards['package_id'], '1000.0000', 'YER', now('UTC')->subDay(), (int) $admin->id);
+        $specific = $tariffs->publishTariffVersion($net['partner_id'], (int) $cards['package_id'], '1000.0000', 'YER', now('UTC')->subHour(), (int) $admin->id, networkId: $net['network_id']);
+        app(CustomerWalletService::class)->fundWalletByAdmin((int) $customer->id, '1000.0000', 'S06-SCOPE-FUND', 's06-scope-fund', (int) $admin->id);
+        $order = app(CustomerCardPurchaseService::class)->purchaseCard((int) $customer->id, $cards['package_id'], 's06-scope-buy', 1);
+        $auth = app(QuotaRoamingEngine::class)->authorize($net['nas_identifier'], $order['cards'][0]['username'], (string) $order['cards'][0]['password'], 's06-scope-sess', 'AA:BB:CC:06:09:01', '10.60.9.1');
+        $this->ingestPacket($net['nas_identifier'], 's06-scope-sess', $auth, 'Stop', 250_000_000, 250_000_000, 200, 'Session-Timeout');
+        app(UsageBillingService::class)->processPendingOutbox();
+
+        $entitlement = DB::table('partner_entitlements')->firstOrFail();
+        $this->assertSame($specific, (int) $entitlement->tariff_version_id);
+        $this->assertSame('RECONCILED', app(IndependentFinancialReconciliationService::class)->runFullReconciliation()['status']);
+
+        // The wrong effective version has exactly the same rate, so a
+        // calculator which trusts the pinned ID cannot detect this corruption.
+        DB::table('partner_entitlements')->where('id', $entitlement->id)->update(['tariff_version_id' => $shared]);
+        $wrongAccount = app(DoubleEntryLedgerService::class)->ensureAccount('LIABILITY:SYNTHETIC_WRONG_ACCOUNT:YER', 'Synthetic wrong account', 'LIABILITY', currencyCode: 'YER');
+        DB::table('journal_lines')->where('journal_entry_id', $entitlement->journal_entry_id)->where('credit_amount', '>', 0)
+            ->update(['ledger_account_id' => $wrongAccount]);
+
+        $report = app(IndependentFinancialReconciliationService::class)->runFullReconciliation();
+        $codes = array_column($report['discrepancies'], 'code');
+        $this->assertContains('ENTITLEMENT_TARIFF_SELECTION_MISMATCH', $codes);
+        $this->assertContains('ENTITLEMENT_JOURNAL_SOURCE_MISMATCH', $codes);
+        $this->assertNotContains('UNBALANCED_JOURNAL_ENTRY', $codes);
+        $this->assertSame($shared, (int) DB::table('partner_entitlements')->where('id', $entitlement->id)->value('tariff_version_id'));
     }
 }

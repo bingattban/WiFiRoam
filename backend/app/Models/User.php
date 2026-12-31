@@ -189,7 +189,14 @@ class User extends Authenticatable
             ->join('role_user', 'roles.id', '=', 'role_user.role_id')
             ->where('role_user.user_id', $this->id)
             ->where('roles.requires_mfa', true)
-            ->exists();
+            ->exists()
+            || DB::table('roles')
+                ->join('tenant_memberships', 'roles.id', '=', 'tenant_memberships.role_id')
+                ->where('tenant_memberships.user_id', $this->id)
+                ->where('tenant_memberships.status', 'ACTIVE')
+                ->whereNotNull('tenant_memberships.partner_id')
+                ->where('roles.requires_mfa', true)
+                ->exists();
     }
 
     /**
@@ -205,6 +212,16 @@ class User extends Authenticatable
             'network_ops',
             'support_agent',
         ]);
+    }
+
+    public function canReadMonitoringDiagnostics(): bool
+    {
+        return $this->hasAnyRole(['super_admin', 'network_ops', 'support_agent', 'finance_admin']);
+    }
+
+    public function canReadOperationsMetrics(): bool
+    {
+        return $this->hasAnyRole(['super_admin', 'network_ops', 'finance_admin']);
     }
 
     public function canReadPartnerFinancials(): bool

@@ -48,8 +48,70 @@ chmod 600 "$lab/config.json" "$lab/trust.pub" "$lab/backup.key"
 bash "$lab/initial/install.sh" --admin-email=updater@wifi-roam.test --admin-username=updater.admin > "$lab/install.log" 2>&1 || { grep '^INSTALLER_FAILED' "$lab/install.log" || true; exit 1; }
 dc() { docker compose -p "$project" --env-file "$WIFI_ROAM_APP_ENV_FILE" -f "$lab/initial/compose.yaml" "$@"; }
 php_app() { dc exec -T app php -r 'require "vendor/autoload.php"; $app=require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); '"$1"; }
-# Isolated operator-issued token; normal HTTP authorization middleware still executes.
-token="$(php_app '$u=App\Models\User::where("email","updater@wifi-roam.test")->firstOrFail(); echo $u->createToken("disposable-updater-lab")->plainTextToken;')"
+# Exercise the real installer credential, mandatory MFA, and HTTP authorization.
+# Keep secrets in protected files/process memory; stdout is captured as the full token.
+token="$(python3 - "$WIFI_ROAM_SECRETS_DIR/initial_super_admin.pass" <<'PYAUTH'
+import base64
+import hashlib
+import hmac
+import json
+import pathlib
+import struct
+import sys
+import time
+import urllib.error
+import urllib.request
+
+base = "http://127.0.0.1:8080/api/v1"
+password = pathlib.Path(sys.argv[1]).read_text().rstrip("\r\n")
+
+def request(path, payload=None, token=None, expected=200):
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    if token is not None:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(base + path, data=None if payload is None else json.dumps(payload).encode(),
+                                 headers=headers, method="GET" if payload is None else "POST")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            status, raw = response.status, response.read()
+    except urllib.error.HTTPError as response:
+        status, raw = response.code, response.read()
+    try:
+        result = json.loads(raw)
+    except (ValueError, UnicodeError):
+        raise SystemExit(f"UPDATER_AUTH_NON_JSON path={path} status={status}")
+    if status != expected:
+        # Do not print response bodies, tokens, secrets or user identifiers.
+        raise SystemExit(f"UPDATER_AUTH_UNEXPECTED_STATUS path={path} status={status} expected={expected}")
+    return result
+
+def totp(secret):
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
+    digest = hmac.new(key, struct.pack(">Q", int(time.time()) // 30), hashlib.sha1).digest()
+    offset = digest[-1] & 15
+    return f"{(struct.unpack('>I', digest[offset:offset + 4])[0] & 0x7fffffff) % 1000000:06d}"
+
+login = {"username": "updater.admin", "password": password}
+first = request("/auth/login", login)["data"]
+assert first["mfa_enrollment_required"] is True
+restricted = first["token"]
+denied = request("/admin/system/updates/status", token=restricted, expected=403)
+assert denied["error"]["code"] == "MFA_ENROLLMENT_REQUIRED"
+enrollment = request("/auth/mfa/enroll", {}, restricted)["data"]
+secret = enrollment["provisioning_secret"]
+confirmed = request("/auth/mfa/confirm", {
+    "challenge_id": enrollment["challenge_id"], "totp_code": totp(secret)
+}, restricted)["data"]
+assert confirmed["mfa_enabled"] is True and confirmed["relogin_required"] is True
+full = request("/auth/login", {**login, "totp_code": totp(secret)})["data"]
+assert full["mfa_enrollment_required"] is False
+assert full["user"]["mfa_enabled"] is True and "super_admin" in full["user"]["roles"]
+token = full["token"]
+request("/admin/system/updates/status", token=token)
+print(token)
+PYAUTH
+)"
+echo 'HOST_UPDATER_MFA_AUTHORIZATION_PASS'
 php_app '
 use Illuminate\Support\Facades\DB;
 $p=DB::table("packages")->insertGetId(["code"=>"UPGRADE-LAB","name_ar"=>"Lab","name_en"=>"Lab","status"=>"ACTIVE","created_at"=>now(),"updated_at"=>now()]);

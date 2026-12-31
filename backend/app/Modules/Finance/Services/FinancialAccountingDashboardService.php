@@ -69,9 +69,6 @@ final class FinancialAccountingDashboardService
                 ->selectRaw('COALESCE(SUM(credit_amount), 0) - COALESCE(SUM(debit_amount), 0) AS bal')
                 ->first();
             $unconsumedPrepaidObligation = bcadd((string) ($row->bal ?? '0'), '0', 4);
-            if (bccomp($unconsumedPrepaidObligation, '0.0000', 4) < 0) {
-                $unconsumedPrepaidObligation = '0.0000';
-            }
         }
 
         // Nominal value of generated/unused cards (explicitly tracked as non-revenue)
@@ -242,6 +239,7 @@ final class FinancialAccountingDashboardService
                 'customer_card_purchases_total' => $cardPurchasesTotal,
                 'customer_card_purchases_count' => $cardPurchasesCount,
                 'unconsumed_prepaid_obligations_balance' => $unconsumedPrepaidObligation,
+                'unconsumed_prepaid_obligations_review_required' => bccomp($unconsumedPrepaidObligation, '0.0000', 4) < 0,
                 'active_and_generated_cards_count' => (int) ($generatedNominalRow->cnt ?? 0),
                 'active_and_generated_cards_nominal_value_non_revenue' => bcadd((string) ($generatedNominalRow->nominal_total ?? '0'), '0', 4),
             ],

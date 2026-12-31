@@ -82,8 +82,17 @@ final class RadiusDisconnectDispatcher
             $reused = DB::table('roaming_sessions')
                 ->where('router_id', $target->router_id)
                 ->where('acct_session_id', $target->acct_session_id)
-                ->where('id', '>', $target->id)
-                ->exists();
+                ->where('id', '<>', $target->id)
+                ->where(function ($query) use ($target): void {
+                    $query->where('id', '>', $target->id)
+                        ->orWhereIn('state', [
+                            SessionStateMachine::STATE_PENDING_AUTH,
+                            SessionStateMachine::STATE_ACTIVE,
+                            SessionStateMachine::STATE_STALE,
+                            SessionStateMachine::STATE_DISCONNECT_REQUESTED,
+                            SessionStateMachine::STATE_UNCERTAIN,
+                        ]);
+                })->exists();
             if ($reused || $target->router_id !== $target->target_router_id || $target->acct_session_id === '') {
                 $this->handover->recordDisconnectResult($id, 'TIMEOUT', 'DISPATCH_TARGET_UNVERIFIED', $attempt);
 

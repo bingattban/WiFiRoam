@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  defineComponent,
+  h,
+  onMounted,
+  onUnmounted,
+  watch,
+} from 'vue';
 import { LogOut } from 'lucide-vue-next';
 import { useRoute, useRouter } from 'vue-router';
 import AppShell from './components/layout/AppShell.vue';
@@ -9,15 +17,56 @@ import { fetchPublicBrandingManifest } from './api/branding';
 import { MESSAGES, type PortalId } from './i18n/messages';
 import type { AdminSectionId } from './router';
 import { useSessionStore } from './stores/sessionStore';
-import AdminOperationsPortal from './portals/admin/AdminOperationsPortal.vue';
-import CustomerPortal from './portals/customer/CustomerPortal.vue';
 import PortalSignIn from './portals/auth/PortalSignIn.vue';
 import { fetchIdentityReadiness, logoutPortal } from './api/client';
 import IdentityReadinessPanel from './features/identity/components/IdentityReadinessPanel.vue';
 import { getDisplayPreferences } from './api/settingsAudit';
 import GuestVoucherPortal from './portals/guest/GuestVoucherPortal.vue';
-import PartnerPortal from './portals/partner/PartnerPortal.vue';
 import PublicWebsiteView from './portals/public/PublicWebsiteView.vue';
+
+// Authorize in the shell first, then download the selected authenticated portal.
+const PortalLoading = defineComponent({
+  setup() {
+    const session = useSessionStore();
+    return () =>
+      h(
+        'p',
+        { role: 'status', class: 'p-4' },
+        session.isRtl ? 'جارٍ تحميل البوابة…' : 'Loading portal…',
+      );
+  },
+});
+const PortalLoadError = defineComponent({
+  setup() {
+    const session = useSessionStore();
+    return () =>
+      h(
+        'p',
+        { role: 'alert', class: 'p-4' },
+        session.isRtl
+          ? 'تعذر تحميل البوابة. حدّث الصفحة وحاول مجدداً.'
+          : 'Could not load the portal. Reload the page and try again.',
+      );
+  },
+});
+const portalOptions = {
+  loadingComponent: PortalLoading,
+  errorComponent: PortalLoadError,
+  delay: 150,
+  timeout: 30000,
+};
+const AdminOperationsPortal = defineAsyncComponent({
+  ...portalOptions,
+  loader: () => import('./portals/admin/AdminOperationsPortal.vue'),
+});
+const CustomerPortal = defineAsyncComponent({
+  ...portalOptions,
+  loader: () => import('./portals/customer/CustomerPortal.vue'),
+});
+const PartnerPortal = defineAsyncComponent({
+  ...portalOptions,
+  loader: () => import('./portals/partner/PartnerPortal.vue'),
+});
 
 const session = useSessionStore();
 const { themeMode, themePreference, toggleThemeMode, cycleThemePreference } = useThemeMode();
@@ -159,6 +208,7 @@ function navigateAdminSection(section: AdminSectionId) {
             ? t.partner.title
             : t.portals.customer
       "
+      @authenticated="navigatePortal"
     />
     <IdentityReadinessPanel
       v-else-if="
@@ -214,6 +264,7 @@ function navigateAdminSection(section: AdminSectionId) {
       :active-section="activeAdminSection"
       :can-access-admin-portal="session.canAccessAdminPortal"
       :can-access-finance="session.canAccessFinance"
+      :can-execute-settlement-payments="session.canExecuteSettlementPayments"
       :can-access-customer-administration="
         session.hasAnyRole(['super_admin', 'finance_admin', 'support_agent'])
       "
@@ -223,6 +274,8 @@ function navigateAdminSection(section: AdminSectionId) {
       "
       :can-access-support="session.canAccessSupport"
       :can-access-monitor="session.canAccessMonitor"
+      :can-read-monitor-metrics="session.canReadMonitorMetrics"
+      :can-read-monitor-backups="session.canReadMonitorBackups"
       :can-manage-identity="session.canManageIdentity"
       :can-manage-networks="session.hasAnyRole(['super_admin', 'network_ops'])"
       @select-section="navigateAdminSection"

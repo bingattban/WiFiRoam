@@ -34,13 +34,22 @@ final class RadiusGatewayController
             return response()->json(['Reply-Message' => $sourceIpError], 401);
         }
 
+        $sessionId = $request->input('acct_session_id');
+        $stationId = $request->input('calling_station_id');
+        if (! is_string($sessionId) || ($stationId !== null && ! is_string($stationId))
+            || ! is_string($request->input('nas_id', ''))
+            || ! is_string($request->input('username', ''))
+            || ($request->input('password') !== null && ! is_string($request->input('password')))) {
+            return response()->json(['Reply-Message' => 'INVALID_SESSION_IDENTITY'], 401);
+        }
+
         try {
             $result = $this->roaming->authorize(
                 nasIdentifier: (string) $request->input('nas_id', ''),
                 username: (string) $request->input('username', ''),
                 password: (string) $request->input('password', ''),
-                acctSessionId: (string) $request->input('acct_session_id', 's-'.bin2hex(random_bytes(4))),
-                callingStationId: $request->input('calling_station_id') ? (string) $request->input('calling_station_id') : null,
+                acctSessionId: $sessionId,
+                callingStationId: $stationId === '' ? null : $stationId,
                 nasSourceIp: $nasSourceIp,
             );
         } catch (Throwable) {
@@ -83,6 +92,22 @@ final class RadiusGatewayController
                 'anomaly_flag' => $sourceIpError,
                 'processing_status' => 'REJECTED_'.$sourceIpError,
             ], 422);
+        }
+
+        // Reject malformed attribute types before any cast or Class normalization.
+        // An array Class must never downgrade correlation to NAS session ID alone.
+        foreach (['nas_id', 'acct_session_id', 'status_type', 'class_token', 'terminate_cause', 'event_timestamp_utc'] as $field) {
+            $raw = $request->input($field);
+            if ($raw !== null && ! is_string($raw)) {
+                return response()->json([
+                    'accepted' => false,
+                    'deduplicated' => false,
+                    'delta_bytes' => 0,
+                    'anomaly_flag' => 'MALFORMED_PACKET',
+                    'receipt_uuid' => null,
+                    'processing_status' => 'REJECTED_MALFORMED',
+                ], 422);
+            }
         }
 
         // FreeRADIUS sends decimal strings; missing/empty not-present counters
@@ -186,13 +211,12 @@ final class RadiusGatewayController
             return null;
         }
 
-        $trimmed = trim($raw);
-        if ($trimmed === '') {
+        if ($raw === '') {
             return null;
         }
 
-        if (str_starts_with(strtolower($trimmed), '0x')) {
-            $hex = substr($trimmed, 2);
+        if (str_starts_with(strtolower($raw), '0x')) {
+            $hex = substr($raw, 2);
             if ($hex !== '' && strlen($hex) % 2 === 0 && ctype_xdigit($hex)) {
                 $decoded = hex2bin($hex);
                 if (is_string($decoded) && $decoded !== '' && ctype_print($decoded)) {
@@ -201,13 +225,18 @@ final class RadiusGatewayController
             }
         }
 
-        return $trimmed;
+        return $raw;
     }
 
     private function extractAndValidateNasSourceIp(Request $request, ?string &$errorCode): ?string
     {
         $errorCode = null;
         $raw = $request->input('nas_src_ip');
+        if ($raw !== null && ! is_string($raw)) {
+            $errorCode = 'INVALID_NAS_SOURCE_IP';
+
+            return null;
+        }
         $trimmed = is_string($raw) ? trim($raw) : '';
 
         if ($trimmed === '') {

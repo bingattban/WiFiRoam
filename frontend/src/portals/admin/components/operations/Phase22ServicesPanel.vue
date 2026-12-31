@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Bell, Download, FileSpreadsheet, Printer, ShieldAlert } from 'lucide-vue-next';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
-  buildExportDownloadUrl,
+  fetchVerifiedExportFile,
+  issueExportDownloadTicket,
+  type ExportDownloadReceipt,
   enqueueAsyncReport,
   exportScopedReport,
   fetchExportJobStatus,
@@ -36,12 +38,14 @@ const props = withDefaults(
   defineProps<{
     authToken?: string;
     locale?: Locale;
+    canAccessFinance?: boolean;
     services?: Messages['services'];
     common?: Messages['common'];
   }>(),
   {
     authToken: undefined,
     locale: 'ar',
+    canAccessFinance: false,
     services: () => MESSAGES.ar.services,
     common: () => MESSAGES.ar.common,
   },
@@ -56,18 +60,43 @@ const notifBusy = ref(false);
 const notifError = ref<string | null>(null);
 
 // 2. Scoped & Async Report Exports state
-const exportReportType = ref('usage');
+const exportReportType = ref('consumption');
 const exportFormat = ref<'PDF' | 'XLSX'>('PDF');
+const exportDateFrom = ref('');
+const exportDateTo = ref('');
+const exportCurrency = ref('');
+const isFinancialExport = computed(() =>
+  ['sales', 'commissions', 'entitlements', 'statements'].includes(exportReportType.value),
+);
+const currencyOptions = computed<SelectOption[]>(() => [
+  { value: '', label: props.locale === 'ar' ? 'كشف تلقائي لعملة واحدة' : 'Detect single currency' },
+  ...['YER', 'SAR', 'USD'].map((code) => ({ value: code, label: code })),
+]);
+function reportFilters() {
+  return {
+    ...(exportDateFrom.value ? { date_from: exportDateFrom.value } : {}),
+    ...(exportDateTo.value ? { date_to: exportDateTo.value } : {}),
+    ...(isFinancialExport.value && exportCurrency.value
+      ? { currency_code: exportCurrency.value }
+      : {}),
+  };
+}
+
 const exportBusy = ref(false);
 const exportError = ref<string | null>(null);
 const immediateExport = ref<ScopedExportResponse | null>(null);
-const immediateExportDownloadUrl = computed(() => {
-  if (!immediateExport.value) return '';
-  return (
-    immediateExport.value.download_path ||
-    buildExportDownloadUrl(immediateExport.value.job_uuid, immediateExport.value.download_token)
-  );
-});
+let exportRevision = 0;
+watch(
+  () => props.authToken,
+  () => {
+    exportRevision++;
+    immediateExport.value = null;
+    asyncJob.value = null;
+    asyncJobStatus.value = null;
+    exportError.value = null;
+    exportBusy.value = false;
+  },
+);
 const asyncJob = ref<AsyncExportEnqueueResponse | null>(null);
 const asyncJobStatus = ref<ExportJobStatusResponse | null>(null);
 
@@ -84,12 +113,33 @@ const anomalyBusy = ref(false);
 const anomalyError = ref<string | null>(null);
 
 const reportTypeOptions = computed<SelectOption[]>(() => [
-  { value: 'usage', label: t.value.reportTypeUsage },
-  { value: 'settlement', label: t.value.reportTypeSettlement },
-  { value: 'sales', label: t.value.reportTypeSales },
-  { value: 'audit', label: t.value.reportTypeAudit },
+  { value: 'consumption', label: t.value.reportTypeUsage },
+  { value: 'user_activity', label: props.locale === 'ar' ? 'نشاط المستخدمين' : 'User activity' },
+  { value: 'sessions', label: props.locale === 'ar' ? 'الجلسات' : 'Sessions' },
+  ...(props.canAccessFinance
+    ? [
+        { value: 'statements', label: t.value.reportTypeSettlement },
+        { value: 'sales', label: t.value.reportTypeSales },
+        { value: 'commissions', label: props.locale === 'ar' ? 'العمولات' : 'Commissions' },
+        { value: 'entitlements', label: props.locale === 'ar' ? 'المستحقات' : 'Entitlements' },
+      ]
+    : []),
 ]);
-
+watch(
+  () => props.canAccessFinance,
+  () => {
+    if (!props.canAccessFinance) {
+      if (!reportTypeOptions.value.some((option) => option.value === exportReportType.value))
+        exportReportType.value = 'consumption';
+      exportRevision++;
+      immediateExport.value = null;
+      asyncJob.value = null;
+      asyncJobStatus.value = null;
+      exportBusy.value = false;
+      exportError.value = null;
+    }
+  },
+);
 const formatOptions: SelectOption[] = [
   { value: 'PDF', label: 'PDF' },
   { value: 'XLSX', label: 'XLSX' },
@@ -153,56 +203,168 @@ async function handleMarkRead(notificationId: number) {
 }
 
 async function handleImmediateExport() {
-  if (!props.authToken) {
-    exportError.value = t.value.authRequired;
+  const token = props.authToken;
+  if (
+    !token ||
+    exportBusy.value ||
+    !reportTypeOptions.value.some((option) => option.value === exportReportType.value)
+  )
     return;
+  const revision = exportRevision;
+  exportBusy.value = true;
+  exportError.value = null;
+  immediateExport.value = null;
+  try {
+    const result = await exportScopedReport(token, exportReportType.value, {
+      format: exportFormat.value,
+      ...reportFilters(),
+    });
+    if (token === props.authToken && revision === exportRevision) immediateExport.value = result;
+  } catch (err) {
+    if (revision === exportRevision)
+      exportError.value =
+        err instanceof Error && err.message === 'HTTP_422'
+          ? props.locale === 'ar'
+            ? 'تحقق من الفترة والعملة. الحد الأقصى للتصدير 10000 صف، ولا يمكن جمع عملات مختلفة.'
+            : 'Check the date range and currency. Exports are limited to 10,000 rows and cannot combine currencies.'
+          : err instanceof Error
+            ? err.message
+            : t.value.requestFailed;
+  } finally {
+    if (revision === exportRevision) exportBusy.value = false;
   }
+}
+
+function saveExport(file: Blob, receipt: ExportDownloadReceipt) {
+  const objectUrl = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = receipt.file_name.replace(/[^\p{L}\p{N}._ -]/gu, '_') || 'report';
+  try {
+    document.body.appendChild(link);
+    link.click();
+  } finally {
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  }
+}
+
+async function handleDownloadBackgroundExport() {
+  const token = props.authToken,
+    job = asyncJob.value,
+    status = asyncJobStatus.value;
+  if (
+    !token ||
+    !job ||
+    status?.status !== 'COMPLETED' ||
+    status.job_uuid !== job.job_uuid ||
+    exportBusy.value
+  )
+    return;
+  const revision = exportRevision;
   exportBusy.value = true;
   exportError.value = null;
   try {
-    immediateExport.value = await exportScopedReport(props.authToken, exportReportType.value, {
-      format: exportFormat.value,
-    });
+    const receipt = await issueExportDownloadTicket(token, job.job_uuid);
+    if (receipt.content_sha256 !== status.content_sha256)
+      throw new Error('EXPORT_RECEIPT_MISMATCH');
+    if (token !== props.authToken || revision !== exportRevision) return;
+    const file = await fetchVerifiedExportFile(token, receipt);
+    if (
+      token === props.authToken &&
+      revision === exportRevision &&
+      asyncJob.value?.job_uuid === job.job_uuid
+    )
+      saveExport(file, receipt);
   } catch (err) {
-    exportError.value = err instanceof Error ? err.message : t.value.requestFailed;
+    if (revision === exportRevision)
+      exportError.value = err instanceof Error ? err.message : t.value.requestFailed;
   } finally {
-    exportBusy.value = false;
+    if (revision === exportRevision) exportBusy.value = false;
+  }
+}
+
+async function handleDownloadExport() {
+  const token = props.authToken,
+    receipt = immediateExport.value;
+  if (!token || !receipt || exportBusy.value) return;
+  const revision = exportRevision;
+  exportBusy.value = true;
+  exportError.value = null;
+  try {
+    const file = await fetchVerifiedExportFile(token, receipt);
+    if (
+      token !== props.authToken ||
+      revision !== exportRevision ||
+      receipt !== immediateExport.value
+    )
+      return;
+    saveExport(file, receipt);
+  } catch (err) {
+    if (revision === exportRevision)
+      exportError.value = err instanceof Error ? err.message : t.value.requestFailed;
+  } finally {
+    if (revision === exportRevision) exportBusy.value = false;
   }
 }
 
 async function handleEnqueueAsyncExport() {
-  if (!props.authToken) {
-    exportError.value = t.value.authRequired;
+  const token = props.authToken;
+  if (
+    !token ||
+    exportBusy.value ||
+    !reportTypeOptions.value.some((option) => option.value === exportReportType.value)
+  )
     return;
-  }
+  const revision = exportRevision;
   exportBusy.value = true;
   exportError.value = null;
   try {
     const key = `ui-async-${exportReportType.value}-${exportFormat.value}-${Date.now()}`;
-    asyncJob.value = await enqueueAsyncReport(props.authToken, exportReportType.value, {
+    const job = await enqueueAsyncReport(token, exportReportType.value, {
       format: exportFormat.value,
+      ...reportFilters(),
       idempotency_key: key,
     });
-    asyncJobStatus.value = null;
+    if (token === props.authToken && revision === exportRevision) {
+      asyncJob.value = job;
+      asyncJobStatus.value = null;
+    }
   } catch (err) {
-    exportError.value = err instanceof Error ? err.message : t.value.requestFailed;
+    if (revision === exportRevision)
+      exportError.value =
+        err instanceof Error && err.message === 'HTTP_422'
+          ? props.locale === 'ar'
+            ? 'تحقق من الفترة والعملة. الحد الأقصى للتصدير 10000 صف، ولا يمكن جمع عملات مختلفة.'
+            : 'Check the date range and currency. Exports are limited to 10,000 rows and cannot combine currencies.'
+          : err instanceof Error
+            ? err.message
+            : t.value.requestFailed;
   } finally {
-    exportBusy.value = false;
+    if (revision === exportRevision) exportBusy.value = false;
   }
 }
 
 async function handleCheckAsyncStatus() {
-  if (!props.authToken || !asyncJob.value) {
-    return;
-  }
+  const token = props.authToken,
+    job = asyncJob.value;
+  if (!token || !job || exportBusy.value) return;
+  const revision = exportRevision;
   exportBusy.value = true;
   exportError.value = null;
   try {
-    asyncJobStatus.value = await fetchExportJobStatus(props.authToken, asyncJob.value.job_uuid);
+    const status = await fetchExportJobStatus(token, job.job_uuid);
+    if (
+      token === props.authToken &&
+      revision === exportRevision &&
+      asyncJob.value?.job_uuid === job.job_uuid
+    )
+      asyncJobStatus.value = status;
   } catch (err) {
-    exportError.value = err instanceof Error ? err.message : t.value.requestFailed;
+    if (revision === exportRevision)
+      exportError.value = err instanceof Error ? err.message : t.value.requestFailed;
   } finally {
-    exportBusy.value = false;
+    if (revision === exportRevision) exportBusy.value = false;
   }
 }
 
@@ -326,7 +488,29 @@ async function loadAnomalies() {
           :label="t.formatLabel"
           :options="formatOptions"
         />
-        <div class="flex items-end gap-2 md:col-span-2">
+        <UiInput
+          id="phase22-export-date-from"
+          v-model="exportDateFrom"
+          type="date"
+          :label="locale === 'ar' ? 'من تاريخ (UTC)' : 'From date (UTC)'"
+          :disabled="exportBusy"
+        />
+        <UiInput
+          id="phase22-export-date-to"
+          v-model="exportDateTo"
+          type="date"
+          :label="locale === 'ar' ? 'إلى تاريخ (UTC)' : 'To date (UTC)'"
+          :disabled="exportBusy"
+        />
+        <UiSelect
+          v-if="isFinancialExport"
+          id="phase22-export-currency"
+          v-model="exportCurrency"
+          :label="locale === 'ar' ? 'عملة التقرير' : 'Report currency'"
+          :options="currencyOptions"
+          :disabled="exportBusy"
+        />
+        <div class="flex flex-wrap items-end gap-2 md:col-span-2">
           <UiButton
             data-testid="export-immediate-btn"
             variant="primary"
@@ -373,14 +557,15 @@ async function loadAnomalies() {
             {{ formatNumber(immediateExport.row_count) }}
           </p>
         </div>
-        <a
+        <UiButton
           data-testid="export-download-link"
-          :href="immediateExportDownloadUrl"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+          variant="secondary"
+          :loading="exportBusy"
+          @click="handleDownloadExport"
         >
           <Download class="h-3.5 w-3.5" aria-hidden="true" />
           <span>{{ t.downloadExportButton }}</span>
-        </a>
+        </UiButton>
       </div>
 
       <div
@@ -394,6 +579,17 @@ async function loadAnomalies() {
           tone="info"
           :label="asyncJobStatus ? asyncJobStatus.status : asyncJob.status"
         />
+        <UiButton
+          v-if="asyncJobStatus?.status === 'COMPLETED'"
+          data-testid="async-export-download"
+          variant="secondary"
+          size="sm"
+          :loading="exportBusy"
+          @click="handleDownloadBackgroundExport"
+        >
+          <Download class="h-3.5 w-3.5" aria-hidden="true" />
+          {{ t.downloadExportButton }}
+        </UiButton>
       </div>
     </BaseCard>
 

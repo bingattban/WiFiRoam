@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Route;
 // Phase 17.6-17.7: Authorized Tariff Management, Billing Reconciliation & Partner-Scoped Billing Views
 Route::get('/admin/billing/tariffs', [BillingController::class, 'adminTariffs']);
 Route::post('/admin/billing/tariffs', [BillingController::class, 'publishTariff']);
+Route::get('/admin/billing/platform-commission-rules', [BillingController::class, 'adminCommissionRules']);
+Route::post('/admin/billing/platform-commission-rules', [BillingController::class, 'publishCommissionRule']);
+Route::get('/admin/billing/effective-rules', [BillingController::class, 'previewEffectiveBillingRules']);
 Route::get('/admin/billing/reconciliation', [BillingController::class, 'adminReconciliation']);
 Route::get('/admin/billing/entitlements', [BillingController::class, 'adminEntitlements']);
 Route::get('/partner/billing/entitlements', [BillingController::class, 'partnerEntitlements']);

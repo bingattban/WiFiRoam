@@ -1,6 +1,7 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
-import { Trend, Rate } from 'k6/metrics';
+import { Trend, Rate, Counter } from 'k6/metrics';
+import exec from 'k6/execution';
 
 /**
  * Wi-Fi Roam (تجوال واي فاي) — Stage 13 + Phase VIS-04 Performance & Reliability k6 Workload
@@ -12,24 +13,28 @@ import { Trend, Rate } from 'k6/metrics';
  *    admin settlement/reconciliation reads, and public branding manifest ETag/304 caching).
  * - Production stack: Nginx + PHP-FPM (pm.max_children >= 32) + MariaDB 10.11 (InnoDB) + Redis/DB queues.
  * - Run command:
- *   k6 run -e BASE_URL=https://staging.wifiroam.local \
+ *   k6 run -e WIFI_ROAM_LOADTEST_STAGING=1 -e BASE_URL=https://staging.wifiroam.local \
  *          -e CUSTOMER_TOKEN=... \
  *          -e PARTNER_TOKEN=... \
  *          -e ADMIN_TOKEN=... \
  *          -e RADIUS_INTERNAL_TOKEN=... \
+ *          -e NAS_IDENTIFIER=... -e NAS_SRC_IP=... \
+ *          -e RADIUS_VOUCHER_FIXTURES_JSON='[{"username":"unique-voucher-1","password":"..."},...]' \
  *          -e PACKAGE_ID=1 \
  *          infra/loadtest/k6-stage13-workload.js
  */
 
-const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:8000';
+const BASE_URL = __ENV.BASE_URL || '';
 const CUSTOMER_TOKEN = __ENV.CUSTOMER_TOKEN || '';
 const PARTNER_TOKEN = __ENV.PARTNER_TOKEN || '';
 const ADMIN_TOKEN = __ENV.ADMIN_TOKEN || '';
 const RADIUS_INTERNAL_TOKEN = __ENV.RADIUS_INTERNAL_TOKEN || '';
 const PACKAGE_ID = Number(__ENV.PACKAGE_ID || 1);
-const NAS_IDENTIFIER = __ENV.NAS_IDENTIFIER || 'nas-stage13-01';
-const VOUCHER_USERNAME = __ENV.VOUCHER_USERNAME || '';
-const NAS_SRC_IP = __ENV.NAS_SRC_IP || '10.250.0.21';
+const NAS_IDENTIFIER = __ENV.NAS_IDENTIFIER || '';
+const NAS_SRC_IP = __ENV.NAS_SRC_IP || '';
+const RADIUS_VUS = 10;
+const INTERIMS_PER_SESSION = 20;
+const BYTES_PER_INTERIM = 1536;
 
 const catalogLatency = new Trend('stage13_catalog_ms');
 const purchaseLatency = new Trend('stage13_purchase_ms');
@@ -37,6 +42,9 @@ const radiusAcctLatency = new Trend('stage13_radius_acct_ms');
 const reportLatency = new Trend('stage13_report_ms');
 const brandingManifestLatency = new Trend('vis04_branding_manifest_ms');
 const errorRate = new Rate('stage13_http_errors');
+const radiusCompleted = new Counter('stage13_radius_sessions_completed');
+const radiusAcceptedUpdates = new Counter('stage13_radius_usage_updates');
+const radiusDedupChecks = new Counter('stage13_radius_dedup_checks');
 
 export const options = {
   scenarios: {
@@ -71,10 +79,11 @@ export const options = {
       maxDuration: '60s',
     },
     radius_accounting: {
-      executor: 'constant-vus',
+      executor: 'per-vu-iterations',
       exec: 'scenarioRadiusAccounting',
-      vus: 10,
-      duration: '60s',
+      vus: RADIUS_VUS,
+      iterations: 1,
+      maxDuration: '60s',
     },
     partner_reporting: {
       executor: 'constant-vus',
@@ -100,6 +109,9 @@ export const options = {
     stage13_catalog_ms: ['p(95)<400'],
     stage13_purchase_ms: ['p(95)<800'],
     stage13_radius_acct_ms: ['p(95)<250'],
+    stage13_radius_sessions_completed: [`count>=${RADIUS_VUS}`],
+    stage13_radius_usage_updates: [`count>=${RADIUS_VUS * INTERIMS_PER_SESSION}`],
+    stage13_radius_dedup_checks: [`count>=${RADIUS_VUS}`],
     stage13_report_ms: ['p(95)<1000'],
     vis04_branding_manifest_ms: ['p(95)<200'],
   },
@@ -178,37 +190,111 @@ export function scenarioRecharge() {
   sleep(0.4);
 }
 
-export function scenarioRadiusAccounting() {
-  if (!VOUCHER_USERNAME) {
-    sleep(1);
-    return;
+// Run only against an explicitly approved disposable staging dataset. These requests
+// create accounts, debit staging wallets and consume real fixture quota.
+export function setup() {
+  if (__ENV.WIFI_ROAM_LOADTEST_STAGING !== '1' || !BASE_URL || !CUSTOMER_TOKEN ||
+      !PARTNER_TOKEN || !ADMIN_TOKEN || !RADIUS_INTERNAL_TOKEN || !NAS_IDENTIFIER || !NAS_SRC_IP) {
+    throw new Error('Explicit staging opt-in, URL, all tokens and registered NAS identity/source are required.');
   }
-  const res = http.post(
-    `${BASE_URL}/api/internal/radius/accounting`,
-    JSON.stringify({
-      username: VOUCHER_USERNAME,
-      nas_id: NAS_IDENTIFIER,
-      nas_src_ip: NAS_SRC_IP,
-      acct_session_id: `k6-sess-${__VU}`,
-      status_type: 'Interim-Update',
-      in_octets: (__ITER + 1) * 524288,
-      in_gigawords: 0,
-      out_octets: (__ITER + 1) * 1048576,
-      out_gigawords: 0,
-      session_time: (__ITER + 1) * 60,
-    }),
-    {
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-Radius-Internal-Token': RADIUS_INTERNAL_TOKEN,
-      },
+  let vouchers;
+  try {
+    vouchers = JSON.parse(__ENV.RADIUS_VOUCHER_FIXTURES_JSON || '[]');
+  } catch (_) {
+    throw new Error('RADIUS fixtures must be a JSON array.');
+  }
+  if (!Array.isArray(vouchers) || vouchers.length !== RADIUS_VUS ||
+      vouchers.some(v => !v || typeof v.username !== 'string' || !v.username || typeof v.password !== 'string') ||
+      new Set(vouchers.map(v => v.username)).size !== RADIUS_VUS) {
+    throw new Error('Provide exactly ten different eligible staging vouchers, one per radius VU.');
+  }
+  return { vouchers };
+}
+
+function radiusHeaders() {
+  return {
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-Radius-Internal-Token': RADIUS_INTERNAL_TOKEN,
     },
-  );
+  };
+}
+
+function radiusAccounting(payload, expectedDelta, duplicate = false) {
+  const res = http.post(`${BASE_URL}/api/internal/radius/accounting`, JSON.stringify(payload), radiusHeaders());
   radiusAcctLatency.add(res.timings.duration);
-  const ok = check(res, { 'radius acct 200': (r) => r.status === 200 });
+  let data;
+  try {
+    data = res.json();
+  } catch (_) {
+    data = {};
+  }
+  const ok = check(res, {
+    'radius accepted, exact delta and receipt': r => r.status === 200 && data.accepted === true &&
+      data.deduplicated === duplicate && data.delta_bytes === expectedDelta && !data.anomaly_flag &&
+      typeof data.receipt_uuid === 'string' && data.receipt_uuid.length > 0 &&
+      data.processing_status === (duplicate ? 'DEDUPLICATED' : 'ACCEPTED'),
+  });
   errorRate.add(!ok);
-  sleep(0.2);
+  return { ok, receipt: data.receipt_uuid };
+}
+
+export function scenarioRadiusAccounting(fixtures) {
+  const voucher = fixtures.vouchers[exec.scenario.iterationInTest];
+  if (!voucher) {
+    exec.test.abort('Radius scenario lacks a distinct fixture.');
+  }
+  const acctSessionId = `k6-sess-${__VU}-${Date.now()}`;
+  const auth = http.post(`${BASE_URL}/api/internal/radius/authorize`, JSON.stringify({
+    username: voucher.username,
+    password: voucher.password,
+    nas_id: NAS_IDENTIFIER,
+    nas_src_ip: NAS_SRC_IP,
+    acct_session_id: acctSessionId,
+  }), radiusHeaders());
+  let classToken;
+  try {
+    classToken = auth.json()['reply:Class'];
+  } catch (_) {
+    classToken = null;
+  }
+  const grant = check(auth, {
+    'radius authorize grant with Class': r => r.status === 200 && typeof classToken === 'string' && classToken.length > 0,
+  });
+  errorRate.add(!grant);
+  if (!grant) return;
+
+  const base = {
+    username: voucher.username,
+    nas_id: NAS_IDENTIFIER,
+    nas_src_ip: NAS_SRC_IP,
+    acct_session_id: acctSessionId,
+    class_token: classToken,
+    in_gigawords: 0,
+    out_gigawords: 0,
+  };
+  let allOk = radiusAccounting({ ...base, status_type: 'Start', in_octets: 0, out_octets: 0, session_time: 0 }, 0).ok;
+  for (let i = 1; i <= INTERIMS_PER_SESSION; i++) {
+    const event = { ...base, status_type: 'Interim-Update', in_octets: i * 512, out_octets: i * 1024, session_time: i };
+    const update = radiusAccounting(event, BYTES_PER_INTERIM);
+    if (update.ok) radiusAcceptedUpdates.add(1);
+    allOk = update.ok && allOk;
+    if (i === 1) {
+      const replay = radiusAccounting(event, 0, true);
+      const sameReceipt = check(replay, { 'radius duplicate same receipt': r => r.ok && r.receipt === update.receipt });
+      errorRate.add(!sameReceipt);
+      if (sameReceipt) radiusDedupChecks.add(1);
+      allOk = sameReceipt && allOk;
+    }
+    sleep(0.2);
+  }
+  const stop = radiusAccounting({
+    ...base, status_type: 'Stop', terminate_cause: 'User-Request',
+    in_octets: INTERIMS_PER_SESSION * 512, out_octets: INTERIMS_PER_SESSION * 1024,
+    session_time: INTERIMS_PER_SESSION,
+  }, 0);
+  if (stop.ok && allOk) radiusCompleted.add(1);
 }
 
 export function scenarioPartnerReporting() {

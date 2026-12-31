@@ -1,7 +1,11 @@
 import { flushPromises, mount, enableAutoUnmount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type CustomerCardCatalogItem } from '../api/customerPortal';
+import {
+  submitCustomerRechargeRequest,
+  uploadCustomerRechargeEvidence,
+  type CustomerCardCatalogItem,
+} from '../api/customerPortal';
 import CustomerPortal from '../portals/customer/CustomerPortal.vue';
 import CustomerManagementPanel from '../portals/admin/components/admin/CustomerManagementPanel.vue';
 import ConsumptionAccountingDashboard from '../portals/admin/components/finance/ConsumptionAccountingDashboard.vue';
@@ -1484,5 +1488,34 @@ describe('CustomerPortalAndAccounting', () => {
       );
       wrapper.unmount();
     });
+  });
+});
+
+describe('Recharge evidence transport', () => {
+  it('submits and appends evidence as browser-generated multipart with bearer authorization', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ data: {} }), { status: 201 }));
+    const file = new File(['receipt'], 'receipt.png', { type: 'image/png' });
+    await submitCustomerRechargeRequest(
+      'test-token',
+      {
+        requested_amount: '25.0000',
+        payment_method: 'BANK_TRANSFER',
+        payment_reference: 'REF-1',
+      },
+      [file],
+    );
+    await uploadCustomerRechargeEvidence('test-token', 42, [file]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls) {
+      const headers = new Headers(init?.headers);
+      expect(headers.get('Authorization')).toBe('Bearer test-token');
+      expect(headers.has('Content-Type')).toBe(false);
+      expect(init?.body).toBeInstanceOf(FormData);
+      expect((init?.body as FormData).get('attachments[]')).toBeInstanceOf(File);
+    }
+    expect((fetchMock.mock.calls[0][1]?.body as FormData).get('requested_amount')).toBe('25.0000');
+    expect(String(fetchMock.mock.calls[1][0])).toContain('/42/evidences');
   });
 });

@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Identity\Services\AccountCredentialMutationService;
+use App\Modules\Identity\Services\LoginThrottleService;
 use App\Modules\Identity\Services\TotpMfaService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
@@ -24,6 +25,43 @@ final class Step01CredentialConcurrencyTest extends TestCase
         $this->truncateDatabaseTables();
 
         parent::tearDown();
+    }
+
+    public function test_progressive_backoff_preserves_concurrent_failures_on_shared_database_cache(): void
+    {
+        $this->assertSame('mariadb', config('database.default'));
+        config([
+            'cache.default' => 'database',
+            'wifi_roam.login_throttle.pair_threshold' => 41,
+            'wifi_roam.login_throttle.identifier_threshold' => 100,
+            'wifi_roam.login_throttle.ip_threshold' => 100,
+            'wifi_roam.login_throttle.base_backoff_seconds' => 5,
+        ]);
+        $identifier = 'concurrent-'.Str::uuid();
+        $ip = '198.51.100.42';
+        $workers = [];
+        try {
+            $startAt = microtime(true) + 1;
+            for ($i = 0; $i < 4; $i++) {
+                $workers[] = $this->startWorker('throttle', [
+                    'identifier' => $identifier, 'ip' => $ip,
+                    'start_at' => $startAt, 'count' => 10,
+                ]);
+            }
+            foreach ($workers as $worker) {
+                $this->assertSame(['count' => 10, 'max_delay' => 0], $this->collectWorker($worker));
+            }
+            $throttle = app(LoginThrottleService::class);
+            $this->assertSame(0, $throttle->retryAfterSeconds($identifier, $ip));
+            // The 41st failure must arm exactly the first step, proving none of the 40 was lost.
+            $this->assertSame(5, $throttle->recordFailure($identifier, $ip));
+            $this->assertGreaterThan(0, $throttle->retryAfterSeconds($identifier, $ip));
+        } finally {
+            foreach ($workers as $worker) {
+                $worker->stop(0);
+            }
+            config(['cache.default' => 'array']);
+        }
     }
 
     public function test_r001_concurrent_password_rotations_with_same_old_password_reject_loser_on_mariadb(): void
@@ -235,7 +273,24 @@ $op = $argv[2];
 $data = json_decode($argv[3], true, flags: JSON_THROW_ON_ERROR);
 
 try {
-    if ($op === 'rotate') {
+    if ($op === 'throttle') {
+        config([
+            'cache.default' => 'database',
+            'wifi_roam.login_throttle.pair_threshold' => 41,
+            'wifi_roam.login_throttle.identifier_threshold' => 100,
+            'wifi_roam.login_throttle.ip_threshold' => 100,
+            'wifi_roam.login_throttle.base_backoff_seconds' => 5,
+        ]);
+        while (microtime(true) < $data['start_at']) {
+            usleep(5000);
+        }
+        $maxDelay = 0;
+        $throttle = app(App\Modules\Identity\Services\LoginThrottleService::class);
+        for ($i = 0; $i < $data['count']; $i++) {
+            $maxDelay = max($maxDelay, $throttle->recordFailure($data['identifier'], $data['ip']));
+        }
+        echo json_encode(['count' => $i, 'max_delay' => $maxDelay], JSON_THROW_ON_ERROR);
+    } elseif ($op === 'rotate') {
         $res = app(App\Modules\Identity\Services\AccountCredentialMutationService::class)->rotatePassword(
             userId: (int) $data['user_id'],
             currentPassword: (string) $data['current_password'],
@@ -290,6 +345,7 @@ WORKER;
         ], base_path(), [
             'APP_ENV' => 'testing',
             'APP_KEY' => (string) config('app.key'),
+            'CACHE_PREFIX' => (string) config('cache.prefix'),
             'DB_CONNECTION' => 'mariadb',
             'DB_HOST' => (string) config('database.connections.mariadb.host'),
             'DB_PORT' => (string) config('database.connections.mariadb.port'),

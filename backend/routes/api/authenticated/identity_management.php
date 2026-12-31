@@ -20,7 +20,7 @@ Route::post('/admin/recovery-reviews/{reference}', [AdministrativeRecoveryContro
     ->whereUuid('reference')->middleware('throttle:5,1,administrative-recovery-review');
 Route::get('/admin/roles', [IdentityAdminController::class, 'indexRoles']);
 Route::get('/admin/users', [IdentityAdminController::class, 'indexUsers']);
-Route::post('/admin/users', [IdentityAdminController::class, 'storeUser']);
+Route::post('/admin/users', [IdentityAdminController::class, 'storeUser'])->middleware('throttle:10,1,admin-user-create');
 Route::patch('/admin/users/{userId}', [IdentityAdminController::class, 'updateUser'])
     ->whereNumber('userId');
 

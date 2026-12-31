@@ -450,6 +450,8 @@ describe('Phase21Part4', () => {
         },
       });
 
+      await vi.dynamicImportSettled();
+      await flushPromises();
       expect(app.find('[data-testid="admin-access-denied"]').exists()).toBe(true);
       expect(app.find('[data-testid="central-finance-card"]').exists()).toBe(false);
 
@@ -631,6 +633,8 @@ describe('Phase21Part4', () => {
       await router.isReady();
 
       const app = mount(App, { global: { plugins: [pinia, router] } });
+      await vi.dynamicImportSettled();
+      await flushPromises();
       await app.find('#admin-batch-pkg-version').setValue('1');
       await app.find('#admin-batch-qty').setValue('5');
       await app.find('[data-testid="admin-create-batch-form"]').trigger('submit');

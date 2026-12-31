@@ -86,7 +86,7 @@ final class Phase15RealRadclientDisconnectTest extends TestCase
             $this->assertStringNotContainsString('RevokedSecretNeverWrite', $firstContent);
 
             // Second sync rotates secret & adds V6 router; first snapshot is backed up
-            $second = $sync->syncNormalizedRows([
+            $secondRows = [
                 [
                     'id' => 1,
                     'nas_identifier' => 'nas-partner-a-v7',
@@ -103,12 +103,40 @@ final class Phase15RealRadclientDisconnectTest extends TestCase
                     'radius_secret' => 'UniqueSecretBeta654321',
                     'active' => true,
                 ],
-            ], $clientsDir, $backupDir);
+            ];
+            $second = $sync->syncNormalizedRows($secondRows, $clientsDir, $backupDir);
 
             $this->assertSame(2, $second['synced_clients']);
             $this->assertNotNull($second['backup_file']);
             $this->assertFileExists((string) $second['backup_file']);
             $this->assertNotSame($first['config_sha256'], $second['config_sha256']);
+
+            // An identical generation in a different row order is a no-op; preserve the rollback backup.
+            $unchanged = $sync->syncNormalizedRows(array_reverse($secondRows), $clientsDir, $backupDir);
+            $this->assertFalse($unchanged['changed']);
+            $this->assertFalse($unchanged['runtime_verified']);
+            $this->assertNull($unchanged['backup_file']);
+            $this->assertSame($second['config_sha256'], $unchanged['config_sha256']);
+            $this->assertSame($firstContent, file_get_contents((string) $second['backup_file']));
+
+            // Competing synchronizations or rollback cannot race a holder of the publication lock.
+            $lockPath = $backupDir.'/.per-nas-clients.lock';
+            $lock = fopen($lockPath, 'c+b');
+            $this->assertIsResource($lock);
+            $this->assertTrue(flock($lock, LOCK_EX | LOCK_NB));
+            try {
+                foreach ([fn () => $sync->syncNormalizedRows([], $clientsDir, $backupDir), fn () => $sync->rollback($clientsDir, $backupDir)] as $action) {
+                    try {
+                        $action();
+                        $this->fail('Concurrent config mutation was permitted while publication lock held.');
+                    } catch (DomainException $e) {
+                        $this->assertStringContainsString('synchronization already in progress', $e->getMessage());
+                    }
+                }
+            } finally {
+                fclose($lock);
+            }
+            $this->assertSame($second['config_sha256'], hash_file('sha256', $second['target_file']));
 
             // Atomic rollback restores first snapshot exactly
             $rolledBack = $sync->rollback($clientsDir, $backupDir);
@@ -118,7 +146,11 @@ final class Phase15RealRadclientDisconnectTest extends TestCase
             $this->assertSame(0600, fileperms((string) $second['backup_file']) & 0777);
 
             // A missing parser binary is a startup error, not a successful configuration change.
-            config(['wifi_roam.radius.freeradius_binary' => $baseDir.'/nonexistent-parser']);
+            file_put_contents($baseDir.'/clients.conf', '$INCLUDE '.$clientsDir."/\n");
+            config([
+                'wifi_roam.radius.freeradius_binary' => $baseDir.'/nonexistent-parser',
+                'wifi_roam.radius.freeradius_config_dir' => $baseDir,
+            ]);
             try {
                 $sync->syncNormalizedRows([], $clientsDir, $backupDir, validateWithBinary: true);
                 $this->fail('Unvalidated FreeRADIUS clients were accepted.');
@@ -131,10 +163,26 @@ final class Phase15RealRadclientDisconnectTest extends TestCase
         } finally {
             @unlink($clientsDir.'/'.FreeRadiusClientSyncService::MANAGED_FILENAME);
             @unlink($backupDir.'/'.FreeRadiusClientSyncService::BACKUP_FILENAME);
+            @unlink($backupDir.'/.per-nas-clients.lock');
+            @unlink($baseDir.'/clients.conf');
             @rmdir($clientsDir);
             @rmdir($backupDir);
             @rmdir($baseDir);
         }
+    }
+
+    public function test_client_stanza_identifiers_do_not_collide_after_sanitization(): void
+    {
+        $sync = app(FreeRadiusClientSyncService::class);
+        $common = ['routeros_generation' => 'V7', 'radius_secret' => 'FixtureOnly', 'active' => true];
+        $rendered = $sync->renderActiveClients([
+            $common + ['id' => 1, 'nas_identifier' => 'nas-east', 'nas_vpn_ip' => '10.250.0.21'],
+            $common + ['id' => 2, 'nas_identifier' => 'nas_east', 'nas_vpn_ip' => '10.250.0.22'],
+        ]);
+        preg_match_all('/^client (\S+) \{/m', $rendered['content'], $matches);
+        $this->assertCount(2, array_unique($matches[1]));
+        $this->assertStringContainsString('shortname = nas-east', $rendered['content']);
+        $this->assertStringContainsString('shortname = nas_east', $rendered['content']);
     }
 
     public function test_real_radclient_binary_sends_rfc5176_disconnect_and_parses_ack_and_nak(): void

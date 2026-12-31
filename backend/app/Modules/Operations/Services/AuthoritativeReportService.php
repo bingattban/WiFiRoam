@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Operations\Services;
 
 use App\Models\User;
+use App\Modules\Finance\Services\ChartOfAccountsService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -50,6 +53,44 @@ final class AuthoritativeReportService
      */
     public function generate(User $user, string $reportType, array $input, ?array $expectedScope = null): array
     {
+        return $this->generateReport($user, $reportType, $input, $expectedScope, false);
+    }
+
+    /**
+     * Fetch one complete, bounded export from a single consistent database snapshot.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}  $expectedScope
+     * @return array<string, mixed>
+     */
+    public function generateCompleteExport(User $user, string $reportType, array $input, array $expectedScope): array
+    {
+        $input = array_merge($input, ['page' => 1, 'per_page' => ScopedQueryFilterService::MAX_PER_PAGE]);
+        $connection = DB::connection();
+
+        // A caller-owned transaction (including MariaDB integration tests) must
+        // already have repeatable-read isolation; never silently downgrade it.
+        if ($connection->transactionLevel() > 0) {
+            $isolation = $connection->selectOne('SELECT @@tx_isolation AS isolation_level');
+            if (($isolation->isolation_level ?? null) !== 'REPEATABLE-READ') {
+                throw new \RuntimeException('EXPORT_REQUIRES_REPEATABLE_READ');
+            }
+
+            return $this->generateReport($user, $reportType, $input, $expectedScope, true);
+        }
+
+        $connection->statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+
+        return $connection->transaction(fn (): array => $this->generateReport($user, $reportType, $input, $expectedScope, true));
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
+     * @return array<string, mixed>
+     */
+    private function generateReport(User $user, string $reportType, array $input, ?array $expectedScope, bool $completeExport): array
+    {
         $type = strtolower(trim($reportType));
         if (! in_array($type, self::REPORT_TYPES, true)) {
             throw new InvalidArgumentException("Unsupported report type: {$reportType}");
@@ -58,13 +99,13 @@ final class AuthoritativeReportService
         $this->authorizeReportType($user, $type);
 
         return match ($type) {
-            'consumption' => $this->consumptionReport($user, $input, $expectedScope),
-            'user_activity' => $this->userActivityReport($user, $input, $expectedScope),
-            'sessions' => $this->sessionsReport($user, $input, $expectedScope),
-            'sales' => $this->salesReport($user, $input, $expectedScope),
-            'commissions' => $this->commissionsReport($user, $input, $expectedScope),
-            'entitlements' => $this->entitlementsReport($user, $input, $expectedScope),
-            'statements' => $this->statementsReport($user, $input, $expectedScope),
+            'consumption' => $this->consumptionReport($user, $input, $expectedScope, $completeExport),
+            'user_activity' => $this->userActivityReport($user, $input, $expectedScope, $completeExport),
+            'sessions' => $this->sessionsReport($user, $input, $expectedScope, $completeExport),
+            'sales' => $this->salesReport($user, $input, $expectedScope, $completeExport),
+            'commissions' => $this->commissionsReport($user, $input, $expectedScope, $completeExport),
+            'entitlements' => $this->entitlementsReport($user, $input, $expectedScope, $completeExport),
+            'statements' => $this->statementsReport($user, $input, $expectedScope, $completeExport),
         };
     }
 
@@ -111,7 +152,7 @@ final class AuthoritativeReportService
      * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function consumptionReport(User $user, array $input, ?array $expectedScope): array
+    private function consumptionReport(User $user, array $input, ?array $expectedScope, bool $completeExport): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -149,11 +190,11 @@ final class AuthoritativeReportService
         $this->filterService->applyDateRange($query, 'accepted_usage_records.observed_at_utc', $f['date_from_utc'], $f['date_to_utc']);
         $this->filterService->applySearch($query, $f['search'], ['partners.display_name_en', 'networks.name', 'accepted_usage_records.idempotency_key']);
 
+        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page'], 'accepted_usage_records.id', $completeExport);
+
         $totalsRow = $query->cloneWithout(['columns', 'orders'])
             ->selectRaw('COALESCE(SUM(accepted_usage_records.delta_bytes), 0) as confirmed_bytes, COALESCE(SUM(accepted_usage_records.delta_seconds), 0) as confirmed_seconds, COUNT(*) as record_count')
             ->first();
-
-        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page']);
 
         return [
             'report_type' => 'consumption',
@@ -176,7 +217,7 @@ final class AuthoritativeReportService
      * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function userActivityReport(User $user, array $input, ?array $expectedScope): array
+    private function userActivityReport(User $user, array $input, ?array $expectedScope, bool $completeExport): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -193,7 +234,7 @@ final class AuthoritativeReportService
         );
 
         if ($f['allowed_partner_ids'] !== null || $f['filter_partner_id'] !== null || $f['filter_network_id'] !== null) {
-            return $this->scopedUserActivityReport($f);
+            return $this->scopedUserActivityReport($f, $completeExport);
         }
 
         $query = DB::table('vouchers')
@@ -218,6 +259,8 @@ final class AuthoritativeReportService
         $this->filterService->applyDateRange($query, 'vouchers.created_at', $f['date_from_utc'], $f['date_to_utc']);
         $this->filterService->applySearch($query, $f['search'], ['vouchers.uuid']);
 
+        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page'], 'vouchers.id', $completeExport);
+
         $totalsRow = $query->cloneWithout(['columns', 'orders'])
             ->selectRaw('
                 COALESCE(SUM(voucher_quotas.confirmed_bytes_consumed), 0) as confirmed_bytes,
@@ -226,8 +269,6 @@ final class AuthoritativeReportService
                 COUNT(*) as voucher_count
             ')
             ->first();
-
-        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page']);
 
         return [
             'report_type' => 'user_activity',
@@ -263,7 +304,7 @@ final class AuthoritativeReportService
      * }  $f
      * @return array<string, mixed>
      */
-    private function scopedUserActivityReport(array $f): array
+    private function scopedUserActivityReport(array $f, bool $completeExport): array
     {
         $usage = DB::table('accepted_usage_records')
             ->select('voucher_id', 'observed_at_utc as activity_at_utc')
@@ -324,6 +365,14 @@ final class AuthoritativeReportService
         }
         $this->filterService->applySearch($query, $f['search'], ['vouchers.uuid']);
 
+        $sortColumn = match ($f['sort_by']) {
+            'confirmed_bytes_consumed' => 'activity.confirmed_bytes_consumed',
+            'status' => 'activity.status',
+            'activated_at_utc', 'first_activity_at_utc' => 'activity.first_activity_at_utc',
+            default => 'activity.voucher_id',
+        };
+        $paged = $this->filterService->paginate($query, $sortColumn, $f['sort_dir'], $f['page'], $f['per_page'], 'activity.voucher_id', $completeExport);
+
         $totalsRow = $query->cloneWithout(['columns', 'orders'])
             ->selectRaw('
                 COUNT(*) as voucher_count,
@@ -333,14 +382,6 @@ final class AuthoritativeReportService
                 COALESCE(SUM(activity.uncertain_session_count), 0) as uncertain_session_count
             ')
             ->first();
-
-        $sortColumn = match ($f['sort_by']) {
-            'confirmed_bytes_consumed' => 'activity.confirmed_bytes_consumed',
-            'status' => 'activity.status',
-            'activated_at_utc', 'first_activity_at_utc' => 'activity.first_activity_at_utc',
-            default => 'activity.voucher_id',
-        };
-        $paged = $this->filterService->paginate($query, $sortColumn, $f['sort_dir'], $f['page'], $f['per_page']);
 
         // SUM() returns DECIMAL in MariaDB; preserve numeric row values in the API as before.
         $rows = array_map(static function (object $row): array {
@@ -376,7 +417,7 @@ final class AuthoritativeReportService
      * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function sessionsReport(User $user, array $input, ?array $expectedScope): array
+    private function sessionsReport(User $user, array $input, ?array $expectedScope, bool $completeExport): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -417,6 +458,8 @@ final class AuthoritativeReportService
         $this->filterService->applyDateRange($query, 'roaming_sessions.started_at_utc', $f['date_from_utc'], $f['date_to_utc']);
         $this->filterService->applySearch($query, $f['search'], ['roaming_sessions.acct_session_id', 'roaming_sessions.nas_identifier', 'networks.name']);
 
+        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page'], 'roaming_sessions.id', $completeExport);
+
         $totalsRow = $query->cloneWithout(['columns', 'orders'])
             ->selectRaw("
                 COUNT(*) as total_sessions,
@@ -426,8 +469,6 @@ final class AuthoritativeReportService
                 COALESCE(SUM(roaming_sessions.last_accepted_octets), 0) as accepted_octets_total
             ")
             ->first();
-
-        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page']);
 
         return [
             'report_type' => 'sessions',
@@ -451,7 +492,7 @@ final class AuthoritativeReportService
      * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function salesReport(User $user, array $input, ?array $expectedScope): array
+    private function salesReport(User $user, array $input, ?array $expectedScope, bool $completeExport): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -488,42 +529,31 @@ final class AuthoritativeReportService
         $this->filterService->applyDateRange($query, 'sales_orders.sold_at_utc', $f['date_from_utc'], $f['date_to_utc']);
         $this->filterService->applySearch($query, $f['search'], ['sales_orders.sale_reference', 'sales_orders.payment_reference', 'agents.display_name']);
 
-        $allMatching = (clone $query)->reorder()->select('sales_orders.id', 'sales_orders.gross_amount', 'sales_orders.commission_amount')->get();
-        $grossTotal = '0.0000';
-        $commissionTotal = '0.0000';
-        $orderIds = [];
-        foreach ($allMatching as $row) {
-            $orderIds[] = (int) $row->id;
-            $grossTotal = bcadd($grossTotal, (string) $row->gross_amount, 4);
-            $commissionTotal = bcadd($commissionTotal, (string) $row->commission_amount, 4);
-        }
+        $currency = $this->resolveCurrency($query, 'sales_orders.currency_code', $input);
+        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page'], 'sales_orders.id', $completeExport);
 
-        $pendingRefunds = '0.0000';
-        $approvedRefunds = '0.0000';
-        if ($orderIds !== []) {
-            $refunds = DB::table('refund_requests')->whereIn('sales_order_id', $orderIds)->get(['status', 'refunded_amount']);
-            foreach ($refunds as $ref) {
-                $amt = (string) ($ref->refunded_amount ?? '0.0000');
-                if ((string) $ref->status === 'PENDING') {
-                    $pendingRefunds = bcadd($pendingRefunds, $amt, 4);
-                } elseif ((string) $ref->status === 'APPROVED') {
-                    $approvedRefunds = bcadd($approvedRefunds, $amt, 4);
-                }
-            }
-        }
-
-        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page']);
+        $totalsRow = $query->cloneWithout(['columns', 'orders'])->selectRaw('
+            COUNT(*) as sales_count,
+            COALESCE(SUM(sales_orders.gross_amount), 0) as gross_amount,
+            COALESCE(SUM(sales_orders.commission_amount), 0) as commission_amount
+        ')->first();
+        $refunds = DB::table('refund_requests')
+            ->whereIn('sales_order_id', (clone $query)->reorder()->select('sales_orders.id'))
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN status = 'PENDING' THEN refunded_amount ELSE 0 END), 0) as pending_amount,
+                COALESCE(SUM(CASE WHEN status = 'APPROVED' THEN refunded_amount ELSE 0 END), 0) as approved_amount
+            ")->first();
 
         return [
             'report_type' => 'sales',
             'authoritative_source' => 'sales_orders',
-            'currency_code' => (string) config('wifi_roam.default_currency', 'YER'),
+            'currency_code' => $currency,
             'totals' => [
-                'sales_count' => count($orderIds),
-                'confirmed_gross_amount' => $grossTotal,
-                'confirmed_commission_amount' => $commissionTotal,
-                'pending_refund_amount' => $pendingRefunds,
-                'approved_refund_amount' => $approvedRefunds,
+                'sales_count' => (int) ($totalsRow->sales_count ?? 0),
+                'confirmed_gross_amount' => $this->decimalTotal($totalsRow->gross_amount ?? 0),
+                'confirmed_commission_amount' => $this->decimalTotal($totalsRow->commission_amount ?? 0),
+                'pending_refund_amount' => $this->decimalTotal($refunds->pending_amount ?? 0),
+                'approved_refund_amount' => $this->decimalTotal($refunds->approved_amount ?? 0),
             ],
             'rows' => $paged['items'],
             'pagination' => $paged['pagination'],
@@ -537,7 +567,7 @@ final class AuthoritativeReportService
      * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function commissionsReport(User $user, array $input, ?array $expectedScope): array
+    private function commissionsReport(User $user, array $input, ?array $expectedScope, bool $completeExport): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -576,31 +606,25 @@ final class AuthoritativeReportService
         $this->filterService->applyDateRange($query, 'agent_commission_records.created_at', $f['date_from_utc'], $f['date_to_utc']);
         $this->filterService->applySearch($query, $f['search'], ['agents.display_name', 'agents.agent_code']);
 
-        $allRows = (clone $query)->reorder()->select('agent_commission_records.status', 'agent_commission_records.commission_amount')->get();
-        $earnedPending = '0.0000';
-        $paid = '0.0000';
-        $reversed = '0.0000';
-        foreach ($allRows as $row) {
-            $amt = (string) $row->commission_amount;
-            match ((string) $row->status) {
-                'EARNED' => $earnedPending = bcadd($earnedPending, $amt, 4),
-                'PAID' => $paid = bcadd($paid, $amt, 4),
-                'REVERSED' => $reversed = bcadd($reversed, $amt, 4),
-                default => null,
-            };
-        }
+        $currency = $this->resolveCurrency($query, 'agent_commission_records.currency_code', $input);
+        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page'], 'agent_commission_records.id', $completeExport);
 
-        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page']);
+        $totalsRow = $query->cloneWithout(['columns', 'orders'])->selectRaw("
+            COUNT(*) as records_count,
+            COALESCE(SUM(CASE WHEN agent_commission_records.status = 'EARNED' THEN commission_amount ELSE 0 END), 0) as earned_amount,
+            COALESCE(SUM(CASE WHEN agent_commission_records.status = 'PAID' THEN commission_amount ELSE 0 END), 0) as paid_amount,
+            COALESCE(SUM(CASE WHEN agent_commission_records.status = 'REVERSED' THEN commission_amount ELSE 0 END), 0) as reversed_amount
+        ")->first();
 
         return [
             'report_type' => 'commissions',
             'authoritative_source' => 'agent_commission_records',
-            'currency_code' => (string) config('wifi_roam.default_currency', 'YER'),
+            'currency_code' => $currency,
             'totals' => [
-                'records_count' => $allRows->count(),
-                'earned_pending_payout_amount' => $earnedPending,
-                'paid_amount' => $paid,
-                'reversed_amount' => $reversed,
+                'records_count' => (int) ($totalsRow->records_count ?? 0),
+                'earned_pending_payout_amount' => $this->decimalTotal($totalsRow->earned_amount ?? 0),
+                'paid_amount' => $this->decimalTotal($totalsRow->paid_amount ?? 0),
+                'reversed_amount' => $this->decimalTotal($totalsRow->reversed_amount ?? 0),
             ],
             'rows' => $paged['items'],
             'pagination' => $paged['pagination'],
@@ -614,7 +638,7 @@ final class AuthoritativeReportService
      * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function entitlementsReport(User $user, array $input, ?array $expectedScope): array
+    private function entitlementsReport(User $user, array $input, ?array $expectedScope, bool $completeExport): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -653,31 +677,25 @@ final class AuthoritativeReportService
         $this->filterService->applyDateRange($query, 'partner_entitlements.created_at', $f['date_from_utc'], $f['date_to_utc']);
         $this->filterService->applySearch($query, $f['search'], ['partners.display_name_en', 'accounting_periods.period_code', 'partner_entitlements.idempotency_key']);
 
-        $allRows = (clone $query)->reorder()->select('partner_entitlements.status', 'partner_entitlements.gross_amount', 'partner_entitlements.billable_bytes')->get();
-        $confirmedAmount = '0.0000';
-        $adjustedAmount = '0.0000';
-        $totalBillableBytes = 0;
+        $currency = $this->resolveCurrency($query, 'partner_entitlements.currency_code', $input);
+        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page'], 'partner_entitlements.id', $completeExport);
 
-        foreach ($allRows as $row) {
-            $totalBillableBytes += (int) $row->billable_bytes;
-            if ((string) $row->status === 'CONFIRMED') {
-                $confirmedAmount = bcadd($confirmedAmount, (string) $row->gross_amount, 4);
-            } else {
-                $adjustedAmount = bcadd($adjustedAmount, (string) $row->gross_amount, 4);
-            }
-        }
-
-        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page']);
+        $totalsRow = $query->cloneWithout(['columns', 'orders'])->selectRaw("
+            COUNT(*) as records_count,
+            COALESCE(SUM(partner_entitlements.billable_bytes), 0) as billable_bytes,
+            COALESCE(SUM(CASE WHEN partner_entitlements.status = 'CONFIRMED' THEN gross_amount ELSE 0 END), 0) as confirmed_amount,
+            COALESCE(SUM(CASE WHEN partner_entitlements.status <> 'CONFIRMED' THEN gross_amount ELSE 0 END), 0) as adjusted_amount
+        ")->first();
 
         return [
             'report_type' => 'entitlements',
             'authoritative_source' => 'partner_entitlements',
-            'currency_code' => (string) config('wifi_roam.default_currency', 'YER'),
+            'currency_code' => $currency,
             'totals' => [
-                'records_count' => $allRows->count(),
-                'billable_bytes' => $totalBillableBytes,
-                'confirmed_amount' => $confirmedAmount,
-                'adjusted_amount' => $adjustedAmount,
+                'records_count' => (int) ($totalsRow->records_count ?? 0),
+                'billable_bytes' => (int) ($totalsRow->billable_bytes ?? 0),
+                'confirmed_amount' => $this->decimalTotal($totalsRow->confirmed_amount ?? 0),
+                'adjusted_amount' => $this->decimalTotal($totalsRow->adjusted_amount ?? 0),
             ],
             'rows' => $paged['items'],
             'pagination' => $paged['pagination'],
@@ -691,7 +709,7 @@ final class AuthoritativeReportService
      * @param  array{partner_ids: list<int>|null, agent_id: int|null}|null  $expectedScope
      * @return array<string, mixed>
      */
-    private function statementsReport(User $user, array $input, ?array $expectedScope): array
+    private function statementsReport(User $user, array $input, ?array $expectedScope, bool $completeExport): array
     {
         $f = $this->filterService->resolve(
             user: $user,
@@ -735,49 +753,62 @@ final class AuthoritativeReportService
         $this->filterService->applyDateRange($query, 'monthly_statements.created_at', $f['date_from_utc'], $f['date_to_utc']);
         $this->filterService->applySearch($query, $f['search'], ['partners.display_name_en', 'accounting_periods.period_code', 'monthly_statements.statement_uuid']);
 
-        $allRows = (clone $query)->reorder()->select(
-            'monthly_statements.lifecycle_status',
-            'monthly_statements.net_payable_amount',
-            'monthly_statements.paid_amount',
-            'monthly_statements.holds_amount',
-        )->get();
+        $currency = $this->resolveCurrency($query, 'monthly_statements.currency_code', $input);
+        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page'], 'monthly_statements.id', $completeExport);
 
-        $confirmedPayable = '0.0000';
-        $pendingPayable = '0.0000';
-        $paidTotal = '0.0000';
-        $holdsTotal = '0.0000';
-
-        foreach ($allRows as $row) {
-            $net = (string) $row->net_payable_amount;
-            $paidTotal = bcadd($paidTotal, (string) $row->paid_amount, 4);
-            $holdsTotal = bcadd($holdsTotal, (string) $row->holds_amount, 4);
-
-            if (in_array((string) $row->lifecycle_status, ['RECONCILED', 'ARCHIVED'], true)) {
-                $confirmedPayable = bcadd($confirmedPayable, $net, 4);
-            } else {
-                $pendingPayable = bcadd($pendingPayable, $net, 4);
-            }
-        }
-
-        $totalPayable = bcadd($confirmedPayable, $pendingPayable, 4);
-        $unpaidBalance = bcsub($totalPayable, $paidTotal, 4);
-
-        $paged = $this->filterService->paginate($query, $f['sort_column'], $f['sort_dir'], $f['page'], $f['per_page']);
+        $totalsRow = $query->cloneWithout(['columns', 'orders'])->selectRaw("
+            COUNT(*) as statements_count,
+            COALESCE(SUM(CASE WHEN lifecycle_status IN ('RECONCILED', 'ARCHIVED') THEN net_payable_amount ELSE 0 END), 0) as confirmed_payable,
+            COALESCE(SUM(CASE WHEN lifecycle_status NOT IN ('RECONCILED', 'ARCHIVED') THEN net_payable_amount ELSE 0 END), 0) as pending_payable,
+            COALESCE(SUM(paid_amount), 0) as paid_amount,
+            COALESCE(SUM(holds_amount), 0) as holds_amount,
+            COALESCE(SUM(net_payable_amount - paid_amount), 0) as unpaid_balance
+        ")->first();
 
         return [
             'report_type' => 'statements',
             'authoritative_source' => 'monthly_statements',
-            'currency_code' => (string) config('wifi_roam.default_currency', 'YER'),
+            'currency_code' => $currency,
             'totals' => [
-                'statements_count' => $allRows->count(),
-                'confirmed_net_payable_amount' => $confirmedPayable,
-                'pending_review_payable_amount' => $pendingPayable,
-                'paid_amount' => $paidTotal,
-                'unpaid_balance_amount' => $unpaidBalance,
-                'holds_amount' => $holdsTotal,
+                'statements_count' => (int) ($totalsRow->statements_count ?? 0),
+                'confirmed_net_payable_amount' => $this->decimalTotal($totalsRow->confirmed_payable ?? 0),
+                'pending_review_payable_amount' => $this->decimalTotal($totalsRow->pending_payable ?? 0),
+                'paid_amount' => $this->decimalTotal($totalsRow->paid_amount ?? 0),
+                'unpaid_balance_amount' => $this->decimalTotal($totalsRow->unpaid_balance ?? 0),
+                'holds_amount' => $this->decimalTotal($totalsRow->holds_amount ?? 0),
             ],
             'rows' => $paged['items'],
             'pagination' => $paged['pagination'],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function resolveCurrency(Builder $query, string $column, array $input): string
+    {
+        $requested = $input['currency_code'] ?? null;
+        if ($requested !== null && $requested !== '') {
+            if (! is_string($requested) || ! in_array(strtoupper(trim($requested)), ChartOfAccountsService::APPROVED_CURRENCIES, true)) {
+                throw ValidationException::withMessages(['currency_code' => ['Unsupported report currency.']]);
+            }
+            $currency = strtoupper(trim($requested));
+        } else {
+            $currencies = (clone $query)->reorder()->select($column)->distinct()->limit(2)->pluck($column);
+            if ($currencies->count() > 1) {
+                throw ValidationException::withMessages(['currency_code' => ['Select one currency; monetary totals cannot combine different currencies.']]);
+            }
+
+            $currency = (string) ($currencies->first() ?? config('wifi_roam.default_currency', 'YER'));
+        }
+
+        $query->where($column, $currency);
+
+        return $currency;
+    }
+
+    private function decimalTotal(mixed $amount): string
+    {
+        return bcadd('0.0000', (string) $amount, 4);
     }
 }

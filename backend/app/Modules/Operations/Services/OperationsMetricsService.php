@@ -258,7 +258,7 @@ final class OperationsMetricsService
                     ->where('status', 'PENDING')
                     ->count();
                 $outboxFailed = (int) DB::table('outbox_events')
-                    ->where('status', 'FAILED')
+                    ->whereIn('status', ['FAILED', 'DEAD_LETTER', 'NEEDS_REVIEW'])
                     ->count();
                 $oldestOutbox = DB::table('outbox_events')
                     ->where('status', 'PENDING')

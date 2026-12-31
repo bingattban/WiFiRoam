@@ -48,6 +48,7 @@ services:
       - ${WIFI_ROAM_APP_ENV_FILE:-/var/www/wifi-roam/backend/.env}
     volumes:
       - app_storage_data:/var/www/html/storage
+      - clamav_signatures:/var/lib/clamav:ro
       - freeradius_clients_d:/var/www/html/storage/app/freeradius/clients.d
       # ADR-013 / Step 24.5: Least-privilege read-only backup encryption key mount (host file must be root:33 mode 0440/0640).
       - ${WIFI_ROAM_BACKUP_KEY_FILE:-/etc/wifi-roam/backup.key}:/etc/wifi-roam/backup.key:ro
@@ -188,3 +189,4 @@ volumes:
   app_storage_data:
   freeradius_clients_d:
   freeradius_logs:
+  clamav_signatures:

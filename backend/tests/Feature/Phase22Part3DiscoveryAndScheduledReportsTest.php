@@ -369,6 +369,34 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
             ->assertStatus(403);
     }
 
+    public function test_database_report_queue_and_export_record_commit_or_roll_back_together(): void
+    {
+        $finance = $this->createUserWithRole('atomic-export@wifiroam.test', 'finance_admin');
+        $scheduler = app(BackgroundReportSchedulerService::class);
+        $before = DB::table('jobs')->where('queue', 'reports')->count();
+        $key = 'u'.$finance->id.':statements:XLSX:atomic-report';
+
+        try {
+            DB::transaction(function () use ($scheduler, $finance, $before, $key): void {
+                $scheduler->enqueue($finance, 'statements', 'XLSX', [], 'atomic-report');
+                $this->assertDatabaseHas('export_jobs', ['idempotency_key' => $key, 'status' => 'QUEUED']);
+                $this->assertSame($before + 1, DB::table('jobs')->where('queue', 'reports')->count());
+
+                throw new \RuntimeException('TEST_ROLLBACK');
+            });
+            $this->fail('The transaction must roll back.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('TEST_ROLLBACK', $e->getMessage());
+        }
+        $this->assertDatabaseMissing('export_jobs', ['idempotency_key' => $key]);
+        $this->assertSame($before, DB::table('jobs')->where('queue', 'reports')->count());
+
+        $enqueued = $scheduler->enqueue($finance, 'statements', 'XLSX', [], 'atomic-report');
+        $this->assertSame('QUEUED', $enqueued['status']);
+        $this->assertDatabaseHas('export_jobs', ['idempotency_key' => $key, 'status' => 'QUEUED']);
+        $this->assertSame($before + 1, DB::table('jobs')->where('queue', 'reports')->count());
+    }
+
     public function test_background_scheduled_reports_are_idempotent_under_retry_enforce_scope_and_purge_expired(): void
     {
         Queue::fake();
@@ -449,6 +477,7 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
         $jobUuid = (string) $enq1->json('data.job_uuid');
 
         Queue::assertPushedOn('reports', GenerateScopedReportJob::class);
+        $this->postJson("/api/v1/exports/jobs/{$jobUuid}/download-ticket")->assertStatus(422);
 
         // 3. Re-enqueue with identical idempotency_key -> deduplicated, no second job!
         $enq2 = $this->postJson('/api/v1/exports/reports/statements/async', [
@@ -458,6 +487,18 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
         $enq2->assertStatus(200)
             ->assertJsonPath('data.job_id', $jobId)
             ->assertJsonPath('data.deduplicated', true);
+
+        $this->postJson('/api/v1/exports/reports/statements/async', [
+            'format' => 'xlsx',
+            'idempotency_key' => 'stmt-2026-12-run1',
+            'currency_code' => 'SAR',
+        ])->assertUnprocessable();
+        $this->postJson('/api/v1/exports/reports/statements/async', [
+            'format' => 'xlsx',
+            'idempotency_key' => 'stmt-2026-12-run1',
+            'retention_days' => 14,
+        ])->assertUnprocessable();
+        Queue::assertPushed(GenerateScopedReportJob::class, 1);
 
         // 4. Execute job & simulate worker crash/retry redelivery -> idempotent, zero duplicate/corrupted report!
         /** @var BackgroundReportSchedulerService $scheduler */
@@ -479,9 +520,25 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
         $this->getJson("/api/v1/exports/jobs/{$jobUuid}")
             ->assertStatus(200)
             ->assertJsonPath('data.status', 'COMPLETED')
-            ->assertJsonPath('data.content_sha256', $exec1['content_sha256']);
+            ->assertJsonPath('data.content_sha256', $exec1['content_sha256'])
+            ->assertJsonMissingPath('data.download_token');
+
+        $expiresBefore = DB::table('export_jobs')->where('id', $jobId)->value('expires_at_utc');
+        $ticket = $this->postJson("/api/v1/exports/jobs/{$jobUuid}/download-ticket")->assertOk();
+        $token = (string) $ticket->json('data.download_token');
+        $this->assertNotSame('', $token);
+        $this->assertSame($exec1['content_sha256'], $ticket->json('data.content_sha256'));
+        $this->get("/api/v1/exports/jobs/{$jobUuid}/download?token={$token}")->assertOk();
+        $newToken = (string) $this->postJson("/api/v1/exports/jobs/{$jobUuid}/download-ticket")->assertOk()->json('data.download_token');
+        $this->assertNotSame($token, $newToken);
+        $this->get("/api/v1/exports/jobs/{$jobUuid}/download?token={$token}")->assertForbidden();
+        $this->get("/api/v1/exports/jobs/{$jobUuid}/download?token={$newToken}")->assertOk();
+        $this->get("/api/v1/exports/jobs/{$jobUuid}/download", ['X-Export-Download-Token' => $newToken])->assertOk();
+        $this->get("/api/v1/exports/jobs/{$jobUuid}/download?token={$newToken}", ['X-Export-Download-Token' => $newToken])->assertForbidden();
+        $this->assertSame($expiresBefore, DB::table('export_jobs')->where('id', $jobId)->value('expires_at_utc'));
 
         Sanctum::actingAs($partnerUserB);
+        $this->postJson("/api/v1/exports/jobs/{$jobUuid}/download-ticket")->assertForbidden();
         $this->getJson("/api/v1/exports/jobs/{$jobUuid}")
             ->assertStatus(403)
             ->assertJsonPath('error.code', 'FORBIDDEN_CROSS_TENANT');
@@ -521,6 +578,11 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
             $this->assertDatabaseHas('export_jobs', ['id' => $revokedJobId, 'status' => 'FAILED', 'storage_path' => null]);
         }
 
+        Sanctum::actingAs($partnerUserA);
+        DB::table('export_jobs')->where('id', $jobId)->update(['expires_at_utc' => now('UTC')->subMinute()]);
+        $this->postJson("/api/v1/exports/jobs/{$jobUuid}/download-ticket")->assertStatus(410);
+        $this->get("/api/v1/exports/jobs/{$jobUuid}/download?token={$newToken}")->assertStatus(410);
+
         // 6. Retention purge deletes expired files and marks job EXPIRED
         $storagePath = (string) DB::table('export_jobs')->where('id', $jobId)->value('storage_path');
         $this->assertTrue(Storage::disk('local')->exists($storagePath));
@@ -533,5 +595,48 @@ final class Phase22Part3DiscoveryAndScheduledReportsTest extends TestCase
 
         $this->assertFalse(Storage::disk('local')->exists($storagePath));
         $this->assertSame('EXPIRED', DB::table('export_jobs')->where('id', $jobId)->value('status'));
+        $expiredDelivery = $scheduler->executeQueuedJob($jobId);
+        $this->assertSame('EXPIRED', $expiredDelivery['status']);
+        $this->assertSame(1, $expiredDelivery['attempt_count']);
+        $this->assertFalse(Storage::disk('local')->exists($storagePath));
+
+        $recoverId = (int) $this->postJson('/api/v1/exports/reports/statements/async', [
+            'format' => 'xlsx',
+            'idempotency_key' => 'stmt-crash-recovery',
+        ])->assertAccepted()->json('data.job_id');
+        DB::table('export_jobs')->where('id', $recoverId)->update([
+            'status' => 'RUNNING',
+            'attempt_count' => 1,
+            'started_at_utc' => now('UTC')->subMinutes(2),
+        ]);
+        $recovered = $scheduler->executeQueuedJob($recoverId);
+        $this->assertSame('COMPLETED', $recovered['status']);
+        $this->assertSame(2, $recovered['attempt_count']);
+        $this->assertStringContainsString('-attempt-2.xlsx', (string) DB::table('export_jobs')->where('id', $recoverId)->value('storage_path'));
+        $recoverJob = DB::table('export_jobs')->where('id', $recoverId)->first();
+        $orphan = 'exports/'.$recoverJob->job_uuid.'-attempt-1.xlsx';
+        Storage::disk('local')->put($orphan, 'unpublished attempt');
+        $scheduler->purgeExpiredArtifacts(Carbon::now('UTC'));
+        $this->assertTrue(Storage::disk('local')->exists($orphan));
+        $scheduler->purgeExpiredArtifacts(Carbon::now('UTC')->addHours(2));
+        $this->assertFalse(Storage::disk('local')->exists($orphan));
+        $this->assertTrue(Storage::disk('local')->exists((string) $recoverJob->storage_path));
+
+        $runningJob = $scheduler->enqueue($partnerUserA, 'statements', 'XLSX', [], 'stmt-running-retention');
+        $runningPath = 'exports/'.$runningJob['job_uuid'].'-attempt-1.xlsx';
+        DB::table('export_jobs')->where('id', $runningJob['job_id'])->update([
+            'status' => 'RUNNING',
+            'attempt_count' => 1,
+        ]);
+        Storage::disk('local')->put($runningPath, 'current attempt');
+        $scheduler->purgeExpiredArtifacts(Carbon::now('UTC')->addHours(2));
+        $this->assertTrue(Storage::disk('local')->exists($runningPath));
+        DB::table('export_jobs')->where('id', $runningJob['job_id'])->update([
+            'retention_until_utc' => now('UTC')->subMinute(),
+        ]);
+        $scheduler->purgeExpiredArtifacts(Carbon::now('UTC')->addHours(2));
+        $this->assertDatabaseHas('export_jobs', ['id' => $runningJob['job_id'], 'status' => 'EXPIRED']);
+        $this->assertFalse(Storage::disk('local')->exists($runningPath));
+
     }
 }

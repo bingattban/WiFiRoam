@@ -555,6 +555,10 @@ paths:
       summary: "adminTariffs (GET /api/v1/admin/billing/tariffs)"
       security:
         - bearerAuth: []
+      parameters:
+        - {name: partner_id, in: query, schema: {type: integer}}
+        - {name: network_id, in: query, schema: {type: integer}}
+        - {name: package_id, in: query, schema: {type: integer}}
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -578,8 +582,18 @@ paths:
           application/json:
             schema:
               type: object
+              properties:
+                partner_id: {type: integer, nullable: true}
+                network_id: {type: integer, nullable: true}
+                package_id: {type: integer, nullable: true}
+                pricing_basis: {type: string}
+                rate_per_gb: {type: string}
+                rate_per_hour: {type: string, nullable: true}
+                currency_code: {type: string}
+                effective_from_utc: {type: string, format: date-time}
+                approval_status: {type: string, enum: [DRAFT, APPROVED]}
       responses:
-        '200':
+        '201':
           description: Success envelope (ApiResponse::ok)
           content:
             application/json:
@@ -589,6 +603,63 @@ paths:
           description: Forbidden — RBAC or tenant isolation denied
         '422':
           description: Validation or domain rule violation
+  /api/v1/admin/billing/platform-commission-rules:
+    get:
+      tags: ["Finance, Billing & Settlement"]
+      summary: List versioned platform commission rules (50 per page)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Paginated rules in ApiResponse data.rules
+        '403':
+          description: Finance administrator required
+    post:
+      tags: ["Finance, Billing & Settlement"]
+      summary: Publish a future confirmed-usage platform commission rule
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rate_percent, fixed_amount, currency_code, effective_from_utc, reason]
+              properties:
+                partner_id: {type: integer, nullable: true}
+                network_id: {type: integer, nullable: true}
+                package_id: {type: integer, nullable: true}
+                rate_percent: {type: string}
+                fixed_amount: {type: string}
+                currency_code: {type: string}
+                effective_from_utc: {type: string, format: date-time}
+                reason: {type: string, maxLength: 500}
+      responses:
+        '201':
+          description: Published commission_rule_version_id
+        '403':
+          description: Finance administrator required
+        '422':
+          description: Invalid decimal, scope, date or overlapping version
+  /api/v1/admin/billing/effective-rules:
+    get:
+      tags: ["Finance, Billing & Settlement"]
+      summary: Preview the effective approved tariff and usage commission
+      security:
+        - bearerAuth: []
+      parameters:
+        - {name: partner_id, in: query, required: true, schema: {type: integer}}
+        - {name: network_id, in: query, required: true, schema: {type: integer}}
+        - {name: package_id, in: query, required: true, schema: {type: integer}}
+        - {name: observed_at_utc, in: query, required: true, schema: {type: string, format: date-time}}
+      responses:
+        '200':
+          description: Effective tariff and commission_rule, each nullable
+        '403':
+          description: Finance administrator required
+        '422':
+          description: Invalid scope or ambiguous version
   /api/v1/admin/ledger/accounts:
     get:
       tags:
@@ -901,17 +972,34 @@ paths:
       tags:
         - "HotSpot Login Page Management (LP-01..07)"
       summary: "publishBatch (POST /api/v1/admin/login-pages/publish-batch)"
+      description: Canary-first rollout. Retry with the identical release, ordered distinct target IDs, and idempotency key. All historically verified targets are checked again before being counted as currently verified. Older rollout keys without complete intent require manual review.
       security:
         - bearerAuth: []
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
               type: object
+              required: [release_id, profile_ids, idempotency_key]
+              properties:
+                release_id:
+                  type: integer
+                  minimum: 1
+                profile_ids:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    minimum: 1
+                idempotency_key:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
       responses:
         '200':
-          description: Success envelope (ApiResponse::ok)
+          description: Batch result with per-target statuses; HTTP success does not imply device verification.
           content:
             application/json:
               schema:
@@ -2339,6 +2427,12 @@ paths:
       tags:
         - "Identity & RBAC"
       summary: "storeUser (POST /api/v1/admin/users)"
+      description: >
+        Super Admin only. When approved_application_id is supplied, this is an
+        explicit, reviewed owner provisioning operation, not application approval.
+        Requires active privileged MFA policy and fresh administrator password/TOTP.
+        The approved contact, a unique new owner and an existing active partner
+        are linked atomically; retries do not rotate credentials.
       security:
         - bearerAuth: []
       requestBody:
@@ -2347,10 +2441,41 @@ paths:
           application/json:
             schema:
               type: object
-              required: [name, email, password, role_slug]
+              required: [email, password, role_slug]
+              oneOf:
+                - required: [name]
+                  not:
+                    required: [approved_application_id]
+                - required: [approved_application_id, partner_id, username, ownership_confirmed, handoff_reference, current_password, totp_code]
+                  properties:
+                    role_slug:
+                      enum: [partner_owner]
               properties:
+                approved_application_id:
+                  type: integer
+                  minimum: 1
+                  description: Optional explicit link to a confirmed and previously approved application.
+                ownership_confirmed:
+                  type: boolean
+                  description: Required true for approved owner provisioning; external identity and ownership verification.
+                handoff_reference:
+                  type: string
+                  maxLength: 100
+                  description: Required non-secret external review and secure handoff reference; never a password or identity document.
+                current_password:
+                  type: string
+                  format: password
+                  description: Required fresh administrator credential for approved owner provisioning.
+                totp_code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+                  description: Required fresh administrator TOTP for approved owner provisioning.
+                phone:
+                  type: string
+                  maxLength: 32
                 name:
                   type: string
+                  description: For approved owner provisioning, the approved contact name is used instead.
                 username:
                   type: string
                   pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$'
@@ -2369,6 +2494,8 @@ paths:
                   type: string
                   enum: [ACTIVE, SUSPENDED]
       responses:
+        '200':
+          description: Idempotent approved-owner retry; existing IDs returned with already_provisioned true, no credential changed
         '201':
           description: Success envelope (ApiResponse::ok)
           content:
@@ -2378,9 +2505,11 @@ paths:
         '403':
           description: Forbidden — RBAC or tenant isolation denied
         '409':
-          description: Duplicate username or email conflict
+          description: Duplicate identity, unapproved application, inactive partner, MFA policy pending, or already provisioned conflict
         '422':
           description: Validation or domain rule violation
+        '429':
+          description: Too many account creation attempts
   /api/v1/admin/users/{userId}:
     patch:
       tags:
@@ -2936,7 +3065,8 @@ paths:
       tags:
         - "Monitoring, Reports & Operations"
       summary: "showExportJobStatus (GET /api/v1/exports/jobs/{jobUuid})"
-      security: []
+      security:
+        - bearerAuth: []
       parameters:
         - name: jobUuid
           in: path
@@ -2959,30 +3089,78 @@ paths:
       tags:
         - "Monitoring, Reports & Operations"
       summary: "downloadExport (GET /api/v1/exports/jobs/{jobUuid}/download)"
-      security: []
+      security:
+        - bearerAuth: []
       parameters:
         - name: jobUuid
           in: path
           required: true
           schema:
             type: string
+        - name: X-Export-Download-Token
+          in: header
+          required: false
+          description: Preferred signed token; provide exactly one token source
+          schema:
+            type: string
+        - name: token
+          in: query
+          required: false
+          description: Legacy signed token; do not combine with the token header
+          schema:
+            type: string
       responses:
         '200':
-          description: Success envelope (ApiResponse::ok)
+          description: Verified binary export artifact
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: Forbidden — RBAC or tenant isolation denied
+        '404':
+          description: Artifact unavailable
+        '410':
+          description: Export link expired
+        '500':
+          description: Artifact integrity or storage failure
+  /api/v1/exports/jobs/{jobUuid}/download-ticket:
+    post:
+      tags:
+        - "Monitoring, Reports & Operations"
+      summary: "Issue a replacement download ticket to the authorized requester of a completed background export"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: jobUuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Short-lived existing export receipt; previous token invalidated, original expiry unchanged
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessEnvelope'
         '403':
-          description: Forbidden — RBAC or tenant isolation denied
+          description: Forbidden — requester, report capability or tenant scope denied
+        '410':
+          description: Export expiration or retention reached
         '422':
-          description: Validation or domain rule violation
+          description: Export artifact is not ready
+        '429':
+          description: Rate limit exceeded
   /api/v1/exports/reports/{reportType}:
     post:
       tags:
         - "Monitoring, Reports & Operations"
       summary: "exportReport (POST /api/v1/exports/reports/{reportType})"
-      security: []
+      security:
+        - bearerAuth: []
       parameters:
         - name: reportType
           in: path
@@ -2995,8 +3173,19 @@ paths:
           application/json:
             schema:
               type: object
+              properties:
+                currency_code:
+                  type: string
+                  enum: [YER, SAR, USD]
+                  description: Single currency for financial reports. Required when matching data spans currencies.
+                date_from:
+                  type: string
+                  format: date
+                date_to:
+                  type: string
+                  format: date
       responses:
-        '200':
+        '201':
           description: Success envelope (ApiResponse::ok)
           content:
             application/json:
@@ -3005,13 +3194,14 @@ paths:
         '403':
           description: Forbidden — RBAC or tenant isolation denied
         '422':
-          description: Validation or domain rule violation
+          description: Validation or domain rule violation, including mixed currencies or more than 10000 matching rows.
   /api/v1/exports/reports/{reportType}/async:
     post:
       tags:
         - "Monitoring, Reports & Operations"
       summary: "enqueueAsyncReport (POST /api/v1/exports/reports/{reportType}/async)"
-      security: []
+      security:
+        - bearerAuth: []
       parameters:
         - name: reportType
           in: path
@@ -3024,6 +3214,17 @@ paths:
           application/json:
             schema:
               type: object
+              properties:
+                currency_code:
+                  type: string
+                  enum: [YER, SAR, USD]
+                  description: Single currency for financial reports. Required when matching data spans currencies.
+                date_from:
+                  type: string
+                  format: date
+                date_to:
+                  type: string
+                  format: date
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -3031,16 +3232,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiSuccessEnvelope'
+        '202':
+          description: Export queued
         '403':
           description: Forbidden — RBAC or tenant isolation denied
         '422':
-          description: Validation or domain rule violation
+          description: Validation or domain rule violation, including mixed currencies or more than 10000 matching rows.
   /api/v1/exports/statements:
     post:
       tags:
         - "Finance, Billing & Settlement"
       summary: "exportStatements (POST /api/v1/exports/statements)"
-      security: []
+      security:
+        - bearerAuth: []
       requestBody:
         required: false
         content:
@@ -3545,6 +3749,12 @@ paths:
           required: true
           schema:
             type: string
+        - name: currency_code
+          in: query
+          schema:
+            type: string
+            enum: [YER, SAR, USD]
+          description: Single currency for financial reports. Required when matching data spans currencies.
       responses:
         '200':
           description: Success envelope (ApiResponse::ok)
@@ -3770,6 +3980,11 @@ paths:
   /api/v1/admin/partner-applications:
     get:
       summary: "applications (GET /api/v1/admin/partner-applications)"
+      description: >
+        Authorized review list with owner_user_id, owner_partner_id and
+        owner_provisioned_at (null until manually provisioned), plus
+        can_provision_owner from server role and rollout policy. No credential
+        or secure handoff reference is returned.
       security: 
         - bearerAuth: []
       responses:

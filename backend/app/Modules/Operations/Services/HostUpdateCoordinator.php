@@ -185,7 +185,7 @@ final class HostUpdateCoordinator
         if (DB::table('roaming_sessions')->whereIn('state', ['ACTIVE', 'UNCERTAIN'])->exists()) {
             throw new RuntimeException('UNRESOLVED_SESSIONS_REQUIRE_DRAIN');
         }
-        $this->billing->processPendingOutbox();
+        $this->billing->drainPendingOutbox();
         if (DB::table('outbox_events')->where('status', 'PENDING')->exists()) {
             throw new RuntimeException('OUTBOX_NOT_DRAINED');
         }

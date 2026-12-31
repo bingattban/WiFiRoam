@@ -335,7 +335,23 @@ final class PlatformUpdaterService
             $pendingOutboxBefore = DB::table('outbox_events')->where('status', 'PENDING')->count();
             $drainedOutboxCount = 0;
             if ($pendingOutboxBefore > 0 && ! $dryRun) {
-                $drainedOutboxCount = $this->billingService->processPendingOutbox();
+                $drainedOutboxCount = $this->billingService->drainPendingOutbox();
+            }
+            if (! $dryRun && DB::table('outbox_events')->where('status', 'PENDING')->exists()) {
+                return $this->failBeforeLock(
+                    actor: $actor,
+                    fromVersion: $fromVersion,
+                    targetVersion: $targetVersion,
+                    releaseTag: $releaseTag,
+                    status: 'PREFLIGHT_FAILED',
+                    failureCode: 'OUTBOX_NOT_DRAINED',
+                    failureSummary: 'Pending or in-flight durable accounting events remain after bounded drain; update must wait.',
+                    httpStatus: 409,
+                    auditPayload: array_merge($sanitizedInput, ['drained_outbox_count' => $drainedOutboxCount]),
+                    request: $request,
+                    artifactSha256: $artifactSha256,
+                    provenanceIssuer: $provenanceIssuer,
+                );
             }
 
             // 7. Create RUNNING audit record

@@ -223,6 +223,16 @@ onMounted(() => {
             "
             tone="warning"
           />
+          <UiAlert
+            v-if="data.liabilities_and_non_revenue.unconsumed_prepaid_obligations_review_required"
+            tone="warning"
+            :message="
+              t(
+                'رصيد الالتزام سالب؛ يلزم إجراء المطابقة المالية قبل الاعتماد.',
+                'Negative liability balance: reconciliation is required before approval.',
+              )
+            "
+          />
           <MetricTile
             :label="
               t('القيمة الاسمية للكروت المولدة (غير إيرادية)', 'Generated Cards Nominal (Non-Rev)')

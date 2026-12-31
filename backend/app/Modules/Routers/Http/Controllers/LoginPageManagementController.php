@@ -210,7 +210,7 @@ final class LoginPageManagementController extends Controller
         $validated = $request->validate([
             'release_id' => ['required', 'integer', 'min:1'],
             'profile_ids' => ['required', 'array', 'min:1'],
-            'profile_ids.*' => ['integer', 'min:1'],
+            'profile_ids.*' => ['integer', 'min:1', 'distinct'],
             'idempotency_key' => ['required', 'string', 'max:128'],
         ]);
 

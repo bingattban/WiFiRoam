@@ -10,12 +10,15 @@ use App\Modules\Core\Support\SecretRedactor;
 use App\Modules\Routers\Contracts\HotspotDeploymentTransportInterface;
 use App\Modules\Routers\Contracts\HotspotDiscoveryTransportInterface;
 use DomainException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Unified HotSpot Login Page Management Service (OD-20261220-HOTSPOT; LP-01 through LP-07).
@@ -326,6 +329,31 @@ HTML;
             $payload,
             $request,
         ): array {
+            // Reject an in-flight discovery if the router was revoked or was
+            // reassigned while network I/O took place outside the transaction.
+            $currentRouter = DB::table('routers')->where('id', (int) $router->id)->lockForUpdate()->first();
+            if ($currentRouter === null || $currentRouter->status !== 'ACTIVE'
+                || (int) $currentRouter->partner_id !== (int) $router->partner_id
+                || (int) $currentRouter->network_id !== (int) $router->network_id
+                || $currentRouter->nas_identifier !== $router->nas_identifier
+                || $currentRouter->nas_vpn_ip !== $router->nas_vpn_ip
+                || $currentRouter->routeros_generation !== $router->routeros_generation
+                || $currentRouter->updated_at !== $router->updated_at) {
+                throw new DomainException('HOTSPOT_MANAGEMENT_SCOPE_DENIED: Router enrollment changed during discovery.');
+            }
+            if ($validated['transport_mode'] === RouterOsApiHotspotDiscoveryTransport::TRANSPORT_MODE) {
+                $tunnel = DB::table('vpn_tunnels')->where('router_id', (int) $router->id)->sharedLock()->first();
+                if ($tunnel === null || $tunnel->tunnel_subnet_ip !== $router->nas_vpn_ip
+                    || ! in_array($tunnel->status, DeviceAvailabilityService::ADMITTED_TUNNEL_STATES, true)) {
+                    throw new DomainException('HOTSPOT_MANAGEMENT_SCOPE_DENIED: Management tunnel enrollment changed during discovery.');
+                }
+            }
+            $network = DB::table('networks')->where('id', (int) $router->network_id)->sharedLock()->first();
+            $partner = DB::table('partners')->where('id', (int) $router->partner_id)->sharedLock()->first();
+            if ($network === null || $partner === null || (int) $network->partner_id !== (int) $router->partner_id
+                || $network->status !== 'ACTIVE' || $partner->status !== 'ACTIVE') {
+                throw new DomainException('HOTSPOT_MANAGEMENT_SCOPE_DENIED: Network or partner enrollment changed during discovery.');
+            }
             $now = now('UTC');
             $existing = DB::table('router_hotspot_profiles')
                 ->where('router_id', (int) $router->id)
@@ -335,6 +363,7 @@ HTML;
 
             if ($existing) {
                 $profileId = (int) $existing->id;
+                $this->assertNoUnresolvedDeployment($profileId);
             } else {
                 $profileId = DB::table('router_hotspot_profiles')->insertGetId([
                     'partner_id' => (int) $router->partner_id,
@@ -500,6 +529,7 @@ HTML;
         }
 
         $manifest = [];
+        $manifestLogin = null;
         foreach ($files as $file) {
             if (! is_array($file) || ! isset($file['path'], $file['content'], $file['sha256'])) {
                 throw new DomainException('CORRUPT_BASELINE_PAYLOAD: File entry inside decrypted ORIGINAL_BASELINE is malformed.');
@@ -508,11 +538,21 @@ HTML;
             if (! hash_equals($computed, (string) $file['sha256'])) {
                 throw new DomainException("BASELINE_HASH_MISMATCH: Decrypted file '{$file['path']}' failed SHA-256 verification.");
             }
+            if (strtolower((string) $file['path']) === 'login.html') {
+                if ($manifestLogin !== null) {
+                    throw new DomainException('CORRUPT_BASELINE_PAYLOAD: Duplicate login.html entry.');
+                }
+                $manifestLogin = (string) $file['content'];
+            }
             $manifest[] = [
                 'path' => (string) $file['path'],
                 'sha256' => $computed,
                 'size_bytes' => strlen((string) $file['content']),
             ];
+        }
+
+        if ($manifestLogin === null || $manifestLogin !== $loginHtml) {
+            throw new DomainException('BASELINE_HASH_MISMATCH: Baseline login_html is inconsistent with its file entry.');
         }
 
         $recomputedManifestSha = hash('sha256', json_encode($manifest, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
@@ -555,6 +595,8 @@ HTML;
             if (! $profile) {
                 throw new DomainException("HotSpot profile #{$profileId} not found.");
             }
+
+            $this->assertNoUnresolvedDeployment($profileId);
 
             $quarantinedSnapshotId = $profile->original_baseline_snapshot_id !== null
                 ? (int) $profile->original_baseline_snapshot_id
@@ -619,6 +661,11 @@ HTML;
                 'n.name as network_name',
                 'dr.release_tag as desired_release_tag',
                 'orl.release_tag as observed_release_tag',
+            )
+            ->selectSub(
+                $this->unresolvedDeployments()->select('status')
+                    ->whereColumn('router_hotspot_profile_id', 'p.id')->orderByDesc('id')->limit(1),
+                'unresolved_deployment_status',
             )
             ->orderBy('p.id');
 
@@ -719,17 +766,63 @@ HTML;
         }
 
         $idempotencyKey = trim((string) ($payload['idempotency_key'] ?? 'lp:'.$profileId.':'.$op.':'.Str::uuid()));
-        if ($idempotencyKey === '') {
-            throw new DomainException('Operation idempotency_key cannot be empty.');
+        if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
+            throw new DomainException('Operation idempotency_key must contain 1–128 bytes.');
+        }
+
+        if ($this->deploymentTransport !== null && ! app()->runningUnitTests() && DB::connection()->transactionLevel() > 0) {
+            throw new DomainException('HOTSPOT_TRANSACTION_CONFLICT: Live device operations require an independent committed journal.');
+        }
+
+        // Read the current device outside a database transaction. The preparation
+        // transaction rechecks scope, baseline and profile version; activation
+        // independently compares the live hashes immediately before writing.
+        $existing = DB::table('login_page_deployment_jobs')->useWritePdo()->where('idempotency_key', $idempotencyKey)->first();
+        if ($existing !== null) {
+            $this->assertReplayScope($existing, $profileId, $op, $payload);
+
+            return ['idempotent_replay' => true, 'job' => $existing, 'profile' => DB::table('router_hotspot_profiles')->where('id', $profileId)->first()];
+        }
+        if (array_key_exists('observed_live_html', $payload) && $payload['observed_live_html'] !== null) {
+            throw new DomainException('UNTRUSTED_LIVE_HTML: Caller-supplied live HTML cannot authorize a router modification.');
+        }
+
+        if ($op === 'VERIFY') {
+            $pending = $this->unresolvedDeployments($profileId)->orderByDesc('id')->first();
+            if ($pending !== null && in_array((string) $pending->status, ['RECOVERY_REQUIRED', 'AWAITING_VERIFICATION', 'FAILED'], true)) {
+                return $this->verifyPendingDeployment($actor, $profileId, $pending, $request);
+            }
+        }
+
+        $preflight = null;
+        $preflightProfile = null;
+        $preflightRouter = null;
+        if ($this->deploymentTransport !== null && $op !== 'VERIFY') {
+            $preflightProfile = DB::table('router_hotspot_profiles')->useWritePdo()->where('id', $profileId)->first();
+            if ($preflightProfile !== null && (bool) $preflightProfile->consent_recorded
+                && $preflightProfile->compatibility_status === 'QUALIFIED'
+                && $preflightProfile->server_discovery_verified_at_utc !== null
+                && $preflightProfile->original_baseline_snapshot_id !== null
+                && ! $this->hasUnresolvedDeployment($profileId)) {
+                $preflightRouter = DB::table('routers')->useWritePdo()->where('id', $preflightProfile->router_id)->first();
+                if ($preflightRouter !== null && strtoupper((string) $preflightRouter->status) === 'ACTIVE') {
+                    try {
+                        $preflight = $this->deploymentTransport->readBackVerify($preflightRouter, $preflightProfile, ['login.html', 'wifi-roam-login.html']);
+                    } catch (Throwable) {
+                        throw new DomainException('PREFLIGHT_READBACK_UNAVAILABLE: Independent pre-operation read-back failed.');
+                    }
+                }
+            }
         }
 
         try {
-            return DB::transaction(function () use ($actor, $profileId, $op, $payload, $idempotencyKey, $request): array {
+            $prepared = DB::transaction(function () use ($actor, $profileId, $op, $payload, $idempotencyKey, $preflight, $preflightProfile, $preflightRouter): array {
                 $existingJob = DB::table('login_page_deployment_jobs')
                     ->where('idempotency_key', $idempotencyKey)
-                    ->lockForUpdate()
                     ->first();
                 if ($existingJob) {
+                    $this->assertReplayScope($existingJob, $profileId, $op, $payload);
+
                     return [
                         'idempotent_replay' => true,
                         'job' => $existingJob,
@@ -741,6 +834,15 @@ HTML;
                 if (! $profile) {
                     throw new DomainException("HotSpot profile #{$profileId} not found.");
                 }
+
+                $existingJob = DB::table('login_page_deployment_jobs')->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
+                if ($existingJob !== null) {
+                    $this->assertReplayScope($existingJob, $profileId, $op, $payload);
+
+                    return ['idempotent_replay' => true, 'job' => $existingJob, 'profile' => $profile];
+                }
+
+                $this->assertNoUnresolvedDeployment($profileId);
 
                 $router = DB::table('routers')->where('id', (int) $profile->router_id)->first();
                 if (! $router || strtoupper((string) ($router->status ?? '')) !== 'ACTIVE') {
@@ -777,23 +879,78 @@ HTML;
                     throw new DomainException('MISSING_ORIGINAL_BASELINE_BACKUP: Cannot mutate router page without verified encrypted original baseline snapshot.');
                 }
 
-                $originalHtml = $this->readSnapshotHtml((int) $profile->original_baseline_snapshot_id);
-                if ($originalHtml === null) {
-                    throw new DomainException('CORRUPT_OR_MISSING_ORIGINAL_BACKUP: Original baseline snapshot failed integrity check.');
+                $baseline = $this->verifyBaselineSnapshot((int) $profile->original_baseline_snapshot_id)['payload'];
+                if (($baseline['snapshot_kind'] ?? null) !== 'ORIGINAL_BASELINE'
+                    || (int) ($baseline['router_id'] ?? 0) !== (int) $profile->router_id
+                    || (int) ($baseline['partner_id'] ?? 0) !== (int) $profile->partner_id
+                    || (int) ($baseline['network_id'] ?? 0) !== (int) $profile->network_id
+                    || ($baseline['profile_name'] ?? null) !== (string) $profile->profile_name
+                    || ($baseline['storage_path'] ?? null) !== (string) $profile->persistent_storage_path) {
+                    throw new DomainException('CORRUPT_OR_MISSING_ORIGINAL_BACKUP: Snapshot identity or storage scope does not match this profile.');
+                }
+                $originalHtml = (string) $baseline['login_html'];
+                $originalUnifiedPage = null;
+                foreach ($baseline['files'] as $file) {
+                    if (strtolower((string) $file['path']) === 'wifi-roam-login.html') {
+                        $originalUnifiedPage = (string) $file['content'];
+                    }
                 }
 
-                // External drift detection (LP-03, LP-05)
-                $observedLiveHtml = isset($payload['observed_live_html']) ? (string) $payload['observed_live_html'] : null;
-                $allowDriftOverride = (bool) ($payload['approve_drift_override'] ?? false);
-                if ($observedLiveHtml !== null && $this->patchEngine->detectExternalDrift($observedLiveHtml, $profile->observed_content_hash)) {
-                    DB::table('router_hotspot_profiles')->where('id', $profileId)->update([
-                        'external_drift_detected' => true,
-                        'deployment_status' => 'EXTERNAL_DRIFT',
-                        'updated_at' => now('UTC'),
-                    ]);
+                // Live mutation must use independently retrieved file bytes, never caller-supplied HTML.
+                if (isset($payload['observed_live_html'])) {
+                    throw new DomainException('UNTRUSTED_LIVE_HTML: Caller-supplied live HTML cannot authorize a router modification.');
+                }
+                $observedLiveHtml = null;
+                $preOpFiles = [];
+                $preOpMissingPaths = [];
+                $preOpHashes = [];
+                if ($this->deploymentTransport !== null && $op !== 'VERIFY') {
+                    if (DB::table('router_hotspot_profiles')->where('router_id', $profile->router_id)
+                        ->where('id', '!=', $profileId)->where('persistent_storage_path', $profile->persistent_storage_path)->exists()) {
+                        throw new DomainException('SHARED_HOTSPOT_STORAGE: Another known profile uses the same storage path; a scoped mutation is unsafe.');
+                    }
+                    if ($preflightProfile === null || $preflightRouter === null
+                        || $this->profileReadVersion($preflightProfile) !== $this->profileReadVersion($profile)
+                        || (int) $preflightRouter->id !== (int) $router->id
+                        || (string) $preflightRouter->nas_identifier !== (string) $router->nas_identifier
+                        || (string) $preflightRouter->routeros_generation !== (string) $router->routeros_generation) {
+                        throw new DomainException('STALE_JOB_CONFLICT: Profile or router changed while pre-operation read-back was being prepared.');
+                    }
+                    if ($preflight === null || ! $this->transportConfirmed($preflight, 'reachable')) {
+                        throw new DomainException('PREFLIGHT_READBACK_UNAVAILABLE: Independent pre-operation read-back is required before staging.');
+                    }
+                    $loginFile = $this->preflightFileEvidence($preflight, 'login.html');
+                    if ($loginFile === null) {
+                        throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: login.html content is required.');
+                    }
+                    $observedLiveHtml = $loginFile['content'];
+                    $preOpFiles[] = $loginFile;
+                    $preOpHashes['login.html'] = $loginFile['sha256'];
 
-                    if (! $allowDriftOverride && $op !== 'VERIFY') {
+                    $unifiedFile = $this->preflightFileEvidence($preflight, 'wifi-roam-login.html');
+                    if ($unifiedFile === null) {
+                        if (! $this->readBackConfirmsMissing($preflight, 'wifi-roam-login.html')) {
+                            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: Missing file state was not independently established.');
+                        }
+                        if ($profile->observed_release_id !== null && $op !== 'RESTORE_ORIGINAL') {
+                            throw new DomainException('EXTERNAL_DRIFT_DETECTED: Previously managed unified page is missing; repair or requalify before staging.');
+                        }
+
+                        $preOpMissingPaths[] = 'wifi-roam-login.html';
+                    } else {
+                        $preOpFiles[] = $unifiedFile;
+                        $preOpHashes['wifi-roam-login.html'] = $unifiedFile['sha256'];
+                    }
+                    if ($this->patchEngine->detectExternalDrift($observedLiveHtml, $profile->observed_content_hash ?? hash('sha256', $originalHtml))
+                        && ! (bool) ($payload['approve_drift_override'] ?? false)) {
                         throw new DomainException('EXTERNAL_DRIFT_DETECTED: Router HotSpot file hash differs from last verified observation. Review diff and provide explicit drift approval before modifying.');
+                    }
+                    if ($profile->observed_release_id !== null && isset($preOpHashes['wifi-roam-login.html'])) {
+                        $observedRelease = DB::table('login_page_releases')->where('id', $profile->observed_release_id)->first();
+                        if (! $observedRelease || (! hash_equals(hash('sha256', (string) $observedRelease->rendered_unified_page_html), $preOpHashes['wifi-roam-login.html'])
+                            && ! (bool) ($payload['approve_drift_override'] ?? false))) {
+                            throw new DomainException('EXTERNAL_DRIFT_DETECTED: Managed unified page differs from the verified release.');
+                        }
                     }
                 }
 
@@ -842,19 +999,37 @@ HTML;
                 // Capture distinct PRE_OPERATION encrypted snapshot before any mutating operation (LP-03)
                 $currentBaseHtml = $observedLiveHtml ?? $originalHtml;
                 $preOpSnapshotId = $profile->pre_operation_snapshot_id;
-                if ($op !== 'VERIFY') {
+                if ($op !== 'VERIFY' && $this->deploymentTransport !== null) {
                     $preOpSnapshotId = $this->captureEncryptedPreOpSnapshot(
                         profile: $profile,
                         loginHtml: $currentBaseHtml,
+                        files: $preOpFiles,
+                        missingPaths: $preOpMissingPaths,
                         actorUserId: $actor->id,
                     );
                 }
 
                 // Compose exact target files according to LP-05 operation semantics
                 $unifiedPageHtml = null;
+                $removeTargetPaths = [];
                 if ($op === 'RESTORE_ORIGINAL') {
                     $resultingHtml = $originalHtml;
                     $targetReleaseId = null;
+                    if ($this->deploymentTransport !== null) {
+                        $currentUnifiedHash = $preOpHashes['wifi-roam-login.html'] ?? null;
+                        $baselineUnifiedHash = $originalUnifiedPage === null ? null : hash('sha256', $originalUnifiedPage);
+                        if ($currentUnifiedHash !== $baselineUnifiedHash) {
+                            // Only restore/remove an asset demonstrably managed by this profile.
+                            if ($currentUnifiedHash !== null && ! $this->hasVerifiedManagedPageHash($profileId, $currentUnifiedHash)) {
+                                throw new DomainException('UNSAFE_ORIGINAL_RESTORE: Cannot establish ownership of changed unified-page asset.');
+                            }
+                            if ($originalUnifiedPage === null) {
+                                $removeTargetPaths[] = 'wifi-roam-login.html';
+                            } else {
+                                $unifiedPageHtml = $originalUnifiedPage;
+                            }
+                        }
+                    }
                 } elseif ($op === 'REMOVE') {
                     $resultingHtml = $this->patchEngine->removeManagedButton($currentBaseHtml);
                     $targetReleaseId = null;
@@ -870,8 +1045,13 @@ HTML;
                     /** @var array<string, string> $strings */
                     $strings = $design ? (json_decode((string) $design->strings_json, true) ?: SafeHotspotPatchEngine::DEFAULT_STRINGS) : SafeHotspotPatchEngine::DEFAULT_STRINGS;
                     $snippet = $this->patchEngine->renderManagedButtonSnippet($tokens, $strings, (string) $release->release_tag, $buttonVisible);
-                    $resultingHtml = $this->patchEngine->applyManagedButtonPatch($originalHtml, $snippet, $anchor);
+                    $resultingHtml = $this->patchEngine->applyManagedButtonPatch($currentBaseHtml, $snippet, $anchor);
                     $unifiedPageHtml = (string) $release->rendered_unified_page_html;
+                    if ($this->deploymentTransport !== null && $profile->observed_release_id === null
+                        && isset($preOpHashes['wifi-roam-login.html'])
+                        && ! $this->hasVerifiedManagedPageHash($profileId, $preOpHashes['wifi-roam-login.html'])) {
+                        throw new DomainException('MANAGED_PATH_COLLISION: The unified-page filename is already in use by an unowned asset.');
+                    }
                 }
 
                 $diffPreview = $this->patchEngine->computeUnifiedDiff($currentBaseHtml, $resultingHtml);
@@ -892,24 +1072,105 @@ HTML;
                     ];
                 }
 
-                $restorePreOpFiles = [
-                    [
-                        'relative_path' => 'login.html',
-                        'content' => $currentBaseHtml,
-                        'sha256' => hash('sha256', $currentBaseHtml),
-                    ],
-                ];
+                $affectedPaths = array_merge(array_column($targetFiles, 'relative_path'), $removeTargetPaths);
+                $restorePreOpFiles = [];
+                foreach ($preOpFiles as $file) {
+                    if (in_array($file['relative_path'], $affectedPaths, true)) {
+                        $restorePreOpFiles[] = $file;
+                    }
+                }
+                $rollbackRemovePaths = array_values(array_intersect($preOpMissingPaths, $affectedPaths));
 
-                // Execute staged transfer -> activation -> independent read-back verification (LP-04, LP-05)
-                $verifiedByReadBack = false;
-                $transportMode = 'NO_LIVE_TRANSPORT_BOUND';
-                $stageRef = null;
-                $readBackObservedHashes = [];
-                $rollbackAttempted = false;
-                $rollbackSucceeded = null;
-                $externalDrift = false;
-                $failureReason = null;
+                $jobUuid = (string) Str::uuid();
+                $jobId = DB::table('login_page_deployment_jobs')->insertGetId([
+                    'job_uuid' => $jobUuid,
+                    'idempotency_key' => $idempotencyKey,
+                    'batch_uuid' => isset($payload['batch_uuid']) ? (string) $payload['batch_uuid'] : null,
+                    'router_hotspot_profile_id' => $profileId,
+                    'operation_type' => $op,
+                    'target_release_id' => $targetReleaseId,
+                    'previous_release_id' => $previousReleaseId,
+                    'placement_anchor' => $anchor,
+                    'status' => 'IN_PROGRESS',
+                    'diff_preview' => $diffPreview,
+                    'target_manifest_json' => json_encode([
+                        'request_sha256' => $this->operationRequestHash($op, $payload),
+                        'batch_intent_sha256' => $payload['batch_intent_sha256'] ?? null,
+                        'router_id' => (int) $profile->router_id,
+                        'profile_name' => (string) $profile->profile_name,
+                        'persistent_storage_path' => (string) $profile->persistent_storage_path,
+                        'local_auth_mode' => (string) $profile->local_auth_mode,
+                        'resulting_sha256' => $resultingHash,
+                        'button_visible' => $buttonVisible,
+                        'target_files' => array_map(
+                            static fn (array $f): array => ['relative_path' => $f['relative_path'], 'sha256' => $f['sha256']],
+                            $targetFiles
+                        ),
+                        'remove_target_paths' => $removeTargetPaths,
+                        'original_baseline_snapshot_id' => (int) $profile->original_baseline_snapshot_id,
+                        'pre_operation_snapshot_id' => $preOpSnapshotId,
+                        'pre_operation_hashes' => $preOpHashes,
+                        'pre_operation_missing_paths' => $preOpMissingPaths,
+                        'local_auth_untouched' => true,
+                        'radius_accounting_untouched' => true,
+                        'app_updater_decoupled' => true,
+                    ], JSON_THROW_ON_ERROR),
+                    'observed_outcome_json' => json_encode(['verified_by_independent_readback' => false, 'phase' => 'PREPARED'], JSON_THROW_ON_ERROR),
+                    'failure_reason' => null,
+                    'actor_user_id' => $actor->id,
+                    'approved_by_user_id' => $actor->id,
+                    'started_at_utc' => $now,
+                    'completed_at_utc' => null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
 
+                // The encrypted rollback snapshot and target manifest must commit before a
+                // router is allowed to change. A crash leaves an explicit recovery fence.
+                DB::table('router_hotspot_profiles')->where('id', $profileId)->update([
+                    'pre_operation_snapshot_id' => $preOpSnapshotId,
+                    'deployment_status' => 'IN_PROGRESS',
+                    'updated_at' => $now,
+                ]);
+
+                return ['idempotent_replay' => false, 'execution' => compact('jobId', 'jobUuid', 'router', 'profile', 'preOpSnapshotId', 'targetReleaseId', 'previousReleaseId', 'anchor', 'buttonVisible', 'resultingHash', 'targetFiles', 'removeTargetPaths', 'affectedPaths', 'restorePreOpFiles', 'rollbackRemovePaths', 'preOpHashes', 'preOpMissingPaths')];
+            });
+
+            if ($prepared['idempotent_replay']) {
+                return $prepared;
+            }
+
+            [
+                'jobId' => $jobId,
+                'jobUuid' => $jobUuid,
+                'router' => $router,
+                'profile' => $profile,
+                'preOpSnapshotId' => $preOpSnapshotId,
+                'targetReleaseId' => $targetReleaseId,
+                'previousReleaseId' => $previousReleaseId,
+                'anchor' => $anchor,
+                'buttonVisible' => $buttonVisible,
+                'resultingHash' => $resultingHash,
+                'targetFiles' => $targetFiles,
+                'removeTargetPaths' => $removeTargetPaths,
+                'affectedPaths' => $affectedPaths,
+                'restorePreOpFiles' => $restorePreOpFiles,
+                'rollbackRemovePaths' => $rollbackRemovePaths,
+                'preOpHashes' => $preOpHashes,
+                'preOpMissingPaths' => $preOpMissingPaths,
+            ] = $prepared['execution'];
+
+            // Execute staged transfer -> activation -> independent read-back verification (LP-04, LP-05)
+            $verifiedByReadBack = false;
+            $transportMode = 'NO_LIVE_TRANSPORT_BOUND';
+            $stageRef = null;
+            $readBackObservedHashes = [];
+            $rollbackAttempted = false;
+            $rollbackSucceeded = null;
+            $externalDrift = false;
+            $failureReason = null;
+
+            try {
                 if ($this->deploymentTransport === null) {
                     // Desired state recorded; observed state is NEVER promoted without real read-back verification
                     $jobStatus = 'AWAITING_VERIFICATION';
@@ -965,25 +1226,36 @@ HTML;
                     $transportMode = $this->transportText($stage, 'transport_mode') ?? 'UNKNOWN';
                     $stageRef = $this->transportText($stage, 'stage_ref');
 
-                    if (! $this->transportConfirmed($stage, 'staged') || $stageRef === null) {
+                    $stageIntegrity = $this->stageMatchesTargetFiles($stage, $targetFiles);
+
+                    if (! $this->transportConfirmed($stage, 'staged') || $stageRef === null || ! $stageIntegrity) {
                         $jobStatus = 'FAILED';
                         $deploymentStatus = 'FAILED';
                         $observedReleaseId = $previousReleaseId;
                         $observedHash = $profile->observed_content_hash;
-                        $failureReason = 'STAGING_TRANSFER_INTERRUPTED: '.($this->transportText($stage, 'error') ?? 'Unable to stage HotSpot files.');
+                        $failureReason = $this->transportConfirmed($stage, 'staged') && $stageRef !== null && ! $stageIntegrity
+                            ? 'STAGING_INTEGRITY_FAILURE: Staged file hashes are missing or mismatch.'
+                            : 'STAGING_TRANSFER_INTERRUPTED: '.($this->transportText($stage, 'error') ?? 'Unable to stage HotSpot files.');
                     } else {
-                        $activate = $this->deploymentTransport->activateStagedAssets($router, $profile, $stageRef, $targetFiles);
+                        $activate = $this->deploymentTransport->activateStagedAssets($router, $profile, $stageRef, $targetFiles, $removeTargetPaths, $preOpHashes, $preOpMissingPaths);
                         if (! $this->transportConfirmed($activate, 'activated')) {
-                            $rollbackAttempted = true;
-                            $rb = $this->deploymentTransport->rollbackStagedOrRestore($router, $profile, $restorePreOpFiles);
-                            $rollbackSucceeded = $this->transportConfirmed($rb, 'restored');
+                            if ($this->transportConfirmed($activate, 'precondition_failed')) {
+                                // No live write was authorized. Never overwrite a concurrent external edit with rollback.
+                                $externalDrift = true;
+                                $deploymentStatus = 'EXTERNAL_DRIFT';
+                            } else {
+                                $rollbackAttempted = true;
+                                $rollbackSucceeded = $this->restoreAndVerify($router, $profile, $restorePreOpFiles, $rollbackRemovePaths);
+                                $deploymentStatus = $rollbackSucceeded ? 'FAILED' : 'ROLLBACK_PENDING';
+                            }
                             $jobStatus = 'FAILED';
-                            $deploymentStatus = $rollbackSucceeded ? 'FAILED' : 'ROLLBACK_PENDING';
                             $observedReleaseId = $previousReleaseId;
                             $observedHash = $profile->observed_content_hash;
-                            $failureReason = 'ACTIVATION_FAILED: '.($this->transportText($activate, 'error') ?? 'Activation failed; last verified state preserved.');
+                            $failureReason = $externalDrift
+                                ? 'ACTIVATION_PRECONDITION_FAILED: Device changed; no mutation or rollback authorized.'
+                                : 'ACTIVATION_FAILED: '.($this->transportText($activate, 'error') ?? 'Activation failed; inspect independently verified rollback result.');
                         } else {
-                            $expectedPaths = array_map(static fn (array $f): string => $f['relative_path'], $targetFiles);
+                            $expectedPaths = $affectedPaths;
                             $readBack = $this->deploymentTransport->readBackVerify($router, $profile, $expectedPaths);
 
                             if (! $this->transportConfirmed($readBack, 'reachable')) {
@@ -1005,15 +1277,17 @@ HTML;
                                     }
                                 }
 
+                                foreach ($removeTargetPaths as $path) {
+                                    $allMatched = $allMatched && $this->readBackConfirmsMissing($readBack, $path);
+                                }
                                 if (! $allMatched) {
                                     $rollbackAttempted = true;
-                                    $rb = $this->deploymentTransport->rollbackStagedOrRestore($router, $profile, $restorePreOpFiles);
-                                    $rollbackSucceeded = $this->transportConfirmed($rb, 'restored');
+                                    $rollbackSucceeded = $this->restoreAndVerify($router, $profile, $restorePreOpFiles, $rollbackRemovePaths);
                                     $jobStatus = 'FAILED';
-                                    $deploymentStatus = 'ROLLBACK_PENDING';
+                                    $deploymentStatus = $rollbackSucceeded ? 'FAILED' : 'ROLLBACK_PENDING';
                                     $observedReleaseId = $previousReleaseId;
                                     $observedHash = $profile->observed_content_hash;
-                                    $failureReason = 'READBACK_HASH_MISMATCH: Independent read-back hash did not match staged target; rollback triggered and last verified state preserved.';
+                                    $failureReason = 'READBACK_HASH_MISMATCH: Independent read-back did not match target; inspect independently verified rollback result.';
                                 } else {
                                     $verifiedByReadBack = true;
                                     if ($op === 'RESTORE_ORIGINAL' || $op === 'REMOVE') {
@@ -1032,34 +1306,36 @@ HTML;
                         }
                     }
                 }
-
-                $jobUuid = (string) Str::uuid();
-                $jobId = DB::table('login_page_deployment_jobs')->insertGetId([
+            } catch (Throwable $e) {
+                // A transport exception cannot establish whether an activation happened.
+                // Do not replay writes or promote observed state from an ambiguous outcome.
+                Log::warning('HotSpot operation ended without independent outcome evidence.', [
                     'job_uuid' => $jobUuid,
-                    'idempotency_key' => $idempotencyKey,
-                    'batch_uuid' => isset($payload['batch_uuid']) ? (string) $payload['batch_uuid'] : null,
-                    'router_hotspot_profile_id' => $profileId,
-                    'operation_type' => $op,
-                    'target_release_id' => $targetReleaseId,
-                    'previous_release_id' => $previousReleaseId,
-                    'placement_anchor' => $anchor,
+                    'exception_type' => $e::class,
+                ]);
+                $verifiedByReadBack = false;
+                $jobStatus = $op === 'VERIFY' ? 'AWAITING_VERIFICATION' : 'RECOVERY_REQUIRED';
+                $deploymentStatus = $op === 'VERIFY' ? 'AWAITING_VERIFICATION' : 'ROLLBACK_PENDING';
+                $observedReleaseId = $previousReleaseId;
+                $observedHash = $profile->observed_content_hash;
+                $failureReason = 'TRANSPORT_OUTCOME_UNKNOWN: Inspect the durable journal and independently reconcile device files; automatic mutation is blocked.';
+            }
+
+            return DB::transaction(function () use (
+                $actor, $profileId, $op, $request, $jobUuid, $jobId, $profile, $preOpSnapshotId,
+                $targetReleaseId, $observedReleaseId, $observedHash, $verifiedByReadBack, $anchor,
+                $buttonVisible, $deploymentStatus, $externalDrift, $failureReason, $jobStatus,
+                $transportMode, $stageRef, $readBackObservedHashes, $rollbackAttempted, $rollbackSucceeded,
+                $resultingHash,
+            ): array {
+                $locked = DB::table('router_hotspot_profiles')->where('id', $profileId)->lockForUpdate()->first();
+                $job = DB::table('login_page_deployment_jobs')->where('id', $jobId)->lockForUpdate()->first();
+                if ($locked === null || $job === null || (string) $job->status !== 'IN_PROGRESS') {
+                    throw new DomainException('STALE_JOB_CONFLICT: The prepared deployment is no longer the active journal.');
+                }
+                $now = now('UTC');
+                DB::table('login_page_deployment_jobs')->where('id', $jobId)->update([
                     'status' => $jobStatus,
-                    'diff_preview' => $diffPreview,
-                    'target_manifest_json' => json_encode([
-                        'router_id' => (int) $profile->router_id,
-                        'profile_name' => (string) $profile->profile_name,
-                        'persistent_storage_path' => (string) $profile->persistent_storage_path,
-                        'local_auth_mode' => (string) $profile->local_auth_mode,
-                        'resulting_sha256' => $resultingHash,
-                        'button_visible' => $buttonVisible,
-                        'target_files' => array_map(
-                            static fn (array $f): array => ['relative_path' => $f['relative_path'], 'sha256' => $f['sha256']],
-                            $targetFiles
-                        ),
-                        'local_auth_untouched' => true,
-                        'radius_accounting_untouched' => true,
-                        'app_updater_decoupled' => true,
-                    ], JSON_THROW_ON_ERROR),
                     'observed_outcome_json' => json_encode([
                         'verified_by_independent_readback' => $verifiedByReadBack,
                         'transport_mode' => $transportMode,
@@ -1071,11 +1347,7 @@ HTML;
                         'rollback_succeeded' => $rollbackSucceeded,
                     ], JSON_THROW_ON_ERROR),
                     'failure_reason' => SecretRedactor::redactText($failureReason),
-                    'actor_user_id' => $actor->id,
-                    'approved_by_user_id' => $actor->id,
-                    'started_at_utc' => $now,
                     'completed_at_utc' => $now,
-                    'created_at' => $now,
                     'updated_at' => $now,
                 ]);
 
@@ -1085,7 +1357,7 @@ HTML;
                     'observed_release_id' => $observedReleaseId,
                     'observed_content_hash' => $observedHash,
                     'observed_installed_path' => $verifiedByReadBack
-                        ? (($op === 'RESTORE_ORIGINAL' || $op === 'REMOVE') ? null : ((string) $profile->persistent_storage_path.'/wifi-roam-login.html'))
+                        ? (($observedReleaseId === null) ? null : ((string) $profile->persistent_storage_path.'/wifi-roam-login.html'))
                         : $profile->observed_installed_path,
                     'placement_anchor' => $anchor,
                     'button_visible' => $buttonVisible,
@@ -1127,6 +1399,8 @@ HTML;
             if ($this->isDuplicateKeyException($e)) {
                 $existingJob = DB::table('login_page_deployment_jobs')->where('idempotency_key', $idempotencyKey)->first();
                 if ($existingJob) {
+                    $this->assertReplayScope($existingJob, $profileId, $op, $payload);
+
                     return [
                         'idempotent_replay' => true,
                         'job' => $existingJob,
@@ -1140,7 +1414,7 @@ HTML;
 
     /**
      * Scoped canary-first batch publish to one network or all compatible authorized networks (LP-01, LP-04).
-     * Halts remaining targets immediately if the canary target fails or is blocked; never trusts caller verification booleans.
+     * Halts remaining targets until the canary is independently verified; never trusts caller verification booleans.
      *
      * @param  list<int>  $profileIds
      * @return array<string, mixed>
@@ -1153,6 +1427,12 @@ HTML;
         ?Request $request = null,
     ): array {
         $batchUuid = (string) Str::uuid();
+        // The first target uses a batch-wide key independent of its profile ID.
+        // All retries must carry the same release and ordered target list.
+        // SHA-256 keeps derived keys inside the 128-byte database boundary.
+        $keyPrefix = 'lp:batch:'.hash('sha256', $idempotencyKey);
+        $intentHash = hash('sha256', json_encode([$releaseId, $profileIds], JSON_THROW_ON_ERROR));
+        $legacyPrefix = strtr($idempotencyKey, ['!' => '!!', '%' => '!%', '_' => '!_']).':target:%';
         $results = [];
         $succeeded = 0;
         $awaitingVerification = 0;
@@ -1166,27 +1446,51 @@ HTML;
                 $results[] = [
                     'profile_id' => $profileId,
                     'canary' => false,
-                    'status' => 'HALTED_CANARY_FAILED',
+                    'status' => $canaryStatus === 'AWAITING_VERIFICATION' ? 'HALTED_CANARY_PENDING' : 'HALTED_CANARY_FAILED',
                     'job_uuid' => null,
-                    'error' => 'Rollout halted because canary target failed or was blocked.',
+                    'error' => 'Rollout halted until the canary is independently verified.',
                 ];
 
                 continue;
             }
 
             try {
+                if ($idx === 0 && DB::table('login_page_deployment_jobs')->useWritePdo()
+                    ->whereRaw("idempotency_key LIKE ? ESCAPE '!'", [$legacyPrefix])->exists()) {
+                    // Older batches did not persist the complete ordered intent.
+                    // Never replay them as new physical operations implicitly.
+                    throw new DomainException('LEGACY_BATCH_REVIEW_REQUIRED: Review existing deployment history before starting a new rollout.');
+                }
                 $res = $this->executeOperation(
                     actor: $actor,
                     profileId: $profileId,
                     operationType: 'ADD',
                     payload: [
                         'release_id' => $releaseId,
-                        'idempotency_key' => $idempotencyKey.':target:'.$profileId,
+                        'idempotency_key' => $keyPrefix.($idx === 0 ? ':canary' : ':target:'.$profileId),
                         'batch_uuid' => $batchUuid,
+                        'batch_intent_sha256' => $intentHash,
                     ],
                     request: $request,
                 );
                 $status = (string) ($res['job']->status ?? 'UNKNOWN');
+                $targetError = $res['job']->failure_reason ?? null;
+                if ($idx === 0) {
+                    // A retry resumes the original rollout rather than reporting
+                    // a fresh UUID unrelated to the already committed canary.
+                    $persistedBatchUuid = $res['job']->batch_uuid ?? null;
+                    if (is_string($persistedBatchUuid) && $persistedBatchUuid !== '') {
+                        $batchUuid = $persistedBatchUuid;
+                    }
+                }
+                // Historical job success must never be returned as current
+                // COMPLETE_VERIFIED without fresh evidence for every replay.
+                if (($res['idempotent_replay'] ?? false) === true && $status === 'INSTALLED_AND_VERIFIED'
+                    && (($res['job']->batch_uuid ?? null) !== $batchUuid
+                        || ! $this->batchTargetReplayStillVerified($profileId, $releaseId, $res['job']))) {
+                    $status = 'AWAITING_VERIFICATION';
+                    $targetError = 'BATCH_TARGET_REVERIFICATION_REQUIRED: Current files or scope do not match the previously verified rollout.';
+                }
                 if ($idx === 0) {
                     $canaryStatus = $status;
                 }
@@ -1194,6 +1498,9 @@ HTML;
                     $succeeded++;
                 } elseif ($status === 'AWAITING_VERIFICATION') {
                     $awaitingVerification++;
+                    if ($idx === 0 && count($profileIds) > 1) {
+                        $canaryHalted = true;
+                    }
                 } else {
                     $skippedOrFailed++;
                     if ($idx === 0) {
@@ -1205,7 +1512,7 @@ HTML;
                     'canary' => $idx === 0,
                     'status' => $status,
                     'job_uuid' => $res['job']->job_uuid ?? null,
-                    'error' => $res['job']->failure_reason ?? null,
+                    'error' => $targetError,
                 ];
             } catch (DomainException $e) {
                 $skippedOrFailed++;
@@ -1224,6 +1531,7 @@ HTML;
         }
 
         $overallStatus = match (true) {
+            $canaryHalted && $canaryStatus === 'AWAITING_VERIFICATION' => 'AWAITING_DEVICE_VERIFICATION',
             $canaryHalted => 'HALTED_CANARY_FAILED',
             $skippedOrFailed === 0 && $awaitingVerification === 0 && $succeeded > 0 => 'COMPLETE_VERIFIED',
             $skippedOrFailed === 0 && $awaitingVerification > 0 => 'AWAITING_DEVICE_VERIFICATION',
@@ -1247,14 +1555,303 @@ HTML;
         ];
     }
 
+    /**
+     * A historical installed job cannot authorize a resumed rollout. Read both
+     * files again without staging or rewriting anything, and ensure that the
+     * authoritative profile has not changed while the remote read was running.
+     */
+    private function batchTargetReplayStillVerified(int $profileId, int $releaseId, object $job): bool
+    {
+        $profile = DB::table('router_hotspot_profiles')->useWritePdo()->where('id', $profileId)->first();
+        $router = $profile === null ? null : DB::table('routers')->useWritePdo()->where('id', $profile->router_id)->first();
+        $manifest = json_decode((string) $job->target_manifest_json, true);
+        $outcome = json_decode((string) $job->observed_outcome_json, true);
+
+        if ($profile === null || $router === null || $this->deploymentTransport === null
+            || (string) $router->status !== 'ACTIVE'
+            || (int) $router->network_id !== (int) $profile->network_id
+            || (int) $router->partner_id !== (int) $profile->partner_id
+            || ! (bool) $profile->consent_recorded || $profile->compatibility_status !== 'QUALIFIED'
+            || $profile->server_discovery_verified_at_utc === null
+            || (int) $profile->desired_release_id !== $releaseId || (int) $profile->observed_release_id !== $releaseId
+            || (string) $profile->deployment_status !== 'INSTALLED_AND_VERIFIED'
+            || (bool) $profile->external_drift_detected
+            || ! is_array($manifest) || ! is_array($outcome)
+            || ($outcome['verified_by_independent_readback'] ?? null) !== true
+            || ($manifest['router_id'] ?? null) !== (int) $router->id
+            || ($manifest['profile_name'] ?? null) !== (string) $profile->profile_name
+            || ($manifest['persistent_storage_path'] ?? null) !== (string) $profile->persistent_storage_path
+            || ($manifest['original_baseline_snapshot_id'] ?? null) !== (int) $profile->original_baseline_snapshot_id
+            || ($manifest['resulting_sha256'] ?? null) !== (string) $profile->observed_content_hash
+            || $this->hasUnresolvedDeployment($profileId)) {
+            return false;
+        }
+
+        $targets = $manifest['target_files'] ?? null;
+        if (! is_array($targets) || count($targets) !== 2) {
+            return false;
+        }
+        $expected = [];
+        foreach ($targets as $file) {
+            if (! is_array($file) || ! in_array($file['relative_path'] ?? null, ['login.html', 'wifi-roam-login.html'], true)
+                || ! is_string($file['sha256'] ?? null) || preg_match('/^[a-f0-9]{64}$/D', $file['sha256']) !== 1) {
+                return false;
+            }
+            $expected[$file['relative_path']] = $file['sha256'];
+        }
+        if (! isset($expected['login.html'], $expected['wifi-roam-login.html'])
+            || ! hash_equals((string) $profile->observed_content_hash, $expected['login.html'])) {
+            return false;
+        }
+
+        try {
+            $readBack = $this->deploymentTransport->readBackVerify($router, $profile, array_keys($expected));
+            if (! $this->transportConfirmed($readBack, 'reachable')) {
+                return false;
+            }
+            $observed = $this->readBackHashes($readBack);
+            foreach ($expected as $path => $hash) {
+                if (! isset($observed[$path]) || ! hash_equals($hash, $observed[$path])) {
+                    return false;
+                }
+            }
+        } catch (Throwable) {
+            return false;
+        }
+
+        // Check current rows after the remote read. No device lock or continuous
+        // availability is implied; this is point-in-time rollout evidence.
+        $current = DB::table('router_hotspot_profiles')->useWritePdo()->where('id', $profileId)->first();
+        $currentRouter = DB::table('routers')->useWritePdo()->where('id', $router->id)->first();
+
+        return $current !== null && $currentRouter !== null
+            && $this->profileReadVersion($current) === $this->profileReadVersion($profile)
+            && ! (bool) $current->external_drift_detected
+            && (string) $currentRouter->status === 'ACTIVE'
+            && (int) $currentRouter->network_id === (int) $router->network_id
+            && (int) $currentRouter->partner_id === (int) $router->partner_id
+            && (string) $currentRouter->nas_identifier === (string) $router->nas_identifier
+            && (string) $currentRouter->nas_vpn_ip === (string) $router->nas_vpn_ip
+            && ! $this->hasUnresolvedDeployment($profileId);
+    }
+
+    /**
+     * Always query the database again; deployment state can change during a remote read.
+     *
+     * @phpstan-impure
+     */
+    private function hasUnresolvedDeployment(int $profileId): bool
+    {
+        return $this->unresolvedDeployments($profileId)->exists();
+    }
+
+    private function unresolvedDeployments(?int $profileId = null): Builder
+    {
+        return DB::table('login_page_deployment_jobs')
+            ->when($profileId !== null, fn ($query) => $query->where('router_hotspot_profile_id', $profileId))
+            ->where(function ($query): void {
+                $query->whereIn('status', ['IN_PROGRESS', 'RECOVERY_REQUIRED'])
+                    ->orWhere(function ($pending): void {
+                        $pending->where('status', 'AWAITING_VERIFICATION')
+                            ->where('failure_reason', 'like', 'READBACK_TIMEOUT_OR_UNREACHABLE:%');
+                    })
+                    ->orWhere(function ($failed): void {
+                        $failed->where('status', 'FAILED')
+                            ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(observed_outcome_json, '$.rollback_succeeded')) = 'false'");
+                    });
+            });
+    }
+
+    private function assertNoUnresolvedDeployment(int $profileId): void
+    {
+        // Locking read is required under MariaDB REPEATABLE READ after waiting for the profile lock.
+        if ($this->unresolvedDeployments($profileId)->lockForUpdate()->first(['id']) !== null) {
+            throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: An earlier deployment is unresolved; do not modify or requalify until device state is independently reconciled.');
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function profileReadVersion(object $profile): array
+    {
+        return array_intersect_key((array) $profile, array_flip([
+            'id', 'router_id', 'partner_id', 'network_id', 'profile_name', 'persistent_storage_path',
+            'routeros_version', 'local_auth_mode', 'consent_recorded', 'compatibility_status',
+            'server_discovery_verified_at_utc', 'original_baseline_snapshot_id', 'pre_operation_snapshot_id',
+            'desired_release_id', 'observed_release_id', 'observed_content_hash', 'placement_anchor',
+            'button_visible', 'deployment_status', 'updated_at',
+        ]));
+    }
+
+    /**
+     * Read-only reconciliation for a returned operation whose outcome was
+     * uncertain. Only the complete prepared target may promote observed
+     * state; a partial or unchanged result stays fenced. An IN_PROGRESS
+     * journal (possibly still executing) is never taken over automatically.
+     *
+     * @return array<string, mixed>
+     */
+    private function verifyPendingDeployment(User $actor, int $profileId, object $pending, ?Request $request): array
+    {
+        $profile = DB::table('router_hotspot_profiles')->useWritePdo()->where('id', $profileId)->first();
+        $router = $profile === null ? null : DB::table('routers')->useWritePdo()->where('id', $profile->router_id)->first();
+        $manifest = json_decode((string) $pending->target_manifest_json, true);
+        if ($profile === null || $router === null || $this->deploymentTransport === null
+            || strtoupper((string) $router->status) !== 'ACTIVE'
+            || ! (bool) $profile->consent_recorded || $profile->compatibility_status !== 'QUALIFIED'
+            || $profile->server_discovery_verified_at_utc === null
+            || ! is_array($manifest) || ($manifest['router_id'] ?? null) !== (int) $router->id
+            || ($manifest['profile_name'] ?? null) !== (string) $profile->profile_name
+            || ($manifest['persistent_storage_path'] ?? null) !== (string) $profile->persistent_storage_path
+            || ($manifest['original_baseline_snapshot_id'] ?? null) !== (int) $profile->original_baseline_snapshot_id
+            || ! isset($manifest['pre_operation_snapshot_id'])
+            || (int) $manifest['pre_operation_snapshot_id'] !== (int) $profile->pre_operation_snapshot_id) {
+            throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: Qualified live transport and the original prepared scope are required.');
+        }
+
+        if (! DB::table('router_page_snapshots')->where('id', (int) $manifest['pre_operation_snapshot_id'])
+            ->where('router_hotspot_profile_id', $profileId)->where('snapshot_kind', 'PRE_OPERATION')->whereNotNull('verified_at_utc')->exists()) {
+            throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: The verified pre-operation backup is missing.');
+        }
+
+        $hashes = $manifest['pre_operation_hashes'] ?? null;
+        $missing = $manifest['pre_operation_missing_paths'] ?? null;
+        $targets = $manifest['target_files'] ?? null;
+        $remove = $manifest['remove_target_paths'] ?? null;
+        if (! is_array($hashes) || ! is_array($missing) || ! is_array($targets) || ! is_array($remove)) {
+            throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: Prepared file manifest is incomplete.');
+        }
+        foreach ($targets as $target) {
+            if (! is_array($target) || ! in_array($target['relative_path'] ?? null, ['login.html', 'wifi-roam-login.html'], true)
+                || ! is_string($target['sha256'] ?? null) || preg_match('/^[a-f0-9]{64}$/D', $target['sha256']) !== 1) {
+                throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: Prepared target file manifest is invalid.');
+            }
+            $hashes[$target['relative_path']] = $target['sha256'];
+            $missing = array_values(array_diff($missing, [$target['relative_path']]));
+        }
+        foreach ($remove as $path) {
+            if ($path !== 'wifi-roam-login.html') {
+                throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: Invalid removal manifest.');
+            }
+            unset($hashes[$path]);
+            $missing[] = $path;
+        }
+        if (array_diff(array_keys($hashes), ['login.html', 'wifi-roam-login.html']) !== []
+            || array_diff($missing, ['wifi-roam-login.html']) !== []
+            || ! isset($hashes['login.html']) || ($manifest['resulting_sha256'] ?? null) !== $hashes['login.html']
+            || (! isset($hashes['wifi-roam-login.html']) && ! in_array('wifi-roam-login.html', $missing, true))
+            || array_intersect(array_keys($hashes), $missing) !== []) {
+            throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: Complete expected state was not established.');
+        }
+
+        try {
+            $readBack = $this->deploymentTransport->readBackVerify($router, $profile, ['login.html', 'wifi-roam-login.html']);
+        } catch (Throwable) {
+            throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: Independent pending deployment read-back failed.');
+        }
+        $observed = $this->readBackHashes($readBack);
+        if (! $this->transportConfirmed($readBack, 'reachable')) {
+            throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: Device remains unreachable; no write was attempted.');
+        }
+        foreach ($hashes as $path => $hash) {
+            if (! is_string($hash) || ! isset($observed[$path]) || ! hash_equals($hash, $observed[$path])) {
+                throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: Live files do not completely match the prepared target; no write was attempted.');
+            }
+        }
+        foreach ($missing as $path) {
+            if (! $this->readBackConfirmsMissing($readBack, $path)) {
+                throw new DomainException('HOTSPOT_RECOVERY_REQUIRED: Expected absence could not be verified; no write was attempted.');
+            }
+        }
+
+        return DB::transaction(function () use ($actor, $profileId, $profile, $pending, $manifest, $hashes, $observed, $readBack, $request): array {
+            $locked = DB::table('router_hotspot_profiles')->where('id', $profileId)->lockForUpdate()->first();
+            $job = $this->unresolvedDeployments($profileId)->where('id', $pending->id)->lockForUpdate()->first();
+            if ($locked === null || $job === null || (string) $job->status !== (string) $pending->status
+                || $this->profileReadVersion($locked) !== $this->profileReadVersion($profile)) {
+                throw new DomainException('STALE_JOB_CONFLICT: Pending deployment changed during verification.');
+            }
+
+            $releaseId = $job->target_release_id !== null ? (int) $job->target_release_id : null;
+            $status = $releaseId === null ? 'RESTORED_AND_VERIFIED' : 'INSTALLED_AND_VERIFIED';
+            $now = now('UTC');
+            DB::table('login_page_deployment_jobs')->where('id', $job->id)->update([
+                'status' => $status,
+                'observed_outcome_json' => json_encode([
+                    'verified_by_independent_readback' => true,
+                    'reconciled_after_pending_outcome' => true,
+                    'transport_mode' => $this->transportText($readBack, 'transport_mode'),
+                    'observed_release_id' => $releaseId,
+                    'observed_content_hash' => $hashes['login.html'],
+                    'observed_file_hashes' => $observed,
+                ], JSON_THROW_ON_ERROR),
+                'failure_reason' => null,
+                'completed_at_utc' => $now,
+                'updated_at' => $now,
+            ]);
+            DB::table('router_hotspot_profiles')->where('id', $profileId)->update([
+                'desired_release_id' => $releaseId,
+                'observed_release_id' => $releaseId,
+                'observed_content_hash' => $hashes['login.html'],
+                'observed_installed_path' => $releaseId === null ? null : (string) $locked->persistent_storage_path.'/wifi-roam-login.html',
+                'placement_anchor' => (string) $job->placement_anchor,
+                'button_visible' => (bool) ($manifest['button_visible'] ?? false),
+                'deployment_status' => $status,
+                'external_drift_detected' => false,
+                'last_verified_at_utc' => $now,
+                'last_error_summary' => null,
+                'updated_at' => $now,
+            ]);
+            $this->audit->record(
+                action: 'hotspot_page.pending_deployment_verified',
+                actorUserId: $actor->id,
+                actorRole: 'admin',
+                partnerId: (int) $locked->partner_id,
+                targetType: 'login_page_deployment_job',
+                targetId: (string) $job->job_uuid,
+                reasonCode: $status,
+                metadata: ['profile_id' => $profileId, 'verified_by_independent_readback' => true],
+                request: $request,
+            );
+
+            return [
+                'idempotent_replay' => false,
+                'job' => DB::table('login_page_deployment_jobs')->where('id', $job->id)->first(),
+                'profile' => DB::table('router_hotspot_profiles')->where('id', $profileId)->first(),
+                'resulting_sha256' => $hashes['login.html'],
+            ];
+        });
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function operationRequestHash(string $op, array $payload): string
+    {
+        // Batch UUID is newly generated on every batch retry; it is not mutation intent.
+        unset($payload['idempotency_key'], $payload['batch_uuid'], $payload['operation_type']);
+        ksort($payload);
+
+        return hash('sha256', json_encode([$op, $payload], JSON_THROW_ON_ERROR));
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function assertReplayScope(object $job, int $profileId, string $op, array $payload): void
+    {
+        $manifest = json_decode((string) $job->target_manifest_json, true);
+        $requestHash = is_array($manifest) ? ($manifest['request_sha256'] ?? null) : null;
+        if (is_string($requestHash) && ! hash_equals($requestHash, $this->operationRequestHash($op, $payload))) {
+            throw new DomainException('STALE_JOB_CONFLICT: Idempotency key already belongs to different operation parameters.');
+        }
+
+        if ((int) $job->router_hotspot_profile_id !== $profileId || (string) $job->operation_type !== $op
+            || (isset($payload['release_id']) && in_array($op, ['ADD', 'UPDATE'], true) && (int) $job->target_release_id !== (int) $payload['release_id'])) {
+            throw new DomainException('STALE_JOB_CONFLICT: Idempotency key already belongs to a different operation.');
+        }
+    }
+
     private function isDuplicateKeyException(QueryException $e): bool
     {
-        $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
         $driverCode = (int) ($e->errorInfo[1] ?? 0);
 
-        return $e instanceof UniqueConstraintViolationException
-            || $sqlState === '23000'
-            || $driverCode === 1062;
+        return $e instanceof UniqueConstraintViolationException || $driverCode === 1062;
     }
 
     /**
@@ -1290,7 +1887,7 @@ HTML;
     ): int {
         $now = now('UTC');
         $canonicalPayload = json_encode([
-            'schema_version' => 2,
+            'schema_version' => RouterOsHotspotDiscoveryService::BINARY_SNAPSHOT_SCHEMA,
             'snapshot_kind' => 'ORIGINAL_BASELINE',
             'partner_id' => (int) $router->partner_id,
             'network_id' => (int) $router->network_id,
@@ -1305,8 +1902,8 @@ HTML;
             'captured_at_utc' => $now->toIso8601String(),
             'manifest_sha256' => $validatedDiscovery['manifest_sha256'],
             'manifest' => $validatedDiscovery['manifest'],
-            'login_html' => $validatedDiscovery['login_html'],
-            'files' => $validatedDiscovery['files'],
+            'login_html_b64' => base64_encode($validatedDiscovery['login_html']),
+            'files' => $this->discovery->encodeSnapshotFiles($validatedDiscovery['files']),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
         $aad = $this->buildSnapshotAad(
@@ -1347,15 +1944,24 @@ HTML;
         ]);
     }
 
+    /**
+     * @param  list<array{relative_path: string, content: string, sha256: string}>  $files
+     * @param  list<string>  $missingPaths
+     */
     private function captureEncryptedPreOpSnapshot(
         object $profile,
         string $loginHtml,
+        array $files,
+        array $missingPaths,
         int $actorUserId,
     ): int {
         $now = now('UTC');
         $storagePath = (string) $profile->persistent_storage_path;
         $payload = json_encode([
-            'login_html' => $loginHtml,
+            'schema_version' => RouterOsHotspotDiscoveryService::BINARY_SNAPSHOT_SCHEMA,
+            'login_html_b64' => base64_encode($loginHtml),
+            'files' => $this->discovery->encodeSnapshotFiles($files),
+            'missing_paths' => $missingPaths,
             'storage_path' => $storagePath,
             'captured_at_utc' => $now->toIso8601String(),
         ], JSON_THROW_ON_ERROR);
@@ -1368,21 +1974,33 @@ HTML;
         );
         $encrypted = $this->discovery->encryptBaselineEnvelope($payload, $aad);
 
-        return DB::table('router_page_snapshots')->insertGetId([
+        $snapshotId = DB::table('router_page_snapshots')->insertGetId([
             'snapshot_uuid' => (string) Str::uuid(),
             'router_hotspot_profile_id' => (int) $profile->id,
             'snapshot_kind' => 'PRE_OPERATION',
             'encrypted_payload' => $encrypted['encrypted_payload'],
             'payload_sha256' => $encrypted['payload_sha256'],
             'key_ref' => $encrypted['key_ref'],
-            'affected_files_json' => json_encode([$storagePath.'/login.html'], JSON_THROW_ON_ERROR),
+            'affected_files_json' => json_encode(array_map(static fn (array $file): string => $storagePath.'/'.$file['relative_path'], $files), JSON_THROW_ON_ERROR),
             'immutable_protected' => true,
             'captured_by_user_id' => $actorUserId,
             'captured_at_utc' => $now,
-            'verified_at_utc' => $now,
+            'verified_at_utc' => null,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+        $saved = DB::table('router_page_snapshots')->where('id', $snapshotId)->first();
+        if (! $saved) {
+            throw new DomainException('PRE_OPERATION_BACKUP_FAILED: Snapshot could not be read back.');
+        }
+        $decoded = $this->discovery->decryptAndVerifyBaselineEnvelope((string) $saved->encrypted_payload, (string) $saved->payload_sha256, $aad);
+        if (($decoded['files'] ?? null) !== $files || ($decoded['missing_paths'] ?? null) !== $missingPaths
+            || ($decoded['login_html'] ?? null) !== $loginHtml || ($decoded['storage_path'] ?? null) !== $storagePath) {
+            throw new DomainException('PRE_OPERATION_BACKUP_FAILED: Snapshot read-back failed integrity verification.');
+        }
+        DB::table('router_page_snapshots')->where('id', $snapshotId)->update(['verified_at_utc' => $now]);
+
+        return $snapshotId;
     }
 
     /**
@@ -1408,6 +2026,58 @@ HTML;
     }
 
     /**
+     * Validate connector evidence at runtime before capturing a pre-operation backup.
+     *
+     * @param  array<array-key, mixed>  $response
+     * @return array{relative_path: string, content: string, sha256: string}|null
+     */
+    private function preflightFileEvidence(array $response, string $path): ?array
+    {
+        $files = $response['observed_files'] ?? null;
+        $missing = $response['missing_paths'] ?? null;
+        if (! is_array($files) || ! is_array($missing)) {
+            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: File evidence is missing or malformed.');
+        }
+        if (! array_key_exists($path, $files)) {
+            return null;
+        }
+
+        $file = $files[$path];
+        $content = is_array($file) ? ($file['content'] ?? null) : null;
+        $hash = is_array($file) ? ($file['sha256'] ?? null) : null;
+        if (! is_string($content) || ! is_string($hash) || ! hash_equals(hash('sha256', $content), strtolower($hash))) {
+            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: Missing or inconsistent pre-operation file content.');
+        }
+        if (in_array($path, $missing, true)) {
+            throw new DomainException('PREFLIGHT_INTEGRITY_FAILURE: Contradictory file evidence.');
+        }
+
+        return ['relative_path' => $path, 'content' => $content, 'sha256' => strtolower($hash)];
+    }
+
+    /**
+     * Require matching hashes for all targets before authorizing activation.
+     *
+     * @param  array<array-key, mixed>  $stage
+     * @param  list<array{relative_path: string, content: string, sha256: string}>  $targetFiles
+     */
+    private function stageMatchesTargetFiles(array $stage, array $targetFiles): bool
+    {
+        $stagedHashes = $stage['staged_hashes'] ?? null;
+        if (! is_array($stagedHashes)) {
+            return false;
+        }
+        foreach ($targetFiles as $targetFile) {
+            $stageHash = $stagedHashes[$targetFile['relative_path']] ?? null;
+            if (! is_string($stageHash) || ! hash_equals($targetFile['sha256'], strtolower($stageHash))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Normalize independent read-back evidence from the connector. Malformed
      * or missing digests never count toward verified target-file coverage.
      *
@@ -1422,17 +2092,81 @@ HTML;
         }
 
         $hashes = [];
+        $missing = is_array($response['missing_paths'] ?? null) ? $response['missing_paths'] : [];
         foreach ($files as $name => $file) {
-            if (! is_string($name) || ! is_array($file)) {
+            if (! is_string($name) || ! is_array($file) || in_array($name, $missing, true)) {
                 continue;
             }
             $hash = $file['sha256'] ?? null;
-            if (is_string($hash) && preg_match('/^[a-f0-9]{64}$/iD', $hash) === 1) {
+            if (is_string($hash) && preg_match('/^[a-f0-9]{64}$/iD', $hash) === 1
+                && (! array_key_exists('content', $file) || (is_string($file['content']) && hash_equals(hash('sha256', $file['content']), strtolower($hash))))) {
                 $hashes[$name] = strtolower($hash);
             }
         }
 
         return $hashes;
+    }
+
+    /** @param array<string, mixed> $readBack */
+    private function readBackConfirmsMissing(array $readBack, string $path): bool
+    {
+        $missing = $readBack['missing_paths'] ?? null;
+        $files = $readBack['observed_files'] ?? null;
+
+        return $this->transportConfirmed($readBack, 'reachable') && is_array($missing) && is_array($files)
+            && in_array($path, $missing, true) && ! array_key_exists($path, $files);
+    }
+
+    private function hasVerifiedManagedPageHash(int $profileId, string $hash): bool
+    {
+        $last = DB::table('login_page_deployment_jobs')->where('router_hotspot_profile_id', $profileId)
+            ->where('status', 'INSTALLED_AND_VERIFIED')
+            ->whereIn('operation_type', ['ADD', 'UPDATE', 'MOVE', 'HIDE', 'SHOW', 'RESTORE_PREVIOUS'])->orderByDesc('id')->first();
+        $outcome = $last ? json_decode((string) $last->observed_outcome_json, true) : null;
+        $verifiedHash = $outcome['observed_file_hashes']['wifi-roam-login.html'] ?? null;
+
+        return ($outcome['verified_by_independent_readback'] ?? null) === true && is_string($verifiedHash)
+            && hash_equals($verifiedHash, $hash);
+    }
+
+    /**
+     * A restore acknowledgment is not recovery evidence; retrieve all affected files and
+     * require positively confirmed absence for those introduced during the failed operation.
+     *
+     * @param  list<array{relative_path: string, content: string, sha256: string}>  $files
+     * @param  list<string>  $removePaths
+     */
+    private function restoreAndVerify(object $router, object $profile, array $files, array $removePaths): bool
+    {
+        if ($this->deploymentTransport === null) {
+            return false;
+        }
+        try {
+            $restore = $this->deploymentTransport->rollbackStagedOrRestore($router, $profile, $files, $removePaths);
+            if (! $this->transportConfirmed($restore, 'restored')) {
+                return false;
+            }
+            $readBack = $this->deploymentTransport->readBackVerify($router, $profile, array_merge(array_column($files, 'relative_path'), $removePaths));
+            if (! $this->transportConfirmed($readBack, 'reachable')) {
+                return false;
+            }
+            $hashes = $this->readBackHashes($readBack);
+            foreach ($files as $file) {
+                if (! isset($hashes[$file['relative_path']]) || ! hash_equals($file['sha256'], $hashes[$file['relative_path']])) {
+                    return false;
+                }
+            }
+            foreach ($removePaths as $path) {
+                if (! $this->readBackConfirmsMissing($readBack, $path)) {
+                    return false;
+                }
+            }
+
+            return true;
+        } catch (Throwable) {
+            // A transport failure can leave state ambiguous; never claim verified recovery.
+            return false;
+        }
     }
 
     private function buildSnapshotAad(int $profileId, int $routerId, int $partnerId, string $kind): string
@@ -1469,7 +2203,7 @@ HTML;
                 );
 
                 return isset($decoded['login_html']) ? (string) $decoded['login_html'] : null;
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 return null;
             }
         }
@@ -1490,7 +2224,7 @@ HTML;
             }
 
             return $html;
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
     }

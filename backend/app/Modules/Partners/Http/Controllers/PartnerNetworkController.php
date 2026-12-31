@@ -11,6 +11,7 @@ use App\Modules\Routers\Services\DeviceAvailabilityService;
 use App\Modules\Routers\Services\DeviceCredentialLifecycleService;
 use App\Modules\Routers\Services\RouterOsConnectorService;
 use DomainException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -241,45 +242,60 @@ final class PartnerNetworkController
             );
         }
 
-        if ($validated['routeros_generation'] === 'V6' && $validated['vpn_transport_type'] === 'WIREGUARD') {
+        if (! $this->connector->supportsTransport($validated['routeros_generation'], $validated['vpn_transport_type'])) {
             return ApiResponse::error(
                 'INCOMPATIBLE_VPN_TRANSPORT',
-                'RouterOS v6 does not support WireGuard; select IPSEC_IKEV2 or L2TP_IPSEC.',
+                'No supported connector exists for this pairing. Use V6 with IPSEC_IKEV2 or V7 with WIREGUARD; hardware qualification is required.',
                 422,
                 [],
                 $request,
             );
         }
 
-        $network = DB::table('networks')->where('id', $validated['network_id'])->first();
-        $rawSecret = bin2hex(random_bytes(24));
+        try {
+            $routerId = DB::transaction(function () use ($validated, $user, $request): int {
+                $network = DB::table('networks')->where('id', $validated['network_id'])->lockForUpdate()->first();
+                if ($network === null) {
+                    throw new DomainException('Network not found.');
+                }
+                $now = now('UTC');
+                $routerId = DB::table('routers')->insertGetId([
+                    'partner_id' => $network->partner_id,
+                    'network_id' => $validated['network_id'],
+                    'nas_identifier' => $validated['nas_identifier'],
+                    'nas_vpn_ip' => $validated['nas_vpn_ip'],
+                    'routeros_generation' => $validated['routeros_generation'],
+                    'vpn_transport_type' => $validated['vpn_transport_type'],
+                    'radius_secret_encrypted' => Crypt::encryptString(bin2hex(random_bytes(24))),
+                    'coa_port' => $validated['coa_port'] ?? 3799,
+                    'status' => 'ACTIVE',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
 
-        $routerId = DB::table('routers')->insertGetId([
-            'partner_id' => $network->partner_id,
-            'network_id' => $validated['network_id'],
-            'nas_identifier' => $validated['nas_identifier'],
-            'nas_vpn_ip' => $validated['nas_vpn_ip'],
-            'routeros_generation' => $validated['routeros_generation'],
-            'vpn_transport_type' => $validated['vpn_transport_type'],
-            'radius_secret_encrypted' => Crypt::encryptString($rawSecret),
-            'coa_port' => $validated['coa_port'] ?? 3799,
-            'status' => 'ACTIVE',
-            'created_at' => now('UTC'),
-            'updated_at' => now('UTC'),
-        ]);
+                DB::table('vpn_tunnels')->insert([
+                    'router_id' => $routerId,
+                    'tunnel_subnet_ip' => $validated['nas_vpn_ip'],
+                    'status' => 'PROVISIONED',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
 
-        DB::table('vpn_tunnels')->insert([
-            'router_id' => $routerId,
-            'tunnel_subnet_ip' => $validated['nas_vpn_ip'],
-            'status' => 'PROVISIONED',
-            'created_at' => now('UTC'),
-            'updated_at' => now('UTC'),
-        ]);
+                $this->audit->record('router.provisioned', $user->id, $user->roleSlugs()[0] ?? null, (int) $network->partner_id, 'router', (string) $routerId, null, [
+                    'nas_identifier' => $validated['nas_identifier'],
+                    'radius_secret' => '[REDACTED]',
+                    'runtime_verified' => false,
+                ], $request);
 
-        $this->audit->record('router.provisioned', $user->id, $user->roleSlugs()[0] ?? null, (int) $network->partner_id, 'router', (string) $routerId, null, [
-            'nas_identifier' => $validated['nas_identifier'],
-            'radius_secret' => $rawSecret, // Automatically redacted
-        ], $request);
+                return (int) $routerId;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // A competing provisioning request or conflicting VPN record must
+            // never leave an orphaned router row or expose database internals.
+            return ApiResponse::error('ROUTER_ADDRESS_CONFLICT', 'NAS identifier or VPN address is already allocated.', 422, [], $request);
+        } catch (DomainException $e) {
+            return ApiResponse::error('NETWORK_NOT_FOUND', $e->getMessage(), 404, [], $request);
+        }
 
         return ApiResponse::ok([
             'id' => $routerId,

@@ -237,6 +237,92 @@ final class AccountingIngestionAndCountersTest extends TestCase
         );
     }
 
+    public function test_class_cannot_bind_a_stop_to_a_different_nas_session_identity(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('QA-CLASS-ID');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'QA-CLASS-ID-NET');
+        SyntheticRoamingFixtures::createRouter($partner, $network, 'qa-class-nas', '10.99.26.13');
+        $version = SyntheticRoamingFixtures::createPackageVariant('QA-CLASS-PKG', 'CODE_ONLY', 1_000_000_000, 3600);
+        $voucher = app(VoucherGeneratorService::class)->generateBatch($version, 1, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'][0];
+        $auth = app(QuotaRoamingEngine::class)->authorize('qa-class-nas', $voucher['username'], '', 'class-original');
+        $class = (string) $auth['reply_attributes']['Class'];
+
+        $payload = [
+            'nas_id' => 'qa-class-nas',
+            'acct_session_id' => 'class-different',
+            'status_type' => 'Stop',
+            'class_token' => $class,
+            'in_octets' => 100,
+            'session_time' => 60,
+        ];
+        $first = $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/accounting', $payload)
+            ->assertOk()->assertJsonPath('accepted', false)
+            ->assertJsonPath('anomaly_flag', 'CLASS_SESSION_ID_MISMATCH');
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/accounting', $payload)
+            ->assertOk()->assertJsonPath('accepted', false)
+            ->assertJsonPath('deduplicated', true)
+            ->assertJsonPath('anomaly_flag', 'CLASS_SESSION_ID_MISMATCH')
+            ->assertJsonPath('receipt_uuid', $first->json('receipt_uuid'));
+
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $auth['session_id'], 'state' => 'ACTIVE']);
+        $this->assertSame(0, (int) DB::table('voucher_quotas')->where('voucher_id', $voucher['id'])->value('confirmed_bytes_consumed'));
+        $this->assertDatabaseCount('accepted_usage_records', 0);
+
+        $payload['acct_session_id'] = 'class-original';
+        $payload['class_token'] = ['invalid'];
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/accounting', $payload)
+            ->assertStatus(422)->assertJsonPath('anomaly_flag', 'MALFORMED_PACKET');
+        $payload['class_token'] = ' '.$class;
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/accounting', $payload)
+            ->assertStatus(422)->assertJsonPath('anomaly_flag', 'MALFORMED_PACKET');
+        $payload['class_token'] = $class;
+        $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/accounting', $payload)
+            ->assertOk()->assertJsonPath('accepted', true)->assertJsonPath('delta_bytes', 100);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $auth['session_id'], 'state' => 'CLOSED_VERIFIED']);
+    }
+
+    public function test_regressing_time_or_direction_cannot_release_quota_even_with_increasing_total_octets(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('QA-RESET');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'QA-RESET-NET');
+        SyntheticRoamingFixtures::createRouter($partner, $network, 'qa-reset-nas', '10.99.26.14');
+        $version = SyntheticRoamingFixtures::createPackageVariant('QA-RESET-PKG', 'CODE_ONLY', 1_000_000_000, 3600);
+        $voucher = app(VoucherGeneratorService::class)->generateBatch($version, 1, 'COMMERCIAL_PREPAID', markAsSold: true)['vouchers'][0];
+        $roaming = app(QuotaRoamingEngine::class);
+        $accounting = app(UsageAccountingEngine::class);
+        $auth = $roaming->authorize('qa-reset-nas', $voucher['username'], '', 'reset-before-stop');
+        $class = (string) $auth['reply_attributes']['Class'];
+
+        $accounting->ingest('qa-reset-nas', 'reset-before-stop', 'Interim-Update', 500, 0, 500, 0, 100, $class);
+
+        // Total is higher, but elapsed time decreased. No closure may occur.
+        $regressedTime = $accounting->ingest('qa-reset-nas', 'reset-before-stop', 'Stop', 600, 0, 600, 0, 10, $class);
+        $this->assertSame('ANOMALY_COUNTER_REGRESSION', $regressedTime['anomaly_flag']);
+        $this->assertSame(0, $regressedTime['delta_bytes']);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $auth['session_id'], 'state' => 'UNCERTAIN']);
+
+        // Download growth cannot mask a reset of upload counters.
+        $regressedDirection = $accounting->ingest('qa-reset-nas', 'reset-before-stop', 'Stop', 1, 0, 2000, 0, 110, $class);
+        $this->assertSame('ANOMALY_COUNTER_REGRESSION', $regressedDirection['anomaly_flag']);
+        $this->assertSame(0, $regressedDirection['delta_bytes']);
+        $quota = DB::table('voucher_quotas')->where('voucher_id', $voucher['id'])->first();
+        $this->assertSame(1000, (int) $quota->confirmed_bytes_consumed);
+        $this->assertSame(999_999_000, (int) $quota->uncertain_bytes_locked);
+        $this->assertSame(3500, (int) $quota->uncertain_seconds_locked);
+        $this->assertSame(1, DB::table('quota_ledger_entries')->where('voucher_id', $voucher['id'])->where('entry_type', 'LOCK_UNCERTAIN')->count());
+
+        // Proper final monotonic evidence can settle the uncertain reservation.
+        $validStop = $accounting->ingest('qa-reset-nas', 'reset-before-stop', 'Stop', 700, 0, 800, 0, 120, $class);
+        $this->assertSame(500, $validStop['delta_bytes']);
+        $this->assertDatabaseHas('roaming_sessions', ['id' => $auth['session_id'], 'state' => 'CLOSED_VERIFIED']);
+        $this->assertSame(0, (int) DB::table('voucher_quotas')->where('voucher_id', $voucher['id'])->value('uncertain_bytes_locked'));
+    }
+
     public function test_counter_normalizer_rejects_signed_integer_overflow_without_float_coercion(): void
     {
         $normalizer = new CounterNormalizer;

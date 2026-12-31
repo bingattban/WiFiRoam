@@ -188,7 +188,7 @@ final class BackupAndRecoveryController extends Controller
     {
         /** @var User $actor */
         $actor = $request->user();
-        if (! $actor->hasAnyRole(['super_admin', 'network_ops'])) {
+        if (! $actor->canManageBackups()) {
             return ApiResponse::error('FORBIDDEN_ADMIN_REQUIRED', 'Super Admin or Network Operations role required for Backup & Recovery.', 403, [], $request);
         }
 

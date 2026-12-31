@@ -26,6 +26,12 @@ final class RouterOsHotspotDiscoveryService
 
     public const MAX_SINGLE_FILE_BYTES = 2_097_152; // 2 MiB
 
+    // Raw bytes before JSON/base64/encryption expansion; keeps the synchronous
+    // snapshot below ordinary MariaDB packet and PHP memory boundaries.
+    public const MAX_BASELINE_TOTAL_BYTES = 4_194_304; // 4 MiB
+
+    public const BINARY_SNAPSHOT_SCHEMA = 3;
+
     public const ENVELOPE_FORMAT = 'WIFIROAM_BASELINE_AES256GCM_V1';
 
     /** @var list<string> */
@@ -211,6 +217,9 @@ final class RouterOsHotspotDiscoveryService
      */
     public function assertNotSampleHtml(string $html): void
     {
+        if (preg_match('//u', $html) !== 1) {
+            throw new DomainException('UNSUPPORTED_LOGIN_ENCODING: login.html must be valid UTF-8 for safe patching.');
+        }
         $trimmed = trim($html);
         if ($trimmed === '') {
             throw new DomainException('MISSING_ORIGINAL_LOGIN_HTML: Original router login.html content is empty or absent.');
@@ -290,6 +299,7 @@ final class RouterOsHotspotDiscoveryService
         $normalizedFiles = [];
         $seenPaths = [];
         $loginHtml = null;
+        $totalBytes = 0;
 
         foreach ($rawFiles as $index => $file) {
             if (! is_array($file)) {
@@ -309,6 +319,10 @@ final class RouterOsHotspotDiscoveryService
 
             $content = $file['content'];
             $sizeBytes = strlen($content);
+            $totalBytes += $sizeBytes;
+            if ($totalBytes > self::MAX_BASELINE_TOTAL_BYTES) {
+                throw new DomainException('BASELINE_TOTAL_LIMIT_EXCEEDED: Complete original files exceed the safe snapshot byte limit.');
+            }
             if ($sizeBytes > self::MAX_SINGLE_FILE_BYTES) {
                 throw new DomainException("BASELINE_FILE_TOO_LARGE: File '{$relPath}' exceeds maximum safe size.");
             }
@@ -506,6 +520,84 @@ final class RouterOsHotspotDiscoveryService
     }
 
     /**
+     * Encode binary assets without replacing or transcoding any router bytes.
+     * Key order is preserved so the pre-operation read-back remains exact.
+     *
+     * @param  list<array<string, mixed>>  $files
+     * @return list<array<string, mixed>>
+     */
+    public function encodeSnapshotFiles(array $files): array
+    {
+        return array_map(static function (array $file): array {
+            $encoded = [];
+            foreach ($file as $key => $value) {
+                if ($key === 'content') {
+                    if (! is_string($value)) {
+                        throw new DomainException('CORRUPT_BASELINE_PAYLOAD: Snapshot file content must be bytes.');
+                    }
+                    $encoded['content_b64'] = base64_encode($value);
+                } else {
+                    $encoded[$key] = $value;
+                }
+            }
+
+            return $encoded;
+        }, $files);
+    }
+
+    /** @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    private function decodeBinarySnapshot(array $payload): array
+    {
+        $files = $payload['files'] ?? null;
+        if (! is_array($files) || ! array_is_list($files) || count($files) > self::MAX_BASELINE_FILES
+            || ! is_string($payload['login_html_b64'] ?? null) || array_key_exists('login_html', $payload)) {
+            throw new DomainException('CORRUPT_BASELINE_PAYLOAD: Invalid binary snapshot structure.');
+        }
+
+        $payload['login_html'] = $this->decodeSnapshotBytes($payload['login_html_b64']);
+        unset($payload['login_html_b64']);
+        $totalBytes = 0;
+        $decoded = [];
+        foreach ($files as $file) {
+            if (! is_array($file) || ! is_string($file['content_b64'] ?? null) || array_key_exists('content', $file)) {
+                throw new DomainException('CORRUPT_BASELINE_PAYLOAD: Invalid binary snapshot file.');
+            }
+            $entry = [];
+            foreach ($file as $key => $value) {
+                if ($key === 'content_b64') {
+                    $bytes = $this->decodeSnapshotBytes($value);
+                    $totalBytes += strlen($bytes);
+                    if ($totalBytes > self::MAX_BASELINE_TOTAL_BYTES) {
+                        throw new DomainException('BASELINE_TOTAL_LIMIT_EXCEEDED: Binary snapshot exceeds the safe byte limit.');
+                    }
+                    $entry['content'] = $bytes;
+                } else {
+                    $entry[$key] = $value;
+                }
+            }
+            $decoded[] = $entry;
+        }
+        $payload['files'] = $decoded;
+
+        return $payload;
+    }
+
+    private function decodeSnapshotBytes(string $encoded): string
+    {
+        if (strlen($encoded) > 4 * (int) ceil(self::MAX_SINGLE_FILE_BYTES / 3)) {
+            throw new DomainException('CORRUPT_BASELINE_PAYLOAD: Encoded file exceeds the safe byte limit.');
+        }
+        $bytes = base64_decode($encoded, true);
+        if ($bytes === false || strlen($bytes) > self::MAX_SINGLE_FILE_BYTES || base64_encode($bytes) !== $encoded) {
+            throw new DomainException('CORRUPT_BASELINE_PAYLOAD: Invalid canonical base64 file bytes.');
+        }
+
+        return $bytes;
+    }
+
+    /**
      * Decrypt and verify an AES-256-GCM baseline envelope against expected AAD and payload SHA-256.
      *
      * @return array<string, mixed>
@@ -557,6 +649,11 @@ final class RouterOsHotspotDiscoveryService
             throw new DomainException('CORRUPT_BASELINE_PAYLOAD: Decrypted snapshot payload is not valid JSON.');
         }
 
+        if (($decoded['schema_version'] ?? null) === self::BINARY_SNAPSHOT_SCHEMA) {
+            return $this->decodeBinarySnapshot($decoded);
+        }
+
+        // Immutable legacy snapshots retain their original envelope and hash.
         return $decoded;
     }
 }

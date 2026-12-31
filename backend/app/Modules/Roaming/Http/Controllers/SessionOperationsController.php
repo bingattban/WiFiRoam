@@ -27,7 +27,7 @@ final class SessionOperationsController
     {
         /** @var User $user */
         $user = $request->user();
-        if (! $user->hasAnyRole(['super_admin', 'network_ops', 'support_agent', 'finance_admin'])) {
+        if (! $user->canReadMonitoringDiagnostics()) {
             return response()->json(['error' => ['code' => 'FORBIDDEN']], 403);
         }
 
@@ -47,7 +47,7 @@ final class SessionOperationsController
     {
         /** @var User $user */
         $user = $request->user();
-        if (! $user->hasAnyRole(['super_admin', 'network_ops', 'support_agent', 'finance_admin'])) {
+        if (! $user->canReadMonitoringDiagnostics()) {
             return response()->json(['error' => ['code' => 'FORBIDDEN']], 403);
         }
 

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Finance\Services;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * Stage 06 — Independent Financial Ledger & Lifecycle Reconciliation Service.
@@ -29,6 +31,7 @@ final class IndependentFinancialReconciliationService
         'CUSTOMER_WALLET_RECHARGE_APPROVAL',
         'WALLET_RECHARGE_APPROVED',
         'CUSTOMER_CARD_PURCHASE',
+        'VOUCHER_STOCK_FUNDING',
         'VOUCHER_SALE',
         'AGENT_VOUCHER_SALE',
     ];
@@ -41,6 +44,14 @@ final class IndependentFinancialReconciliationService
      * @return array<string, mixed>
      */
     public function runFullReconciliation(): array
+    {
+        // MariaDB/InnoDB's consistent read snapshot spans the financial source
+        // and projection queries, not separate autocommit instants.
+        return DB::transaction(fn (): array => $this->reconcileSnapshot());
+    }
+
+    /** @return array<string, mixed> */
+    private function reconcileSnapshot(): array
     {
         $checkedAt = Carbon::now('UTC')->toIso8601String();
         $discrepancies = [];
@@ -289,10 +300,20 @@ final class IndependentFinancialReconciliationService
             foreach ($txByWallet->get($walletId, collect()) as $tx) {
                 $amount = $this->normalizeDecimal((string) $tx->amount);
                 $direction = strtoupper((string) $tx->direction);
+                $before = $derivedBalance;
                 if ($direction === 'CREDIT') {
                     $derivedBalance = bcadd($derivedBalance, $amount, 4);
                 } elseif ($direction === 'DEBIT') {
                     $derivedBalance = bcsub($derivedBalance, $amount, 4);
+                }
+                if ((int) $tx->user_id !== (int) $wallet->user_id || $tx->currency_code !== $wallet->currency_code
+                    || ! in_array($direction, ['CREDIT', 'DEBIT'], true)
+                    || bccomp($amount, '0', 4) <= 0 || bccomp($derivedBalance, '0', 4) < 0
+                    || bccomp((string) $tx->balance_before, $before, 4) !== 0
+                    || bccomp((string) $tx->balance_after, $derivedBalance, 4) !== 0) {
+                    $discrepancies[] = $this->discrepancy('WALLET_TRANSACTION_CHAIN_MISMATCH', 'CRITICAL', 'customer_wallet_transaction', (int) $tx->id,
+                        "before={$before}, after={$derivedBalance}, matching wallet owner/currency", "before={$tx->balance_before}, after={$tx->balance_after}",
+                        "Wallet transaction #{$tx->id} does not reconcile with its preceding balance and owner.", 'Review immutable transactions; use authorized compensating corrections only.');
                 }
             }
 
@@ -311,6 +332,11 @@ final class IndependentFinancialReconciliationService
                 );
             }
         }
+
+        $walletLiabilityLines = DB::table('journal_lines as l')->join('ledger_accounts as a', 'a.id', '=', 'l.ledger_account_id')
+            ->where('a.code', 'like', 'LIABILITY:CUSTOMER_WALLET_LIABILITY:%')
+            ->selectRaw('l.journal_entry_id, a.currency_code, a.code, SUM(l.debit_amount) as debit, SUM(l.credit_amount) as credit')
+            ->groupBy('l.journal_entry_id', 'a.currency_code', 'a.code')->get()->keyBy(fn (object $line): string => $line->journal_entry_id.':'.$line->code);
 
         // Check every wallet transaction for missing/orphaned journal reference or amount mismatch
         foreach ($transactions as $tx) {
@@ -332,6 +358,15 @@ final class IndependentFinancialReconciliationService
             }
 
             $txAmount = $this->normalizeDecimal((string) $tx->amount);
+            $walletLine = $walletLiabilityLines->get($journalId.':LIABILITY:CUSTOMER_WALLET_LIABILITY:'.$tx->currency_code);
+            $wantDebit = $tx->direction === 'DEBIT' ? $txAmount : '0.0000';
+            $wantCredit = $tx->direction === 'CREDIT' ? $txAmount : '0.0000';
+            if (! $walletLine || $walletLine->currency_code !== $tx->currency_code || bccomp((string) $walletLine->debit, $wantDebit, 4) !== 0
+                || bccomp((string) $walletLine->credit, $wantCredit, 4) !== 0) {
+                $discrepancies[] = $this->discrepancy('WALLET_LIABILITY_POSTING_MISMATCH', 'CRITICAL', 'customer_wallet_transaction', $txId,
+                    "debit={$wantDebit}, credit={$wantCredit}", 'wallet liability account or amount differs',
+                    "Wallet transaction #{$txId} has no matching debit/credit on its liability account.", 'Review financial source and journal accounts before compensating adjustment.');
+            }
             $jeDebit = $this->normalizeDecimal((string) ($journalTotals[$journalId] ?? '0.0000'));
             if (bccomp($txAmount, $jeDebit, 4) !== 0) {
                 $discrepancies[] = $this->discrepancy(
@@ -347,6 +382,8 @@ final class IndependentFinancialReconciliationService
             }
         }
 
+        $this->reconcileFundingRegistry($transactions->keyBy('id'), $discrepancies);
+
         return [
             'wallets_count' => $wallets->count(),
             'transactions_count' => $transactions->count(),
@@ -354,6 +391,58 @@ final class IndependentFinancialReconciliationService
             'total_derived_balance' => $totalDerivedBalance,
             'wallets_reconciled' => bccomp($totalStoredBalance, $totalDerivedBalance, 4) === 0,
         ];
+    }
+
+    /**
+     * @param  Collection<int|string, stdClass>  $transactions
+     * @param  list<array<string, mixed>>  $discrepancies
+     */
+    private function reconcileFundingRegistry(Collection $transactions, array &$discrepancies): void
+    {
+        $registry = DB::table('wallet_funding_evidence_registry')->get([
+            'id', 'status', 'source_type', 'recharge_request_id', 'customer_user_id', 'wallet_id', 'amount', 'currency_code',
+            'wallet_transaction_id', 'journal_entry_id', 'reversal_wallet_transaction_id', 'reversal_journal_entry_id',
+        ])->keyBy('id');
+        $registeredTx = $registry->filter(fn (object $record): bool => $record->wallet_transaction_id !== null)->keyBy('wallet_transaction_id');
+        $requests = DB::table('customer_wallet_recharge_requests')->where('status', 'APPROVED')
+            ->get(['id', 'user_id', 'wallet_id', 'approved_amount', 'currency_code', 'wallet_transaction_id', 'journal_entry_id', 'funding_registry_id'])->keyBy('id');
+        foreach ($transactions as $tx) {
+            if (in_array($tx->transaction_type, ['ADMIN_FUNDING', 'RECHARGE_APPROVAL'], true) && ! $registeredTx->has((int) $tx->id)) {
+                $discrepancies[] = $this->discrepancy('WALLET_FUNDING_EVIDENCE_UNMATCHED', 'HIGH', 'customer_wallet_transaction', (int) $tx->id,
+                    'registered original funding evidence', 'missing registry link', "Funding transaction #{$tx->id} requires evidence review.", 'Reconcile original evidence; never synthesize a verified receipt.');
+            }
+        }
+        foreach ($registry as $record) {
+            if (! in_array($record->status, ['CONSUMED', 'REVERSED'], true)) {
+                continue;
+            }
+            $tx = $transactions->get((int) $record->wallet_transaction_id);
+            $request = $requests->get((int) $record->recharge_request_id);
+            $reversal = $transactions->get((int) $record->reversal_wallet_transaction_id);
+            if (! $tx || $tx->direction !== 'CREDIT' || ! in_array($tx->transaction_type, ['ADMIN_FUNDING', 'RECHARGE_APPROVAL'], true)
+                || (int) $tx->journal_entry_id !== (int) $record->journal_entry_id || (int) $tx->wallet_id !== (int) $record->wallet_id
+                || (int) $tx->user_id !== (int) $record->customer_user_id || $tx->currency_code !== $record->currency_code
+                || bccomp((string) $record->amount, (string) $tx->amount, 4) !== 0
+                || ($record->source_type === 'RECHARGE_REQUEST' && (! $request || (int) $request->funding_registry_id !== (int) $record->id
+                    || (int) $request->wallet_transaction_id !== (int) $record->wallet_transaction_id
+                    || (int) $request->journal_entry_id !== (int) $record->journal_entry_id
+                    || (int) $request->wallet_id !== (int) $record->wallet_id || (int) $request->user_id !== (int) $record->customer_user_id
+                    || $request->approved_amount === null || bccomp((string) $request->approved_amount, (string) $record->amount, 4) !== 0
+                    || $request->currency_code !== $record->currency_code))
+                || ($record->status === 'REVERSED' && (! $reversal || $reversal->transaction_type !== 'REVERSAL' || $reversal->direction !== 'DEBIT'
+                    || (int) $reversal->journal_entry_id !== (int) $record->reversal_journal_entry_id
+                    || (int) $reversal->wallet_id !== (int) $record->wallet_id || (int) $reversal->user_id !== (int) $record->customer_user_id
+                    || $reversal->currency_code !== $record->currency_code || bccomp((string) $reversal->amount, (string) $record->amount, 4) !== 0))) {
+                $discrepancies[] = $this->discrepancy('WALLET_FUNDING_EVIDENCE_MISMATCH', 'CRITICAL', 'wallet_funding_evidence_registry', (int) $record->id,
+                    'matching approved funding, wallet transaction and reversal links', 'source mismatch', "Funding registry entry #{$record->id} cannot be reconciled.", 'Verify original evidence and immutable financial journal references with authorized staff.');
+            }
+        }
+        foreach ($requests as $request) {
+            if ($request->funding_registry_id === null || ! $registry->has((int) $request->funding_registry_id)) {
+                $discrepancies[] = $this->discrepancy('RECHARGE_EVIDENCE_UNMATCHED', 'HIGH', 'customer_wallet_recharge_request', (int) $request->id,
+                    'registered approved funding evidence', 'missing registry link', "Approved recharge request #{$request->id} requires evidence review.", 'Reconcile historical evidence without creating another wallet credit.');
+            }
+        }
     }
 
     /**
@@ -456,7 +545,24 @@ final class IndependentFinancialReconciliationService
         $entitlements = DB::table('partner_entitlements')->orderBy('id')->get();
         $tariffs = DB::table('tariff_versions')->get()->keyBy('id');
         $commRules = DB::table('commission_rule_versions')->get()->keyBy('id');
-        $journalIds = DB::table('journal_entries')->pluck('id')->map(static fn ($id): int => (int) $id)->flip()->all();
+        $journals = DB::table('journal_entries')->get()->keyBy('id');
+        $linesByJournal = DB::table('journal_lines as l')->join('ledger_accounts as a', 'a.id', '=', 'l.ledger_account_id')
+            ->select('l.journal_entry_id', 'l.debit_amount', 'l.credit_amount', 'a.code')->get()->groupBy('journal_entry_id');
+        $vouchers = DB::table('vouchers as v')->join('package_versions as p', 'p.id', '=', 'v.package_version_id')
+            ->select('v.id', 'v.batch_id', 'v.funding_type', 'p.package_id')->get()->keyBy('id');
+        $rawRows = DB::table('raw_accounting_observations')->get(['id', 'router_id', 'roaming_session_id', 'input_octets_64', 'output_octets_64', 'session_time_seconds'])->keyBy('id');
+        $sessions = DB::table('roaming_sessions')->get(['id', 'voucher_id', 'network_id', 'partner_id', 'router_id'])->keyBy('id');
+        $networks = DB::table('networks')->get(['id', 'partner_id'])->keyBy('id');
+        $batches = DB::table('voucher_batches')->get(['id', 'funding_type', 'promotional_budget_id'])->keyBy('id');
+        $grossByVoucher = [];
+        $expectedByVoucher = [];
+
+        // Recalculate catalogue selection from source scope and timestamp,
+        // rather than trusting the version pinned by a possibly corrupted entry.
+        $tariffsByScope = $tariffs->groupBy(fn (object $r): string => $this->ruleScopeKey($r->network_id, $r->partner_id, $r->package_id));
+        $commissionByScope = $commRules->filter(fn (object $r): bool => $r->scope_type === 'PLATFORM_FEE' && $r->agent_id === null
+            && ($r->commission_basis === null || $r->commission_basis === 'CONFIRMED_USAGE'))
+            ->groupBy(fn (object $r): string => $r->currency_code.':'.$this->ruleScopeKey($r->network_id, $r->partner_id, $r->package_id));
 
         $postedUsageIds = [];
         $totalStoredGross = '0.0000';
@@ -468,6 +574,7 @@ final class IndependentFinancialReconciliationService
         $cumSecondsByKey = [];
         $billedGrossByKey = [];
         $billedCommByKey = [];
+        $eligibleGrossByCommissionRule = [];
 
         foreach ($entitlements as $ent) {
             $entId = (int) $ent->id;
@@ -503,8 +610,13 @@ final class IndependentFinancialReconciliationService
                 continue;
             }
 
-            $jeId = (int) $ent->journal_entry_id;
-            if (! isset($journalIds[$jeId])) {
+            $jeId = $ent->journal_entry_id !== null ? (int) $ent->journal_entry_id : null;
+            $zeroRated = $jeId === null
+                && bccomp((string) $ent->gross_amount, '0', 4) === 0
+                && bccomp((string) $ent->platform_commission_amount, '0', 4) === 0
+                && $ent->net_partner_amount !== null
+                && bccomp((string) $ent->net_partner_amount, '0', 4) === 0;
+            if (! $zeroRated && ($jeId === null || ! $journals->has($jeId))) {
                 $discrepancies[] = $this->discrepancy(
                     code: 'MISSING_ENTITLEMENT_JOURNAL',
                     severity: 'CRITICAL',
@@ -517,6 +629,36 @@ final class IndependentFinancialReconciliationService
                 );
             }
 
+            $voucher = $vouchers->get((int) $usage->voucher_id);
+            $session = $sessions->get((int) $usage->roaming_session_id);
+            $raw = $rawRows->get((int) $usage->raw_observation_id);
+            $network = $networks->get((int) $usage->network_id);
+            if (! $voucher || ! $session || ! $raw || ! $network
+                || (int) $network->partner_id !== (int) $usage->partner_id
+                || (int) $session->voucher_id !== (int) $usage->voucher_id
+                || (int) $session->partner_id !== (int) $usage->partner_id
+                || (int) $session->network_id !== (int) $usage->network_id
+                || (int) $session->router_id !== (int) $usage->router_id
+                || (int) $raw->roaming_session_id !== (int) $usage->roaming_session_id
+                || (int) $raw->router_id !== (int) $usage->router_id
+                || bccomp((string) $usage->delta_bytes, bcadd((string) $raw->input_octets_64, (string) $raw->output_octets_64, 0), 0) > 0
+                || (int) $usage->delta_seconds > (int) $raw->session_time_seconds
+                || (int) $ent->voucher_id !== (int) $usage->voucher_id
+                || (int) $ent->partner_id !== (int) $usage->partner_id
+                || (int) $ent->network_id !== (int) $usage->network_id
+                || (int) $ent->billable_bytes !== (int) $usage->delta_bytes
+                || (int) $ent->billable_seconds !== (int) $usage->delta_seconds) {
+                $discrepancies[] = $this->discrepancy(
+                    code: 'ENTITLEMENT_SOURCE_ATTRIBUTION_MISMATCH',
+                    severity: 'CRITICAL',
+                    entityType: 'partner_entitlement',
+                    entityId: $entId,
+                    expected: 'matching raw observation, session, accepted usage and network owner',
+                    actual: 'attribution or counter mismatch',
+                    message: "Entitlement #{$entId} does not trace to the same usage source.",
+                    recommendedAction: 'Place a financial review hold; verify the source records without editing history.',
+                );
+            }
             if ((string) $ent->status === 'REVERSED') {
                 continue;
             }
@@ -560,6 +702,25 @@ final class IndependentFinancialReconciliationService
                 continue;
             }
 
+            if ($voucher) {
+                $scopes = $this->ruleScopeKeys((int) $usage->network_id, (int) $usage->partner_id, (int) $voucher->package_id);
+                $at = Carbon::parse((string) $usage->observed_at_utc, 'UTC');
+                $effectiveTariff = $this->findEffectiveRule($tariffsByScope, $scopes, $at, true);
+                $effectiveCommission = $this->findEffectiveRule($commissionByScope, array_map(fn (string $scope): string => $tariff->currency_code.':'.$scope, $scopes), $at, false);
+                if ($effectiveTariff['ambiguous'] || $effectiveTariff['id'] !== (int) $ent->tariff_version_id
+                    || (string) $tariff->currency_code !== (string) $ent->currency_code) {
+                    $discrepancies[] = $this->discrepancy('ENTITLEMENT_TARIFF_SELECTION_MISMATCH', 'CRITICAL', 'partner_entitlement', $entId,
+                        $effectiveTariff['ambiguous'] ? 'unambiguous approved rule' : (string) ($effectiveTariff['id'] ?? 'NONE'),
+                        (string) $ent->tariff_version_id, "Entitlement #{$entId} is not pinned to the effective approved tariff.", 'Verify dated tariff catalogue and authorize a separate correction if necessary.');
+                }
+                $pinnedCommissionId = $ent->commission_rule_version_id !== null ? (int) $ent->commission_rule_version_id : null;
+                if ($effectiveCommission['ambiguous'] || $effectiveCommission['id'] !== $pinnedCommissionId) {
+                    $discrepancies[] = $this->discrepancy('ENTITLEMENT_COMMISSION_SELECTION_MISMATCH', 'CRITICAL', 'partner_entitlement', $entId,
+                        $effectiveCommission['ambiguous'] ? 'unambiguous usage rule' : (string) ($effectiveCommission['id'] ?? 'NONE'),
+                        (string) ($pinnedCommissionId ?? 'NONE'), "Entitlement #{$entId} is not pinned to the effective usage commission.", 'Verify the effective rule and compensate only through authorized workflow.');
+                }
+            }
+
             $groupKey = "{$ent->voucher_id}:{$ent->partner_id}:{$ent->tariff_version_id}";
             $basis = (string) ($tariff->pricing_basis ?? 'PER_GB');
 
@@ -587,7 +748,10 @@ final class IndependentFinancialReconciliationService
                 if ($rule) {
                     $commKey = "{$groupKey}:{$rule->id}";
                     $priorComm = $billedCommByKey[$commKey] ?? '0.0000';
-                    $pctRaw = bcdiv(bcmul($exactCumGross, (string) $rule->rate_percent, 12), '100', 12);
+                    // Derive the eligible amount independently per rule version.
+                    $ruleGross = bcadd($eligibleGrossByCommissionRule[$commKey] ?? '0.0000', $expectedGross, 4);
+                    $eligibleGrossByCommissionRule[$commKey] = $ruleGross;
+                    $pctRaw = bcdiv(bcmul($ruleGross, (string) $rule->rate_percent, 12), '100', 12);
                     $pctRounded = $this->independentRoundHalfUp($pctRaw, 4);
                     $cumTargetComm = bcadd($pctRounded, $this->normalizeDecimal((string) $rule->fixed_amount), 4);
                     $expectedComm = bcsub($cumTargetComm, $priorComm, 4);
@@ -602,6 +766,32 @@ final class IndependentFinancialReconciliationService
             }
 
             $expectedNet = bcsub($expectedGross, $expectedComm, 4);
+            $vid = (int) $usage->voucher_id;
+            $grossByVoucher[$vid] = bcadd($grossByVoucher[$vid] ?? '0.0000', $storedGross, 4);
+            $expectedByVoucher[$vid] = bcadd($expectedByVoucher[$vid] ?? '0.0000', $expectedGross, 4);
+
+            if ($jeId !== null && $journals->has($jeId)) {
+                $journal = $journals->get($jeId);
+                $currency = (string) $ent->currency_code;
+                $batch = $voucher ? $batches->get((int) $voucher->batch_id) : null;
+                $sourceAccount = $batch && in_array($batch->funding_type, ['PROMO_PLATFORM', 'PROMO_PARTNER'], true)
+                    ? "EXPENSE:PROMO_BUDGET:{$batch->promotional_budget_id}:{$currency}"
+                    : "LIABILITY:DEFERRED_VOUCHER_LIABILITY:{$currency}";
+                $expectedLines = [
+                    $sourceAccount => [$expectedGross, '0.0000'],
+                    "LIABILITY:PARTNER_PAYABLE:{$usage->partner_id}:{$currency}" => ['0.0000', $expectedNet],
+                    "REVENUE:PLATFORM_FEE:{$currency}" => ['0.0000', $expectedComm],
+                ];
+                if ($journal->event_type !== 'PARTNER_USAGE_ENTITLEMENT' || $journal->reference_type !== 'accepted_usage_record'
+                    || (string) $journal->reference_id !== (string) $usageId
+                    || $journal->currency_code !== $currency
+                    || (int) $journal->accounting_period_id !== (int) $ent->accounting_period_id
+                    || ! $this->linesMatch($linesByJournal->get($jeId, collect()), $expectedLines)) {
+                    $discrepancies[] = $this->discrepancy('ENTITLEMENT_JOURNAL_SOURCE_MISMATCH', 'CRITICAL', 'partner_entitlement', $entId,
+                        'correct source journal, liability/expense debit and exact partner/fee credits', 'account, reference or amount mismatch',
+                        "Entitlement #{$entId} does not match its required ledger posting (even if balanced).", 'Hold settlement and review authorized compensating journal.');
+                }
+            }
 
             if (
                 bccomp($expectedGross, $storedGross, 4) !== 0
@@ -620,6 +810,8 @@ final class IndependentFinancialReconciliationService
                 );
             }
         }
+
+        $this->reconcileVoucherExposure($vouchers, $journals, $linesByJournal, $grossByVoucher, $expectedByVoucher, $discrepancies);
 
         // Detect unposted billable accepted_usage_records
         $unpostedCount = 0;
@@ -650,6 +842,147 @@ final class IndependentFinancialReconciliationService
         ];
     }
 
+    private function ruleScopeKey(int|string|null $networkId, int|string|null $partnerId, int|string|null $packageId): string
+    {
+        return (int) $networkId.':'.(int) $partnerId.':'.(int) $packageId;
+    }
+
+    /** @return list<string> */
+    private function ruleScopeKeys(int $network, int $partner, int $package): array
+    {
+        return [
+            $this->ruleScopeKey($network, $partner, $package),
+            $this->ruleScopeKey($network, $partner, null),
+            $this->ruleScopeKey(null, $partner, $package),
+            $this->ruleScopeKey(null, $partner, null),
+            $this->ruleScopeKey(null, null, $package),
+            $this->ruleScopeKey(null, null, null),
+        ];
+    }
+
+    /**
+     * @param  Collection<int|string, Collection<int, stdClass>>  $byScope
+     * @param  list<string>  $scopes
+     * @return array{id: ?int, ambiguous: bool}
+     */
+    private function findEffectiveRule(Collection $byScope, array $scopes, Carbon $at, bool $requireApproved): array
+    {
+        foreach ($scopes as $key) {
+            $matching = $byScope->get($key, collect())->filter(function (object $rule) use ($at, $requireApproved): bool {
+                return (! $requireApproved || $rule->approval_status === 'APPROVED')
+                    && Carbon::parse((string) $rule->effective_from_utc, 'UTC')->lessThanOrEqualTo($at)
+                    && ($rule->effective_to_utc === null || Carbon::parse((string) $rule->effective_to_utc, 'UTC')->greaterThan($at));
+            });
+
+            if ($matching->count() > 1) {
+                return ['id' => null, 'ambiguous' => true];
+            }
+            if ($matching->isNotEmpty()) {
+                return ['id' => (int) $matching->first()->id, 'ambiguous' => false];
+            }
+        }
+
+        return ['id' => null, 'ambiguous' => false];
+    }
+
+    /**
+     * Independently compare both debit and credit sides, not net alone: an
+     * extra balancing debit/credit pair on the wrong account must be detected.
+     *
+     * @param  iterable<object>  $lines
+     * @param  array<string, array{string, string}>  $expected
+     */
+    private function linesMatch(iterable $lines, array $expected): bool
+    {
+        $actual = [];
+        foreach ($lines as $line) {
+            $code = (string) $line->code;
+            $old = $actual[$code] ?? ['0.0000', '0.0000'];
+            $actual[$code] = [bcadd($old[0], (string) $line->debit_amount, 4), bcadd($old[1], (string) $line->credit_amount, 4)];
+        }
+        foreach (array_unique(array_merge(array_keys($expected), array_keys($actual))) as $code) {
+            $want = $expected[$code] ?? ['0.0000', '0.0000'];
+            $have = $actual[$code] ?? ['0.0000', '0.0000'];
+            if (bccomp($want[0], $have[0], 4) !== 0 || bccomp($want[1], $have[1], 4) !== 0) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Independently compare actual and recalculated gross against the immutable
+     * commercial source. Legacy or conflicting source records are review cases,
+     * never reconstructed as funding.
+     *
+     * @param  Collection<int|string, stdClass>  $vouchers
+     * @param  Collection<int|string, stdClass>  $journals
+     * @param  Collection<int|string, Collection<int, stdClass>>  $linesByJournal
+     * @param  array<int, string>  $grossByVoucher
+     * @param  array<int, string>  $expectedByVoucher
+     * @param  list<array<string, mixed>>  $discrepancies
+     */
+    private function reconcileVoucherExposure(Collection $vouchers, Collection $journals, Collection $linesByJournal, array $grossByVoucher, array $expectedByVoucher, array &$discrepancies): void
+    {
+        $stock = DB::table('voucher_batch_funding_approvals')->get()->keyBy('batch_id');
+        $purchases = DB::table('customer_card_purchases')->get()->keyBy('voucher_id');
+        $orders = DB::table('customer_purchase_orders')->get()->keyBy('id');
+        $sales = DB::table('sales_orders')->get()->keyBy('voucher_id');
+        $reversals = $journals->filter(fn (object $entry): bool => $entry->reverses_journal_entry_id !== null)->keyBy('reverses_journal_entry_id');
+        $adjustments = $journals->filter(fn (object $entry): bool => str_ends_with((string) $entry->event_type, '.ADJUSTMENT'))
+            ->keyBy(fn (object $entry): string => $entry->event_type.':'.$entry->reference_type.':'.$entry->reference_id);
+        foreach ($grossByVoucher as $vid => $gross) {
+            $voucher = $vouchers->get($vid);
+            if (! $voucher || $voucher->funding_type !== 'COMMERCIAL_PREPAID') {
+                continue;
+            }
+            $approval = $stock->get((int) $voucher->batch_id);
+            $purchase = $purchases->get($vid);
+            $sale = $sales->get($vid);
+            $count = (int) ($approval !== null) + (int) ($purchase !== null) + (int) ($sale !== null);
+            $proof = $approval ?? $purchase ?? $sale;
+            $order = $purchase ? $orders->get((int) $purchase->purchase_order_id) : null;
+            if ($count !== 1 || ! $proof || ($purchase && (! $order || $purchase->status !== 'COMPLETED' || $order->status !== 'COMPLETED'
+                || (int) $purchase->journal_entry_id !== (int) $order->journal_entry_id
+                || bccomp((string) $purchase->price_amount, (string) $order->unit_price_amount, 4) !== 0))) {
+                $discrepancies[] = $this->discrepancy('VOUCHER_FUNDING_SOURCE_UNVERIFIED', 'HIGH', 'voucher', $vid, 'one complete funding source', 'missing, conflicting or incomplete source', "Rated voucher #{$vid} requires funding reconciliation.", 'Review original funding evidence without inventing or changing balances.');
+
+                continue;
+            }
+            $unit = (string) ($approval->per_voucher_amount ?? $purchase->price_amount ?? $sale->gross_amount);
+            $total = (string) ($approval->total_amount ?? $order->total_price_amount ?? $sale->gross_amount);
+            $currency = (string) $proof->currency_code;
+            $journal = $journals->get((int) $proof->journal_entry_id);
+            $event = $approval ? 'VOUCHER_STOCK_FUNDING' : ($purchase ? 'CUSTOMER_CARD_PURCHASE' : 'VOUCHER_SALE');
+            $refType = $approval ? 'voucher_batch' : ($purchase ? 'customer_purchase_order' : 'voucher');
+            $refId = (string) ($approval ? $voucher->batch_id : ($purchase ? $order->order_number : $vid));
+            $credit = '0.0000';
+            $debit = '0.0000';
+            foreach ($linesByJournal->get((int) $proof->journal_entry_id, collect()) as $line) {
+                if ($line->code === "LIABILITY:DEFERRED_VOUCHER_LIABILITY:{$currency}") {
+                    $credit = bcadd($credit, (string) $line->credit_amount, 4);
+                    $debit = bcadd($debit, (string) $line->debit_amount, 4);
+                }
+            }
+            if (! $journal || $journal->event_type !== $event || $journal->reference_type !== $refType
+                || (string) $journal->reference_id !== $refId || $journal->currency_code !== $currency
+                || $journal->reverses_journal_entry_id !== null || $reversals->has((int) $journal->id)
+                || $adjustments->has($event.'.ADJUSTMENT:'.$refType.':'.$refId)
+                || bccomp($credit, $total, 4) !== 0 || bccomp($debit, '0', 4) !== 0
+                || bccomp($unit, '0', 4) <= 0) {
+                $discrepancies[] = $this->discrepancy('VOUCHER_FUNDING_JOURNAL_MISMATCH', 'CRITICAL', 'voucher', $vid,
+                    'matching original deferred liability credit', 'missing, different or corrected journal',
+                    "Funding source for voucher #{$vid} does not match immutable ledger evidence.", 'Hold further payouts and reconcile evidence with authorized staff.');
+            }
+            $calculated = $expectedByVoucher[$vid] ?? '0.0000';
+            if (bccomp($gross, $unit, 4) > 0 || bccomp($calculated, $unit, 4) > 0) {
+                $discrepancies[] = $this->discrepancy('VOUCHER_FUNDING_EXPOSURE_EXCEEDED', 'CRITICAL', 'voucher', $vid,
+                    $unit, "posted={$gross}, recalculated={$calculated}", "Rated usage for voucher #{$vid} exceeds its source exposure.", 'Obtain verified additional funding or authorized reconciliation; never debit the customer again.');
+            }
+        }
+    }
+
     /**
      * Reconcile monthly statements, settlement payments, explicit network allocations,
      * and preserve/report legacy unassigned payments for authorized review.
@@ -667,6 +1000,9 @@ final class IndependentFinancialReconciliationService
 
         $paymentsByStatement = $payments->groupBy('monthly_statement_id');
         $allocsByPayment = $allocations->groupBy('settlement_payment_id');
+        $statementById = $statements->keyBy('id');
+        $networkOwners = DB::table('networks')->pluck('partner_id', 'id');
+        $seenPayoutJournals = [];
 
         $totalNetPayable = '0.0000';
         $totalPaid = '0.0000';
@@ -733,6 +1069,18 @@ final class IndependentFinancialReconciliationService
                 );
             }
 
+            if (in_array($payStatus, ['EXECUTED', 'MATCHED', 'REVERSED'], true)) {
+                $statement = $statementById->get((int) $pay->monthly_statement_id);
+                if (! $statement || (int) $statement->partner_id !== (int) $pay->partner_id || $statement->currency_code !== $pay->currency_code
+                    || ($jeId !== null && isset($seenPayoutJournals[$jeId]))) {
+                    $discrepancies[] = $this->discrepancy('SETTLEMENT_SOURCE_MISMATCH', 'CRITICAL', 'settlement_payment', $payId,
+                        'unique journal and matching statement owner/currency', 'duplicate or mismatched source', "Settlement payment #{$payId} has an invalid source association.", 'Reconcile original payout and statement, without reallocating legacy values.');
+                }
+                if ($jeId !== null) {
+                    $seenPayoutJournals[$jeId] = true;
+                }
+            }
+
             if ($payStatus === 'REVERSED') {
                 $revJeId = $pay->reversal_journal_entry_id !== null ? (int) $pay->reversal_journal_entry_id : null;
                 if ($revJeId === null || ! isset($journalIds[$revJeId])) {
@@ -756,6 +1104,15 @@ final class IndependentFinancialReconciliationService
             $allocatedSum = '0.0000';
             foreach ($allocsByPayment->get($payId, collect()) as $alloc) {
                 $allocatedSum = bcadd($allocatedSum, $this->normalizeDecimal((string) $alloc->amount), 4);
+                if ((int) $networkOwners->get((int) $alloc->network_id) !== (int) $pay->partner_id
+                    || bccomp((string) $alloc->amount, '0', 4) <= 0) {
+                    $discrepancies[] = $this->discrepancy('SETTLEMENT_ALLOCATION_SCOPE_MISMATCH', 'CRITICAL', 'settlement_payment', $payId,
+                        'positive allocation to a network owned by the statement partner', 'invalid owner or amount', "Settlement payment #{$payId} contains an invalid network allocation.", 'Review source allocation; never infer assignment.');
+                }
+            }
+            if (bccomp($allocatedSum, $payAmount, 4) > 0) {
+                $discrepancies[] = $this->discrepancy('SETTLEMENT_ALLOCATION_OVERPAYMENT', 'CRITICAL', 'settlement_payment', $payId,
+                    $payAmount, $allocatedSum, "Settlement payment #{$payId} is overallocated across networks.", 'Hold further payout and reconcile explicit allocations.');
             }
 
             $unassigned = bcsub($payAmount, $allocatedSum, 4);

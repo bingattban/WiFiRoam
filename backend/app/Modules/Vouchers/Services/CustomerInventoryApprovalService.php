@@ -60,6 +60,7 @@ final class CustomerInventoryApprovalService
             $nowFormatted,
             $availableAtFormatted
         ): array {
+            VoucherBatchFundingService::lockTariffFundingPolicy();
             $batch = DB::table('voucher_batches')
                 ->where('id', $batchId)
                 ->lockForUpdate()
@@ -264,6 +265,7 @@ final class CustomerInventoryApprovalService
             $nowFormatted,
             $availableAtFormatted
         ): array {
+            VoucherBatchFundingService::lockTariffFundingPolicy();
             $vouchers = DB::table('vouchers')
                 ->whereIn('id', $uniqueIds)
                 ->orderBy('id')
@@ -446,5 +448,7 @@ final class CustomerInventoryApprovalService
             || ($version->effective_to_utc !== null && (string) $version->effective_to_utc <= $nowStr)) {
             throw new DomainException('PACKAGE_VERSION_NOT_EFFECTIVE: Package version is not currently effective.');
         }
+
+        VoucherBatchFundingService::assertCustomerPurchaseExposure($version, (string) $version->list_price, $nowUtc);
     }
 }

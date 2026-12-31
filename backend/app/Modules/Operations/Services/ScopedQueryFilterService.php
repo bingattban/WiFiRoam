@@ -22,6 +22,8 @@ final class ScopedQueryFilterService
 
     public const MAX_PER_PAGE = 100;
 
+    public const MAX_EXPORT_ROWS = 10000;
+
     public const MAX_DATE_RANGE_DAYS = 366;
 
     /**
@@ -352,13 +354,36 @@ final class ScopedQueryFilterService
         string $sortDir,
         int $page,
         int $perPage,
+        ?string $tieBreakerColumn = null,
+        bool $completeExport = false,
     ): array {
+        $ordered = (clone $query)->orderBy($sortColumn, $sortDir);
+        if ($tieBreakerColumn !== null && $tieBreakerColumn !== $sortColumn) {
+            $ordered->orderBy($tieBreakerColumn, $sortDir);
+        }
+
+        if ($completeExport) {
+            $items = $ordered->limit(self::MAX_EXPORT_ROWS + 1)->get()->all();
+            if (count($items) > self::MAX_EXPORT_ROWS) {
+                throw new \InvalidArgumentException('EXPORT_ROW_LIMIT_EXCEEDED: Narrow the report filters to at most '.self::MAX_EXPORT_ROWS.' rows.');
+            }
+
+            return [
+                'items' => $items,
+                'pagination' => [
+                    'page' => 1,
+                    'per_page' => self::MAX_EXPORT_ROWS,
+                    'total' => count($items),
+                    'total_pages' => 1,
+                ],
+            ];
+        }
+
         $total = (int) (clone $query)->count();
         $totalPages = $total === 0 ? 1 : (int) ceil($total / $perPage);
         $offset = ($page - 1) * $perPage;
 
-        $items = (clone $query)
-            ->orderBy($sortColumn, $sortDir)
+        $items = $ordered
             ->limit($perPage)
             ->offset($offset)
             ->get()

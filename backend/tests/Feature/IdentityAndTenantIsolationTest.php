@@ -143,6 +143,44 @@ class IdentityAndTenantIsolationTest extends TestCase
             ->assertJsonPath('data.access_scope', 'GLOBAL');
     }
 
+    public function test_identity_cursor_lists_all_users_once_and_partner_role_change_updates_memberships(): void
+    {
+        $admin = User::factory()->create(['status' => 'ACTIVE']);
+        $owner = User::factory()->create(['status' => 'ACTIVE']);
+        $adminRole = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
+        $ownerRole = (int) DB::table('roles')->where('slug', 'partner_owner')->value('id');
+        $operatorRole = (int) DB::table('roles')->where('slug', 'partner_operator')->value('id');
+        DB::table('role_user')->insert([
+            ['user_id' => $admin->id, 'role_id' => $adminRole],
+            ['user_id' => $owner->id, 'role_id' => $ownerRole],
+        ]);
+        DB::table('tenant_memberships')->insert([
+            'user_id' => $owner->id,
+            'partner_id' => 101,
+            'role_id' => $ownerRole,
+            'status' => 'ACTIVE',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+        $owner->createToken('old-owner-token', ['partner_owner']);
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson('/api/v1/admin/users/'.$owner->id, ['role_slug' => 'partner_operator'])
+            ->assertOk()->assertJsonPath('data.roles.0', 'partner_operator');
+        $this->assertDatabaseHas('tenant_memberships', ['user_id' => $owner->id, 'role_id' => $operatorRole, 'status' => 'ACTIVE']);
+        $this->assertSame(0, $owner->tokens()->count());
+        $this->assertFalse($owner->requiresMfa());
+
+        $first = $this->getJson('/api/v1/admin/users?limit=1')->assertOk()
+            ->assertJsonCount(1, 'data.users')
+            ->assertJsonPath('data.users.0.id', $admin->id)
+            ->assertJsonPath('data.next_after_id', $admin->id);
+        $this->getJson('/api/v1/admin/users?limit=1&after_id='.$first->json('data.next_after_id'))
+            ->assertOk()->assertJsonCount(1, 'data.users')
+            ->assertJsonPath('data.users.0.id', $owner->id)
+            ->assertJsonPath('data.users.0.roles.0', 'partner_operator')
+            ->assertJsonPath('data.next_after_id', null);
+    }
+
     public function test_guest_voucher_contract_requires_no_account_while_protected_routes_deny_guests(): void
     {
         $this->postJson('/api/v1/public/vouchers/status', ['voucher_code' => 'ROAM998877'])
@@ -350,6 +388,7 @@ class IdentityAndTenantIsolationTest extends TestCase
 
     public function test_identity_admin_api_manages_accounts_and_roles_for_super_admin_only(): void
     {
+        $totp = app(TotpMfaService::class);
         $superAdminRoleId = (int) DB::table('roles')->where('slug', 'super_admin')->value('id');
         $supportRoleId = (int) DB::table('roles')->where('slug', 'support_agent')->value('id');
 
@@ -358,6 +397,9 @@ class IdentityAndTenantIsolationTest extends TestCase
             'email' => 'root-id@wifi-roam.test',
             'password' => Hash::make('RootPass#2026'),
             'status' => 'ACTIVE',
+            'username' => 'root.admin',
+            'mfa_enabled' => true,
+            'mfa_secret_encrypted' => $totp->encryptSecret($totp->generateSecret()),
         ]);
         DB::table('role_user')->insert(['user_id' => $superAdmin->id, 'role_id' => $superAdminRoleId]);
 

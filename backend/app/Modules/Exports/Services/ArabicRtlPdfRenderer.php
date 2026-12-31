@@ -232,29 +232,86 @@ HTML;
             );
         }
 
-        // A transient Chromium startup/exit failure must not lose an otherwise
-        // valid export. Retry once with a new private profile, within the
-        // original 30-second process budget; never retry indefinitely or fake output.
-        $startedAt = hrtime(true);
-        for ($attempt = 1; $attempt <= 2; $attempt++) {
-            $remaining = 30.0 - (hrtime(true) - $startedAt) / 1_000_000_000;
-            if ($remaining <= 0.0) {
-                break;
-            }
+        // A browser is a shared, resource-intensive subprocess. A private,
+        // stable filesystem lock also coordinates test workers and the app /
+        // reports containers on the same storage volume. Keep the entire wait
+        // and retry sequence within the original 30-second budget.
+        $deadline = hrtime(true) / 1_000_000_000 + 30.0;
+        $lock = $this->acquireRenderLock($deadline);
+        try {
+            for ($attempt = 1; $attempt <= 2; $attempt++) {
+                $remaining = $deadline - hrtime(true) / 1_000_000_000;
+                if ($remaining <= 0.0) {
+                    break;
+                }
 
-            $rendered = $this->renderWithChromium($chromium, $html, $remaining, $attempt);
-            if ($rendered !== null && str_starts_with($rendered, '%PDF-') && strlen($rendered) >= 512) {
-                return $rendered;
-            }
+                $rendered = $this->renderWithChromium($chromium, $html, $remaining, $attempt);
+                if ($rendered !== null && str_starts_with($rendered, '%PDF-') && strlen($rendered) >= 512) {
+                    return $rendered;
+                }
 
-            if ($rendered !== null) {
-                Log::warning('PDF rendering produced invalid output.', ['attempt' => $attempt]);
+                if ($rendered !== null) {
+                    Log::warning('PDF rendering produced invalid output.', ['attempt' => $attempt]);
+                }
             }
+        } finally {
+            fclose($lock);
         }
 
         throw new RuntimeException(
             "PDF_RENDERING_FAILED: Headless Chromium failed to render valid PDF output for '{$fallbackTitle}'."
         );
+    }
+
+    /** @return resource */
+    private function acquireRenderLock(float $deadline)
+    {
+        $directory = storage_path('app/private');
+        if ((! is_dir($directory) && ! @mkdir($directory, 0700, true) && ! is_dir($directory)) || is_link($directory)) {
+            throw new RuntimeException('PDF_RENDERING_FAILED: Private rendering lock directory is unavailable.');
+        }
+
+        $path = $directory.'/.pdf-render.lock';
+        if (is_link($path)) {
+            throw new RuntimeException('PDF_RENDERING_FAILED: Unsafe rendering lock path.');
+        }
+
+        $previousMask = umask(0077);
+        try {
+            $lock = @fopen($path, 'c+be');
+        } finally {
+            umask($previousMask);
+        }
+        if ($lock === false) {
+            throw new RuntimeException('PDF_RENDERING_FAILED: Unable to open the rendering lock.');
+        }
+
+        try {
+            if (! @chmod($path, 0600)) {
+                throw new RuntimeException('PDF_RENDERING_FAILED: Unable to protect the rendering lock.');
+            }
+
+            while (hrtime(true) / 1_000_000_000 < $deadline) {
+                $wouldBlock = 0;
+                if (flock($lock, LOCK_EX | LOCK_NB, $wouldBlock)) {
+                    return $lock;
+                }
+                if ($wouldBlock !== 1) {
+                    break;
+                }
+                usleep(50_000);
+            }
+        } catch (\Throwable $exception) {
+            fclose($lock);
+
+            throw $exception;
+        }
+
+        fclose($lock);
+        // Never unlink a lock inode: another worker may already be waiting on it.
+        Log::warning('PDF rendering lock unavailable within the rendering budget.');
+
+        throw new RuntimeException('PDF_RENDERING_FAILED: Rendering capacity is unavailable.');
     }
 
     public function findChromiumBinary(): ?string

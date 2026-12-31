@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Core\Support\SecretRedactor;
+use App\Modules\Customers\Services\RechargeEvidenceService;
 use App\Modules\Operations\Services\BackupAndRecoveryService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,6 +79,78 @@ final class WalletRechargeEvidenceTest extends TestCase
         file_put_contents($tmpPath, $bytes);
 
         return new UploadedFile($tmpPath, $filename, $clientMime, UPLOAD_ERR_OK, true);
+    }
+
+    public function test_configured_unavailable_scanner_rejects_evidence_without_funding(): void
+    {
+        $customer = $this->createCustomer('ev.scanner.unavailable@example.com');
+        Sanctum::actingAs($customer);
+        config([
+            'wifi_roam.wallet_recharge_evidence.malware_scanner_enabled' => true,
+            'wifi_roam.wallet_recharge_evidence.malware_scanner_binary' => '/unavailable/wifi-roam-scanner',
+            'wifi_roam.wallet_recharge_evidence.malware_scanner_fail_closed' => true,
+        ]);
+
+        $this->post('/api/v1/customer/wallet/recharge-requests', [
+            'requested_amount' => '1000.0000',
+            'payment_method' => 'BANK_TRANSFER',
+            'payment_reference' => 'SCANNER-UNAVAILABLE-1',
+            'attachments' => [$this->makeUploadedFile('receipt.png', $this->validPngBytes())],
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+
+        $this->assertSame(0, DB::table('customer_wallet_recharge_evidences')->where('user_id', $customer->id)->count());
+        $this->assertSame(0, DB::table('customer_wallet_transactions')->where('user_id', $customer->id)->count());
+    }
+
+    public function test_legacy_evidence_rescan_requires_fresh_clean_result_and_preserves_original_row_and_wallet(): void
+    {
+        $customer = $this->createCustomer('ev.legacy.rescan@example.com');
+        Sanctum::actingAs($customer);
+        config(['wifi_roam.wallet_recharge_evidence.malware_scanner_enabled' => false]);
+        $res = $this->post('/api/v1/customer/wallet/recharge-requests', [
+            'requested_amount' => '1000.0000',
+            'payment_method' => 'BANK_TRANSFER',
+            'payment_reference' => 'LEGACY-RESCAN-1',
+            'attachments' => [$this->makeUploadedFile('receipt.png', $this->validPngBytes())],
+        ], ['Accept' => 'application/json'])->assertCreated();
+        $uuid = (string) $res->json('data.recharge_request.evidences.0.uuid');
+        $original = DB::table('customer_wallet_recharge_evidences')->where('storage_uuid', $uuid)->firstOrFail();
+        $this->assertSame('SKIPPED_UNAVAILABLE', $original->malware_scan_status);
+
+        // This isolated fixture exercises subprocess/receipt handling, not ClamAV detection.
+        $scanner = tempnam(sys_get_temp_dir(), 'wr_scanner_test_');
+        assert(is_string($scanner));
+        $writeScanner = static function (string $date, int $exit) use ($scanner): void {
+            file_put_contents($scanner, "#!/bin/sh\nif [ \"$1\" = --version ]; then printf '%s\\n' 'ClamAV fixture/12345/{$date}'; exit 0; fi\nexit {$exit}\n");
+            chmod($scanner, 0700);
+        };
+        config([
+            'wifi_roam.wallet_recharge_evidence.malware_scanner_enabled' => true,
+            'wifi_roam.wallet_recharge_evidence.malware_scanner_binary' => $scanner,
+            'wifi_roam.wallet_recharge_evidence.malware_scanner_fail_closed' => true,
+        ]);
+        try {
+            $writeScanner(gmdate('D M j H:i:s Y', now('UTC')->subDays(8)->getTimestamp()), 0);
+            $this->artisan('wifi-roam:rescan-recharge-evidence', ['uuid' => $uuid, '--change-reference' => 'CHG-123'])->assertFailed();
+            $this->assertSame(0, DB::table('customer_wallet_recharge_evidence_rescans')->count());
+
+            $writeScanner(gmdate('D M j H:i:s Y', now('UTC')->getTimestamp()), 1);
+            $this->artisan('wifi-roam:rescan-recharge-evidence', ['uuid' => $uuid, '--change-reference' => 'CHG-123'])->assertFailed();
+            $this->assertSame(0, DB::table('customer_wallet_recharge_evidence_rescans')->count());
+
+            $writeScanner(gmdate('D M j H:i:s Y', now('UTC')->getTimestamp()), 0);
+            $this->artisan('wifi-roam:rescan-recharge-evidence', ['uuid' => $uuid, '--change-reference' => 'CHG-123'])->assertSuccessful();
+            $this->artisan('wifi-roam:rescan-recharge-evidence', ['uuid' => $uuid, '--change-reference' => 'CHG-123'])->assertSuccessful();
+            $this->assertSame(1, DB::table('customer_wallet_recharge_evidence_rescans')->where('evidence_id', $original->id)->count());
+            $this->assertEquals($original, DB::table('customer_wallet_recharge_evidences')->where('id', $original->id)->firstOrFail());
+            $this->assertSame('0.0000', DB::table('customer_wallets')->where('user_id', $customer->id)->value('balance'));
+
+            $listed = app(RechargeEvidenceService::class)->listEvidencesForRequest((int) $original->recharge_request_id);
+            $this->assertSame('CLEAN', $listed[0]['malware_scan_status']);
+            $this->assertSame('SKIPPED_UNAVAILABLE', $listed[0]['original_malware_scan_status']);
+        } finally {
+            unlink($scanner);
+        }
     }
 
     public function test_valid_evidence_upload_private_storage_and_controlled_download_without_crediting_wallet(): void
@@ -222,6 +295,15 @@ final class WalletRechargeEvidenceTest extends TestCase
         $this->post("/api/v1/customer/wallet/recharge-requests/{$reqId}/evidences", [
             'attachment' => $this->makeUploadedFile('huge.pdf', $oversizedPdf, 'application/pdf'),
         ], ['Accept' => 'application/json'])->assertStatus(422);
+
+        // 9. Nested multipart arrays must be rejected rather than silently dropped.
+        $this->post("/api/v1/customer/wallet/recharge-requests/{$reqId}/evidences", [
+            'attachments' => [['nested' => $this->makeUploadedFile('receipt.png', $this->validPngBytes())]],
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
+
+        $this->post("/api/v1/customer/wallet/recharge-requests/{$reqId}/evidences", [
+            'attachment' => ['nested' => $this->makeUploadedFile('receipt.png', $this->validPngBytes())],
+        ], ['Accept' => 'application/json'])->assertUnprocessable();
 
         // Zero evidence rows created, zero files written to private disk
         $this->assertSame(0, DB::table('customer_wallet_recharge_evidences')->count());
@@ -487,6 +569,8 @@ final class WalletRechargeEvidenceTest extends TestCase
     #[Group('serial')]
     public function test_wallet_recharge_evidence_migration_rolls_back_and_reapplies_cleanly(): void
     {
+        Artisan::call('migrate:rollback', ['--path' => 'database/migrations/2026_12_30_010010_create_recharge_evidence_rescans.php', '--force' => true]);
+        $this->assertFalse(DB::getSchemaBuilder()->hasTable('customer_wallet_recharge_evidence_rescans'));
         Artisan::call('migrate:rollback', ['--path' => 'database/migrations/2026_12_25_000004_create_wallet_recharge_evidence_tables.php', '--force' => true]);
         $this->assertFalse(DB::getSchemaBuilder()->hasTable('customer_wallet_recharge_evidences'));
         $this->assertFalse(DB::getSchemaBuilder()->hasTable('customer_wallet_recharge_state_history'));
@@ -494,5 +578,6 @@ final class WalletRechargeEvidenceTest extends TestCase
         Artisan::call('migrate', ['--force' => true]);
         $this->assertTrue(DB::getSchemaBuilder()->hasTable('customer_wallet_recharge_evidences'));
         $this->assertTrue(DB::getSchemaBuilder()->hasTable('customer_wallet_recharge_state_history'));
+        $this->assertTrue(DB::getSchemaBuilder()->hasTable('customer_wallet_recharge_evidence_rescans'));
     }
 }

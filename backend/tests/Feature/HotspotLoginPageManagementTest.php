@@ -7,14 +7,18 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Routers\Contracts\HotspotDeploymentTransportInterface;
 use App\Modules\Routers\Contracts\HotspotDiscoveryTransportInterface;
+use App\Modules\Routers\Contracts\RouterOsReadOnlyApiSession;
 use App\Modules\Routers\Services\LoginPageManagementService;
+use App\Modules\Routers\Services\RouterOsApiHotspotDiscoveryTransport;
 use App\Modules\Routers\Services\RouterOsHotspotDiscoveryService;
+use App\Modules\Routers\Services\RouterOsReadOnlyApiClient;
 use Database\Seeders\RoleAndPermissionSeeder;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
+use Mockery;
 use Tests\Support\SimulatedHotspotDeploymentTransport;
 use Tests\Support\SyntheticRoamingFixtures;
 use Tests\TestCase;
@@ -82,6 +86,93 @@ final class HotspotLoginPageManagementTest extends TestCase
         $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/profiles/qualify', $payload)
             ->assertStatus(422)->assertJsonPath('error.code', 'UNVERIFIED_DISCOVERY_REJECTED');
         $this->assertDatabaseMissing('router_hotspot_profiles', ['router_id' => $router]);
+    }
+
+    public function test_api_ssl_discovery_requires_enrollment_and_complete_stable_device_bytes(): void
+    {
+        $partner = SyntheticRoamingFixtures::createPartner('LP-API');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'LP-API-NET');
+        $routerId = SyntheticRoamingFixtures::createRouter($partner, $network, 'nas-api-test', '10.200.93.11', 'V7');
+        $router = DB::table('routers')->where('id', $routerId)->first();
+        $this->assertNotNull($router);
+        DB::table('vpn_tunnels')->insert([
+            'router_id' => $routerId,
+            'tunnel_subnet_ip' => '10.200.93.11',
+            'status' => 'PROVISIONED',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $dir = sys_get_temp_dir().'/wifi-roam-api-fixture-'.bin2hex(random_bytes(12));
+        $this->assertTrue(mkdir($dir, 0700));
+        $file = $dir.'/'.$routerId.'.json';
+        $testPassword = bin2hex(random_bytes(16));
+        $pin = str_repeat('a', 64);
+        try {
+            $this->assertNotFalse(file_put_contents($file, json_encode([
+                'nas_identifier' => 'nas-api-test',
+                'vpn_ip' => '10.200.93.11',
+                'identity' => 'lab-router',
+                'username' => 'read-only',
+                'password' => $testPassword,
+                'certificate_sha256' => $pin,
+                'profiles' => ['hsprof' => 'flash/hotspot'],
+            ], JSON_THROW_ON_ERROR)));
+            $this->assertTrue(chmod($file, 0600));
+            config(['wifi_roam.hotspot_management.discovery_enabled' => true, 'wifi_roam.hotspot_management.credential_dir' => $dir]);
+            $html = '<html><body><form action="$(link-login-only)"><input name="username"></form></body></html>';
+            $binary = "\x89PNG\x00\xff";
+            $metadata = [
+                ['name' => 'flash/hotspot', 'type' => 'directory'],
+                ['name' => 'flash/hotspot/login.html', 'type' => '.html file', 'size' => (string) strlen($html)],
+                ['name' => 'flash/hotspot/logo.png', 'type' => '.png file', 'size' => (string) strlen($binary)],
+                ['name' => 'private.rsc', 'type' => 'script', 'size' => '12'],
+            ];
+            $session = Mockery::mock(RouterOsReadOnlyApiSession::class);
+            $session->shouldReceive('readRows')->with('identity')->twice()->andReturn([['name' => 'lab-router']]);
+            $session->shouldReceive('readRows')->with('version')->twice()->andReturn([['version' => '7.16.2 (stable)']]);
+            $session->shouldReceive('readRows')->with('profiles')->twice()->andReturn([
+                ['name' => 'hsprof', 'html-directory' => 'flash/hotspot', 'html-directory-override' => '', 'use-radius' => 'false'],
+            ]);
+            $session->shouldReceive('readRows')->with('files')->twice()->andReturn($metadata);
+            $session->shouldReceive('readRows')->with('file_contents', 'flash/hotspot/login.html')->twice()->andReturn([$metadata[1] + ['contents' => $html]]);
+            $session->shouldReceive('readRows')->with('file_contents', 'flash/hotspot/logo.png')->twice()->andReturn([$metadata[2] + ['contents' => $binary]]);
+            $session->shouldReceive('close')->once();
+            $client = Mockery::mock(RouterOsReadOnlyApiClient::class);
+            $client->shouldReceive('connect')->once()->with('10.200.93.11', $pin, 'read-only', $testPassword)->andReturn($session);
+            $transport = new RouterOsApiHotspotDiscoveryTransport($client, app(RouterOsHotspotDiscoveryService::class));
+            // Wrong path must be rejected before opening any management connection.
+            try {
+                $transport->discoverReadOnly($router, 'hsprof', 'different');
+                $this->fail('An unapproved path was accepted.');
+            } catch (DomainException $e) {
+                $this->assertStringContainsString('HOTSPOT_MANAGEMENT_SCOPE_DENIED', $e->getMessage());
+            }
+            $observed = $transport->discoverReadOnly($router, 'hsprof');
+            $this->assertTrue($observed['enumeration_complete']);
+            $this->assertSame('7.16.2', $observed['observed_routeros_version']);
+            $this->assertSame($binary, $observed['files'][1]['content']);
+            $this->assertSame(hash('sha256', $binary), $observed['files'][1]['sha256']);
+
+            $truncated = Mockery::mock(RouterOsReadOnlyApiSession::class);
+            $truncated->shouldReceive('readRows')->with('identity')->once()->andReturn([['name' => 'lab-router']]);
+            $truncated->shouldReceive('readRows')->with('version')->once()->andReturn([['version' => '7.16.2 (stable)']]);
+            $truncated->shouldReceive('readRows')->with('profiles')->once()->andReturn([
+                ['name' => 'hsprof', 'html-directory' => 'flash/hotspot', 'html-directory-override' => '', 'use-radius' => 'false'],
+            ]);
+            $truncated->shouldReceive('readRows')->with('files')->once()->andReturn($metadata);
+            $truncated->shouldReceive('readRows')->with('file_contents', 'flash/hotspot/login.html')->once()->andReturn([$metadata[1] + ['contents' => 'short']]);
+            $truncated->shouldReceive('close')->once();
+            $secondClient = Mockery::mock(RouterOsReadOnlyApiClient::class);
+            $secondClient->shouldReceive('connect')->once()->andReturn($truncated);
+            $this->expectException(DomainException::class);
+            $this->expectExceptionMessage('HOTSPOT_MANAGEMENT_READ_FAILED');
+            (new RouterOsApiHotspotDiscoveryTransport($secondClient, app(RouterOsHotspotDiscoveryService::class)))->discoverReadOnly($router, 'hsprof');
+        } finally {
+            if (is_file($file)) {
+                unlink($file);
+            }
+            rmdir($dir);
+        }
     }
 
     public function test_full_lp01_to_lp07_lifecycle_security_rollback_and_partner_isolation(): void
@@ -333,6 +424,19 @@ final class HotspotLoginPageManagementTest extends TestCase
 
         // 8. Valid qualification + idempotent duplicate replay + conflicting duplicate baseline rejection (409)
         $validDiscovery = $this->buildObservedDiscovery('nas-f010-v7', '7.16.2', 'flash/hotspot', $validHtml);
+        // Original assets can contain arbitrary bytes (e.g. image formats).
+        $binaryAsset = "\x89PNG\r\n\x1a\n\x00\xff\x80";
+        $validDiscovery['files'][] = [
+            'path' => 'img/logo.png',
+            'content' => $binaryAsset,
+            'sha256' => hash('sha256', $binaryAsset),
+            'size_bytes' => strlen($binaryAsset),
+        ];
+        usort($validDiscovery['files'], static fn (array $a, array $b): int => strcmp($a['path'], $b['path']));
+        $validDiscovery['manifest_sha256'] = hash('sha256', json_encode(array_map(
+            static fn (array $file): array => ['path' => $file['path'], 'sha256' => $file['sha256'], 'size_bytes' => $file['size_bytes']],
+            $validDiscovery['files'],
+        ), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
         $first = $this->qualifyWithFixture($admin, [
             'router_id' => $routerV7,
             'profile_name' => 'hsprof-primary',
@@ -386,6 +490,29 @@ final class HotspotLoginPageManagementTest extends TestCase
         $empty = collect($verified['payload']['files'])->firstWhere('path', 'empty.txt');
         $this->assertSame('', $empty['content']);
         $this->assertSame(0, $empty['size_bytes']);
+        $image = collect($verified['payload']['files'])->firstWhere('path', 'img/logo.png');
+        $this->assertSame($binaryAsset, $image['content']);
+        $this->assertSame(hash('sha256', $binaryAsset), $image['sha256']);
+        $this->assertSame(strlen($binaryAsset), $image['size_bytes']);
+
+        // Read compatibility for immutable v2 snapshots: only simulate an older
+        // envelope using verified text-only assets, never migrate existing rows.
+        $legacyPayload = $verified['payload'];
+        $legacyPayload['schema_version'] = 2;
+        $legacyPayload['files'] = array_values(array_filter($legacyPayload['files'], static fn (array $file): bool => $file['path'] !== 'img/logo.png'));
+        $legacyPayload['manifest'] = array_values(array_filter($legacyPayload['manifest'], static fn (array $file): bool => $file['path'] !== 'img/logo.png'));
+        $legacyPayload['manifest_sha256'] = hash('sha256', json_encode($legacyPayload['manifest'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        $legacyJson = json_encode($legacyPayload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        $envelope = app(RouterOsHotspotDiscoveryService::class)->encryptBaselineEnvelope(
+            $legacyJson, "profile:{$profileId}|router:{$routerV7}|partner:{$partnerA}|kind:ORIGINAL_BASELINE",
+        );
+        DB::table('router_page_snapshots')->where('id', $baselineSnapshotId)->update([
+            'encrypted_payload' => $envelope['encrypted_payload'], 'payload_sha256' => $envelope['payload_sha256'],
+        ]);
+        $this->assertSame($validHtml, $service->verifyBaselineSnapshot($baselineSnapshotId)['payload']['login_html']);
+        DB::table('router_page_snapshots')->where('id', $baselineSnapshotId)->update([
+            'encrypted_payload' => $snapRow->encrypted_payload, 'payload_sha256' => $snapRow->payload_sha256,
+        ]);
         $this->assertSame('nas-f010-v7', (string) $verified['payload']['observed_router_identity']);
         $this->assertSame($partnerA, (int) $verified['payload']['partner_id']);
 
@@ -481,6 +608,20 @@ final class HotspotLoginPageManagementTest extends TestCase
         ])->assertStatus(403);
 
         // 3. Clean staged -> activated -> independent read-back verified ADD
+        $simTransport->beforeNextStage = function () use ($canaryProfileId): void {
+            $job = DB::table('login_page_deployment_jobs')->where('idempotency_key', 'f011-add-canary-001')->first();
+            $this->assertNotNull($job);
+            $this->assertSame('IN_PROGRESS', $job->status);
+            $manifest = json_decode((string) $job->target_manifest_json, true);
+            $this->assertNotEmpty($manifest['pre_operation_snapshot_id']);
+            $this->assertDatabaseHas('router_page_snapshots', [
+                'id' => $manifest['pre_operation_snapshot_id'],
+                'router_hotspot_profile_id' => $canaryProfileId,
+                'snapshot_kind' => 'PRE_OPERATION',
+            ]);
+            $this->assertNotNull(DB::table('router_page_snapshots')->where('id', $manifest['pre_operation_snapshot_id'])->value('verified_at_utc'));
+        };
+
         $addRes = $this->actingAs($admin, 'sanctum')->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
             'operation_type' => 'ADD',
             'release_id' => $releaseId,
@@ -500,6 +641,17 @@ final class HotspotLoginPageManagementTest extends TestCase
         $this->assertStringContainsString('Wi-Fi Roam', $liveFiles['wifi-roam-login.html']);
         $this->assertStringNotContainsString('http://', $liveFiles['wifi-roam-login.html']);
         $this->assertStringNotContainsString('https://', $liveFiles['wifi-roam-login.html']);
+
+        // Independent preflight detects external edits even if caller does not report them.
+        $drifted = $liveFiles;
+        $drifted['login.html'] .= '<!-- outside managed block -->';
+        $simTransport->seedRouterFiles($routerCanaryId, 'hsprof-canary', $drifted);
+        $this->actingAs($admin, 'sanctum')->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
+            'operation_type' => 'HIDE',
+            'idempotency_key' => 'f011-unreported-drift',
+        ])->assertStatus(422)->assertJsonPath('error.code', 'EXTERNAL_DRIFT_DETECTED');
+        $this->assertSame($drifted, $simTransport->getRouterFiles($routerCanaryId, 'hsprof-canary'));
+        $simTransport->seedRouterFiles($routerCanaryId, 'hsprof-canary', $liveFiles);
 
         // Verify must independently confirm BOTH files of a managed release.
         // Missing/corrupt unified page cannot be hidden by a correct login.html hash.
@@ -525,6 +677,12 @@ final class HotspotLoginPageManagementTest extends TestCase
             'idempotency_key' => 'f011-add-canary-001',
         ])->assertStatus(200);
         $this->assertTrue((bool) $dupRes->json('data.idempotent_replay'));
+        $this->actingAs($admin, 'sanctum')->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
+            'operation_type' => 'ADD',
+            'release_id' => $releaseId,
+            'placement_anchor' => 'AFTER_LOCAL_FORM',
+            'idempotency_key' => 'f011-add-canary-001',
+        ])->assertStatus(409)->assertJsonPath('error.code', 'STALE_JOB_CONFLICT');
 
         // 5. Stale job conflict (409 STALE_JOB_CONFLICT)
         $this->actingAs($admin, 'sanctum')->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
@@ -552,6 +710,15 @@ final class HotspotLoginPageManagementTest extends TestCase
         $this->assertSame('FAILED', (string) $interruptedRes->json('data.job.status'));
         $this->assertSame($verifiedHash, (string) $interruptedRes->json('data.profile.observed_content_hash'));
 
+        // Staging acknowledgement is insufficient without exact hashes.
+        $simTransport->corruptNextStagingHash = true;
+        $beforeBadStage = $simTransport->getRouterFiles($routerCanaryId, 'hsprof-canary');
+        $this->actingAs($admin, 'sanctum')->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
+            'operation_type' => 'HIDE',
+            'idempotency_key' => 'f011-staging-integrity',
+        ])->assertStatus(200)->assertJsonPath('data.job.status', 'FAILED');
+        $this->assertSame($beforeBadStage, $simTransport->getRouterFiles($routerCanaryId, 'hsprof-canary'));
+
         // 8. Canary-first batch halt when canary fails
         $simTransport->failNextStaging = true;
         $canaryBatch = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/publish-batch', [
@@ -571,6 +738,199 @@ final class HotspotLoginPageManagementTest extends TestCase
         $this->assertSame('RESTORED_AND_VERIFIED', (string) $restoreRes->json('data.job.status'));
         $this->assertSame($originalSha, (string) $restoreRes->json('data.profile.observed_content_hash'));
         $this->assertNull($restoreRes->json('data.profile.observed_release_id'));
+        $this->assertSame(['login.html' => $originalHtml], $simTransport->getRouterFiles($routerCanaryId, 'hsprof-canary'));
+
+        // A timeout is not a successful canary: never mutate subsequent profiles.
+        $simTransport->failNextReadBackUnreachable = true;
+        // The maximum supported external key must still create bounded internal keys.
+        $pendingBatchKey = str_repeat('P', 128);
+        $pending = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/publish-batch', [
+            'release_id' => $releaseId,
+            'profile_ids' => [$canaryProfileId, $secondProfileId],
+            'idempotency_key' => $pendingBatchKey,
+        ])->assertStatus(200);
+        $pending->assertJsonPath('data.overall_status', 'AWAITING_DEVICE_VERIFICATION')
+            ->assertJsonPath('data.canary_halted', true)
+            ->assertJsonPath('data.targets.1.status', 'HALTED_CANARY_PENDING')
+            ->assertJsonPath('data.targets.1.job_uuid', null);
+        $this->assertSame(0, DB::table('login_page_deployment_jobs')->where('router_hotspot_profile_id', $secondProfileId)->count());
+
+        // A timed-out read-back is reconciled by the existing VERIFY action;
+        // there is no second staging or activation. The canary replay can then continue.
+        $stageCount = $simTransport->stageCallCount;
+        $this->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
+            'operation_type' => 'UPDATE', 'release_id' => $releaseId, 'idempotency_key' => 'f011-blocked-pending',
+        ])->assertStatus(422)->assertJsonPath('error.code', 'HOTSPOT_RECOVERY_REQUIRED');
+        $this->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
+            'operation_type' => 'VERIFY', 'idempotency_key' => 'verify-pending',
+        ])->assertOk()->assertJsonPath('data.job.status', 'INSTALLED_AND_VERIFIED')
+            ->assertJsonPath('data.profile.observed_release_id', $releaseId);
+        $this->assertSame($stageCount, $simTransport->stageCallCount);
+
+        // Historical verification is not permission to fan out after a later
+        // device edit. Retrying the same batch must verify both canary files.
+        $resumePayload = [
+            'release_id' => $releaseId,
+            'profile_ids' => [$canaryProfileId, $secondProfileId],
+            'idempotency_key' => $pendingBatchKey,
+        ];
+        $verifiedFiles = $simTransport->getRouterFiles($routerCanaryId, 'hsprof-canary');
+        $editedFiles = $verifiedFiles;
+        $editedFiles['wifi-roam-login.html'] .= '<!-- external edit after canary verification -->';
+        $simTransport->seedRouterFiles($routerCanaryId, 'hsprof-canary', $editedFiles);
+        $this->postJson('/api/v1/admin/login-pages/publish-batch', $resumePayload)
+            ->assertOk()->assertJsonPath('data.canary_halted', true)
+            ->assertJsonPath('data.overall_status', 'AWAITING_DEVICE_VERIFICATION')
+            ->assertJsonPath('data.targets.1.job_uuid', null);
+        $this->assertSame($stageCount, $simTransport->stageCallCount);
+        $this->assertSame($editedFiles, $simTransport->getRouterFiles($routerCanaryId, 'hsprof-canary'));
+        $this->assertSame(['login.html' => $originalHtml], $simTransport->getRouterFiles($routerSecondId, 'hsprof-v6'));
+
+        // Restoring the exact verified files permits continuation without
+        // repeating the canary mutation or creating another rollout identity.
+        $simTransport->seedRouterFiles($routerCanaryId, 'hsprof-canary', $verifiedFiles);
+        $resume = $this->postJson('/api/v1/admin/login-pages/publish-batch', $resumePayload)
+            ->assertOk()->assertJsonPath('data.overall_status', 'COMPLETE_VERIFIED')
+            ->assertJsonPath('data.batch_uuid', $pending->json('data.batch_uuid'));
+        $this->assertSame($stageCount + 1, $simTransport->stageCallCount);
+        $this->assertDatabaseHas('login_page_deployment_jobs', [
+            'router_hotspot_profile_id' => $secondProfileId,
+            'batch_uuid' => $resume->json('data.batch_uuid'),
+            'status' => 'INSTALLED_AND_VERIFIED',
+        ]);
+        $this->postJson('/api/v1/admin/login-pages/publish-batch', $resumePayload)
+            ->assertOk()->assertJsonPath('data.overall_status', 'COMPLETE_VERIFIED')
+            ->assertJsonPath('data.batch_uuid', $resume->json('data.batch_uuid'));
+        $this->assertSame($stageCount + 1, $simTransport->stageCallCount);
+
+        // Reusing the same key with a different ordered intent cannot start a
+        // new canary, even when the originally first profile is omitted.
+        $this->postJson('/api/v1/admin/login-pages/publish-batch', array_replace($resumePayload, [
+            'profile_ids' => [$secondProfileId],
+        ]))->assertOk()->assertJsonPath('data.canary_halted', true)
+            ->assertJsonPath('data.overall_status', 'HALTED_CANARY_FAILED');
+        $this->assertSame($stageCount + 1, $simTransport->stageCallCount);
+
+        // Another target's subsequent drift must not produce false COMPLETE_VERIFIED.
+        $secondFiles = $simTransport->getRouterFiles($routerSecondId, 'hsprof-v6');
+        $simTransport->seedRouterFiles($routerSecondId, 'hsprof-v6', ['login.html' => $secondFiles['login.html']]);
+        $this->postJson('/api/v1/admin/login-pages/publish-batch', $resumePayload)
+            ->assertOk()->assertJsonPath('data.overall_status', 'AWAITING_DEVICE_VERIFICATION')
+            ->assertJsonPath('data.counts.verified', 1)
+            ->assertJsonPath('data.counts.awaiting_verification', 1);
+        $this->assertSame($stageCount + 1, $simTransport->stageCallCount);
+        $simTransport->seedRouterFiles($routerSecondId, 'hsprof-v6', $secondFiles);
+
+        // Legacy batches cannot safely infer omitted targets or their original
+        // order. The legacy prefix is literal even with SQL wildcard characters.
+        $legacyKey = 'legacy%_!rollout';
+        $legacyJob = DB::table('login_page_deployment_jobs')
+            ->where('router_hotspot_profile_id', $secondProfileId)
+            ->where('batch_uuid', $resume->json('data.batch_uuid'))->first();
+        $this->assertNotNull($legacyJob);
+        DB::table('login_page_deployment_jobs')->where('id', $legacyJob->id)
+            ->update(['idempotency_key' => $legacyKey.':target:'.$secondProfileId]);
+        $this->postJson('/api/v1/admin/login-pages/publish-batch', array_replace($resumePayload, [
+            'idempotency_key' => $legacyKey,
+        ]))->assertOk()->assertJsonPath('data.canary_halted', true)
+            ->assertJsonPath('data.overall_status', 'HALTED_CANARY_FAILED');
+        $this->assertSame($stageCount + 1, $simTransport->stageCallCount);
+        DB::table('login_page_deployment_jobs')->where('id', $legacyJob->id)
+            ->update(['idempotency_key' => $legacyJob->idempotency_key]);
+
+        // A returned exception after activation is ambiguous and retains its
+        // durable backup. Neither a new operation nor replay may write again.
+        $simTransport->throwAfterNextActivation = true;
+        $hidePayload = ['operation_type' => 'HIDE', 'idempotency_key' => 'hide-exception'];
+        $ambiguous = $this->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", $hidePayload)
+            ->assertOk()->assertJsonPath('data.job.status', 'RECOVERY_REQUIRED')
+            ->assertJsonPath('data.profile.deployment_status', 'ROLLBACK_PENDING');
+        $journalId = (int) $ambiguous->json('data.job.id');
+        $stageCount = $simTransport->stageCallCount;
+        $this->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", $hidePayload)
+            ->assertOk()->assertJsonPath('data.idempotent_replay', true)->assertJsonPath('data.job.id', $journalId);
+        $this->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
+            'operation_type' => 'VERIFY', 'idempotency_key' => 'f011-unknown-verified',
+        ])->assertOk()->assertJsonPath('data.job.id', $journalId)->assertJsonPath('data.job.status', 'INSTALLED_AND_VERIFIED');
+        $this->assertSame($stageCount, $simTransport->stageCallCount);
+
+        // A durable IN_PROGRESS journal may still have a live writer; do not
+        // take it over based on client timing or an arbitrary timeout.
+        DB::table('login_page_deployment_jobs')->where('id', $journalId)->update(['status' => 'IN_PROGRESS']);
+        $this->postJson("/api/v1/admin/login-pages/profiles/{$canaryProfileId}/operations", [
+            'operation_type' => 'VERIFY', 'idempotency_key' => 'f011-unresolved-worker',
+        ])->assertStatus(422)->assertJsonPath('error.code', 'HOTSPOT_RECOVERY_REQUIRED');
+        $this->assertSame($stageCount, $simTransport->stageCallCount);
+    }
+
+    public function test_live_preflight_checks_original_hash_and_full_rollback_needs_readback(): void
+    {
+        $this->bindDiscoveryFixtureTransport();
+        $sim = new SimulatedHotspotDeploymentTransport;
+        $this->app->instance(HotspotDeploymentTransportInterface::class, $sim);
+        $admin = $this->createUserWithRole('lp-recovery-admin@wifi-roam.test', 'super_admin');
+        $partner = SyntheticRoamingFixtures::createPartner('LP-RECOVERY');
+        $network = SyntheticRoamingFixtures::createNetwork($partner, 'LP-RECOVERY-NET');
+        $router = SyntheticRoamingFixtures::createRouter($partner, $network, 'nas-lp-recovery', '10.200.92.33', 'V7');
+        $design = $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/login-pages/designs', [
+            'slug' => 'lp-full-recovery',
+        ])->assertStatus(201)->json('data.design_id');
+        $release = $this->actingAs($admin, 'sanctum')->postJson("/api/v1/admin/login-pages/designs/{$design}/approve")
+            ->assertStatus(201)->json('data.release_id');
+
+        $original = '<html><body><form name="local-login"><input name="username" /></form></body></html>';
+        $originalFiles = ['login.html' => $original, 'unrelated.txt' => 'preserve exactly'];
+        $sim->seedRouterFiles($router, 'hsprof', $originalFiles);
+        $profile = $this->qualifyWithFixture($admin, [
+            'router_id' => $router,
+            'profile_name' => 'hsprof',
+            'consent_recorded' => true,
+            'observed_discovery' => $this->buildObservedDiscovery('nas-lp-recovery', '7.16.2', 'flash/hotspot', $original),
+        ])->assertStatus(201)->json('data.profile.id');
+        $payload = ['operation_type' => 'ADD', 'release_id' => $release];
+        $endpoint = "/api/v1/admin/login-pages/profiles/{$profile}/operations";
+
+        // Before the first ever successful publish, the original snapshot hash is still authoritative.
+        $drifted = array_replace($originalFiles, ['login.html' => $original.'<!-- changed since discovery -->']);
+        $sim->seedRouterFiles($router, 'hsprof', $drifted);
+        $this->postJson($endpoint, $payload)->assertStatus(422)->assertJsonPath('error.code', 'EXTERNAL_DRIFT_DETECTED');
+        $this->assertSame($drifted, $sim->getRouterFiles($router, 'hsprof'));
+
+        $sim->seedRouterFiles($router, 'hsprof', $originalFiles);
+        $sim->omitMissingEvidence = true;
+        $this->postJson($endpoint, $payload)->assertStatus(422)->assertJsonPath('error.code', 'PREFLIGHT_INTEGRITY_FAILURE');
+        $sim->omitMissingEvidence = false;
+
+        // A different pre-existing file at the managed filename cannot be overwritten.
+        $collision = array_replace($originalFiles, ['wifi-roam-login.html' => 'other local asset']);
+        $sim->seedRouterFiles($router, 'hsprof', $collision);
+        $this->postJson($endpoint, $payload)->assertStatus(422)->assertJsonPath('error.code', 'MANAGED_PATH_COLLISION');
+        $this->assertSame($collision, $sim->getRouterFiles($router, 'hsprof'));
+
+        // An external edit between staging and activation is preserved, not blindly rolled back.
+        $sim->seedRouterFiles($router, 'hsprof', $originalFiles);
+        $sim->changeLiveBeforeActivation = true;
+        $this->postJson($endpoint, $payload)->assertOk()->assertJsonPath('data.profile.deployment_status', 'EXTERNAL_DRIFT');
+        $this->assertSame(0, $sim->rollbackCallCount);
+        $this->assertStringContainsString('concurrent external edit', $sim->getRouterFiles($router, 'hsprof')['login.html']);
+
+        // Failed first ADD must remove the newly created file as well as restoring login.html.
+        $sim->seedRouterFiles($router, 'hsprof', $originalFiles);
+        $sim->corruptNextReadBackHash = true;
+        $restored = $this->postJson($endpoint, $payload)->assertOk()->assertJsonPath('data.job.status', 'FAILED');
+        $outcome = json_decode((string) $restored->json('data.job.observed_outcome_json'), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertTrue($outcome['rollback_succeeded']);
+        $this->assertSame($originalFiles, $sim->getRouterFiles($router, 'hsprof'));
+        $this->assertNotNull(DB::table('router_page_snapshots')->where('id', $restored->json('data.profile.pre_operation_snapshot_id'))->value('verified_at_utc'));
+
+        // A transport that acknowledges rollback without restoring bytes is not recovery proof.
+        $sim->corruptNextReadBackHash = true;
+        $sim->ackRollbackWithoutWriting = true;
+        $unrecovered = $this->postJson($endpoint, $payload)->assertOk()->assertJsonPath('data.profile.deployment_status', 'ROLLBACK_PENDING');
+        $outcome = json_decode((string) $unrecovered->json('data.job.observed_outcome_json'), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertFalse($outcome['rollback_succeeded']);
+        $this->assertFalse($outcome['verified_by_independent_readback']);
+        $this->assertNull($unrecovered->json('data.profile.observed_release_id'));
     }
 
     /**

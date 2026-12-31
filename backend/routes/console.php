@@ -37,13 +37,13 @@ Artisan::command('wifi-roam:sync-freeradius-clients {--rollback : Restore previo
     try {
         if ((bool) $this->option('rollback')) {
             $res = $sync->rollback();
-            $this->info("FREERADIUS_CLIENTS_ROLLBACK_OK sha256={$res['config_sha256']}");
+            $this->info("FREERADIUS_CLIENTS_ROLLBACK_OK sha256={$res['config_sha256']} runtime_verified=false");
 
             return 0;
         }
 
         $res = $sync->syncFromDatabase(validateWithBinary: (bool) $this->option('validate'));
-        $this->info("FREERADIUS_CLIENTS_SYNC_OK active={$res['synced_clients']} excluded={$res['excluded_inactive_or_revoked']} sha256={$res['config_sha256']}");
+        $this->info("FREERADIUS_CLIENTS_SYNC_OK active={$res['synced_clients']} excluded={$res['excluded_inactive_or_revoked']} sha256={$res['config_sha256']} runtime_verified=false");
 
         return 0;
     } catch (Throwable $e) {
@@ -52,6 +52,26 @@ Artisan::command('wifi-roam:sync-freeradius-clients {--rollback : Restore previo
         return 1;
     }
 })->purpose('Atomically synchronize per-NAS /32 FreeRADIUS clients (0600) outside Git with rollback support (Steps 15.1, 15.6, 15.8)');
+
+Artisan::command('wifi-roam:stage-freeradius-desired', function (FreeRadiusClientSyncService $sync): int {
+    try {
+        $res = $sync->stageFromDatabase();
+        $this->info("FREERADIUS_DESIRED_STAGED active={$res['synced_clients']} excluded={$res['excluded_inactive_or_revoked']} sha256={$res['config_sha256']} runtime_verified=false");
+
+        return 0;
+    } catch (Throwable) {
+        // Never expose config or process output containing per-device secrets.
+        $this->error('FREERADIUS_DESIRED_STAGE_FAILED');
+
+        return 1;
+    }
+})->purpose('Reconcile isolated desired FreeRADIUS clients without publishing to the daemon or claiming live verification');
+
+Schedule::command('wifi-roam:stage-freeradius-desired')
+    ->everyMinute()
+    ->environments('production')
+    ->withoutOverlapping(2)
+    ->runInBackground();
 
 Artisan::command('wifi-roam:open-monthly-period', function (AccountingPeriodService $periods): int {
     $result = $periods->openCurrentPeriod();

@@ -9,6 +9,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Finance\Services\DoubleEntryLedgerService;
 use App\Modules\Packages\Services\PackageManagerService;
 use App\Modules\Vouchers\Services\FundingEligibilityService;
+use App\Modules\Vouchers\Services\VoucherBatchFundingService;
 use DomainException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
@@ -95,6 +96,12 @@ final class CustomerCardPurchaseService
                 continue;
             }
 
+            try {
+                VoucherBatchFundingService::assertCustomerPurchaseExposure($version, (string) $version->list_price, $nowUtc);
+            } catch (DomainException) {
+                continue;
+            }
+
             $availableCount = $this->eligibleInventoryQuery((int) $version->id, $nowUtc)->count();
             if ($availableCount < 1) {
                 continue;
@@ -126,6 +133,7 @@ final class CustomerCardPurchaseService
             throw new DomainException('UNSUPPORTED_CURRENCY: Customer card purchasing supports YER exclusively.');
         }
 
+        VoucherBatchFundingService::assertCustomerPurchaseExposure($version, (string) $version->list_price, $nowUtc);
         $availableCount = $this->eligibleInventoryQuery((int) $version->id, $nowUtc)->count();
         if ($availableCount < 1) {
             throw new DomainException('CARD_INVENTORY_UNAVAILABLE: No approved inventory is currently available for this package.');
@@ -230,7 +238,7 @@ final class CustomerCardPurchaseService
                     }
 
                     // 4. Validate package & determine authoritative server-side YER pricing (DECIMAL(18,4) via BCMath)
-                    $pkg = DB::table('packages')->where('id', $packageId)->where('status', 'ACTIVE')->first();
+                    $pkg = DB::table('packages')->where('id', $packageId)->where('status', 'ACTIVE')->sharedLock()->first();
                     if (! $pkg) {
                         throw new DomainException('CARD_PACKAGE_NOT_AVAILABLE: Requested internet card package is not active.');
                     }
@@ -252,6 +260,8 @@ final class CustomerCardPurchaseService
                     if (bccomp($unitPrice, '0.0000', 4) <= 0) {
                         throw new DomainException('INVALID_PACKAGE_PRICE: Package version does not have a valid positive price.');
                     }
+
+                    VoucherBatchFundingService::assertCustomerPurchaseExposure($version, $unitPrice, $nowUtc);
 
                     $totalPrice = bcmul($unitPrice, (string) $quantity, 4);
                     if (bccomp($totalPrice, '0.0000', 4) <= 0) {
@@ -645,6 +655,7 @@ final class CustomerCardPurchaseService
                 'vq.total_bytes_granted',
                 'vq.confirmed_bytes_consumed',
                 'vq.active_bytes_reserved',
+                'vq.uncertain_bytes_locked',
             ]);
 
         if ($includeCredentials) {
@@ -911,6 +922,7 @@ final class CustomerCardPurchaseService
                 'vq.total_bytes_granted',
                 'vq.confirmed_bytes_consumed',
                 'vq.active_bytes_reserved',
+                'vq.uncertain_bytes_locked',
             ])
             ->first();
 
@@ -949,6 +961,7 @@ final class CustomerCardPurchaseService
                 'vq.total_bytes_granted',
                 'vq.confirmed_bytes_consumed',
                 'vq.active_bytes_reserved',
+                'vq.uncertain_bytes_locked',
             ])
             ->sharedLock()
             ->get();
@@ -1265,7 +1278,8 @@ final class CustomerCardPurchaseService
         $totalBytes = (int) ($row->total_bytes_granted ?? $row->data_limit_bytes ?? 0);
         $consumedBytes = (int) ($row->confirmed_bytes_consumed ?? 0);
         $reservedBytes = (int) ($row->active_bytes_reserved ?? 0);
-        $remainingBytes = max(0, $totalBytes - $consumedBytes - $reservedBytes);
+        $uncertainBytes = (int) ($row->uncertain_bytes_locked ?? 0);
+        $remainingBytes = max(0, $totalBytes - $consumedBytes - $reservedBytes - $uncertainBytes);
 
         return [
             'id' => (int) $row->id,

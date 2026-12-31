@@ -1087,7 +1087,7 @@
     "middleware_groups": [
       "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
     ],
-    "modifiers": ""
+    "modifiers": "->middleware('throttle:10,1,admin-user-create')"
   },
   {
     "method": "PATCH",
@@ -1811,6 +1811,16 @@
   },
   {
     "method": "POST",
+    "path": "/api/v1/exports/jobs/{jobUuid}/download-ticket",
+    "controller": "App\\Modules\\Operations\\Http\\Controllers\\DiscoveryAndAsyncExportsController",
+    "action": "issueExportDownloadTicket",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": "->whereUuid('jobUuid')->middleware('throttle:10,1,export-download-ticket')"
+  },
+  {
+    "method": "POST",
     "path": "/api/v1/vouchers/print",
     "controller": "App\\Modules\\Exports\\Http\\Controllers\\ExportsPrintController",
     "action": "printVouchers",
@@ -1984,6 +1994,36 @@
     "path": "/api/v1/admin/billing/tariffs",
     "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
     "action": "publishTariff",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/billing/platform-commission-rules",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "adminCommissionRules",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/admin/billing/platform-commission-rules",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "publishCommissionRule",
+    "middleware_groups": [
+      "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
+    ],
+    "modifiers": ""
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/admin/billing/effective-rules",
+    "controller": "App\\Modules\\Billing\\Http\\Controllers\\BillingController",
+    "action": "previewEffectiveBillingRules",
     "middleware_groups": [
       "'auth:sanctum',App\\Modules\\Identity\\Http\\Middleware\\EnsureReleasePortalAccess,App\\Modules\\Identity\\Http\\Middleware\\EnsureMfaNotPending,App\\Modules\\Identity\\Http\\Middleware\\EnsureIdentityReady"
     ],

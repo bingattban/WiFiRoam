@@ -7,13 +7,17 @@ namespace App\Modules\Customers\Services;
 use App\Models\User;
 use App\Modules\Audit\Services\AuditLogger;
 use DomainException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\Process\Exception\RuntimeException as ProcessRuntimeException;
 use Symfony\Component\Process\Process;
 
 /**
@@ -26,6 +30,8 @@ use Symfony\Component\Process\Process;
  *   executable signature blocking, file size cap, and per-request attachment count cap.
  * - Approved financial evidence is permanently locked (`is_locked = true`) and immutable.
  * - Uploading evidence NEVER increases a customer's wallet balance.
+ *
+ * @phpstan-type PreparedEvidence array{bytes: string, mime: string, canonical_ext: string, sanitized_name: string, size: int, sha256: string, scan_status: string, scan_engine: ?string, scanned_at_utc: ?string}
  */
 final class RechargeEvidenceService
 {
@@ -72,25 +78,109 @@ final class RechargeEvidenceService
         array $uploadedFiles,
         ?Request $request = null,
     ): array {
+        // Reject cross-customer/immutable targets before expensive file scans.
+        $target = DB::table('customer_wallet_recharge_requests')->where('id', $rechargeRequestId)
+            ->where('user_id', $customerUserId)->first();
+        if (! $target) {
+            throw new DomainException('RECHARGE_REQUEST_NOT_FOUND: Wallet recharge request not found.');
+        }
+        if ((string) $target->status !== 'PENDING') {
+            throw new DomainException('EVIDENCE_IMMUTABLE: Cannot attach evidence to a non-pending request.');
+        }
+
+        $batch = $this->prepareAttachmentBatch($uploadedFiles);
+        try {
+            return ($batch['persist'])($rechargeRequestId, $customerUserId, $request);
+        } catch (\Throwable $e) {
+            ($batch['cleanup'])();
+            throw $e;
+        }
+    }
+
+    /**
+     * Inspect and scan before database transactions. The returned single-use
+     * persistence callback closes over private verified bytes, not request data.
+     * A caller with an outer transaction invokes cleanup after rollback.
+     *
+     * @param  list<UploadedFile>  $uploadedFiles
+     * @return array{persist: \Closure(int, int, ?Request): list<array<string, mixed>>, cleanup: \Closure(): void}
+     */
+    public function prepareAttachmentBatch(array $uploadedFiles): array
+    {
+        $preparedFiles = $this->prepareAttachments($uploadedFiles);
+        $paths = [];
+        $used = false;
+        $disk = $this->evidenceDisk();
+
+        return [
+            'persist' => function (int $requestId, int $userId, ?Request $request) use ($preparedFiles, $disk, &$paths, &$used): array {
+                if ($used) {
+                    throw new DomainException('EVIDENCE_PREPARATION_ALREADY_USED: Prepare a new evidence batch.');
+                }
+                $used = true;
+
+                return $this->storePreparedAttachments($requestId, $userId, $preparedFiles, $disk, $paths, $request);
+            },
+            'cleanup' => function () use ($disk, &$paths): void {
+                $this->cleanupUncommittedEvidence($disk, $paths);
+            },
+        ];
+    }
+
+    /**
+     * @param  list<UploadedFile>  $uploadedFiles
+     * @return list<PreparedEvidence>
+     */
+    private function prepareAttachments(array $uploadedFiles): array
+    {
         if ($uploadedFiles === []) {
-            throw new DomainException('EVIDENCE_REQUIRED: At least one payment evidence file is required.');
+            return [];
         }
 
         $maxCount = $this->maxAttachmentsPerRequest();
         if (count($uploadedFiles) > $maxCount) {
-            throw new DomainException(
-                "EVIDENCE_LIMIT_EXCEEDED: A maximum of {$maxCount} evidence attachment(s) is allowed per recharge request."
-            );
+            throw new DomainException("EVIDENCE_LIMIT_EXCEEDED: A maximum of {$maxCount} evidence attachment(s) is allowed per recharge request.");
         }
 
-        // Pre-validate every file in memory before touching private disk or DB
         $preparedFiles = [];
         foreach ($uploadedFiles as $file) {
             $preparedFiles[] = $this->validateAndInspectFile($file);
         }
 
-        $diskName = $this->evidenceDisk();
-        $writtenPaths = [];
+        return $preparedFiles;
+    }
+
+    /**
+     * Internal persistence boundary for values returned by prepareAttachments, never request input.
+     *
+     * @param  list<PreparedEvidence>  $preparedFiles
+     * @param  list<string>  $writtenPaths
+     * @return list<array<string, mixed>>
+     */
+    private function storePreparedAttachments(
+        int $rechargeRequestId,
+        int $customerUserId,
+        array $preparedFiles,
+        string $diskName,
+        array &$writtenPaths,
+        ?Request $request = null,
+    ): array {
+        if ($preparedFiles === []) {
+            throw new DomainException('EVIDENCE_REQUIRED: At least one payment evidence file is required.');
+        }
+
+        $maxCount = $this->maxAttachmentsPerRequest();
+        if (count($preparedFiles) > $maxCount) {
+            throw new DomainException("EVIDENCE_LIMIT_EXCEEDED: A maximum of {$maxCount} evidence attachment(s) is allowed per recharge request.");
+        }
+        // Recheck content identity before persistence; scanning and storage must refer to identical bytes.
+        foreach ($preparedFiles as $item) {
+            if (! hash_equals($item['sha256'], hash('sha256', $item['bytes']))
+                || strlen($item['bytes']) !== $item['size']
+                || (app()->isProduction() && $item['scan_status'] !== 'CLEAN')) {
+                throw new DomainException('EVIDENCE_INTEGRITY_MISMATCH: Invalid prepared evidence.');
+            }
+        }
 
         try {
             return DB::transaction(function () use (
@@ -143,11 +233,12 @@ final class RechargeEvidenceService
                         $item['canonical_ext']
                     );
 
+                    // Register the attempted path before writing: an adapter can fail after creating partial bytes.
+                    $writtenPaths[] = $storagePath;
                     $stored = $disk->put($storagePath, $item['bytes'], ['visibility' => 'private']);
                     if ($stored !== true) {
                         throw new RuntimeException('EVIDENCE_STORAGE_FAILURE: Failed to write payment evidence to private storage.');
                     }
-                    $writtenPaths[] = $storagePath;
 
                     $evidenceId = DB::table('customer_wallet_recharge_evidences')->insertGetId([
                         'recharge_request_id' => $rechargeRequestId,
@@ -215,21 +306,34 @@ final class RechargeEvidenceService
                 return $rows->map(fn (object $r): array => $this->formatEvidenceRow($r))->all();
             });
         } catch (\Throwable $e) {
-            // Rollback recovery: remove any files written to private storage before the failure
-            if ($writtenPaths !== []) {
-                try {
-                    $disk = Storage::disk($diskName);
-                    foreach ($writtenPaths as $path) {
-                        if ($disk->exists($path)) {
-                            $disk->delete($path);
-                        }
-                    }
-                } catch (\Throwable) {
-                    // Best-effort cleanup if storage itself is unavailable
+            $this->cleanupUncommittedEvidence($diskName, $writtenPaths);
+            throw $e;
+        }
+    }
+
+    /**
+     * Never remove a file if its metadata committed or the database outcome
+     * cannot be established. Ambiguous failures retain evidence for recovery.
+     *
+     * @param  list<string>  $paths
+     */
+    private function cleanupUncommittedEvidence(string $diskName, array $paths): void
+    {
+        if ($paths === []) {
+            return;
+        }
+        try {
+            $committed = DB::table('customer_wallet_recharge_evidences')
+                ->where('storage_disk', $diskName)->whereIn('storage_path', $paths)->pluck('storage_path')->all();
+            $disk = Storage::disk($diskName);
+            foreach (array_diff($paths, $committed) as $path) {
+                if ($disk->exists($path)) {
+                    $disk->delete($path);
                 }
             }
-
-            throw $e;
+        } catch (\Throwable) {
+            // Leave private bytes for the recovery inventory if verification is unavailable.
+            Log::warning('Recharge evidence rollback cleanup could not verify storage/database state.');
         }
     }
 
@@ -338,10 +442,10 @@ final class RechargeEvidenceService
      */
     public function listEvidencesForRequest(int $rechargeRequestId): array
     {
-        return DB::table('customer_wallet_recharge_evidences')
-            ->where('recharge_request_id', $rechargeRequestId)
-            ->whereNull('deleted_at_utc')
-            ->orderBy('id')
+        return $this->evidenceListingQuery()
+            ->where('e.recharge_request_id', $rechargeRequestId)
+            ->whereNull('e.deleted_at_utc')
+            ->orderBy('e.id')
             ->get()
             ->map(fn (object $r): array => $this->formatEvidenceRow($r))
             ->all();
@@ -360,10 +464,10 @@ final class RechargeEvidenceService
         }
 
         $grouped = [];
-        $rows = DB::table('customer_wallet_recharge_evidences')
-            ->whereIn('recharge_request_id', $requestIds)
-            ->whereNull('deleted_at_utc')
-            ->orderBy('id')
+        $rows = $this->evidenceListingQuery()
+            ->whereIn('e.recharge_request_id', $requestIds)
+            ->whereNull('e.deleted_at_utc')
+            ->orderBy('e.id')
             ->get();
 
         foreach ($rows as $row) {
@@ -372,6 +476,127 @@ final class RechargeEvidenceService
         }
 
         return $grouped;
+    }
+
+    private function evidenceListingQuery(): Builder
+    {
+        return DB::table('customer_wallet_recharge_evidences as e')
+            ->leftJoin('customer_wallet_recharge_evidence_rescans as rs', function ($join): void {
+                $join->on('rs.evidence_id', '=', 'e.id')->on('rs.sha256_checksum', '=', 'e.sha256_checksum');
+            })
+            ->select('e.*', 'rs.scanned_at_utc as rescan_clean_at_utc', 'rs.scanner_engine as rescan_engine');
+    }
+
+    /**
+     * Check scan proof without changing the original immutable evidence row.
+     */
+    public function hasPassedMalwareScan(object $evidence): bool
+    {
+        if ((string) $evidence->malware_scan_status === 'CLEAN') {
+            return true;
+        }
+
+        if (! in_array((string) $evidence->malware_scan_status, ['SKIPPED_UNAVAILABLE', 'SCAN_ERROR'], true)) {
+            return false;
+        }
+
+        return DB::table('customer_wallet_recharge_evidence_rescans')
+            ->where('evidence_id', (int) $evidence->id)
+            ->where('sha256_checksum', (string) $evidence->sha256_checksum)
+            ->exists();
+    }
+
+    /**
+     * Operations-only recovery: scan the exact legacy bytes and append a clean receipt.
+     * No balance, approval, attachment metadata or previous audit row is modified.
+     */
+    public function rescanLegacyEvidence(string $evidenceUuid, string $changeReference): bool
+    {
+        if (! Str::isUuid($evidenceUuid) || preg_match('/^[A-Za-z0-9][A-Za-z0-9_.:-]{2,99}$/D', $changeReference) !== 1) {
+            throw new DomainException('EVIDENCE_RESCAN_INVALID: Provide a valid evidence UUID and operations change reference.');
+        }
+
+        $evidence = DB::table('customer_wallet_recharge_evidences')
+            ->where('storage_uuid', $evidenceUuid)->whereNull('deleted_at_utc')->first();
+        if (! $evidence) {
+            throw new DomainException('EVIDENCE_NOT_FOUND: Evidence not found.');
+        }
+        if ($this->hasPassedMalwareScan($evidence)) {
+            return false;
+        }
+        if (! in_array((string) $evidence->malware_scan_status, ['SKIPPED_UNAVAILABLE', 'SCAN_ERROR'], true)) {
+            throw new DomainException('EVIDENCE_RESCAN_INVALID: Evidence is not eligible for legacy rescan.');
+        }
+
+        $tmp = null;
+        try {
+            $disk = Storage::disk((string) $evidence->storage_disk);
+            // Size is checked before loading any content, including legacy oversized files.
+            $maxBytes = max(65_536, min(5_242_880, (int) config('wifi_roam.wallet_recharge_evidence.max_file_size_bytes', 5_242_880)));
+            $path = (string) $evidence->storage_path;
+            if (! $disk->exists($path) || $disk->size($path) > $maxBytes) {
+                throw new DomainException('EVIDENCE_RESCAN_INVALID: Stored evidence is missing or exceeds the current limit.');
+            }
+            $bytes = $disk->get($path);
+            if (! is_string($bytes) || strlen($bytes) !== (int) $evidence->file_size_bytes
+                || ! hash_equals((string) $evidence->sha256_checksum, hash('sha256', $bytes))) {
+                throw new DomainException('EVIDENCE_INTEGRITY_MISMATCH: Stored evidence failed integrity verification.');
+            }
+            $tmp = tempnam(sys_get_temp_dir(), 'wr-rescan-');
+            if ($tmp === false || ! chmod($tmp, 0600) || file_put_contents($tmp, $bytes, LOCK_EX) !== strlen($bytes)) {
+                throw new DomainException('EVIDENCE_RESCAN_INVALID: Unable to prepare private temporary evidence.');
+            }
+            $upload = new UploadedFile($tmp, (string) $evidence->original_filename_sanitized, (string) $evidence->detected_mime_type, UPLOAD_ERR_OK, true);
+            $prepared = $this->validateAndInspectFile($upload);
+            if ($prepared['scan_status'] !== 'CLEAN' || $prepared['scan_engine'] === null || $prepared['scanned_at_utc'] === null
+                || ! hash_equals((string) $evidence->sha256_checksum, $prepared['sha256'])) {
+                throw new DomainException('EVIDENCE_SCAN_REQUIRED: Scanner did not produce clean evidence proof.');
+            }
+
+            return DB::transaction(function () use ($evidence, $prepared, $changeReference): bool {
+                // Same lock order as approval/delete: request first, then its active attachment.
+                DB::table('customer_wallet_recharge_requests')->where('id', $evidence->recharge_request_id)->lockForUpdate()->firstOrFail();
+                $current = DB::table('customer_wallet_recharge_evidences')->where('id', $evidence->id)
+                    ->whereNull('deleted_at_utc')->lockForUpdate()->first();
+                if (! $current || ! hash_equals((string) $current->sha256_checksum, $prepared['sha256'])) {
+                    throw new DomainException('EVIDENCE_INTEGRITY_MISMATCH: Evidence changed while being scanned.');
+                }
+                if ($this->hasPassedMalwareScan($current)) {
+                    return false;
+                }
+
+                DB::table('customer_wallet_recharge_evidence_rescans')->insert([
+                    'evidence_id' => $current->id,
+                    'sha256_checksum' => $prepared['sha256'],
+                    'scanner_engine' => $prepared['scan_engine'],
+                    'scanned_at_utc' => $prepared['scanned_at_utc'],
+                    'change_reference' => $changeReference,
+                ]);
+                $this->audit->record(
+                    action: 'operations.recharge_evidence_rescanned',
+                    actorRole: 'system_operator',
+                    targetType: 'customer_wallet_recharge_evidence',
+                    targetId: (string) $current->id,
+                    metadata: ['sha256_checksum' => $prepared['sha256'], 'change_reference' => $changeReference, 'status' => 'CLEAN'],
+                );
+
+                return true;
+            });
+        } catch (DomainException $e) {
+            $this->audit->record(
+                action: 'operations.recharge_evidence_rescan_rejected',
+                actorRole: 'system_operator',
+                targetType: 'customer_wallet_recharge_evidence',
+                targetId: (string) $evidence->id,
+                reasonCode: 'SCAN_OR_INTEGRITY_FAILED',
+                metadata: ['change_reference' => $changeReference],
+            );
+            throw $e;
+        } finally {
+            if (is_string($tmp) && is_file($tmp)) {
+                unlink($tmp);
+            }
+        }
     }
 
     /**
@@ -408,6 +633,10 @@ final class RechargeEvidenceService
 
         if (! $isAdminRoute && (int) $evidence->user_id !== (int) $actor->id) {
             throw new DomainException('FORBIDDEN: You do not have permission to access this payment evidence.');
+        }
+
+        if (app()->isProduction() && ! $this->hasPassedMalwareScan($evidence)) {
+            throw new DomainException('EVIDENCE_SCAN_REQUIRED: Evidence has not passed malware scanning.');
         }
 
         $disk = Storage::disk((string) $evidence->storage_disk);
@@ -503,7 +732,7 @@ final class RechargeEvidenceService
             throw new DomainException('EVIDENCE_UPLOAD_INVALID: Uploaded payment evidence file is corrupted or incomplete.');
         }
 
-        $maxBytes = max(65_536, (int) config('wifi_roam.wallet_recharge_evidence.max_file_size_bytes', 5_242_880));
+        $maxBytes = max(65_536, min(5_242_880, (int) config('wifi_roam.wallet_recharge_evidence.max_file_size_bytes', 5_242_880)));
         $reportedSize = (int) $file->getSize();
         if ($reportedSize <= 0) {
             throw new DomainException('EVIDENCE_EMPTY_FILE: Payment evidence file cannot be empty.');
@@ -579,6 +808,10 @@ final class RechargeEvidenceService
 
         // Optional malware scan if a verified scanning service/binary is configured
         $scan = $this->runMalwareScan($realPath);
+        $postScanHash = hash_file('sha256', $realPath);
+        if (! is_string($postScanHash) || ! hash_equals(hash('sha256', $bytes), $postScanHash)) {
+            throw new DomainException('EVIDENCE_INTEGRITY_MISMATCH: File content changed during inspection.');
+        }
 
         return [
             'bytes' => $bytes,
@@ -602,7 +835,7 @@ final class RechargeEvidenceService
             throw new DomainException('EVIDENCE_EXECUTABLE_REJECTED: Executable binary files are prohibited.');
         }
 
-        $lowerSample = strtolower(substr($bytes, 0, 65536));
+        $lowerSample = strtolower($bytes);
         foreach (['<?php', '<?=', '<script', '<svg'] as $needle) {
             if (str_contains($lowerSample, $needle)) {
                 throw new DomainException('EVIDENCE_EXECUTABLE_REJECTED: Embedded script or executable markup is prohibited.');
@@ -616,7 +849,7 @@ final class RechargeEvidenceService
             if (! str_starts_with($bytes, '%PDF-')) {
                 throw new DomainException('EVIDENCE_MALFORMED_FILE: Invalid PDF file header.');
             }
-            if (preg_match('/\/(JavaScript|JS|Launch)\b/i', $bytes) === 1) {
+            if (preg_match('/\/(JavaScript|JS|Launch|OpenAction|AA|EmbeddedFile|RichMedia|XFA)\b/i', $bytes) === 1) {
                 throw new DomainException('EVIDENCE_EXECUTABLE_REJECTED: Active script actions inside PDF files are prohibited.');
             }
 
@@ -657,6 +890,10 @@ final class RechargeEvidenceService
     {
         $enabled = (bool) config('wifi_roam.wallet_recharge_evidence.malware_scanner_enabled', false);
         if (! $enabled) {
+            if (app()->isProduction()) {
+                throw new DomainException('EVIDENCE_SCANNER_UNAVAILABLE: Malware scanning is required in production.');
+            }
+
             return [
                 'status' => 'SKIPPED_UNAVAILABLE',
                 'engine' => null,
@@ -665,7 +902,7 @@ final class RechargeEvidenceService
         }
 
         $binary = trim((string) config('wifi_roam.wallet_recharge_evidence.malware_scanner_binary', 'clamscan'));
-        $failClosed = (bool) config('wifi_roam.wallet_recharge_evidence.malware_scanner_fail_closed', true);
+        $failClosed = app()->isProduction() || (bool) config('wifi_roam.wallet_recharge_evidence.malware_scanner_fail_closed', true);
 
         if ($binary === '' || (! is_executable($binary) && ! $this->binaryExistsInPath($binary))) {
             if ($failClosed) {
@@ -679,13 +916,36 @@ final class RechargeEvidenceService
             ];
         }
 
-        $process = new Process([$binary, '--no-summary', $realPath]);
-        $process->setTimeout(15);
-        $process->run();
+        if (app()->isProduction() && ! in_array((string) config('cache.default'), ['database', 'redis', 'memcached'], true)) {
+            throw new DomainException('EVIDENCE_SCANNER_UNAVAILABLE: A shared cache lock is required for bounded production scanning.');
+        }
+        $lock = Cache::lock('wifi-roam:payment-evidence-scanning', 60);
+        if (! $lock->get()) {
+            throw new DomainException('EVIDENCE_SCANNER_BUSY: Scanner is busy. Retry later.');
+        }
+
+        try {
+            $this->assertFreshScannerDatabase($binary);
+            $process = new Process([
+                $binary, '--no-summary', '--alert-exceeds-max=yes', '--alert-encrypted=yes',
+                '--alert-broken=yes', '--max-filesize=5M', '--max-scansize=20M',
+                '--max-scantime=10000', $realPath,
+            ]);
+            $process->disableOutput();
+            $process->setTimeout(15);
+            try {
+                $process->run();
+            } catch (ProcessRuntimeException) {
+                if ($failClosed) {
+                    throw new DomainException('EVIDENCE_SCAN_FAILED: Malware scanner could not complete the scan.');
+                }
+            }
+            $exitCode = $process->getExitCode();
+        } finally {
+            $lock->release();
+        }
 
         $scannedAt = Carbon::now('UTC')->format('Y-m-d H:i:s.u');
-        $exitCode = $process->getExitCode();
-
         if ($exitCode === 0) {
             return [
                 'status' => 'CLEAN',
@@ -707,6 +967,30 @@ final class RechargeEvidenceService
             'engine' => basename($binary),
             'scanned_at_utc' => $scannedAt,
         ];
+    }
+
+    private function assertFreshScannerDatabase(string $binary): void
+    {
+        // Use the same scanner and signature directory as the actual scan. No DB
+        // version/date or unknown output format means the scan cannot be trusted.
+        $process = new Process([$binary, '--version'], null, ['LC_ALL' => 'C', 'TZ' => 'UTC']);
+        $process->setTimeout(5);
+        try {
+            $process->run();
+        } catch (ProcessRuntimeException) {
+            throw new DomainException('EVIDENCE_SCANNER_UNAVAILABLE: Signature version could not be verified.');
+        }
+        $output = trim($process->getOutput());
+        if (! $process->isSuccessful() || preg_match('/^ClamAV [^\/\r\n]+\/[1-9][0-9]*\/([^\r\n]+)$/D', $output, $matches) !== 1) {
+            throw new DomainException('EVIDENCE_SCANNER_UNAVAILABLE: No verifiable malware signature version.');
+        }
+        $stamp = preg_replace('/ +/', ' ', $matches[1]);
+        $date = is_string($stamp) ? \DateTimeImmutable::createFromFormat('!D M j H:i:s Y', $stamp, new \DateTimeZone('UTC')) : false;
+        if ($date === false || $date->format('D M j H:i:s Y') !== $stamp
+            || $date->getTimestamp() > now('UTC')->getTimestamp() + 300
+            || $date->getTimestamp() < now('UTC')->getTimestamp() - 7 * 86400) {
+            throw new DomainException('EVIDENCE_SCANNER_STALE: Malware signatures are expired or have an invalid date.');
+        }
     }
 
     private function binaryExistsInPath(string $binary): bool
@@ -759,8 +1043,10 @@ final class RechargeEvidenceService
             'extension' => (string) $row->file_extension,
             'file_size_bytes' => (int) $row->file_size_bytes,
             'sha256_checksum' => (string) $row->sha256_checksum,
-            'malware_scan_status' => (string) $row->malware_scan_status,
-            'malware_scan_engine' => $row->malware_scan_engine !== null ? (string) $row->malware_scan_engine : null,
+            'malware_scan_status' => isset($row->rescan_clean_at_utc) && in_array((string) $row->malware_scan_status, ['SKIPPED_UNAVAILABLE', 'SCAN_ERROR'], true) ? 'CLEAN' : (string) $row->malware_scan_status,
+            'original_malware_scan_status' => (string) $row->malware_scan_status,
+            'rescan_clean_at_utc' => isset($row->rescan_clean_at_utc) ? (string) $row->rescan_clean_at_utc : null,
+            'malware_scan_engine' => isset($row->rescan_engine) ? (string) $row->rescan_engine : ($row->malware_scan_engine !== null ? (string) $row->malware_scan_engine : null),
             'is_locked' => (bool) $row->is_locked,
             'locked_at_utc' => $row->locked_at_utc !== null ? (string) $row->locked_at_utc : null,
             'created_at' => (string) $row->created_at,

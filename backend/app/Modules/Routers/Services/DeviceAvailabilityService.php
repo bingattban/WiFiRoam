@@ -12,6 +12,11 @@ final class DeviceAvailabilityService
 {
     public const STALE_THRESHOLD_SECONDS = 300;
 
+    /** Administrative eligibility only; none of these statuses proves a live VPN. */
+    public const ADMITTED_TUNNEL_STATES = ['PROVISIONED', 'CONNECTED', 'DISCONNECTED', 'AUTH_FAILED'];
+
+    private const RADIUS_CONTACT_SOURCES = ['RADIUS_AUTH', 'RADIUS_ACCT'];
+
     /**
      * Record receipt of an admitted RADIUS request from the internal gateway.
      * The packet source must match the configured NAS; only server receipt time
@@ -19,7 +24,7 @@ final class DeviceAvailabilityService
      */
     public function recordRadiusContact(string $nasIdentifier, string $sourceIp, string $source): void
     {
-        if (! in_array($source, ['RADIUS_AUTH', 'RADIUS_ACCT'], true)) {
+        if (! in_array($source, self::RADIUS_CONTACT_SOURCES, true)) {
             throw new DomainException('Invalid verified RADIUS observation source.');
         }
         $now = Carbon::now('UTC')->format('Y-m-d H:i:s');
@@ -27,6 +32,22 @@ final class DeviceAvailabilityService
             ->where('nas_identifier', $nasIdentifier)
             ->where('nas_vpn_ip', $sourceIp)
             ->where('status', 'ACTIVE')
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('networks')
+                    ->join('partners', 'networks.partner_id', '=', 'partners.id')
+                    ->whereColumn('networks.id', 'routers.network_id')
+                    ->whereColumn('networks.partner_id', 'routers.partner_id')
+                    ->where('networks.status', 'ACTIVE')
+                    ->where('partners.status', 'ACTIVE');
+            })
+            ->whereExists(function ($query): void {
+                $query->selectRaw('1')
+                    ->from('vpn_tunnels')
+                    ->whereColumn('vpn_tunnels.router_id', 'routers.id')
+                    ->whereColumn('vpn_tunnels.tunnel_subnet_ip', 'routers.nas_vpn_ip')
+                    ->whereIn('vpn_tunnels.status', self::ADMITTED_TUNNEL_STATES);
+            })
             ->where(function ($query) use ($now): void {
                 $query->whereNull('last_radius_contact_utc')->orWhere('last_radius_contact_utc', '<=', $now);
             })
@@ -58,31 +79,49 @@ final class DeviceAvailabilityService
         $router = DB::table('routers')
             ->join('networks', 'routers.network_id', '=', 'networks.id')
             ->join('partners', 'routers.partner_id', '=', 'partners.id')
+            ->leftJoin('vpn_tunnels', 'vpn_tunnels.router_id', '=', 'routers.id')
             ->where('routers.id', $routerId)
-            ->select('routers.*', 'networks.status as network_status', 'partners.status as partner_status')
+            ->select(
+                'routers.nas_identifier',
+                'routers.nas_vpn_ip',
+                'routers.status',
+                'routers.partner_id as router_partner_id',
+                'routers.last_radius_contact_utc',
+                'routers.last_radius_contact_source',
+                'networks.partner_id as network_partner_id',
+                'networks.status as network_status',
+                'partners.status as partner_status',
+                'vpn_tunnels.status as tunnel_status',
+                'vpn_tunnels.tunnel_subnet_ip',
+            )
             ->first();
         if (! $router) {
             throw new DomainException('Router not found.');
         }
 
-        $tunnel = DB::table('vpn_tunnels')->where('router_id', $routerId)->first();
         $now = ($nowUtc ?? Carbon::now('UTC'))->copy()->setTimezone('UTC');
 
         $routerStatus = (string) $router->status;
-        $vpnStatus = $tunnel ? (string) $tunnel->status : 'UNKNOWN';
+        $storedVpnStatus = (string) $router->tunnel_status;
+        $tunnelMatches = in_array($storedVpnStatus, self::ADMITTED_TUNNEL_STATES, true)
+            && (string) $router->tunnel_subnet_ip === (string) $router->nas_vpn_ip;
         // Legacy handshake fields were writable by manual reports; do not
         // promote them to trusted runtime evidence or infer tunnel state.
-        if (in_array($vpnStatus, ['CONNECTED', 'AUTH_FAILED'], true)) {
-            $vpnStatus = 'UNKNOWN';
-        }
+        $vpnStatus = in_array($storedVpnStatus, ['PROVISIONED', 'REVOKED'], true)
+            ? $storedVpnStatus
+            : 'UNKNOWN';
         $lastSeenRaw = $router->last_radius_contact_utc;
-        $lastSeen = $lastSeenRaw ? Carbon::parse((string) $lastSeenRaw, 'UTC') : null;
+        $source = (string) $router->last_radius_contact_source;
+        $lastSeen = $lastSeenRaw && in_array($source, self::RADIUS_CONTACT_SOURCES, true)
+            ? Carbon::parse((string) $lastSeenRaw, 'UTC')
+            : null;
         $ageSeconds = $lastSeen && $lastSeen->lte($now) ? (int) $lastSeen->diffInSeconds($now, false) : null;
 
         if ($routerStatus !== 'ACTIVE' || $vpnStatus === 'REVOKED'
-            || (string) $router->network_status !== 'ACTIVE' || (string) $router->partner_status !== 'ACTIVE') {
+            || (string) $router->network_status !== 'ACTIVE' || (string) $router->partner_status !== 'ACTIVE'
+            || (int) $router->router_partner_id !== (int) $router->network_partner_id) {
             $state = 'ADMINISTRATIVELY_DISABLED';
-        } elseif ($ageSeconds === null) {
+        } elseif (! $tunnelMatches || $ageSeconds === null) {
             $state = 'UNKNOWN';
         } elseif ($ageSeconds > self::STALE_THRESHOLD_SECONDS) {
             $state = 'OFFLINE';
@@ -99,7 +138,7 @@ final class DeviceAvailabilityService
             'last_verified_contact_utc' => $ageSeconds !== null ? $lastSeen->toIso8601String() : null,
             'seconds_since_contact' => $ageSeconds,
             'stale_threshold_seconds' => self::STALE_THRESHOLD_SECONDS,
-            'contact_source' => $ageSeconds !== null ? (string) $router->last_radius_contact_source : 'NONE',
+            'contact_source' => $ageSeconds !== null ? $source : 'NONE',
             'subscriber_connectivity_implied' => false,
         ];
     }

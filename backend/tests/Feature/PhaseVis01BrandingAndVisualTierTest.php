@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Identity\Services\TotpMfaService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -254,12 +255,14 @@ final class PhaseVis01BrandingAndVisualTierTest extends TestCase
 
     private function createUserWithRole(string $email, string $roleSlug): User
     {
+        $totp = app(TotpMfaService::class);
         $user = User::query()->create([
             'name' => $roleSlug,
             'email' => $email,
             'password' => Hash::make('StrongPass#2026!'),
             'status' => 'ACTIVE',
             'mfa_enabled' => true,
+            'mfa_secret_encrypted' => $totp->encryptSecret($totp->generateSecret()),
         ]);
 
         $roleId = DB::table('roles')->where('slug', $roleSlug)->value('id');

@@ -14,7 +14,7 @@ final class BillingQueryService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function listTariffVersions(?int $partnerId = null, ?int $packageId = null): array
+    public function listTariffVersions(?int $partnerId = null, ?int $packageId = null, ?int $networkId = null): array
     {
         $query = DB::table('tariff_versions')
             ->orderByDesc('effective_from_utc')
@@ -27,8 +27,13 @@ final class BillingQueryService
             $query->where('package_id', $packageId);
         }
 
+        if ($networkId !== null) {
+            $query->where('network_id', $networkId);
+        }
+
         return $query->get()->map(static fn ($t): array => [
             'id' => (int) $t->id,
+            'network_id' => $t->network_id !== null ? (int) $t->network_id : null,
             'partner_id' => $t->partner_id !== null ? (int) $t->partner_id : null,
             'package_id' => $t->package_id !== null ? (int) $t->package_id : null,
             'version_number' => (int) $t->version_number,
@@ -148,7 +153,7 @@ final class BillingQueryService
                 'platform_commission_amount' => $fee,
                 'net_partner_amount' => $net,
                 'currency_code' => (string) $r->currency_code,
-                'journal_entry_id' => (int) $r->journal_entry_id,
+                'journal_entry_id' => $r->journal_entry_id !== null ? (int) $r->journal_entry_id : null,
                 'status' => $status,
                 'active_hold_count' => $activeHoldCounts[(int) $r->id] ?? 0,
             ];

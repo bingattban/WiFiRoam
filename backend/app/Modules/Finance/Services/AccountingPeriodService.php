@@ -29,6 +29,14 @@ final class AccountingPeriodService
     }
 
     /**
+     * Classify a timestamp in the configured business timezone without opening a period.
+     */
+    public function periodCodeForUtc(Carbon $utc, ?string $timezone = null): string
+    {
+        return $utc->copy()->setTimezone($this->configuredTimezone($timezone))->format('Y-m');
+    }
+
+    /**
      * Resolve or atomically create the monthly accounting period containing $utc using the configured accounting timezone (A26, A31).
      *
      * Concurrency-safe via insertOrIgnore on UNIQUE(period_code).

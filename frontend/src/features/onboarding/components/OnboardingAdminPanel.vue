@@ -9,6 +9,7 @@ import {
   createLegal,
   createLocation,
   publishLegal,
+  provisionApprovedOwner,
   reviewApplication,
   reviewChange,
   statusText,
@@ -20,6 +21,8 @@ import {
   type ManagedLocation,
   type NetworkChoice,
 } from '../../../api/onboarding';
+import { fetchAdminPartners, type AdminPartnerItem } from '../../../api/client';
+import { meetsAccountPasswordPolicy } from '../../../utils/accountPassword';
 import type { Locale } from '../../../i18n/messages';
 
 const props = defineProps<{ authToken: string; locale: Locale; canPublishLegal?: boolean }>();
@@ -35,6 +38,34 @@ const lastPage = ref(1);
 const networkPage = ref(1);
 const networkLastPage = ref(1);
 const applications = ref<Application[]>([]);
+const canProvisionOwner = ref(false);
+const ownerTarget = ref<Application | null>(null);
+const ownerPartners = ref<AdminPartnerItem[]>([]);
+const owner = reactive({
+  partner_id: 0,
+  username: '',
+  password: '',
+  phone: '',
+  ownership_confirmed: false,
+  handoff_reference: '',
+  current_password: '',
+  totp_code: '',
+});
+function resetOwner() {
+  ownerTarget.value = null;
+  ownerPartners.value = [];
+  Object.assign(owner, {
+    partner_id: 0,
+    username: '',
+    password: '',
+    phone: '',
+    ownership_confirmed: false,
+    handoff_reference: '',
+    current_password: '',
+    totp_code: '',
+  });
+}
+
 const changes = ref<Change[]>([]);
 const locations = ref<ManagedLocation[]>([]);
 const networks = ref<NetworkChoice[]>([]);
@@ -79,13 +110,16 @@ async function refresh(target = 1, nPage = 1) {
   switch (tab.value) {
     case 'applications': {
       const r = await adminApplications(token, target);
+      if (props.authToken !== token) return;
       applications.value = r.applications;
+      canProvisionOwner.value = r.can_provision_owner === true;
       page.value = r.page;
       lastPage.value = r.last_page;
       break;
     }
     case 'changes': {
       const r = await adminChanges(token, target);
+      if (props.authToken !== token) return;
       changes.value = r.requests;
       page.value = r.page;
       lastPage.value = r.last_page;
@@ -93,6 +127,7 @@ async function refresh(target = 1, nPage = 1) {
     }
     case 'locations': {
       const r = await adminLocations(token, target, nPage);
+      if (props.authToken !== token) return;
       locations.value = r.locations;
       networks.value = r.networks;
       page.value = r.page;
@@ -103,6 +138,7 @@ async function refresh(target = 1, nPage = 1) {
     }
     case 'legal': {
       const r = await adminLegal(token, target);
+      if (props.authToken !== token) return;
       versions.value = r.versions;
       page.value = r.page;
       lastPage.value = r.last_page;
@@ -110,10 +146,15 @@ async function refresh(target = 1, nPage = 1) {
     }
   }
 }
-const load = (target = 1, nPage = networkPage.value) => run(() => refresh(target, nPage));
+const load = (target = 1, nPage = networkPage.value) =>
+  run(async () => {
+    if (target !== page.value) resetOwner();
+    await refresh(target, nPage);
+  });
 function selectTab(value: Tab) {
   if (busy.value) return;
   tab.value = value;
+  resetOwner();
   reviewTarget.value = null;
   reason.value = '';
   external.value = false;
@@ -132,6 +173,7 @@ function selectTab(value: Tab) {
   void load(1, 1);
 }
 function startReview(id: number) {
+  resetOwner();
   reviewTarget.value = id;
   reason.value = '';
   external.value = false;
@@ -159,6 +201,65 @@ const review = () =>
       'Review decision recorded; no account provisioning or direct data changes.',
     );
     await refresh(page.value);
+  });
+const startOwnerProvisioning = (item: Application) =>
+  run(async () => {
+    if (!canProvisionOwner.value || item.status !== 'APPROVED' || item.owner_user_id) return;
+    resetOwner();
+    reviewTarget.value = null;
+    reason.value = '';
+    external.value = false;
+    const token = props.authToken;
+    const partners = await fetchAdminPartners(token);
+    if (props.authToken !== token) return;
+    ownerPartners.value = partners.filter((partner) => partner.status === 'ACTIVE');
+    ownerTarget.value = item;
+  });
+const submitOwnerProvisioning = () =>
+  run(async () => {
+    const item = ownerTarget.value;
+    if (!item || !canProvisionOwner.value || !owner.ownership_confirmed) return;
+    if (
+      !ownerPartners.value.some((partner) => partner.id === owner.partner_id) ||
+      !meetsAccountPasswordPolicy(owner.password, 10)
+    ) {
+      error.value = t(
+        'اختر شريكاً نشطاً وأدخل كلمة مرور قوية.',
+        'Select an active partner and enter a strong password.',
+      );
+      return;
+    }
+    const token = props.authToken;
+    try {
+      const result = await provisionApprovedOwner(token, {
+        approved_application_id: item.id,
+        partner_id: owner.partner_id,
+        username: owner.username.trim(),
+        email: item.contact_email,
+        ...(owner.phone.trim() ? { phone: owner.phone.trim() } : {}),
+        password: owner.password,
+        ownership_confirmed: owner.ownership_confirmed,
+        handoff_reference: owner.handoff_reference.trim(),
+        current_password: owner.current_password,
+        totp_code: owner.totp_code,
+      });
+      if (props.authToken !== token) return;
+      resetOwner();
+      message.value = result.already_provisioned
+        ? t(
+            'الحساب مهيأ مسبقاً. لم تتغير بيانات الدخول.',
+            'Owner account already provisioned. Credentials were not changed.',
+          )
+        : t(
+            'تم إنشاء حساب المالك وربطه بالشريك. سلّم بيانات الدخول عبر القناة الآمنة المراجعة؛ لم يرسل النظام رسالة.',
+            'Owner account linked to partner. Hand off credentials through the reviewed secure channel; no message was sent.',
+          );
+      await refresh(page.value);
+    } finally {
+      owner.password = '';
+      owner.current_password = '';
+      owner.totp_code = '';
+    }
   });
 const createTerms = () =>
   run(async () => {
@@ -221,6 +322,8 @@ watch(
   () => props.authToken,
   () => {
     tab.value = null;
+    resetOwner();
+    canProvisionOwner.value = false;
     applications.value = [];
     changes.value = [];
     locations.value = [];
@@ -317,6 +420,40 @@ watch(
           {{ t('تأكيد الإيصال', 'Receipt confirmation') }}: {{ item.receipt_confirmed_at || '—' }}
         </p>
         <p v-if="item.review_reason">{{ item.review_reason }}</p>
+        <template v-if="item.status === 'APPROVED'">
+          <p v-if="item.owner_user_id">
+            {{ t('حساب المالك المهيأ', 'Provisioned owner') }} #{{ item.owner_user_id }} ·
+            {{ t('الشريك', 'Partner') }} #{{ item.owner_partner_id }} ·
+            {{ item.owner_provisioned_at }}
+          </p>
+          <template v-else>
+            <p>
+              {{
+                t(
+                  'الموافقة لا تنشئ حساباً. تجهيز المالك معلق.',
+                  'Approval does not create an account. Owner provisioning pending.',
+                )
+              }}
+            </p>
+            <button
+              v-if="canProvisionOwner"
+              type="button"
+              :disabled="busy"
+              class="rounded border px-3 py-2"
+              @click="startOwnerProvisioning(item)"
+            >
+              {{ t('تهيئة حساب المالك', 'Provision owner account') }}
+            </button>
+            <p v-else class="text-sm text-slate-600">
+              {{
+                t(
+                  'يلزم المدير الأعلى وسياسة MFA المُفعلة لتهيئة المالك.',
+                  'Super Admin and enabled privileged MFA policy required to provision an owner.',
+                )
+              }}
+            </p>
+          </template>
+        </template>
         <button
           v-if="item.status === 'PENDING_REVIEW' || item.status === 'NEEDS_CLARIFICATION'"
           type="button"
@@ -327,6 +464,143 @@ watch(
           {{ t('مراجعة الطلب', 'Review application') }}
         </button>
       </article>
+      <form
+        v-if="ownerTarget"
+        class="space-y-3 rounded border border-teal-600 p-4"
+        data-testid="approved-owner-provisioning"
+        @submit.prevent="submitOwnerProvisioning"
+      >
+        <h3 class="font-semibold">
+          {{ t('ربط حساب مالك جديد بطلب معتمد', 'Link a new owner to an approved application') }}
+          #{{ ownerTarget.id }}
+        </h3>
+        <p>
+          {{ ownerTarget.contact_name }} · <span dir="ltr">{{ ownerTarget.contact_email }}</span>
+        </p>
+        <p class="text-sm">
+          {{
+            t(
+              'اختر الشريك الموجود بعد التحقق الخارجي من الملكية. لا تُنشأ شبكة جديدة ولا يُحوّل حساب عميل، ولا ترسل كلمة المرور بالبريد.',
+              'Select the existing partner after external ownership verification. No network is created, no customer is converted, and no password is emailed.',
+            )
+          }}
+        </p>
+        <label class="block">
+          {{ t('الشريك النشط', 'Active partner') }}
+          <select
+            v-model.number="owner.partner_id"
+            required
+            class="block w-full rounded border p-2"
+          >
+            <option :value="0" disabled>{{ t('اختر الشريك', 'Choose partner') }}</option>
+            <option v-for="partner in ownerPartners" :key="partner.id" :value="partner.id">
+              #{{ partner.id }} —
+              {{
+                (ar ? partner.display_name_ar : partner.display_name_en) ||
+                partner.legal_name ||
+                partner.name
+              }}
+            </option>
+          </select>
+        </label>
+        <label class="block"
+          >{{ t('اسم مستخدم المالك', 'Owner username') }}
+          <input
+            v-model="owner.username"
+            dir="ltr"
+            autocomplete="off"
+            required
+            minlength="3"
+            maxlength="64"
+            class="block w-full rounded border p-2"
+          />
+        </label>
+        <label class="block"
+          >{{ t('كلمة مرور المالك الأولية', 'Owner initial password') }}
+          <input
+            v-model="owner.password"
+            type="password"
+            dir="ltr"
+            autocomplete="new-password"
+            required
+            minlength="10"
+            maxlength="128"
+            class="block w-full rounded border p-2"
+          />
+        </label>
+        <label class="block"
+          >{{ t('رقم هاتف الحساب (اختياري)', 'Account phone (optional)') }}
+          <input
+            v-model="owner.phone"
+            type="tel"
+            dir="ltr"
+            autocomplete="off"
+            maxlength="32"
+            class="block w-full rounded border p-2"
+          />
+        </label>
+        <label class="block"
+          >{{ t('مرجع قناة التسليم والمراجعة (غير سري)', 'Non-secret review / handoff reference') }}
+          <input
+            v-model="owner.handoff_reference"
+            autocomplete="off"
+            required
+            maxlength="100"
+            class="block w-full rounded border p-2"
+          />
+        </label>
+        <label class="flex items-start gap-2">
+          <input v-model="owner.ownership_confirmed" type="checkbox" required />
+          {{
+            t(
+              'أؤكد هوية جهة الاتصال وملكية الشريك المحدد خارجياً وقناة تسليم آمنة.',
+              'I confirm the contact identity, selected partner ownership and secure handoff channel through external review.',
+            )
+          }}
+        </label>
+        <label class="block"
+          >{{ t('كلمة مرور المدير الحالية', 'Current administrator password') }}
+          <input
+            v-model="owner.current_password"
+            type="password"
+            dir="ltr"
+            autocomplete="current-password"
+            required
+            maxlength="128"
+            class="block w-full rounded border p-2"
+          />
+        </label>
+        <label class="block"
+          >{{ t('رمز MFA للمدير', 'Administrator MFA code') }}
+          <input
+            v-model="owner.totp_code"
+            inputmode="numeric"
+            dir="ltr"
+            autocomplete="one-time-code"
+            required
+            pattern="[0-9]{6}"
+            maxlength="6"
+            class="block w-full rounded border p-2"
+          />
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="submit"
+            :disabled="busy || !ownerPartners.length"
+            class="rounded bg-teal-700 px-3 py-2 text-white"
+          >
+            {{ t('تهيئة الحساب', 'Provision account') }}
+          </button>
+          <button
+            type="button"
+            :disabled="busy"
+            class="rounded border px-3 py-2"
+            @click="resetOwner"
+          >
+            {{ t('إلغاء', 'Cancel') }}
+          </button>
+        </div>
+      </form>
       <p v-if="!applications.length && !busy" role="status">
         {{ t('لا توجد طلبات انضمام في هذه الصفحة.', 'No applications on this page.') }}
       </p>

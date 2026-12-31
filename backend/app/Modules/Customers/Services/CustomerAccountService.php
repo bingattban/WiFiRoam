@@ -770,7 +770,12 @@ final class CustomerAccountService
                     ->where('pricing_basis', 'PER_GB')->sharedLock()->exists()
                 || DB::table('billing_anomaly_holds')->where('partner_entitlement_id', $entitlement->id)
                     ->where('status', '!=', 'RELEASED')->sharedLock()->exists()
-                || ! $this->hasExactUncorrectedLiabilityPosting((int) $entitlement->journal_entry_id, 'PARTNER_USAGE_ENTITLEMENT', 'accepted_usage_record', (string) $usage->id, $currency, (string) $entitlement->gross_amount, true)) {
+                || (! ($entitlement->journal_entry_id === null
+                    && bccomp((string) $entitlement->gross_amount, '0', 4) === 0
+                    && bccomp((string) $entitlement->platform_commission_amount, '0', 4) === 0
+                    && $entitlement->net_partner_amount !== null
+                    && bccomp((string) $entitlement->net_partner_amount, '0', 4) === 0)
+                    && ! $this->hasExactUncorrectedLiabilityPosting((int) $entitlement->journal_entry_id, 'PARTNER_USAGE_ENTITLEMENT', 'accepted_usage_record', (string) $usage->id, $currency, (string) $entitlement->gross_amount, true))) {
                 return false;
             }
 

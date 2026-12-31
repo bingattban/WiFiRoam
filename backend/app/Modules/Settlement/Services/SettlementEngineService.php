@@ -277,8 +277,8 @@ final class SettlementEngineService
         }
 
         $trimmedKey = trim($idempotencyKey);
-        if ($trimmedKey === '') {
-            throw new DomainException('Settlement idempotency_key is required.');
+        if ($trimmedKey === '' || mb_strlen($trimmedKey) > 128) {
+            throw new DomainException('Settlement idempotency_key (max 128 chars) is required.');
         }
 
         $normalizedAllocations = $this->networkAllocations->normalize($networkAllocations, $amount);
@@ -369,7 +369,7 @@ final class SettlementEngineService
                         statementId: $statementId,
                         currency: $currency,
                         payAmount: $payAmount,
-                        idempotencyKey: 'je:payout:'.$trimmedKey,
+                        idempotencyKey: $this->journalKey('payout:', $trimmedKey),
                         normalizedSource: $normalizedSource,
                         trimmedRef: $trimmedRef,
                         actorUserId: $actorUserId,
@@ -557,7 +557,7 @@ final class SettlementEngineService
                     statementId: $statementId,
                     currency: $currency,
                     payAmount: $payAmount,
-                    idempotencyKey: 'je:payout:'.(string) $payment->idempotency_key,
+                    idempotencyKey: $this->journalKey('payout:', (string) $payment->idempotency_key),
                     normalizedSource: (string) $payment->payment_source,
                     trimmedRef: (string) $payment->payment_reference,
                     actorUserId: $actorUserId,
@@ -668,7 +668,7 @@ final class SettlementEngineService
 
                 // Immutable reversing double-entry journal: restore cash asset and partner payable liability
                 $reversalJournalId = $this->ledger->postEntry(
-                    idempotencyKey: 'je:payout-reversal:'.$paymentId.':'.(string) $payment->idempotency_key,
+                    idempotencyKey: $this->journalKey('payout-reversal:'.$paymentId.':', (string) $payment->idempotency_key),
                     eventType: 'PARTNER_SETTLEMENT_PAYMENT_REVERSAL',
                     referenceType: 'settlement_payment',
                     referenceId: (string) $paymentId,
@@ -883,6 +883,15 @@ final class SettlementEngineService
             'cancelled' => ['count' => 0, 'amount' => '0.0000'],
             'reversed' => ['count' => 0, 'amount' => '0.0000'],
         ];
+    }
+
+    private function journalKey(string $prefix, string $key): string
+    {
+        $legacy = 'je:'.$prefix.$key;
+
+        return mb_strlen($legacy) <= 128
+            ? $legacy
+            : 'je:settlement-v2:'.hash('sha256', $prefix.$key);
     }
 
     /**

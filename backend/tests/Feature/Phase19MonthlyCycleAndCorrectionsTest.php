@@ -328,6 +328,15 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $this->assertSame('75.5000', (string) $novStmt->adjustments_amount);
         $this->assertSame('75.5000', (string) $novStmt->net_payable_amount);
 
+        // A refresh in another currency must not overwrite a statement's existing amounts.
+        try {
+            $settlement->generateOrRefreshStatement($this->partnerAId, (int) $novPeriod->id, 'USD');
+            $this->fail('Statement currency mismatch must be rejected.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('Statement currency is immutable', $e->getMessage());
+        }
+        $this->assertEquals($novStmt, DB::table('monthly_statements')->where('id', $novStmtId)->first());
+
         // A later period with only a different serving network cannot inherit
         // an unattributed historical correction merely because it is the only line.
         $vNov = $this->createFundedVoucher('B197-NOV');
@@ -358,6 +367,28 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             ->assertStatus(422);
         $this->postJson("/api/v1/admin/statements/{$octStmtId}/adjustments", array_replace($payload, ['idempotency_key' => 'overflow', 'delta_amount' => '100000000000000.0000']))
             ->assertStatus(422);
+    }
+
+    public function test_cross_month_diagnostic_is_read_only_and_unposted_zero_byte_records_require_review(): void
+    {
+        $voucherId = $this->createFundedVoucher('B198-READONLY');
+        $start = Carbon::parse('2027-04-30 20:50:00', 'UTC');
+        $stop = Carbon::parse('2027-04-30 21:10:00', 'UTC');
+        $sessionId = $this->createSessionRow($voucherId, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, $start, $stop, 0);
+        $this->insertAcceptedUsage($sessionId, $voucherId, $this->partnerAId, $this->networkA1Id, $this->routerA1Id, 0, $stop);
+        $periodsBefore = DB::table('accounting_periods')->orderBy('id')->get()->all();
+
+        Sanctum::actingAs($this->financeAdmin);
+        $this->getJson("/api/v1/admin/sessions/{$sessionId}/cross-month-attribution")
+            ->assertOk()
+            ->assertJsonPath('data.attribution.start_period_code', '2027-04')
+            ->assertJsonPath('data.attribution.stop_period_code', '2027-05')
+            ->assertJsonPath('data.attribution.total_accepted_records', 1)
+            ->assertJsonPath('data.attribution.total_confirmed_records', 0)
+            ->assertJsonPath('data.attribution.reconciled_without_loss_or_duplication', false);
+        Sanctum::actingAs($this->partnerAUser);
+        $this->getJson("/api/v1/admin/sessions/{$sessionId}/cross-month-attribution")->assertForbidden();
+        $this->assertEquals($periodsBefore, DB::table('accounting_periods')->orderBy('id')->get()->all());
     }
 
     public function test_cross_month_sessions_preserve_measured_split_vs_unsplit_and_route_late_archived_usage_via_adjustment(): void
@@ -396,6 +427,8 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
         $this->assertSame(3_000_000_000, $splitAnalysis['total_confirmed_posted_bytes']);
         $this->assertSame('2026-10', $splitAnalysis['period_allocations'][0]['period_code']);
         $this->assertSame(1_000_000_000, $splitAnalysis['period_allocations'][0]['confirmed_posted_bytes']);
+        $this->assertSame('YER', $splitAnalysis['period_allocations'][0]['confirmed_amounts_by_currency'][0]['currency_code']);
+        $this->assertSame($splitAnalysis['period_allocations'][0]['confirmed_amount'], $splitAnalysis['period_allocations'][0]['confirmed_amounts_by_currency'][0]['amount']);
         $this->assertSame('2026-11', $splitAnalysis['period_allocations'][1]['period_code']);
         $this->assertSame(2_000_000_000, $splitAnalysis['period_allocations'][1]['confirmed_posted_bytes']);
 
@@ -485,6 +518,19 @@ final class Phase19MonthlyCycleAndCorrectionsTest extends TestCase
             'journal_entry_id' => $auto->journal_entry_id,
             'created_by_user_id' => null,
         ]);
+        $this->assertSame(2, DB::table('statement_adjustments')->whereNotNull('linked_entitlement_id')->count());
+
+        // A positive but sub-unit late event is durable rating evidence, not a
+        // zero-value financial journal or adjustment in a closed period.
+        $microVoucher = $this->createFundedVoucher('B198-LATE-MICRO');
+        $microSession = $this->createSessionRow($microVoucher, $this->partnerAId, $this->networkA2Id, $this->routerA2Id, Carbon::parse('2026-10-30 11:00:00', 'UTC'), Carbon::parse('2026-10-30 11:01:00', 'UTC'), 1);
+        $microUsage = $this->insertAcceptedUsage($microSession, $microVoucher, $this->partnerAId, $this->networkA2Id, $this->routerA2Id, 1, Carbon::parse('2026-10-30 11:01:00', 'UTC'));
+        $micro = $crossMonth->reconcileLateAcceptedUsageAfterArchival($microUsage, (int) $novPeriod->id, (int) $this->financeAdmin->id);
+        $this->assertNull($micro['adjustment_id']);
+        $this->assertSame('0.0000', $micro['delta_amount']);
+        $this->assertFalse($micro['duplicate_prevented']);
+        $this->assertDatabaseHas('partner_entitlements', ['accepted_usage_id' => $microUsage, 'billable_bytes' => 1, 'journal_entry_id' => null, 'gross_amount' => '0.0000']);
+        $this->assertTrue($crossMonth->reconcileLateAcceptedUsageAfterArchival($microUsage, (int) $novPeriod->id, (int) $this->financeAdmin->id)['duplicate_prevented']);
         $this->assertSame(2, DB::table('statement_adjustments')->whereNotNull('linked_entitlement_id')->count());
 
         $novStmtId = $settlement->generateOrRefreshStatement($this->partnerAId, (int) $novPeriod->id, 'YER');

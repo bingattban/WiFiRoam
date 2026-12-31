@@ -28,6 +28,9 @@ export type Application = {
   status: ApplicationStatus;
   review_reason: string | null;
   reviewed_at: string | null;
+  owner_user_id?: number | null;
+  owner_partner_id?: number | null;
+  owner_provisioned_at?: string | null;
 };
 export type ApplicationInput = Pick<
   Application,
@@ -120,7 +123,10 @@ export const publishLegal = (token: string, id: number, approvalReference: strin
     approval_reference: approvalReference,
   });
 export const adminApplications = (token: string, page = 1) =>
-  call<Page & { applications: Application[] }>('/admin/partner-applications?page=' + page, token);
+  call<Page & { applications: Application[]; can_provision_owner?: boolean }>(
+    '/admin/partner-applications?page=' + page,
+    token,
+  );
 export const reviewApplication = (
   token: string,
   id: number,
@@ -131,6 +137,28 @@ export const reviewApplication = (
     token,
     'POST',
     body,
+  );
+export type ApprovedOwnerInput = {
+  approved_application_id: number;
+  partner_id: number;
+  username: string;
+  email: string;
+  password: string;
+  phone?: string;
+  ownership_confirmed: boolean;
+  handoff_reference: string;
+  current_password: string;
+  totp_code: string;
+};
+export const provisionApprovedOwner = (token: string, body: ApprovedOwnerInput) =>
+  call<{ id: number; partner_id: number; already_provisioned: boolean }>(
+    '/admin/users',
+    token,
+    'POST',
+    {
+      ...body,
+      role_slug: 'partner_owner',
+    },
   );
 export const adminLocations = (token: string, page = 1, networkPage = 1) =>
   call<

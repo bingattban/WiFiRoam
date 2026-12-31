@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final class CustomerPortalController extends Controller
 {
@@ -305,18 +306,31 @@ final class CustomerPortalController extends Controller
         $multi = $request->file('attachments');
         if (is_array($multi)) {
             foreach ($multi as $f) {
-                $files[] = $f;
+                $files[] = $this->requireSingleAttachment($f);
             }
         } elseif ($multi instanceof UploadedFile) {
             $files[] = $multi;
         }
 
         $single = $request->file('attachment');
+        if (is_array($single)) {
+            throw ValidationException::withMessages(['attachment' => 'Attachment must be a single uploaded file.']);
+        }
         if ($single instanceof UploadedFile) {
             $files[] = $single;
         }
 
         return $files;
+    }
+
+    // The HTTP file bag can contain nested arrays despite its flat PHPDoc.
+    private function requireSingleAttachment(mixed $file): UploadedFile
+    {
+        if (! $file instanceof UploadedFile) {
+            throw ValidationException::withMessages(['attachments' => 'Each attachment must be a single uploaded file.']);
+        }
+
+        return $file;
     }
 
     public function listCardsCatalog(Request $request): JsonResponse

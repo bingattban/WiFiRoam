@@ -225,7 +225,30 @@ final class Stage13ReliabilityAndRecoveryTest extends TestCase
             ->update(['attempts' => 1, 'last_error' => 'Simulated worker SIGTERM']);
 
         $billing = app(UsageBillingService::class);
-        $firstRun = $billing->processPendingOutbox(100);
+        $oldest = DB::table('outbox_events')->where('status', 'PENDING')->orderBy('id')->firstOrFail();
+        DB::table('outbox_events')->where('id', $oldest->id)->update([
+            'billing_lease_token' => '00000000-0000-4000-8000-000000000001',
+            'billing_lease_until_utc' => now('UTC')->addMinutes(2),
+        ]);
+        $this->assertSame(0, $billing->processPendingOutbox(100), 'Another worker owns the head event; later usage for the same voucher must wait.');
+        $this->assertDatabaseCount('partner_entitlements', 0);
+
+        // Simulated process death: the expired durable lease is reclaimable.
+        DB::table('outbox_events')->where('id', $oldest->id)->update(['billing_lease_until_utc' => now('UTC')->subSecond()]);
+        $firstRun = $billing->processPendingOutbox(1);
+        $this->assertSame(1, $firstRun);
+        $this->assertSame(1, DB::table('partner_entitlements')->count(), 'Bounded batch must post exactly one event.');
+        $this->assertDatabaseHas('outbox_events', ['id' => $oldest->id, 'status' => 'COMPLETED', 'billing_lease_token' => null]);
+
+        // A stale attempt cannot overwrite the successful replacement.
+        $payload = json_decode((string) $oldest->payload_json, true, 512, JSON_THROW_ON_ERROR);
+        try {
+            $billing->processAcceptedUsage((int) $payload['accepted_usage_id'], outboxEventId: (int) $oldest->id, leaseToken: '00000000-0000-4000-8000-000000000001');
+            $this->fail('Expected stale lease fencing.');
+        } catch (DomainException $e) {
+            $this->assertStringContainsString('OUTBOX_LEASE_LOST', $e->getMessage());
+        }
+        $firstRun += $billing->processPendingOutbox(100);
         $secondRun = $billing->processPendingOutbox(100);
 
         $this->assertGreaterThanOrEqual(1, $firstRun);
@@ -237,6 +260,27 @@ final class Stage13ReliabilityAndRecoveryTest extends TestCase
         $recon = app(IndependentFinancialReconciliationService::class)->runFullReconciliation();
         $this->assertSame('RECONCILED', $recon['status']);
         $this->assertSame(0, (int) $recon['discrepancy_count']);
+    }
+
+    public function test_outbox_poison_events_are_bounded_and_dead_lettered_without_financial_posting(): void
+    {
+        foreach ([1, 2] as $n) {
+            DB::table('outbox_events')->insert([
+                'event_uuid' => '00000000-0000-4000-8000-00000000000'.$n,
+                'event_type' => 'usage.accepted.v1',
+                'idempotency_key' => 'invalid-usage:'.$n,
+                'payload_json' => json_encode(['accepted_usage_id' => true], JSON_THROW_ON_ERROR),
+                'status' => 'PENDING',
+            ]);
+        }
+        $billing = app(UsageBillingService::class);
+        $this->assertSame(0, $billing->processPendingOutbox(1));
+        $this->assertSame(1, DB::table('outbox_events')->where('status', 'PENDING')->count());
+        $this->assertSame(1, DB::table('outbox_events')->where('status', 'DEAD_LETTER')->count());
+        $this->assertSame(0, $billing->processPendingOutbox(1));
+        $this->assertDatabaseCount('partner_entitlements', 0);
+        $this->assertDatabaseCount('journal_entries', 0);
+        $this->assertSame(2, DB::table('outbox_events')->where('status', 'DEAD_LETTER')->where('last_error', 'OUTBOX_EVENT_SOURCE_INVALID')->whereNull('billing_lease_token')->count());
     }
 
     public function test_04_health_endpoints_and_operational_log_redaction_protect_secrets_and_voucher_credentials(): void
