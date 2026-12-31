@@ -8,7 +8,7 @@ use InvalidArgumentException;
 
 final class RouterOsConnectorService
 {
-    public const CENTRAL_VPN_RADIUS_IP = '10.250.0.1';
+    public const CENTRAL_VPN_RADIUS_IP = NasVpnAddressPolicy::CENTRAL_IP;
 
     public const INTERIM_UPDATE_SECONDS = 300;
 
@@ -209,7 +209,8 @@ final class RouterOsConnectorService
             $radiusAddLine,
             '# OPERATOR REVIEW REQUIRED: /radius incoming is a global listener; restrict UDP '.$coaPort.' strictly to '.self::CENTRAL_VPN_RADIUS_IP,
             '/ip firewall filter add chain=input protocol=udp dst-port='.$coaPort.' src-address='.self::CENTRAL_VPN_RADIUS_IP.$coaOutsideTunnelMatch.' action=drop place-before=0 comment="wifi-roam-managed"',
-            '/ip firewall filter add chain=input protocol=udp dst-port='.$coaPort.' src-address='.self::CENTRAL_VPN_RADIUS_IP.$coaTunnelMatch.' action=accept place-before=0 comment="wifi-roam-managed"',
+            '/ip firewall filter add chain=input protocol=udp dst-port='.$coaPort.' dst-address='.$vpnIp.'/32 action=drop place-before=0 comment="wifi-roam-managed"',
+            '/ip firewall filter add chain=input protocol=udp dst-port='.$coaPort.' src-address='.self::CENTRAL_VPN_RADIUS_IP.$coaTunnelMatch.' dst-address='.$vpnIp.'/32 action=accept place-before=0 comment="wifi-roam-managed"',
             '/radius incoming set accept=yes port='.$coaPort,
             '# OD-20261220: Configure RADIUS Interim-Update at 300s (00:05:00) on the target unified HotSpot profile (reporting cadence only; NOT local enforcement interval)',
             $hotspotProfileLine,
@@ -378,6 +379,10 @@ final class RouterOsConnectorService
 
         if ($clean === self::CENTRAL_VPN_RADIUS_IP) {
             throw new InvalidArgumentException('nas_vpn_ip cannot collide with central VPN RADIUS IP '.self::CENTRAL_VPN_RADIUS_IP.'.');
+        }
+
+        if (! NasVpnAddressPolicy::isAssignable($clean)) {
+            throw new InvalidArgumentException('nas_vpn_ip must be an assignable address within 10.250.0.0/16.');
         }
 
         return $clean;

@@ -9,6 +9,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Core\Http\ApiResponse;
 use App\Modules\Routers\Services\DeviceAvailabilityService;
 use App\Modules\Routers\Services\DeviceCredentialLifecycleService;
+use App\Modules\Routers\Services\NasVpnAddressPolicy;
 use App\Modules\Routers\Services\RouterOsConnectorService;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -240,6 +241,10 @@ final class PartnerNetworkController
                 [],
                 $request,
             );
+        }
+
+        if (! NasVpnAddressPolicy::isAssignable($validated['nas_vpn_ip'])) {
+            return ApiResponse::error('INVALID_NAS_VPN_ADDRESS', 'Use an assignable NAS IPv4 address in 10.250.0.0/16.', 422, [], $request);
         }
 
         if (! $this->connector->supportsTransport($validated['routeros_generation'], $validated['vpn_transport_type'])) {

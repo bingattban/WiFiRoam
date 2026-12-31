@@ -59,10 +59,10 @@ table inet wifi_roam_filter {
         # Ensure container-originated CoA can leave only via WireGuard/IPsec.
         # The output hook is NOT traversed by a bridged container packet.
         # rt ipsec checks outbound encryption; meta ipsec checks inbound only.
-        iifname "br-*" oifname "<VPN_IFACE>" ip daddr 10.250.0.0/24 udp dport 3799 accept
-        iifname "br-*" rt ipsec exists ip daddr 10.250.0.0/24 udp dport 3799 accept
-        iifname "docker0" oifname "<VPN_IFACE>" ip daddr 10.250.0.0/24 udp dport 3799 accept
-        iifname "docker0" rt ipsec exists ip daddr 10.250.0.0/24 udp dport 3799 accept
+        iifname "br-*" oifname "<VPN_IFACE>" ip daddr 10.250.0.0/16 udp dport 3799 accept
+        iifname "br-*" rt ipsec exists ip daddr 10.250.0.0/16 udp dport 3799 accept
+        iifname "docker0" oifname "<VPN_IFACE>" ip daddr 10.250.0.0/16 udp dport 3799 accept
+        iifname "docker0" rt ipsec exists ip daddr 10.250.0.0/16 udp dport 3799 accept
         iifname "br-*" udp dport 3799 drop
         iifname "docker0" udp dport 3799 drop
 
@@ -82,8 +82,8 @@ table inet wifi_roam_filter {
         type filter hook output priority 0; policy accept;
 
         # Scoped CoA/Disconnect egress: permit ONLY via encrypted VPN/IPsec; drop unencrypted WAN CoA
-        oifname "<VPN_IFACE>" ip daddr 10.250.0.0/24 udp dport 3799 accept
-        rt ipsec exists ip daddr 10.250.0.0/24 udp dport 3799 accept
+        oifname "<VPN_IFACE>" ip daddr 10.250.0.0/16 udp dport 3799 accept
+        rt ipsec exists ip daddr 10.250.0.0/16 udp dport 3799 accept
         udp dport 3799 drop
     }
 }

@@ -5,7 +5,7 @@
 
 # 1. Create dedicated WireGuard interface for Wi-Fi Roam RADIUS tunnel
 /interface/wireguard/add name=wg-wifiroam listen-port=51821 mtu=1420 comment="wifi-roam-managed: RADIUS Tunnel"
-/ip/address/add address=<ROUTER_TUNNEL_IP>/24 interface=wg-wifiroam comment="wifi-roam-managed: Tunnel IP"
+/ip/address/add address=<ROUTER_TUNNEL_IP>/32 network=10.250.0.1 interface=wg-wifiroam comment="wifi-roam-managed: Tunnel IP"
 
 # 2. Add Wi-Fi Roam central server peer (strict /32 allowed-address — never default route)
 /interface/wireguard/peers/add \
@@ -31,8 +31,10 @@
 
 # 4. Enable RADIUS CoA/Disconnect strictly from WireGuard server IP (scoped, non-destructive)
 /radius/incoming/set accept=yes port=3799
-/ip/firewall/filter/add chain=input action=accept protocol=udp dst-port=3799 src-address=10.250.0.1 in-interface=wg-wifiroam place-before=0 comment="wifi-roam-managed: Allow CoA over WG"
-/ip/firewall/filter/add chain=input action=drop protocol=udp dst-port=3799 in-interface=!wg-wifiroam comment="wifi-roam-managed: Drop non-VPN CoA"
+# Prepend in reverse order so tunneled central accept precedes the two scoped drops.
+/ip/firewall/filter/add chain=input action=drop protocol=udp dst-port=3799 src-address=10.250.0.1 in-interface=!wg-wifiroam place-before=0 comment="wifi-roam-managed: Drop spoofed central CoA"
+/ip/firewall/filter/add chain=input action=drop protocol=udp dst-port=3799 dst-address=<ROUTER_TUNNEL_IP>/32 place-before=0 comment="wifi-roam-managed: Drop other CoA to NAS VPN IP"
+/ip/firewall/filter/add chain=input action=accept protocol=udp dst-port=3799 src-address=10.250.0.1 dst-address=<ROUTER_TUNNEL_IP>/32 in-interface=wg-wifiroam place-before=0 comment="wifi-roam-managed: Allow CoA over WG"
 
 # === SCOPED ROLLBACK (Removes ONLY wifi-roam-managed items; preserves all existing local Hotspot & router config) ===
 # /ip/firewall/filter/remove [find comment~"^wifi-roam-managed:"]

@@ -39,7 +39,8 @@ final class DeviceCredentialLifecycleService
             }
 
             $tunnel = DB::table('vpn_tunnels')->where('router_id', $routerId)->lockForUpdate()->first();
-            if (! $tunnel || (string) $tunnel->tunnel_subnet_ip !== (string) $router->nas_vpn_ip
+            if (! NasVpnAddressPolicy::isAssignable((string) $router->nas_vpn_ip)
+                || ! $tunnel || (string) $tunnel->tunnel_subnet_ip !== (string) $router->nas_vpn_ip
                 || ! in_array((string) $tunnel->status, DeviceAvailabilityService::ADMITTED_TUNNEL_STATES, true)) {
                 throw new DomainException('Router VPN provisioning is inconsistent; resolve it before credential rotation.');
             }

@@ -3,7 +3,8 @@
 # Never commit live private keys or preshared keys to version control.
 
 [Interface]
-Address = 10.250.0.1/24
+# Per-peer /32 routes from AllowedIPs, not a connected route over other IPsec peers.
+Address = 10.250.0.1/32
 ListenPort = <WG_PORT>
 PrivateKey = <SERVER_PRIVATE_KEY>
 SaveConfig = false

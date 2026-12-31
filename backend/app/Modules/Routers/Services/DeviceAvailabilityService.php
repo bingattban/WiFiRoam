@@ -27,6 +27,10 @@ final class DeviceAvailabilityService
         if (! in_array($source, self::RADIUS_CONTACT_SOURCES, true)) {
             throw new DomainException('Invalid verified RADIUS observation source.');
         }
+        if (! NasVpnAddressPolicy::isAssignable($sourceIp)) {
+            return;
+        }
+
         $now = Carbon::now('UTC')->format('Y-m-d H:i:s');
         DB::table('routers')
             ->where('nas_identifier', $nasIdentifier)
@@ -103,7 +107,8 @@ final class DeviceAvailabilityService
 
         $routerStatus = (string) $router->status;
         $storedVpnStatus = (string) $router->tunnel_status;
-        $tunnelMatches = in_array($storedVpnStatus, self::ADMITTED_TUNNEL_STATES, true)
+        $tunnelMatches = NasVpnAddressPolicy::isAssignable((string) $router->nas_vpn_ip)
+            && in_array($storedVpnStatus, self::ADMITTED_TUNNEL_STATES, true)
             && (string) $router->tunnel_subnet_ip === (string) $router->nas_vpn_ip;
         // Legacy handshake fields were writable by manual reports; do not
         // promote them to trusted runtime evidence or infer tunnel state.

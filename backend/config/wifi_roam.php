@@ -31,6 +31,8 @@ return [
         'disconnect_timeout_seconds' => (int) env('WIFI_ROAM_DISCONNECT_TIMEOUT_SECONDS', 3),
         'disconnect_retries' => (int) env('WIFI_ROAM_DISCONNECT_RETRIES', 2),
         'require_nas_source_ip' => (bool) env('WIFI_ROAM_RADIUS_REQUIRE_NAS_SOURCE_IP', false),
+        // Mandatory in production independently of this lab opt-in.
+        'require_admitted_tunnel' => (bool) env('WIFI_ROAM_RADIUS_REQUIRE_ADMITTED_TUNNEL', false),
         'clients_d_dir' => env('WIFI_ROAM_FREERADIUS_CLIENTS_DIR', storage_path('app/freeradius/clients.d')),
         'clients_backup_dir' => env('WIFI_ROAM_FREERADIUS_CLIENTS_BACKUP_DIR', storage_path('app/freeradius/backups')),
         'freeradius_binary' => env('WIFI_ROAM_FREERADIUS_BIN', 'freeradius'),
