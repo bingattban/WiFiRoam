@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Modules\Billing\Services\UsageBillingService;
 use App\Modules\Customers\Services\CustomerCardPurchaseService;
 use App\Modules\Customers\Services\CustomerWalletService;
+use App\Modules\Finance\Services\AccountingPeriodService;
 use App\Modules\Packages\Services\PackageManagerService;
 use App\Modules\Roaming\Services\QuotaRoamingEngine;
 use App\Modules\Settlement\Services\MonthlySettlementService;
@@ -634,7 +635,9 @@ PHP;
         }
 
         $admin = $this->createUserWithRole('finance_admin', 's05-settle@example.com', 'S05 Settle Admin');
-        $now = Carbon::now('UTC');
+        config(['wifi_roam.accounting_timezone' => 'Asia/Aden']);
+        // Exercise the UTC/Aden month-and-year boundary on every run, not just at midnight in Aden.
+        $now = Carbon::parse('2026-12-31 21:05:00', 'UTC');
         $partnerId = DB::table('partners')->insertGetId([
             'uuid' => Str::uuid()->toString(),
             'legal_name' => 'Settlement Partner 05',
@@ -652,15 +655,10 @@ PHP;
             'created_at' => $now,
             'updated_at' => $now,
         ]);
-        $periodId = DB::table('accounting_periods')->insertGetId([
-            'period_code' => $now->format('Y-m'),
-            'timezone' => 'Asia/Aden',
-            'period_start_utc' => $now->copy()->startOfMonth()->format('Y-m-d H:i:s.u'),
-            'period_end_utc' => $now->copy()->addMonth()->startOfMonth()->format('Y-m-d H:i:s.u'),
-            'status' => 'OPEN',
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
+        $period = app(AccountingPeriodService::class)->resolveOrCreateForUtc($now);
+        $this->assertSame('2027-01', $period->period_code);
+        $this->assertSame('Asia/Aden', $period->timezone);
+        $periodId = (int) $period->id;
 
         // Seed confirmed entitlement of 1,000.0000 YER
         $routerId = DB::table('routers')->insertGetId([
@@ -734,7 +732,10 @@ PHP;
             'created_at' => $now,
             'updated_at' => $now,
         ]);
-        app(UsageBillingService::class)->processAcceptedUsage($usageId);
+        $entitlementId = app(UsageBillingService::class)->processAcceptedUsage($usageId);
+        $this->assertNotNull($entitlementId);
+        $this->assertSame($periodId, (int) DB::table('partner_entitlements')->where('id', $entitlementId)->value('accounting_period_id'));
+        $this->assertSame('1000.0000', DB::table('partner_entitlements')->where('id', $entitlementId)->value('net_partner_amount'));
 
         // Phase A: 3 concurrent workers generate the same brand-new monthly statement simultaneously
         $genBody = <<<'PHP'
@@ -753,6 +754,7 @@ PHP;
         $statementIds = array_unique(array_column($genRes, 'statement_id'));
         $this->assertCount(1, $statementIds);
         $statementId = (int) $statementIds[0];
+        $this->assertSame('1000.0000', DB::table('monthly_statements')->where('id', $statementId)->value('net_payable_amount'));
 
         // Transition OPEN -> UNDER_REVIEW -> RECONCILED
         /** @var MonthlySettlementService $settlement */
@@ -786,8 +788,11 @@ PHP;
         $okPay = array_values(array_filter($payRes, static fn (array $r): bool => $r['ok'] === true));
         $errPay = array_values(array_filter($payRes, static fn (array $r): bool => $r['ok'] === false));
 
-        $this->assertCount(1, $okPay, 'Only 1 of 3 concurrent 600 YER payouts may succeed against 1000 YER ceiling.');
+        $this->assertCount(1, $okPay, 'Only 1 of 3 concurrent 600 YER payouts may succeed against 1000 YER ceiling. Worker results: '.json_encode($payRes));
         $this->assertCount(2, $errPay);
+        foreach ($errPay as $failure) {
+            $this->assertStringContainsString('EXCESS_OR_HELD_PAYMENT', (string) $failure['error']);
+        }
         $this->assertSame('600.0000', DB::table('monthly_statements')->where('id', $statementId)->value('paid_amount'));
         $this->assertSame('PARTIAL', DB::table('monthly_statements')->where('id', $statementId)->value('payment_status'));
         $this->assertGlobalInvariants();
