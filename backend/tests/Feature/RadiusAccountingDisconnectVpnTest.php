@@ -131,6 +131,16 @@ final class RadiusAccountingDisconnectVpnTest extends TestCase
         $roaming->authorize('nas-r155-a', $batch[0]['username'], $batch[0]['username'], 'sess-dc-1');
         $ho1 = $handover->initiateHandover($batch[0]['id'], $routerB);
         $requestId = (int) $ho1['coa_request_id'];
+        $originalRouter = (int) DB::table('coa_requests')->where('id', $requestId)->value('router_id');
+        DB::table('coa_requests')->where('id', $requestId)->update(['router_id' => $routerB]);
+        try {
+            app(RadiusDisconnectAdapter::class)->buildDisconnectPacket($requestId);
+            $this->fail('A disconnect request must not target a different NAS from its session.');
+        } catch (\DomainException $e) {
+            $this->assertSame('CoA disconnect request not found.', $e->getMessage());
+        } finally {
+            DB::table('coa_requests')->where('id', $requestId)->update(['router_id' => $originalRouter]);
+        }
         $previousAttempt = Str::uuid()->toString();
         // Simulate a worker that died after claiming the request.
         DB::table('coa_requests')->where('id', $requestId)->update([

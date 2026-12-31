@@ -72,16 +72,16 @@ for isolation in (
     require_rule("forward", isolation)
     assert forward.index(isolation) < forward.index("ct state established,related accept")
 for bridge in ("br-*", "docker0"):
-    allow_wg = f'iifname "{bridge}" oifname "<VPN_IFACE>" ip daddr 10.250.0.0/24 udp dport 3799 accept'
-    allow_ipsec = f'iifname "{bridge}" rt ipsec exists ip daddr 10.250.0.0/24 udp dport 3799 accept'
+    allow_wg = f'iifname "{bridge}" oifname "<VPN_IFACE>" ip daddr 10.250.0.0/16 udp dport 3799 accept'
+    allow_ipsec = f'iifname "{bridge}" rt ipsec exists ip daddr 10.250.0.0/16 udp dport 3799 accept'
     deny = f'iifname "{bridge}" udp dport 3799 drop'
     allow_wan = f'iifname "{bridge}" oifname "<WAN_IFACE>" accept'
     for rule in (allow_wg, allow_ipsec, deny, allow_wan):
         require_rule("forward", rule)
     assert forward.index(allow_wg) < forward.index(deny) < forward.index(allow_wan)
     assert forward.index(allow_ipsec) < forward.index(deny)
-require_rule("output", 'oifname "<VPN_IFACE>" ip daddr 10.250.0.0/24 udp dport 3799 accept')
-require_rule("output", 'rt ipsec exists ip daddr 10.250.0.0/24 udp dport 3799 accept')
+require_rule("output", 'oifname "<VPN_IFACE>" ip daddr 10.250.0.0/16 udp dport 3799 accept')
+require_rule("output", 'rt ipsec exists ip daddr 10.250.0.0/16 udp dport 3799 accept')
 require_rule("output", 'udp dport 3799 drop')
 PYRULES
 echo "OK: Firewall template enforces zero public DB/Valkey/RADIUS/monitoring exposure, VPN/IPsec RADIUS, and scoped CoA egress."
@@ -89,6 +89,17 @@ echo "OK: Firewall template enforces zero public DB/Valkey/RADIUS/monitoring exp
 # 4. Version-specific RouterOS syntax, strongSwan v6 parity, strict /32 scope (no 0.0.0.0/0), and scoped rollback
 grep -q "/interface/wireguard/add" "${MT_V7}"
 grep -q "allowed-address=10.250.0.1/32" "${MT_V7}"
+grep -q "Address = 10.250.0.1/32" "${WG_SRV}"
+grep -q "AllowedIPs = <ROUTER_TUNNEL_IP>/32" "${WG_SRV}"
+grep -q "address=<ROUTER_TUNNEL_IP>/32 network=10.250.0.1" "${MT_V7}"
+python3 - "${MT_V7}" "${MT_V6}" <<'PYCOA'
+import sys
+for path, tunnel in zip(sys.argv[1:], ("in-interface=wg-wifiroam", "ipsec-policy=in,ipsec")):
+    lines = open(path, encoding="utf-8").read().splitlines()
+    drops = [i for i, line in enumerate(lines) if "action=drop protocol=udp dst-port=3799 dst-address=<ROUTER_TUNNEL_IP>/32 place-before=0" in line]
+    allows = [i for i, line in enumerate(lines) if "action=accept protocol=udp dst-port=3799 src-address=10.250.0.1 dst-address=<ROUTER_TUNNEL_IP>/32" in line and tunnel in line and "place-before=0" in line]
+    assert len(drops) == len(allows) == 1 and drops[0] < allows[0], "CoA rules must prepend scoped deny then tunneled accept: " + path
+PYCOA
 grep -q "/radius/incoming/set accept=yes port=3799" "${MT_V7}"
 grep -q "SCOPED ROLLBACK" "${MT_V7}"
 grep -q "/ip ipsec profile add" "${MT_V6}"

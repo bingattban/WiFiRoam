@@ -77,10 +77,8 @@ final class RouterOsApiHotspotDiscoveryTransport implements HotspotDiscoveryTran
     private function assertAdmittedRouter(object $router): void
     {
         $ip = (string) $router->nas_vpn_ip;
-        // Accept only enrolled IPv4 private management destinations; never
-        // resolve hostnames or follow a device-supplied endpoint.
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false
-            || preg_match('/^(?:10\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|192\.168\.)/', $ip) !== 1
+        // Accept only the enrolled control-plane allocation, not arbitrary LANs.
+        if (! NasVpnAddressPolicy::isAssignable($ip)
             || ! DB::table('routers')
                 ->join('networks', 'networks.id', '=', 'routers.network_id')
                 ->join('partners', 'partners.id', '=', 'routers.partner_id')

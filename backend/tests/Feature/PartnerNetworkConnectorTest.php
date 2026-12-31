@@ -546,6 +546,17 @@ class PartnerNetworkConnectorTest extends TestCase
             'vpn_transport_type' => 'WIREGUARD',
         ])->assertStatus(422)->assertJsonPath('error.code', 'RESERVED_VPN_IP');
 
+        foreach (['192.168.0.50', '10.251.1.10', '10.250.0.0', '10.250.255.255'] as $invalidIp) {
+            $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
+                'network_id' => $networkId,
+                'nas_identifier' => 'NAS-OUTSIDE-POOL',
+                'nas_vpn_ip' => $invalidIp,
+                'routeros_generation' => 'V7',
+                'vpn_transport_type' => 'WIREGUARD',
+            ])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_NAS_VPN_ADDRESS');
+            $this->assertDatabaseMissing('routers', ['nas_identifier' => 'NAS-OUTSIDE-POOL']);
+        }
+
         // 2. RouterOS CLI injection characters in nas_identifier must be rejected
         $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/routers', [
             'network_id' => $networkId,
@@ -599,6 +610,8 @@ class PartnerNetworkConnectorTest extends TestCase
         $this->assertContains('vpn_server_public_key', $previewV7['missing_inputs']);
         $this->assertStringContainsString('<REDACTED_DELIVER_VIA_PROTECTED_CHANNEL>', $previewV7['onboarding_script']);
         $this->assertStringContainsString('/ip firewall filter add chain=input protocol=udp dst-port=3799 src-address=10.250.0.1', $previewV7['onboarding_script']);
+        $this->assertStringContainsString('dst-address=10.250.9.11/32 action=drop place-before=0', $previewV7['onboarding_script']);
+        $this->assertStringContainsString('in-interface=wg-wifi-roam dst-address=10.250.9.11/32 action=accept place-before=0', $previewV7['onboarding_script']);
         $this->assertStringContainsString('ipaddr = 10.250.9.11/32', $previewV7['freeradius_client_stanza']);
         $this->assertStringContainsString('require_message_authenticator = yes', $previewV7['freeradius_client_stanza']);
 

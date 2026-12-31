@@ -7,6 +7,9 @@ namespace App\Modules\Roaming\Services;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Operations\Services\RollbackRecoveryService;
 use App\Modules\RadiusGateway\Services\MikrotikAttributeMapper;
+use App\Modules\Routers\Services\DeviceAvailabilityService;
+use App\Modules\Routers\Services\NasVpnAddressPolicy;
+use App\Modules\Routers\Services\RouterOsConnectorService;
 use App\Modules\Vouchers\Services\FundingEligibilityService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use DomainException;
@@ -42,11 +45,12 @@ final class QuotaRoamingEngine
         private readonly SessionStateMachine $stateMachine,
         private readonly MikrotikAttributeMapper $attributeMapper,
         private readonly HandoverRequestService $handoverRequests,
+        private readonly RouterOsConnectorService $connector,
     ) {}
 
     /**
      * Authorize a unified roaming voucher synchronously with MariaDB row locking (A13, A18-A22, 12.1-12.9).
-     * Canonical authorization lock order: router -> vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
+     * Canonical authorization lock order: router -> parent status -> tunnel -> vouchers -> voucher_quotas -> quota_reservations -> roaming_sessions.
      *
      * @return array{
      *   decision: 'ACCEPT'|'REJECT',
@@ -138,6 +142,21 @@ final class QuotaRoamingEngine
                 || (string) $network->status !== 'ACTIVE'
                 || (int) $network->partner_id !== (int) $currentRouter->partner_id) {
                 return ['decision' => 'REJECT', 'reason_code' => 'NETWORK_OR_PARTNER_SUSPENDED'];
+            }
+
+            // Grant admission is separate from accounting: a revoked or invalid
+            // tunnel cannot obtain/replay a reservation, but late authenticated
+            // accounting for an existing Class remains eligible for processing.
+            $tunnel = DB::table('vpn_tunnels')->where('router_id', $currentRouter->id)->lockForUpdate()->first();
+            $requireTunnel = app()->isProduction() || (bool) config('wifi_roam.radius.require_admitted_tunnel', false);
+            if (($requireTunnel && ($tunnel === null || $nasSourceIp !== (string) $currentRouter->nas_vpn_ip))
+                || ($tunnel !== null && (
+                    ! NasVpnAddressPolicy::isAssignable((string) $currentRouter->nas_vpn_ip)
+                    || (string) $tunnel->tunnel_subnet_ip !== (string) $currentRouter->nas_vpn_ip
+                    || ! in_array((string) $tunnel->status, DeviceAvailabilityService::ADMITTED_TUNNEL_STATES, true)
+                    || ! $this->connector->supportsTransport((string) $currentRouter->routeros_generation, (string) $currentRouter->vpn_transport_type)
+                ))) {
+                return ['decision' => 'REJECT', 'reason_code' => 'NAS_TUNNEL_NOT_ADMITTED'];
             }
 
             $voucher = DB::table('vouchers')
@@ -234,8 +253,14 @@ final class QuotaRoamingEngine
                     $expiresAt = $voucher->expires_at_utc
                         ? Carbon::parse($voucher->expires_at_utc, 'UTC')
                         : $nowUtc->copy()->addSeconds((int) $version->validity_duration_seconds);
-                    $remainingCalendarSeconds = max(1, (int) $nowUtc->diffInSeconds($expiresAt, false));
-                    $sessionTimeout = min((int) $existingReservation->reserved_seconds, $remainingCalendarSeconds);
+                    $remainingCalendarSeconds = max(0, (int) $nowUtc->diffInSeconds($expiresAt, false));
+                    $originalDeadline = Carbon::parse($existingSession->started_at_utc, 'UTC')
+                        ->addSeconds((int) $existingReservation->reserved_seconds);
+                    $remainingGrantSeconds = max(0, (int) $nowUtc->diffInSeconds($originalDeadline, false));
+                    $sessionTimeout = min((int) $existingReservation->reserved_seconds, $remainingCalendarSeconds, $remainingGrantSeconds);
+                    if ($sessionTimeout === 0) {
+                        return ['decision' => 'REJECT', 'reason_code' => 'ORIGINAL_GRANT_TIMEOUT_REACHED'];
+                    }
 
                     return [
                         'decision' => 'ACCEPT',

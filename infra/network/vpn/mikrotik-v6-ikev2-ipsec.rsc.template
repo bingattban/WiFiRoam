@@ -25,8 +25,10 @@
 
 # 5. CoA/Disconnect restricted to IPsec policy traffic from 10.250.0.1
 /radius incoming set accept=yes port=3799
-/ip firewall filter add chain=input action=accept protocol=udp dst-port=3799 src-address=10.250.0.1 ipsec-policy=in,ipsec place-before=0 comment="wifi-roam-managed: Allow CoA over IPsec"
-/ip firewall filter add chain=input action=drop protocol=udp dst-port=3799 ipsec-policy=in,none comment="wifi-roam-managed: Drop unencrypted CoA"
+# Prepend in reverse order so tunneled central accept precedes the two scoped drops.
+/ip firewall filter add chain=input action=drop protocol=udp dst-port=3799 src-address=10.250.0.1 ipsec-policy=in,none place-before=0 comment="wifi-roam-managed: Drop spoofed central CoA"
+/ip firewall filter add chain=input action=drop protocol=udp dst-port=3799 dst-address=<ROUTER_TUNNEL_IP>/32 place-before=0 comment="wifi-roam-managed: Drop other CoA to NAS VPN IP"
+/ip firewall filter add chain=input action=accept protocol=udp dst-port=3799 src-address=10.250.0.1 dst-address=<ROUTER_TUNNEL_IP>/32 ipsec-policy=in,ipsec place-before=0 comment="wifi-roam-managed: Allow CoA over IPsec"
 
 # === SCOPED ROLLBACK (Removes ONLY wifi-roam-managed items; preserves all existing local Hotspot & router config) ===
 # /ip firewall filter remove [find comment~"^wifi-roam-managed:"]

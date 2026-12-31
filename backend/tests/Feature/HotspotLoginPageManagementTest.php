@@ -92,12 +92,12 @@ final class HotspotLoginPageManagementTest extends TestCase
     {
         $partner = SyntheticRoamingFixtures::createPartner('LP-API');
         $network = SyntheticRoamingFixtures::createNetwork($partner, 'LP-API-NET');
-        $routerId = SyntheticRoamingFixtures::createRouter($partner, $network, 'nas-api-test', '10.200.93.11', 'V7');
+        $routerId = SyntheticRoamingFixtures::createRouter($partner, $network, 'nas-api-test', '10.250.93.11', 'V7');
         $router = DB::table('routers')->where('id', $routerId)->first();
         $this->assertNotNull($router);
         DB::table('vpn_tunnels')->insert([
             'router_id' => $routerId,
-            'tunnel_subnet_ip' => '10.200.93.11',
+            'tunnel_subnet_ip' => '10.250.93.11',
             'status' => 'PROVISIONED',
             'created_at' => now(),
             'updated_at' => now(),
@@ -110,7 +110,7 @@ final class HotspotLoginPageManagementTest extends TestCase
         try {
             $this->assertNotFalse(file_put_contents($file, json_encode([
                 'nas_identifier' => 'nas-api-test',
-                'vpn_ip' => '10.200.93.11',
+                'vpn_ip' => '10.250.93.11',
                 'identity' => 'lab-router',
                 'username' => 'read-only',
                 'password' => $testPassword,
@@ -138,8 +138,17 @@ final class HotspotLoginPageManagementTest extends TestCase
             $session->shouldReceive('readRows')->with('file_contents', 'flash/hotspot/logo.png')->twice()->andReturn([$metadata[2] + ['contents' => $binary]]);
             $session->shouldReceive('close')->once();
             $client = Mockery::mock(RouterOsReadOnlyApiClient::class);
-            $client->shouldReceive('connect')->once()->with('10.200.93.11', $pin, 'read-only', $testPassword)->andReturn($session);
+            $client->shouldReceive('connect')->once()->with('10.250.93.11', $pin, 'read-only', $testPassword)->andReturn($session);
             $transport = new RouterOsApiHotspotDiscoveryTransport($client, app(RouterOsHotspotDiscoveryService::class));
+            // A valid private LAN IP is not an authorized NAS pool address.
+            $outsidePool = clone $router;
+            $outsidePool->nas_vpn_ip = '10.200.93.11';
+            try {
+                $transport->discoverReadOnly($outsidePool, 'hsprof');
+                $this->fail('An out-of-pool management address was accepted.');
+            } catch (DomainException $e) {
+                $this->assertStringContainsString('HOTSPOT_MANAGEMENT_SCOPE_DENIED', $e->getMessage());
+            }
             // Wrong path must be rejected before opening any management connection.
             try {
                 $transport->discoverReadOnly($router, 'hsprof', 'different');

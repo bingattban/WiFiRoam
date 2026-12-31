@@ -679,6 +679,69 @@ class QuotaRoamingAccountingRadiusTest extends TestCase
         $this->assertDatabaseHas('coa_requests', ['roaming_session_id' => $first['session_id'], 'status' => 'PENDING']);
     }
 
+    public function test_tunnel_grant_fence_and_retry_deadline_preserve_late_stop(): void
+    {
+        config()->set('wifi_roam.radius.require_admitted_tunnel', true);
+        $fixture = $this->seedThreePartnerNetworksAndVoucher('CODE_ONLY');
+        $voucher = $fixture['voucher'];
+        $router = DB::table('routers')->where('nas_identifier', $fixture['nas_a'])->first();
+        $this->assertNotNull($router);
+        $packet = [
+            'nas_id' => $fixture['nas_a'],
+            'nas_src_ip' => $router->nas_vpn_ip,
+            'username' => $voucher['username'],
+            'password' => '',
+            'acct_session_id' => 'tunnel-fenced-session',
+        ];
+        $authorize = fn () => $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+            ->postJson('/api/internal/radius/authorize', $packet);
+        $authorize()->assertStatus(401)->assertJsonPath('Reply-Message', 'NAS_TUNNEL_NOT_ADMITTED');
+        $this->assertDatabaseMissing('quota_reservations', ['voucher_id' => $voucher['id']]);
+
+        DB::table('vpn_tunnels')->insert([
+            'router_id' => $router->id,
+            'tunnel_subnet_ip' => '10.250.9.200',
+            'status' => 'PROVISIONED',
+            'created_at' => now('UTC'),
+            'updated_at' => now('UTC'),
+        ]);
+        $authorize()->assertStatus(401)->assertJsonPath('Reply-Message', 'NAS_TUNNEL_NOT_ADMITTED');
+        DB::table('vpn_tunnels')->where('router_id', $router->id)->update(['tunnel_subnet_ip' => $router->nas_vpn_ip]);
+
+        $this->freezeSecond(function () use ($authorize, $router, $packet, $voucher): void {
+            $first = $authorize()->assertOk();
+            $class = (string) $first->json('reply:Class');
+            $initialTimeout = (int) $first->json('reply:Session-Timeout');
+            $this->assertGreaterThan(60, $initialTimeout);
+            $this->travel(60)->seconds();
+            $authorize()->assertOk()->assertJsonPath('reply:Class', $class)
+                ->assertJsonPath('reply:Session-Timeout', $initialTimeout - 60);
+            $this->travel($initialTimeout - 59)->seconds();
+            $authorize()->assertStatus(401)->assertJsonPath('Reply-Message', 'ORIGINAL_GRANT_TIMEOUT_REACHED');
+            DB::table('vpn_tunnels')->where('router_id', $router->id)->update(['status' => 'REVOKED']);
+            $authorize()->assertStatus(401)->assertJsonPath('Reply-Message', 'NAS_TUNNEL_NOT_ADMITTED');
+            $this->assertSame(1, DB::table('quota_reservations')->where('voucher_id', $voucher['id'])->count());
+
+            // The tunnel grant fence must not discard authenticated final usage.
+            $stop = [
+                'nas_id' => $packet['nas_id'],
+                'nas_src_ip' => $packet['nas_src_ip'],
+                'acct_session_id' => $packet['acct_session_id'],
+                'class_token' => $class,
+                'status_type' => 'Stop',
+                'in_octets' => 1024,
+                'out_octets' => 2048,
+                'session_time' => 60,
+            ];
+            $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+                ->postJson('/api/internal/radius/accounting', $stop)->assertOk()
+                ->assertJsonPath('accepted', true)->assertJsonPath('delta_bytes', 3072);
+            $this->withHeader('X-Radius-Internal-Token', $this->gatewayToken)
+                ->postJson('/api/internal/radius/accounting', $stop)->assertOk()
+                ->assertJsonPath('deduplicated', true)->assertJsonPath('delta_bytes', 0);
+        });
+    }
+
     public function test_suspended_partner_network_rejected_and_repeat_authorize_is_idempotent_across_nas(): void
     {
         $fixture = $this->seedThreePartnerNetworksAndVoucher('CODE_ONLY');

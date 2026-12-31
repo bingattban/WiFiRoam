@@ -6,6 +6,7 @@ namespace App\Modules\RadiusGateway\Services;
 
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Roaming\Services\SafeHandoverService;
+use App\Modules\Routers\Services\NasVpnAddressPolicy;
 use DomainException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,8 @@ final class RadiusDisconnectAdapter
             ->join('roaming_sessions', 'coa_requests.roaming_session_id', '=', 'roaming_sessions.id')
             ->join('routers', 'coa_requests.router_id', '=', 'routers.id')
             ->where('coa_requests.id', $coaRequestId)
+            ->whereColumn('roaming_sessions.router_id', 'coa_requests.router_id')
+            ->whereColumn('roaming_sessions.partner_id', 'routers.partner_id')
             ->select(
                 'coa_requests.id as coa_request_id',
                 'coa_requests.status as coa_status',
@@ -58,8 +61,9 @@ final class RadiusDisconnectAdapter
             throw new DomainException('CoA disconnect request not found.');
         }
 
-        if ((int) $row->coa_port <= 0) {
-            throw new DomainException('Target router does not have CoA disconnect enabled.');
+        if (! NasVpnAddressPolicy::isAssignable((string) $row->nas_vpn_ip)
+            || (int) $row->coa_port < 1024 || (int) $row->coa_port > 65535) {
+            throw new DomainException('Target router does not have a valid VPN CoA endpoint.');
         }
 
         try {
