@@ -1540,7 +1540,9 @@ onMounted(() => {
                 </td>
                 <td class="wr-num px-3 py-2.5 text-xs text-slate-500" dir="ltr">
                   {{
-                    item.purchased_at_utc ? formatDateTime(item.purchased_at_utc, props.locale) : '—'
+                    item.purchased_at_utc
+                      ? formatDateTime(item.purchased_at_utc, props.locale)
+                      : '—'
                   }}
                 </td>
                 <td class="px-3 py-2.5">

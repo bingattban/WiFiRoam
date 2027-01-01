@@ -12,7 +12,6 @@ final class CustomerPortalProjection
 {
     /**
      * @param  array<string, mixed>  $row
-     *
      * @return array<string, mixed>
      */
     public static function walletTransaction(array $row): array
@@ -31,7 +30,6 @@ final class CustomerPortalProjection
 
     /**
      * @param  array<string, mixed>  $row
-     *
      * @return array<string, mixed>
      */
     public static function rechargeRequest(array $row): array
@@ -64,7 +62,6 @@ final class CustomerPortalProjection
 
     /**
      * @param  array<string, mixed>  $row
-     *
      * @return array<string, mixed>
      */
     public static function evidence(array $row): array
@@ -79,7 +76,6 @@ final class CustomerPortalProjection
 
     /**
      * @param  array<string, mixed>  $row
-     *
      * @return array<string, mixed>
      */
     public static function modificationRequest(array $row): array
