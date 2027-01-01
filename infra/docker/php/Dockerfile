@@ -47,6 +47,6 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative \
 USER www-data
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD php -r "exit(is_writable('/var/www/html/storage/logs') ? 0 : 1);"
+    CMD php -r "\$s = @fsockopen('127.0.0.1', 9000, \$e, \$m, 2); if (! \$s) { exit(1); } fclose(\$s); exit(is_writable('/var/www/html/storage/logs') ? 0 : 1);"
 
 CMD ["php-fpm"]

@@ -240,7 +240,7 @@ Artisan::command('wifi-roam:ingest-binlog-receipt {file? : Path to authenticated
     $file = $this->argument('file');
     $raw = is_string($file) && trim($file) !== ''
         ? @file_get_contents($file)
-        : stream_get_contents(STDIN);
+        : stream_get_contents(STDIN, 131072);
 
     if (! is_string($raw) || trim($raw) === '') {
         $this->error('BINLOG_RECEIPT_EMPTY_INPUT');
@@ -293,7 +293,7 @@ Artisan::command('wifi-roam:ingest-recovery-drill-receipt {file? : Path to authe
     $file = $this->argument('file');
     $raw = is_string($file) && trim($file) !== ''
         ? @file_get_contents($file)
-        : stream_get_contents(STDIN);
+        : stream_get_contents(STDIN, 131072);
 
     if (! is_string($raw) || trim($raw) === '') {
         $this->error('RECOVERY_DRILL_RECEIPT_EMPTY_INPUT');
@@ -323,7 +323,7 @@ Artisan::command('wifi-roam:ingest-trusted-device-return {file? : Path to HMAC-S
     $file = $this->argument('file');
     $raw = is_string($file) && trim($file) !== ''
         ? @file_get_contents($file)
-        : stream_get_contents(STDIN);
+        : stream_get_contents(STDIN, 131072);
 
     if (! is_string($raw) || trim($raw) === '') {
         $this->error('DEVICE_RETURN_EMPTY_INPUT');
