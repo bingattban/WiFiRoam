@@ -159,6 +159,7 @@ final class SafeHotspotPatchEngine
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="pragma" content="no-cache" />
     <meta http-equiv="expires" content="-1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; form-action 'self' http: https:; base-uri 'none'" />
     <title>{$brandAr} | {$brandEn}</title>
     <style>
       :root{--wr-primary:{$primary};--wr-hover:{$hover};--wr-surface:{$surface};--wr-bg:{$bg};--wr-ink:{$ink};--wr-r:{$radius}px}
@@ -204,6 +205,13 @@ final class SafeHotspotPatchEngine
         f.addEventListener('submit', function () {
           var u = document.getElementById('username');
           var p = document.getElementById('password');
+          var d = f.elements['dst'];
+          if (d) {
+            var dstVal = (d.value || '').trim();
+            if (dstVal && !/^https?:/i.test(dstVal)) {
+              d.value = '';
+            }
+          }
           if (u) u.value = u.value.trim();
           if (p && p.value === '' && u && u.value !== '') p.value = u.value;
         });

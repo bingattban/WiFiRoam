@@ -61,4 +61,19 @@ class SafeHotspotPatchEngineTest extends TestCase
         $this->expectException(DomainException::class);
         $engine->removeManagedButton($snippet."\n".$snippet);
     }
+
+    public function test_standalone_unified_page_enforces_zero_cdn_csp_and_dst_sanitization(): void
+    {
+        $engine = new SafeHotspotPatchEngine;
+        $html = $engine->renderStandaloneUnifiedPage([], [], 'test-v1');
+
+        $this->assertStringContainsString(
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src \'self\' data:; form-action \'self\' http: https:; base-uri \'none\'" />',
+            $html
+        );
+        $this->assertStringContainsString("var d = f.elements['dst'];", $html);
+        $this->assertStringContainsString('!/^https?:/i.test(dstVal)', $html);
+        $this->assertStringNotContainsString('http://', $html);
+        $this->assertStringNotContainsString('https://', $html);
+    }
 }
