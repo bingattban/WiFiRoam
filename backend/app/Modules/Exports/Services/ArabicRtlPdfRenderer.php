@@ -239,13 +239,19 @@ HTML;
         $deadline = hrtime(true) / 1_000_000_000 + 30.0;
         $lock = $this->acquireRenderLock($deadline);
         try {
-            for ($attempt = 1; $attempt <= 2; $attempt++) {
+            $maxAttempts = 2;
+            for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
                 $remaining = $deadline - hrtime(true) / 1_000_000_000;
                 if ($remaining <= 0.0) {
                     break;
                 }
 
-                $rendered = $this->renderWithChromium($chromium, $html, $remaining, $attempt);
+                $attemptsLeft = $maxAttempts - $attempt + 1;
+                $attemptTimeout = $attemptsLeft > 1
+                    ? min($remaining, max(5.0, $remaining / $attemptsLeft))
+                    : $remaining;
+
+                $rendered = $this->renderWithChromium($chromium, $html, $attemptTimeout, $attempt);
                 if ($rendered !== null && str_starts_with($rendered, '%PDF-') && strlen($rendered) >= 512) {
                     return $rendered;
                 }
