@@ -401,6 +401,35 @@ final class Step01CredentialAtomicityTest extends TestCase
             ->assertJsonPath('data.status', 'ok');
     }
 
+    public function test_mfa_confirm_enforces_progressive_lockout_after_repeated_invalid_codes(): void
+    {
+        $user = $this->createUserWithRole('super_admin', 'mfa-lockout@wifi-roam.test');
+        $enroll = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/auth/mfa/enroll')
+            ->assertOk();
+        $challengeId = (string) $enroll->json('data.challenge_id');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->actingAs($user, 'sanctum')
+                ->postJson('/api/v1/auth/mfa/confirm', [
+                    'totp_code' => '000000',
+                    'challenge_id' => $challengeId,
+                ])
+                ->assertStatus(422)
+                ->assertJsonPath('error.code', 'INVALID_MFA_CODE');
+        }
+
+        $throttled = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/auth/mfa/confirm', [
+                'totp_code' => '000000',
+                'challenge_id' => $challengeId,
+            ]);
+
+        $throttled->assertStatus(429)
+            ->assertJsonPath('error.code', 'TOO_MANY_ATTEMPTS')
+            ->assertHeader('Retry-After');
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */
