@@ -7,6 +7,7 @@ namespace App\Modules\Customers\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Core\Http\ApiResponse;
+use App\Modules\Customers\Http\Resources\CustomerPortalProjection;
 use App\Modules\Customers\Services\CustomerAccountService;
 use App\Modules\Customers\Services\CustomerCardPurchaseService;
 use App\Modules\Customers\Services\CustomerWalletService;
@@ -42,7 +43,7 @@ final class CustomerPortalController extends Controller
             ->orderByDesc('id')
             ->limit(10)
             ->get()
-            ->map(static fn (object $row): array => (array) $row)
+            ->map(static fn (object $row): array => CustomerPortalProjection::walletTransaction((array) $row))
             ->all();
 
         $pendingRecharges = DB::table('customer_wallet_recharge_requests')
@@ -113,7 +114,7 @@ final class CustomerPortalController extends Controller
         }
 
         return ApiResponse::ok([
-            'transactions' => $query->get()->map(static fn (object $r): array => (array) $r)->all(),
+            'transactions' => $query->get()->map(static fn (object $r): array => CustomerPortalProjection::walletTransaction((array) $r))->all(),
         ], 200, $request);
     }
 
@@ -137,7 +138,7 @@ final class CustomerPortalController extends Controller
             $arr = (array) $r;
             $arr['evidences'] = $evidencesByReq[(int) $r->id] ?? [];
 
-            return $arr;
+            return CustomerPortalProjection::rechargeRequest($arr);
         })->all();
 
         return ApiResponse::ok(['recharge_requests' => $rows], 200, $request);
@@ -155,7 +156,7 @@ final class CustomerPortalController extends Controller
             return ApiResponse::error('RECHARGE_REQUEST_NOT_FOUND', 'Wallet recharge request not found.', 404, [], $request);
         }
 
-        return ApiResponse::ok(['recharge_request' => $detail], 200, $request);
+        return ApiResponse::ok(['recharge_request' => CustomerPortalProjection::rechargeRequest($detail)], 200, $request);
     }
 
     public function submitRechargeRequest(Request $request): JsonResponse
@@ -197,7 +198,7 @@ final class CustomerPortalController extends Controller
             return ApiResponse::error('RECHARGE_REQUEST_FAILED', $msg, $code, [], $request);
         }
 
-        return ApiResponse::ok(['recharge_request' => $created], 201, $request);
+        return ApiResponse::ok(['recharge_request' => CustomerPortalProjection::rechargeRequest($created)], 201, $request);
     }
 
     public function uploadRechargeEvidence(Request $request, int $requestId): JsonResponse
@@ -221,7 +222,7 @@ final class CustomerPortalController extends Controller
             return ApiResponse::error('EVIDENCE_UPLOAD_FAILED', $msg, $code, [], $request);
         }
 
-        return ApiResponse::ok(['evidences' => $stored], 201, $request);
+        return ApiResponse::ok(['evidences' => array_map(CustomerPortalProjection::evidence(...), $stored)], 201, $request);
     }
 
     public function downloadRechargeEvidence(Request $request, int $requestId, string $evidenceUuid): Response|JsonResponse
@@ -294,7 +295,7 @@ final class CustomerPortalController extends Controller
             return ApiResponse::error('RECHARGE_CANCEL_FAILED', $msg, $code, [], $request);
         }
 
-        return ApiResponse::ok(['recharge_request' => $cancelled], 200, $request);
+        return ApiResponse::ok(['recharge_request' => CustomerPortalProjection::rechargeRequest($cancelled)], 200, $request);
     }
 
     /**
@@ -531,7 +532,7 @@ final class CustomerPortalController extends Controller
             ->orderByDesc('id')
             ->limit(100)
             ->get()
-            ->map(static fn (object $r): array => (array) $r)
+            ->map(static fn (object $r): array => CustomerPortalProjection::modificationRequest((array) $r))
             ->all();
 
         return ApiResponse::ok(['modification_requests' => $rows], 200, $request);
@@ -566,7 +567,7 @@ final class CustomerPortalController extends Controller
             return ApiResponse::error('MODIFICATION_REQUEST_FAILED', $e->getMessage(), 422, [], $request);
         }
 
-        return ApiResponse::ok(['modification_request' => $created], 201, $request);
+        return ApiResponse::ok(['modification_request' => CustomerPortalProjection::modificationRequest($created)], 201, $request);
     }
 
     private function requireCustomer(Request $request): User|JsonResponse

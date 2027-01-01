@@ -159,6 +159,9 @@ export interface CustomerPurchaseOrderSummary {
 export interface CustomerPurchaseItem {
   id: number;
   order_id?: number;
+  purchase_order_id?: number | null;
+  line_number?: number | null;
+  received_as_gift?: boolean;
   user_id: number;
   package_id: number;
   package_version_id: number;
@@ -166,13 +169,13 @@ export interface CustomerPurchaseItem {
   package_name_ar: string;
   package_name_en: string;
   package_visual_tier?: string;
-  price_amount: string;
+  price_amount: string | null;
   currency_code: string;
   status: string;
-  idempotency_key: string;
-  wallet_transaction_id: number;
-  journal_entry_id: number;
-  purchased_at_utc: string;
+  idempotency_key: string | null;
+  wallet_transaction_id: number | null;
+  journal_entry_id: number | null;
+  purchased_at_utc: string | null;
   card: CustomerPurchasedCardInfo;
 }
 
@@ -199,8 +202,8 @@ export interface CustomerWalletTransactionItem {
   reference_type: string | null;
   reference_id: string | number | null;
   external_reference?: string | null;
-  notes: string | null;
-  journal_entry_id: number | null;
+  notes?: string | null;
+  journal_entry_id?: number | null;
   created_at: string;
 }
 
@@ -231,7 +234,7 @@ export interface CustomerRechargeRequestItem {
   evidence_required?: boolean | number;
   duplicate_flag_count?: number;
   evidences?: RechargeEvidenceItem[];
-  reviewed_by_user_id: number | null;
+  reviewed_by_user_id?: number | null;
   reviewed_at_utc: string | null;
   review_notes: string | null;
   created_at: string;
@@ -248,7 +251,7 @@ export interface CustomerModificationRequestItem {
   requested_address: string | null;
   reason: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  reviewed_by_user_id: number | null;
+  reviewed_by_user_id?: number | null;
   reviewed_at_utc: string | null;
   review_notes: string | null;
   evidence_reference?: string | null;
@@ -280,7 +283,20 @@ export interface AdminCustomerAuditEvent {
   created_at: string;
 }
 
-export type AdminCustomerDetailPurchaseItem = Omit<CustomerPurchaseItem, 'card'> & {
+export type AdminCustomerDetailPurchaseItem = Omit<
+  CustomerPurchaseItem,
+  | 'card'
+  | 'price_amount'
+  | 'idempotency_key'
+  | 'wallet_transaction_id'
+  | 'journal_entry_id'
+  | 'purchased_at_utc'
+> & {
+  price_amount: string;
+  idempotency_key: string;
+  wallet_transaction_id: number;
+  journal_entry_id: number;
+  purchased_at_utc: string;
   card: Omit<CustomerPurchasedCardInfo, 'username' | 'password'> & {
     username: null;
     password: null;

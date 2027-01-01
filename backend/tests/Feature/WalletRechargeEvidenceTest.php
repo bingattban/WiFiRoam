@@ -193,6 +193,8 @@ final class WalletRechargeEvidenceTest extends TestCase
         ], ['Accept' => 'application/json'])->assertCreated();
         $pdfUuid = (string) $upload2->json('data.evidences.0.uuid');
         $this->assertSame('application/pdf', $upload2->json('data.evidences.0.mime_type'));
+        $upload2->assertJsonMissingPath('data.evidences.0.malware_scan_engine')
+            ->assertJsonMissingPath('data.evidences.0.storage_path');
 
         // Verify stored in private disk with unpredictable path & NOT in public disk
         $dbEvidence = DB::table('customer_wallet_recharge_evidences')->where('storage_uuid', $uuid)->firstOrFail();
@@ -219,6 +221,15 @@ final class WalletRechargeEvidenceTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->assertSame($pdfBytes, $adminDl->getContent());
+
+        Sanctum::actingAs($customer);
+        $this->postJson("/api/v1/customer/wallet/recharge-requests/{$reqId}/cancel", ['reason' => 'Submitted in error'])
+            ->assertOk()
+            ->assertJsonPath('data.recharge_request.status', 'CANCELLED')
+            ->assertJsonMissingPath('data.recharge_request.duplicate_flag_count')
+            ->assertJsonMissingPath('data.recharge_request.reviewed_by_user_id')
+            ->assertJsonMissingPath('data.recharge_request.funding_identity_hash')
+            ->assertJsonMissingPath('data.recharge_request.evidences.0.malware_scan_engine');
 
         // Verify all 4 approved payment methods (CASH, BANK_TRANSFER, REMITTANCE, ELECTRONIC_WALLET)
         Sanctum::actingAs($customer);

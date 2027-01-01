@@ -1085,6 +1085,20 @@ describe('CustomerPortalAndAccounting', () => {
         },
       };
 
+      const giftItem = {
+        ...purchaseItem,
+        id: 78,
+        received_as_gift: true,
+        purchase_order_id: null,
+        line_number: null,
+        price_amount: null,
+        idempotency_key: null,
+        wallet_transaction_id: null,
+        journal_entry_id: null,
+        purchased_at_utc: null,
+        card: { ...purchaseItem.card, voucher_id: 502, username: 'WR-GIFT-01' },
+      };
+
       const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
         if (url.endsWith('/customer/dashboard')) {
           return Promise.resolve(
@@ -1106,11 +1120,11 @@ describe('CustomerPortalAndAccounting', () => {
                   status: 'ACTIVE',
                 },
                 counts: {
-                  purchased_cards: 1,
+                  purchased_cards: 2,
                   pending_recharge_requests: 0,
                   pending_modification_requests: 0,
                 },
-                recent_purchases: [purchaseItem],
+                recent_purchases: [purchaseItem, giftItem],
                 recent_transactions: [],
               },
             }),
@@ -1134,9 +1148,11 @@ describe('CustomerPortalAndAccounting', () => {
           );
         }
         if (url.endsWith('/customer/purchases'))
-          return Promise.resolve(jsonResponse({ data: { purchases: [purchaseItem] } }));
+          return Promise.resolve(jsonResponse({ data: { purchases: [purchaseItem, giftItem] } }));
         if (url.endsWith('/customer/purchases/77'))
           return Promise.resolve(jsonResponse({ data: { purchase: purchaseItem } }));
+        if (url.endsWith('/customer/purchases/78'))
+          return Promise.resolve(jsonResponse({ data: { purchase: giftItem } }));
         if (url.endsWith('/customer/wallet/transactions'))
           return Promise.resolve(jsonResponse({ data: { transactions: [] } }));
         if (url.endsWith('/customer/wallet/recharge-requests'))
@@ -1180,6 +1196,14 @@ describe('CustomerPortalAndAccounting', () => {
       expect(wrapper.get('[data-testid="purchased-card-detail-panel"]').text()).toContain(
         'TX #901',
       );
+
+      await wrapper.get('[data-testid="view-purchase-78"]').trigger('click');
+      await flushPromises();
+      const giftDetail = wrapper.get('[data-testid="purchased-card-detail-panel"]').text();
+      expect(giftDetail).toContain('WR-GIFT-01');
+      expect(giftDetail).toContain('Gift');
+      expect(giftDetail).not.toContain('TX #');
+      expect(giftDetail).not.toContain('0.00 YER');
     });
 
     it('submits security suspension, reviewed reactivation and confirmed permanent closure and renders the server status', async () => {

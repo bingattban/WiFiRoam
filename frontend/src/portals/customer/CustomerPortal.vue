@@ -268,6 +268,11 @@ const latestOrderTotalCharged = computed(() => {
   return '0.0000';
 });
 
+function purchasePriceLabel(item: CustomerPurchaseItem): string {
+  if (item.received_as_gift) return t('هدية', 'Gift');
+  return item.price_amount !== null ? formatMoney(item.price_amount, item.currency_code) : '—';
+}
+
 function getRawQuantity(packageId: number): string {
   return packageQuantityInputs.value[packageId] ?? '1';
 }
@@ -1472,14 +1477,13 @@ onMounted(() => {
             <div class="rounded-lg bg-slate-50 p-3">
               <div class="text-xs text-slate-500">{{ t('تفاصيل الشراء', 'Purchase Record') }}</div>
               <div class="wr-num mt-1 text-sm font-semibold text-slate-900" dir="ltr">
-                {{
-                  formatMoney(
-                    selectedPurchaseDetail.price_amount,
-                    selectedPurchaseDetail.currency_code,
-                  )
-                }}
+                {{ purchasePriceLabel(selectedPurchaseDetail) }}
               </div>
-              <div class="wr-num mt-1 text-xs text-slate-500" dir="ltr">
+              <div
+                v-if="selectedPurchaseDetail.wallet_transaction_id !== null"
+                class="wr-num mt-1 text-xs text-slate-500"
+                dir="ltr"
+              >
                 TX #{{ selectedPurchaseDetail.wallet_transaction_id }}
               </div>
             </div>
@@ -1529,13 +1533,15 @@ onMounted(() => {
                   {{ formatDecimalGb(item.card.remaining_bytes) }}
                 </td>
                 <td class="wr-num px-3 py-2.5 text-slate-700" dir="ltr">
-                  {{ formatMoney(item.price_amount, item.currency_code) }}
+                  {{ purchasePriceLabel(item) }}
                 </td>
                 <td class="px-3 py-2.5">
                   <StatusBadge :status="item.card.status" />
                 </td>
                 <td class="wr-num px-3 py-2.5 text-xs text-slate-500" dir="ltr">
-                  {{ formatDateTime(item.purchased_at_utc, props.locale) }}
+                  {{
+                    item.purchased_at_utc ? formatDateTime(item.purchased_at_utc, props.locale) : '—'
+                  }}
                 </td>
                 <td class="px-3 py-2.5">
                   <UiButton
@@ -1604,7 +1610,7 @@ onMounted(() => {
                   {{ formatMoney(tx.balance_after, tx.currency_code) }}
                 </td>
                 <td class="px-3 py-2.5 text-xs text-slate-600">
-                  {{ tx.reference_id || tx.external_reference || tx.notes || '—' }}
+                  {{ tx.reference_id || tx.id }}
                 </td>
                 <td class="wr-num px-3 py-2.5 text-xs text-slate-500" dir="ltr">
                   {{ formatDateTime(tx.created_at, props.locale) }}

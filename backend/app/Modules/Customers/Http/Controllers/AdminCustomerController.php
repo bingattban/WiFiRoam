@@ -184,7 +184,7 @@ final class AdminCustomerController extends Controller
             : [];
 
         // Administrative detail needs card metadata, never authentication credentials.
-        $purchases = $viewFinance ? $this->purchases->listCustomerPurchases($customerId, 100, includeCredentials: false) : [];
+        $purchases = $viewFinance ? $this->purchases->listCustomerPurchases($customerId, 100, includeCredentials: false, customerFacing: false) : [];
 
         $rechargeRequests = $viewFinance
             ? DB::table('customer_wallet_recharge_requests')

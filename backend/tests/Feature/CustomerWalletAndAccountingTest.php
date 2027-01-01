@@ -981,6 +981,8 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'reason' => 'Updated phone number and address',
         ])->assertCreated();
         $modId = (int) $modRes->json('data.modification_request.id');
+        $modRes->assertJsonMissingPath('data.modification_request.reviewed_by_user_id')
+            ->assertJsonMissingPath('data.modification_request.evidence_reference');
 
         // Admin reviews and approves modification request
         Sanctum::actingAs($admin);
@@ -1012,6 +1014,16 @@ final class CustomerWalletAndAccountingTest extends TestCase
             'email' => 'modify.me@example.com',
             'password' => 'CustomerPass#2026',
         ])->assertUnauthorized();
+
+        Sanctum::actingAs($customer->fresh());
+        $this->getJson('/api/v1/customer/modification-requests')
+            ->assertOk()
+            ->assertJsonPath('data.modification_requests.0.id', $modId)
+            ->assertJsonPath('data.modification_requests.0.status', 'APPROVED')
+            ->assertJsonPath('data.modification_requests.0.review_notes', 'Verified customer identity')
+            ->assertJsonMissingPath('data.modification_requests.0.reviewed_by_user_id')
+            ->assertJsonMissingPath('data.modification_requests.0.evidence_reference');
+        Sanctum::actingAs($admin);
 
         // Admin suspends customer with reason -> customer login blocked
         $this->patchJson('/api/v1/admin/customers/'.$customer->id.'/status', [

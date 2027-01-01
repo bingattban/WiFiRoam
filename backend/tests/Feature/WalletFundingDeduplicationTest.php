@@ -152,6 +152,39 @@ final class WalletFundingDeduplicationTest extends TestCase
         $this->assertTrue((bool) DB::table('customer_wallet_recharge_requests')->where('id', $reqBId)->value('has_suspicious_evidence'));
         $this->assertGreaterThanOrEqual(2, DB::table('wallet_funding_duplicate_flags')->where('flag_type', 'CROSS_CUSTOMER_EVIDENCE_REUSE')->count());
 
+        // The customer may see their own request, never the competing customer's
+        // identifiers, funding registry, or administrative fraud-review record.
+        $this->getJson("/api/v1/customer/wallet/recharge-requests/{$reqAId}")->assertNotFound();
+        $privateFields = [
+            'duplicate_flags', 'duplicate_flag_count', 'has_suspicious_evidence',
+            'funding_registry', 'funding_registry_id', 'funding_identity_hash',
+            'approval_idempotency_key', 'approval_payload_hash', 'reviewed_by_user_id',
+            'under_review_by_user_id', 'journal_entry_id', 'wallet_transaction_id',
+            'financial_transaction_reference',
+        ];
+        $customerDetail = $this->getJson("/api/v1/customer/wallet/recharge-requests/{$reqBId}")
+            ->assertOk()
+            ->assertJsonPath('data.recharge_request.id', $reqBId)
+            ->assertJsonPath('data.recharge_request.state_history.0.to_status', 'PENDING');
+        $customerList = $this->getJson('/api/v1/customer/wallet/recharge-requests')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.recharge_requests')
+            ->assertJsonPath('data.recharge_requests.0.id', $reqBId);
+        foreach ($privateFields as $field) {
+            $reqB->assertJsonMissingPath('data.recharge_request.'.$field);
+            $customerDetail->assertJsonMissingPath('data.recharge_request.'.$field);
+            $customerList->assertJsonMissingPath('data.recharge_requests.0.'.$field);
+        }
+        foreach (['actor_user_id', 'actor_role', 'reason'] as $field) {
+            $customerDetail->assertJsonMissingPath('data.recharge_request.state_history.0.'.$field);
+        }
+        $customerDetail->assertJsonMissingPath('data.recharge_request.evidences.0.malware_scan_engine');
+
+        Sanctum::actingAs($financeAdmin);
+        $adminDetail = $this->getJson("/api/v1/admin/wallet-recharge-requests/{$reqBId}")->assertOk();
+        $this->assertNotEmpty($adminDetail->json('data.recharge_request.duplicate_flags'));
+        $adminDetail->assertJsonPath('data.recharge_request.state_history.0.actor_user_id', $customerB->id);
+
         // Admin cannot rubber-stamp Request A without acknowledging or resolving the open suspicious flag
         Sanctum::actingAs($financeAdmin);
         $this->postJson("/api/v1/admin/wallet-recharge-requests/{$reqAId}/approve", [
@@ -166,6 +199,26 @@ final class WalletFundingDeduplicationTest extends TestCase
             'acknowledge_suspicious_flags' => true,
         ])->assertStatus(200);
 
+        Sanctum::actingAs($customerA);
+        $approvedDetail = $this->getJson("/api/v1/customer/wallet/recharge-requests/{$reqAId}")
+            ->assertOk()
+            ->assertJsonPath('data.recharge_request.status', 'APPROVED')
+            ->assertJsonPath('data.recharge_request.approved_amount', '2500.0000');
+        foreach ($privateFields as $field) {
+            $approvedDetail->assertJsonMissingPath('data.recharge_request.'.$field);
+        }
+        $transactions = $this->getJson('/api/v1/customer/wallet/transactions')
+            ->assertOk()
+            ->assertJsonPath('data.transactions.0.amount', '2500.0000');
+        $dashboard = $this->getJson('/api/v1/customer/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.recent_transactions.0.amount', '2500.0000');
+        foreach (['actor_user_id', 'journal_entry_id', 'idempotency_key', 'notes'] as $field) {
+            $transactions->assertJsonMissingPath('data.transactions.0.'.$field);
+            $dashboard->assertJsonMissingPath('data.recent_transactions.0.'.$field);
+        }
+
+        Sanctum::actingAs($financeAdmin);
         // Attempting to approve Customer B's request with the same funding event MUST fail with 409 (DB unique constraint)
         $this->postJson("/api/v1/admin/wallet-recharge-requests/{$reqBId}/approve", [
             'idempotency_key' => 'approve-reqB-blocked',

@@ -718,6 +718,13 @@ PHP;
         $journalCountBefore = DB::table('journal_entries')->count();
         $walletTxCountBefore = DB::table('customer_wallet_transactions')->count();
 
+        // A non-owner must not be able to probe whether a recipient exists.
+        foreach (['gift.recipient', 'nonexistent.gift.recipient'] as $identifier) {
+            $this->actingAs($customerB)->postJson("/api/v1/customer/purchases/{$purchaseId}/gift", [
+                'recipient_username' => $identifier,
+            ])->assertNotFound();
+        }
+
         // 1 hour later, Customer A gifts the card to Customer B
         Carbon::setTestNow(Carbon::parse('2026-12-25 11:00:00', 'UTC'));
         $giftResp = $this->actingAs($customerA)->postJson("/api/v1/customer/purchases/{$purchaseId}/gift", [
@@ -750,6 +757,24 @@ PHP;
             ->assertStatus(200)
             ->assertJsonPath('data.purchase.card.username', $username)
             ->assertJsonPath('data.purchase.card.remaining_bytes', 750_000_000);
+
+        // Recipient sees current card credentials and quota, not the original payer's
+        // financial identifiers, price or purchase date, in all customer views.
+        foreach ([
+            "/api/v1/customer/purchases/{$purchaseId}" => 'data.purchase',
+            '/api/v1/customer/purchases' => 'data.purchases.0',
+            '/api/v1/customer/dashboard' => 'data.recent_purchases.0',
+        ] as $url => $path) {
+            $response = $this->actingAs($customerB)->getJson($url)
+                ->assertOk()
+                ->assertJsonPath($path.'.id', $purchaseId)
+                ->assertJsonPath($path.'.received_as_gift', true)
+                ->assertJsonPath($path.'.card.username', $username);
+            foreach (['purchase_order_id', 'line_number', 'price_amount', 'wallet_transaction_id', 'journal_entry_id', 'idempotency_key', 'purchased_at_utc'] as $field) {
+                $this->assertArrayHasKey($field, (array) $response->json($path));
+                $response->assertJsonPath($path.'.'.$field, null);
+            }
+        }
 
         // Recipient can authenticate and only receives remaining 750 MB
         $authB = $roaming->authorize($routerA['nas_identifier'], $username, $password, 'gift-s2', null, $routerA['nas_vpn_ip']);
