@@ -234,18 +234,22 @@ HTML;
 
         // A browser is a shared, resource-intensive subprocess. A private,
         // stable filesystem lock also coordinates test workers and the app /
-        // reports containers on the same storage volume. Keep the entire wait
-        // and retry sequence within the original 30-second budget.
-        $deadline = hrtime(true) / 1_000_000_000 + 30.0;
+        // reports containers on the same storage volume. Reserve a 45-second
+        // total budget so attempt 1 preserves up to 27s for large valid renders
+        // while always keeping a strict share of remaining time for attempt 2.
+        $deadline = hrtime(true) / 1_000_000_000 + 45.0;
         $lock = $this->acquireRenderLock($deadline);
         try {
-            for ($attempt = 1; $attempt <= 2; $attempt++) {
+            $maxAttempts = 2;
+            for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
                 $remaining = $deadline - hrtime(true) / 1_000_000_000;
                 if ($remaining <= 0.0) {
                     break;
                 }
 
-                $rendered = $this->renderWithChromium($chromium, $html, $remaining, $attempt);
+                $attemptTimeout = $this->attemptTimeoutSeconds($remaining, $attempt, $maxAttempts);
+
+                $rendered = $this->renderWithChromium($chromium, $html, $attemptTimeout, $attempt);
                 if ($rendered !== null && str_starts_with($rendered, '%PDF-') && strlen($rendered) >= 512) {
                     return $rendered;
                 }
@@ -261,6 +265,20 @@ HTML;
         throw new RuntimeException(
             "PDF_RENDERING_FAILED: Headless Chromium failed to render valid PDF output for '{$fallbackTitle}'."
         );
+    }
+
+    public function attemptTimeoutSeconds(float $remainingSeconds, int $attempt, int $maxAttempts = 2): float
+    {
+        if ($remainingSeconds <= 0.0) {
+            return 0.0;
+        }
+
+        $attemptsLeft = max(1, $maxAttempts - $attempt + 1);
+        if ($attemptsLeft <= 1) {
+            return $remainingSeconds;
+        }
+
+        return min(30.0, $remainingSeconds * 0.6);
     }
 
     /** @return resource */
