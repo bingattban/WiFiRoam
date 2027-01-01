@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Identity\Http\Controllers\GuestVoucherContractController;
 use App\Modules\Identity\Services\TotpMfaService;
 use App\Modules\Vouchers\Services\VoucherGeneratorService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use ReflectionMethod;
 use Tests\TestCase;
 
 class IdentityAndTenantIsolationTest extends TestCase
@@ -190,6 +192,12 @@ class IdentityAndTenantIsolationTest extends TestCase
 
         $this->getJson('/api/v1/auth/me')->assertStatus(401);
         $this->getJson('/api/v1/partners/101/summary')->assertStatus(401);
+
+        $controller = new GuestVoucherContractController;
+        $proofMethod = new ReflectionMethod($controller, 'passesCredentialProof');
+        $this->assertTrue($proofMethod->invoke($controller, (object) ['credential_mode' => 'CODE_ONLY'], 'ROAM998877', null));
+        $this->assertFalse($proofMethod->invoke($controller, (object) ['credential_mode' => 'UNKNOWN_FUTURE_MODE'], 'ROAM998877', null));
+        $this->assertFalse($proofMethod->invoke($controller, (object) ['credential_mode' => ''], 'ROAM998877', null));
     }
 
     public function test_suspended_account_totp_mfa_enforcement_and_expired_sanctum_token(): void

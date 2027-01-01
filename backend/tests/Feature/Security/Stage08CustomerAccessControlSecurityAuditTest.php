@@ -523,14 +523,21 @@ final class Stage08CustomerAccessControlSecurityAuditTest extends TestCase
             'email' => 'ratelimit6@wifiroam.test',
         ])->assertStatus(429)->assertJsonPath('error.code', 'RATE_LIMITED');
 
-        // MFA confirm has throttle:10,1 -> 11th attempt must return 429
+        // MFA confirm enforces progressive lockout (429 TOO_MANY_ATTEMPTS) after 5 failed codes
+        // and route-level throttle:10,1 (429 RATE_LIMITED) on the 11th request.
         [, $custToken] = $this->registerCustomer('rl.mfa@wifiroam.test', 'RateMfaPass#2026');
         $this->withToken($custToken)->postJson('/api/v1/auth/mfa/enroll')->assertOk();
 
-        for ($i = 1; $i <= 10; $i++) {
+        for ($i = 1; $i <= 5; $i++) {
             $this->withToken($custToken)->postJson('/api/v1/auth/mfa/confirm', [
                 'totp_code' => '000000',
-            ])->assertStatus(422);
+            ])->assertStatus(422)->assertJsonPath('error.code', 'INVALID_MFA_CODE');
+        }
+
+        for ($i = 6; $i <= 10; $i++) {
+            $this->withToken($custToken)->postJson('/api/v1/auth/mfa/confirm', [
+                'totp_code' => '000000',
+            ])->assertStatus(429)->assertJsonPath('error.code', 'TOO_MANY_ATTEMPTS');
         }
 
         $this->withToken($custToken)->postJson('/api/v1/auth/mfa/confirm', [

@@ -455,34 +455,84 @@ final class AuthController
             'challenge_id' => ['nullable', 'uuid'],
         ]);
 
+        $mfaThrottleId = 'mfa-confirm:user:'.$actor->id;
+        $clientIp = (string) ($request->ip() ?? '0.0.0.0');
+        $retryAfter = $this->loginThrottle->retryAfterUserScopedSeconds($mfaThrottleId, $clientIp);
+        if ($retryAfter > 0) {
+            $this->audit->record(
+                action: 'auth.mfa_confirm_throttled',
+                actorUserId: $actor->id,
+                actorRole: $actor->roleSlugs()[0] ?? null,
+                reasonCode: 'TOO_MANY_ATTEMPTS',
+                metadata: ['retry_after_seconds' => $retryAfter],
+                request: $request,
+            );
+
+            return ApiResponse::error(
+                'TOO_MANY_ATTEMPTS',
+                'Too many failed MFA confirmation attempts. Please try again later.',
+                429,
+                ['retry_after_seconds' => $retryAfter],
+                $request,
+            )->header('Retry-After', (string) $retryAfter);
+        }
+
         $currentToken = $actor->currentAccessToken();
         $currentTokenId = $this->currentTokenId($actor);
         $abilities = is_array($currentToken->abilities ?? null) ? $currentToken->abilities : [];
         $wasEnrollmentOnlyToken = $abilities === ['mfa:enroll'];
 
-        return DB::transaction(function () use ($actor, $validated, $currentTokenId, $wasEnrollmentOnlyToken, $request): JsonResponse {
+        /** @var array{outcome: string, response: JsonResponse} $result */
+        $result = DB::transaction(function () use ($actor, $validated, $currentTokenId, $wasEnrollmentOnlyToken, $mfaThrottleId, $clientIp, $request): array {
             /** @var User|null $user */
             $user = User::query()->whereKey($actor->id)->lockForUpdate()->first();
             if (! $user || ! $user->isActiveAccount() || $user->portalLayer() === null) {
-                return ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request);
+                return ['outcome' => 'other', 'response' => ApiResponse::error('ACCOUNT_INACTIVE', 'Account is not active.', 403, [], $request)];
+            }
+
+            // Re-check user-scoped MFA lockout under the user row lock so concurrent requests cannot bypass the threshold.
+            $lockedRetryAfter = $this->loginThrottle->retryAfterUserScopedSeconds($mfaThrottleId, $clientIp);
+            if ($lockedRetryAfter > 0) {
+                $this->audit->record(
+                    action: 'auth.mfa_confirm_throttled',
+                    actorUserId: $user->id,
+                    actorRole: $user->roleSlugs()[0] ?? null,
+                    reasonCode: 'TOO_MANY_ATTEMPTS',
+                    metadata: ['retry_after_seconds' => $lockedRetryAfter],
+                    request: $request,
+                );
+
+                return [
+                    'outcome' => 'other',
+                    'response' => ApiResponse::error(
+                        'TOO_MANY_ATTEMPTS',
+                        'Too many failed MFA confirmation attempts. Please try again later.',
+                        429,
+                        ['retry_after_seconds' => $lockedRetryAfter],
+                        $request,
+                    )->header('Retry-After', (string) $lockedRetryAfter),
+                ];
             }
 
             if ($currentTokenId !== null && ! $user->tokens()->whereKey($currentTokenId)->lockForUpdate()->exists()) {
-                return ApiResponse::error('UNAUTHENTICATED', 'Current session has been revoked.', 401, [], $request);
+                return ['outcome' => 'other', 'response' => ApiResponse::error('UNAUTHENTICATED', 'Current session has been revoked.', 401, [], $request)];
             }
 
             if ($user->mfa_enabled) {
-                return ApiResponse::error(
-                    'MFA_ALREADY_ENABLED',
-                    'MFA is already active for this account.',
-                    409,
-                    [],
-                    $request,
-                );
+                return [
+                    'outcome' => 'other',
+                    'response' => ApiResponse::error(
+                        'MFA_ALREADY_ENABLED',
+                        'MFA is already active for this account.',
+                        409,
+                        [],
+                        $request,
+                    ),
+                ];
             }
 
             if (! is_string($user->mfa_secret_encrypted) || $user->mfa_secret_encrypted === '') {
-                return ApiResponse::error('MFA_NOT_ENROLLED', 'MFA enrollment must be initiated first.', 422, [], $request);
+                return ['outcome' => 'other', 'response' => ApiResponse::error('MFA_NOT_ENROLLED', 'MFA enrollment must be initiated first.', 422, [], $request)];
             }
 
             $pending = $this->totp->decryptPendingEnrollment($user->mfa_secret_encrypted);
@@ -495,23 +545,32 @@ final class AuthController
                     request: $request,
                 );
 
-                return ApiResponse::error('MFA_CONFIGURATION_INVALID', 'MFA enrollment secret is invalid; initiate enrollment again.', 422, [], $request);
+                return ['outcome' => 'other', 'response' => ApiResponse::error('MFA_CONFIGURATION_INVALID', 'MFA enrollment secret is invalid; initiate enrollment again.', 422, [], $request)];
             }
 
             if ($pending['expires_at_utc'] !== null && $pending['expires_at_utc']->isPast()) {
-                return ApiResponse::error('MFA_CHALLENGE_EXPIRED', 'MFA enrollment challenge has expired; initiate enrollment again.', 422, [], $request);
+                return ['outcome' => 'other', 'response' => ApiResponse::error('MFA_CHALLENGE_EXPIRED', 'MFA enrollment challenge has expired; initiate enrollment again.', 422, [], $request)];
             }
 
             if ($pending['token_id'] !== null && $currentTokenId !== null && $pending['token_id'] !== $currentTokenId) {
-                return ApiResponse::error('MFA_CHALLENGE_MISMATCH', 'MFA enrollment challenge is bound to a different session.', 422, [], $request);
+                return ['outcome' => 'other', 'response' => ApiResponse::error('MFA_CHALLENGE_MISMATCH', 'MFA enrollment challenge is bound to a different session.', 422, [], $request)];
             }
 
             if (isset($validated['challenge_id']) && ($pending['challenge_id'] === null || ! hash_equals($pending['challenge_id'], (string) $validated['challenge_id']))) {
-                return ApiResponse::error('MFA_CHALLENGE_MISMATCH', 'MFA enrollment challenge does not match the active secret version.', 422, [], $request);
+                return ['outcome' => 'other', 'response' => ApiResponse::error('MFA_CHALLENGE_MISMATCH', 'MFA enrollment challenge does not match the active secret version.', 422, [], $request)];
             }
 
             if (! $this->totp->verify($pending['secret'], (string) $validated['totp_code'])) {
-                return ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 422, [], $request);
+                $this->audit->record(
+                    action: 'auth.mfa_confirm_failed',
+                    actorUserId: $user->id,
+                    actorRole: $user->roleSlugs()[0] ?? null,
+                    reasonCode: 'INVALID_MFA_CODE',
+                    metadata: ['challenge_id' => $pending['challenge_id']],
+                    request: $request,
+                );
+
+                return ['outcome' => 'invalid_code', 'response' => ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 422, [], $request)];
             }
 
             $user->forceFill([
@@ -542,12 +601,29 @@ final class AuthController
                 request: $request,
             );
 
-            return ApiResponse::ok([
-                'mfa_enabled' => true,
-                'other_sessions_revoked' => true,
-                'relogin_required' => $wasEnrollmentOnlyToken,
-            ], 200, $request);
+            return [
+                'outcome' => 'confirmed',
+                'response' => ApiResponse::ok([
+                    'mfa_enabled' => true,
+                    'other_sessions_revoked' => true,
+                    'relogin_required' => $wasEnrollmentOnlyToken,
+                ], 200, $request),
+            ];
         }, 3);
+
+        // Apply cache-backed throttle mutations once after transaction completion so deadlock retries
+        // cannot double-count failures and a cache outage cannot roll back a valid MFA confirmation.
+        if ($result['outcome'] === 'invalid_code') {
+            $this->loginThrottle->recordUserScopedFailure($mfaThrottleId, $clientIp);
+        } elseif ($result['outcome'] === 'confirmed') {
+            try {
+                $this->loginThrottle->clearOnSuccess($mfaThrottleId, $clientIp);
+            } catch (Throwable) {
+                // Best-effort throttle cleanup after MFA persistence has committed.
+            }
+        }
+
+        return $result['response'];
     }
 
     public function me(Request $request): JsonResponse

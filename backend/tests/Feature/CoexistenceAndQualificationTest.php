@@ -137,4 +137,40 @@ final class CoexistenceAndQualificationTest extends TestCase
         $this->assertStringContainsString('/radius incoming set accept=no port=3799', $withPrior['rollback_script']);
         $this->assertStringContainsString('/ip hotspot profile set [find name="hsprof-local"] use-radius=no radius-accounting=no radius-interim-update=00:00:00', $withPrior['rollback_script']);
     }
+
+    public function test_routeros_connector_rejects_whitespace_and_control_chars_in_cli_tokens(): void
+    {
+        $connector = new RouterOsConnectorService;
+        $wgPubKey = base64_encode(str_repeat('K', 32));
+        $base = [
+            'nas_identifier' => 'nas-safe-01',
+            'nas_vpn_ip' => '10.250.22.15',
+            'routeros_generation' => 'V7',
+            'vpn_transport_type' => 'WIREGUARD',
+            'radius_secret' => 'SafeSecretToken987',
+            'coa_port' => 3799,
+            'coexistence_mode' => 'LOCAL_HOTSPOT_USERS',
+            'radius_realm_prefix' => 'roam',
+            'hotspot_profile_name' => 'Guest Hotspot',
+            'vpn_endpoint_host' => 'vpn.wifi-roam.test',
+            'vpn_server_public_key' => $wgPubKey,
+        ];
+
+        $valid = $connector->generateScripts($base);
+        $this->assertStringContainsString('[find name="Guest Hotspot"]', $valid['onboarding_script']);
+
+        foreach ([
+            'nas_identifier' => 'nas-bad comment=pwn',
+            'radius_secret' => "sec\tret",
+            'radius_realm_prefix' => 'roam domain=evil',
+            'hotspot_profile_name' => "hsprof\x00evil",
+        ] as $field => $badValue) {
+            try {
+                $connector->generateScripts(array_merge($base, [$field => $badValue]));
+                $this->fail("Expected InvalidArgumentException for unsafe {$field}.");
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString($field, $e->getMessage());
+            }
+        }
+    }
 }

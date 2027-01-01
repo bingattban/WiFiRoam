@@ -47,6 +47,47 @@ final class LoginThrottleService
     }
 
     /**
+     * User-scoped retry check (pair + identifier buckets only, excluding the shared IP spray bucket)
+     * so other users' failed logins behind a shared CGNAT IP cannot block an authenticated user's MFA confirmation.
+     */
+    public function retryAfterUserScopedSeconds(string $canonicalIdentifier, string $ip): int
+    {
+        $now = Carbon::now('UTC')->getTimestamp();
+
+        $pairBlockedUntil = $this->blockedUntil($this->pairKey($canonicalIdentifier, $ip));
+        $idBlockedUntil = $this->blockedUntil($this->identifierKey($canonicalIdentifier));
+
+        return max(0, max($pairBlockedUntil, $idBlockedUntil) - $now);
+    }
+
+    /**
+     * Record a user-scoped failure (pair + identifier buckets only, excluding the shared IP bucket).
+     */
+    public function recordUserScopedFailure(string $canonicalIdentifier, string $ip): int
+    {
+        $decaySeconds = $this->intConfig('decay_seconds', 900);
+        $baseBackoff = $this->intConfig('base_backoff_seconds', 5);
+
+        $pairDelay = $this->incrementAndComputeBackoff(
+            key: $this->pairKey($canonicalIdentifier, $ip),
+            threshold: $this->intConfig('pair_threshold', 5),
+            baseSeconds: $baseBackoff,
+            maxSeconds: $this->intConfig('max_pair_backoff_seconds', 300),
+            decaySeconds: $decaySeconds,
+        );
+
+        $idDelay = $this->incrementAndComputeBackoff(
+            key: $this->identifierKey($canonicalIdentifier),
+            threshold: $this->intConfig('identifier_threshold', 10),
+            baseSeconds: $baseBackoff,
+            maxSeconds: $this->intConfig('max_identifier_backoff_seconds', 300),
+            decaySeconds: $decaySeconds,
+        );
+
+        return max($pairDelay, $idDelay);
+    }
+
+    /**
      * Record a failed authentication attempt (invalid password, unknown account, inactive account, or invalid MFA)
      * and return the resulting retry-after delay in seconds (0 if below all thresholds).
      */
