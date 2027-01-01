@@ -1259,7 +1259,7 @@ onMounted(() => {
                 <div class="flex items-center gap-1.5" dir="ltr">
                   <button
                     type="button"
-                    class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-40"
                     :disabled="!isPackageAvailable(pkg)"
                     :aria-label="t('تقليل الكمية', 'Decrease quantity')"
                     :data-testid="`pkg-qty-dec-${pkg.package_id}`"
@@ -1288,7 +1288,7 @@ onMounted(() => {
                   />
                   <button
                     type="button"
-                    class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-40"
                     :disabled="!isPackageAvailable(pkg)"
                     :aria-label="t('زيادة الكمية', 'Increase quantity')"
                     :data-testid="`pkg-qty-inc-${pkg.package_id}`"
