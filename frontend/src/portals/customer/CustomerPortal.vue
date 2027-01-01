@@ -761,7 +761,7 @@ onMounted(() => {
         role="tab"
         :aria-selected="activeTab === tab.id"
         :data-testid="`customer-tab-${tab.id}`"
-        class="inline-flex min-h-10 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors"
+        class="inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors"
         :class="
           activeTab === tab.id
             ? 'bg-wr-primary text-white shadow-xs'
