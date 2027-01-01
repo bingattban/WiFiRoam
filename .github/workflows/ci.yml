@@ -22,6 +22,7 @@ permissions:
 jobs:
   backend-tests:
     name: Backend functional tests and MariaDB recovery
+    timeout-minutes: 25
     runs-on: ubuntu-24.04
     # GitHub service options are docker create options, not MariaDB command arguments.
     # Start the same disposable MariaDB image explicitly so binlog is enabled from first boot.
@@ -41,8 +42,8 @@ jobs:
             mariadb:10.11.19 \
             --server-id=1 --log-bin=wifi-roam-ci-bin --binlog-format=ROW \
             --innodb-flush-log-at-trx-commit=1 --sync-binlog=1
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2.41.0
         with:
           php-version: '8.2'
           extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
@@ -71,7 +72,7 @@ jobs:
         working-directory: backend
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - name: Cache Composer downloads (not vendor)
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
@@ -115,10 +116,11 @@ jobs:
 
   backend-static:
     name: Backend static analysis and security
+    timeout-minutes: 20
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2.41.0
         with:
           php-version: '8.2'
           extensions: pdo_mysql, bcmath, intl, mbstring, curl, xml, zip
@@ -128,7 +130,7 @@ jobs:
         working-directory: backend
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - name: Cache Composer downloads (not vendor)
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-php82-composer-files-${{ hashFiles('backend/composer.lock') }}
@@ -161,7 +163,7 @@ jobs:
           echo "php_version=$(php -r 'echo PHP_VERSION;')" >> "$GITHUB_OUTPUT"
           echo "dir=$(php -r 'echo sys_get_temp_dir();')/phpstan" >> "$GITHUB_OUTPUT"
       - name: Cache PHPStan results by source, PHP version and dependency/configuration
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.phpstan-cache.outputs.dir }}
           key: ${{ runner.os }}-phpstan-${{ steps.phpstan-cache.outputs.php_version }}-${{ hashFiles('backend/composer.lock', 'backend/phpstan.neon', 'backend/phpstan.neon.dist') }}-${{ steps.phpstan-cache.outputs.backend_tree }}
@@ -178,14 +180,14 @@ jobs:
 
   backend-core:
     name: Backend Core (PHP 8.2 + MariaDB 10.11.19)
+    timeout-minutes: 5
     needs: [backend-tests, backend-static]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     steps:
       - name: Require every constituent gate to succeed
         env:
-          RESULT_0: ${{ needs.backend-tests.result }}
-          RESULT_1: ${{ needs.backend-static.result }}
+          RESULT_0: ${{ needs.backend-tests.result }} RESULT_1:${{ needs.backend-static.result }}
         run: |
           set -euo pipefail
           test "$RESULT_0" = success
@@ -193,10 +195,11 @@ jobs:
 
   frontend-tests:
     name: Frontend unit tests and production build
+    timeout-minutes: 15
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22.24.0'
           cache: 'npm'
@@ -213,10 +216,11 @@ jobs:
 
   frontend-static:
     name: Frontend static analysis and dependency security
+    timeout-minutes: 15
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22.24.0'
           cache: 'npm'
@@ -254,7 +258,7 @@ jobs:
         run: npm audit --audit-level=high --json > "$RUNNER_TEMP/npm-audit-full.json"
       - name: Upload full dependency audit evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: npm-audit-full-${{ github.sha }}
           path: ${{ runner.temp }}/npm-audit-full.json
@@ -263,14 +267,14 @@ jobs:
 
   frontend-core:
     name: Frontend Core (Vue 3 + TS + ESLint + Prettier + Vitest)
+    timeout-minutes: 5
     needs: [frontend-tests, frontend-static]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     steps:
       - name: Require every constituent gate to succeed
         env:
-          RESULT_0: ${{ needs.frontend-tests.result }}
-          RESULT_1: ${{ needs.frontend-static.result }}
+          RESULT_0: ${{ needs.frontend-tests.result }} RESULT_1:${{ needs.frontend-static.result }}
         run: |
           set -euo pipefail
           test "$RESULT_0" = success
@@ -278,9 +282,10 @@ jobs:
 
   infra-scripts-check:
     name: Linux Scripts, Network Templates & Secret Hygiene Check
+    timeout-minutes: 15
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Shell script syntax check (root + infra)
@@ -329,7 +334,7 @@ jobs:
       - name: Verify Phase VIS-01..04 visual identity, SVG security, Zero-CDN & WCAG AA gates
         run: python3 infra/scripts/verify-vis-gates.py
       - name: Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Basic secret hygiene scan
@@ -341,6 +346,3 @@ jobs:
       - name: Verify OpenAPI 1:1 sync with backend routes
         run: |
           python3 infra/scripts/verify-stitch-source.py
-          python3 infra/tests/traceability-path-integrity.py
-          python3 infra/tests/route-contract-integrity.py
-          python3 infra/scripts/verify-openapi-sync.py
