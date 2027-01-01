@@ -670,8 +670,9 @@ watch(
       </label>
       <div class="flex gap-2">
         <button
+          type="submit"
           :disabled="busy"
-          class="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
+          class="min-h-11 rounded bg-teal-700 px-4 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
         >
           {{ t('حفظ القرار', 'Record decision') }}
         </button>
@@ -767,8 +768,9 @@ watch(
             class="rounded border p-2"
         /></label>
         <button
+          type="submit"
           :disabled="busy || location.network_id === 0"
-          class="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
+          class="min-h-11 rounded bg-teal-700 px-4 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
         >
           {{
             editing !== null
@@ -874,8 +876,9 @@ watch(
           />
         </label>
         <button
+          type="submit"
           :disabled="busy"
-          class="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
+          class="min-h-11 rounded bg-teal-700 px-4 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
         >
           {{ t('حفظ مسودة جديدة', 'Save new draft') }}
         </button>
