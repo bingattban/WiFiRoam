@@ -25,7 +25,6 @@ LOCK_FILE="${LOCK_FILE:-${BINLOG_ARCHIVE_DIR}/.wifi_roam_binlog_ship.lock}"
 BINLOG_RECEIPT_FILE="${BINLOG_RECEIPT_FILE:-${BINLOG_ARCHIVE_DIR}/latest-host-receipt.json}"
 BINLOG_HOST_ID="${BINLOG_HOST_ID:-$(hostname -f 2>/dev/null || hostname 2>/dev/null || echo unknown-host)}"
 BINLOG_RETENTION_DAYS="${BINLOG_RETENTION_DAYS:-7}"
-BINLOG_PURGE_SHIPPED_FROM_DB="${BINLOG_PURGE_SHIPPED_FROM_DB:-false}"
 
 umask 077
 mkdir -p "${BINLOG_ARCHIVE_DIR}"
@@ -79,10 +78,6 @@ if [[ -n "${GDRIVE_BINLOG_REMOTE}" ]] && ! command -v rclone >/dev/null 2>&1; th
 fi
 if [[ ! "${BINLOG_RETENTION_DAYS}" =~ ^[0-9]+$ ]]; then
   echo "ERROR: Invalid binlog retention days." >&2
-  exit 1
-fi
-if [[ "${BINLOG_PURGE_SHIPPED_FROM_DB}" != "true" && "${BINLOG_PURGE_SHIPPED_FROM_DB}" != "false" ]]; then
-  echo "ERROR: BINLOG_PURGE_SHIPPED_FROM_DB must be true or false." >&2
   exit 1
 fi
 
@@ -247,13 +242,6 @@ if [[ -n "${GDRIVE_BINLOG_REMOTE}" ]] && (( SHIPPED_COUNT > 0 )); then
   OFF_SERVER_SYNCED=true
 fi
 
-DB_BINLOGS_PURGED=false
-if [[ "${BINLOG_PURGE_SHIPPED_FROM_DB}" == "true" && "${OFF_SERVER_SYNCED}" == "true" && "${LOCAL_PRUNE_HELD}" == "false" ]]; then
-  MYSQL_PWD="${DB_PASS}" "${MARIADB_BIN}" --host="${DB_HOST}" --port="${DB_PORT}" --user="${DB_USER}" \
-    -e "PURGE BINARY LOGS TO '${ACTIVE_BINLOG}';" >/dev/null
-  DB_BINLOGS_PURGED=true
-fi
-
 # A remotely verified segment range alone is not a snapshot-to-terminal
 # recovery chain. Only publish a fresh signed recovery checkpoint when the
 # anchored catalog was itself verified by destination readback.
@@ -270,4 +258,4 @@ if [[ -n "${CHAIN_MANIFEST}" ]]; then
   echo "BINLOG_CHAIN_MANIFEST file=$(basename "${CHAIN_MANIFEST}") sha256=${CHAIN_MANIFEST_SHA} next_active=${ACTIVE_BINLOG} destination_readback=${CHAIN_MANIFEST_SYNCED}"
 fi
 
-echo "BINLOG_SHIP_OK active=${ACTIVE_BINLOG} archived=${ARCHIVED_COUNT} shipped=${SHIPPED_COUNT} retained_first_sequence=${first_sequence} retained_last_sequence=${last_sequence} off_server_synced=${OFF_SERVER_SYNCED} local_prune_held=${LOCAL_PRUNE_HELD} db_binlogs_purged=${DB_BINLOGS_PURGED}"
+echo "BINLOG_SHIP_OK active=${ACTIVE_BINLOG} archived=${ARCHIVED_COUNT} shipped=${SHIPPED_COUNT} retained_first_sequence=${first_sequence} retained_last_sequence=${last_sequence} off_server_synced=${OFF_SERVER_SYNCED} local_prune_held=${LOCAL_PRUNE_HELD}"

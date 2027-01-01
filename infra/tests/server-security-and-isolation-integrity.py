@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+import yaml
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -57,6 +58,7 @@ def check_nginx_proxy_and_internal_isolation() -> None:
         "X-Frame-Options",
         "Content-Security-Policy",
         "limit_req zone=wifi_roam_auth",
+        "zone=wifi_roam_mfa:10m",
         "location ^~ /api/v1/auth/mfa/",
     ):
         if token not in nginx_conf:
@@ -81,14 +83,22 @@ def check_compose_mariadb_and_container_hardening() -> None:
     root_compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
     if prod_compose != root_compose:
         fail("compose.yaml and docker-compose.prod.yml must remain identical")
-    for token in (
-        "--binlog-expire-logs-seconds=1209600",
-        "--max-binlog-size=104857600",
-        "no-new-privileges:true",
-    ):
-        if token not in prod_compose:
-            fail(f"docker-compose.prod.yml missing required hardening control: {token}")
-    print("PASS: Production compose parity, MariaDB binlog expiration/size cap, and no-new-privileges controls")
+    parsed = yaml.safe_load(prod_compose)
+    services = parsed.get("services") if isinstance(parsed, dict) else None
+    if not isinstance(services, dict):
+        fail("docker-compose.prod.yml missing services mapping")
+    mariadb_cmd = services.get("mariadb", {}).get("command", [])
+    for flag in ("--binlog-expire-logs-seconds=0", "--max-binlog-size=104857600"):
+        if flag not in mariadb_cmd:
+            fail(f"docker-compose.prod.yml mariadb command missing required PITR/segment flag: {flag}")
+    for svc_name in ("mariadb", "valkey", "app", "nginx", "freeradius"):
+        svc = services.get(svc_name)
+        if not isinstance(svc, dict):
+            fail(f"docker-compose.prod.yml missing service: {svc_name}")
+        sec_opts = svc.get("security_opt") or []
+        if "no-new-privileges:true" not in sec_opts:
+            fail(f"docker-compose.prod.yml service '{svc_name}' missing security_opt no-new-privileges:true")
+    print("PASS: Production compose parity, MariaDB PITR/segment cap, and per-service no-new-privileges controls")
 
 
 def main() -> None:

@@ -8,8 +8,8 @@
 services:
   mariadb:
     image: mariadb:10.11.19
-    # Preserve all committed changes for coordinated point-in-time recovery (14d ceiling + 100MiB segments).
-    command: ["--server-id=1", "--log-bin=wifi-roam-bin", "--binlog-format=ROW", "--binlog-row-image=FULL", "--sync-binlog=1", "--binlog-expire-logs-seconds=1209600", "--max-binlog-size=104857600", "--log-bin-trust-function-creators=0"]
+    # Preserve all committed changes for coordinated point-in-time recovery (no timer expiry; 100MiB segments).
+    command: ["--server-id=1", "--log-bin=wifi-roam-bin", "--binlog-format=ROW", "--binlog-row-image=FULL", "--sync-binlog=1", "--binlog-expire-logs-seconds=0", "--max-binlog-size=104857600", "--log-bin-trust-function-creators=0"]
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
