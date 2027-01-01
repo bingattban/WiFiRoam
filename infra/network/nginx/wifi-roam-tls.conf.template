@@ -9,6 +9,7 @@ server {
     listen 80;
     listen [::]:80;
     server_name <APP_DOMAIN>;
+    server_tokens off;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -23,6 +24,7 @@ server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
     server_name <APP_DOMAIN>;
+    server_tokens off;
 
     ssl_certificate <TLS_CERT_PATH>;
     ssl_certificate_key <TLS_KEY_PATH>;
@@ -36,7 +38,9 @@ server {
     add_header X-Frame-Options "DENY" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Cross-Origin-Resource-Policy "same-origin" always;
 
     client_max_body_size 16m;
 
@@ -116,6 +120,9 @@ server {
         proxy_set_header X-Forwarded-Host "";
         proxy_set_header X-Forwarded-Port "";
         proxy_set_header X-Forwarded-Prefix "";
+        proxy_hide_header X-Powered-By;
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 60s;
         proxy_read_timeout 60s;
     }
 }

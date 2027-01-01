@@ -15,6 +15,8 @@ cat > "$TMP/bin/mariadb" <<'DB'
 #!/usr/bin/env bash
 if [[ "$*" == *'SHOW MASTER STATUS'* ]]; then
   printf '%s\n' "${TEST_ACTIVE_BINLOG:-}"
+elif [[ "$*" == *'PURGE BINARY LOGS'* && -n "${TEST_PURGE_LOG:-}" ]]; then
+  printf '%s\n' "$*" >> "$TEST_PURGE_LOG"
 fi
 DB
 cat > "$TMP/bin/rclone" <<'RCLONE'
@@ -101,9 +103,14 @@ if bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null 2>&1; then
 fi
 [[ "$(cat "$remote")" == 'conflicting preexisting remote archive' && -f "$dest" ]]
 cp "$dest" "$remote"
-# A repaired sequence is retryable.
-bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null
+# A repaired sequence is retryable, and opt-in DB binlog purge runs only after verified off-server sync.
+export TEST_PURGE_LOG="$TMP/purge.log"
+export BINLOG_PURGE_SHIPPED_FROM_DB=true
+output="$(bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh")"
 [[ -f "$TMP/remote/wifi-bin.000002.gz.enc" && -f "$TMP/remote/wifi-bin.000003.gz.enc" ]]
+[[ "$output" == *'db_binlogs_purged=true'* ]]
+grep -q "PURGE BINARY LOGS TO 'wifi-bin.000004';" "$TEST_PURGE_LOG"
+export BINLOG_PURGE_SHIPPED_FROM_DB=false
 # Build a synthetic dump and chain using the actual archive cryptography.
 # This isolates catalog integrity and provider readback from real database replay.
 source "$ROOT/infra/scripts/lib-backup-crypto.sh"
@@ -186,8 +193,11 @@ unset BINLOG_RECOVERY_SNAPSHOT
 receipt_sha="$(sha256sum "$receipt")"
 rm "$TMP/source/wifi-bin.000002"
 touch -d '10 days ago' "$TMP/archive/wifi-bin.000002.gz.enc"
+rm -f "$TEST_PURGE_LOG"
+export BINLOG_PURGE_SHIPPED_FROM_DB=true
 output="$(bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh")"
-[[ "$output" == *'local_prune_held=true'* && -f "$TMP/archive/wifi-bin.000002.gz.enc" ]]
+[[ "$output" == *'local_prune_held=true'* && "$output" == *'db_binlogs_purged=false'* && ! -e "$TEST_PURGE_LOG" && -f "$TMP/archive/wifi-bin.000002.gz.enc" ]]
+export BINLOG_PURGE_SHIPPED_FROM_DB=false
 [[ "$output" == *BINLOG_HOST_RECEIPT_WITHHELD* && "$(sha256sum "$receipt")" == "$receipt_sha" ]]
 export TEST_ACTIVE_BINLOG=''
 if bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null 2>&1; then

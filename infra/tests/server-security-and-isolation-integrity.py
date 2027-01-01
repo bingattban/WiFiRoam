@@ -57,6 +57,7 @@ def check_nginx_proxy_and_internal_isolation() -> None:
         "X-Frame-Options",
         "Content-Security-Policy",
         "limit_req zone=wifi_roam_auth",
+        "location ^~ /api/v1/auth/mfa/",
     ):
         if token not in nginx_conf:
             fail(f"infra/docker/nginx/default.conf missing security control: {token}")
@@ -75,11 +76,27 @@ def check_gitleaksignore_narrow_fingerprints() -> None:
     print(f"PASS: .gitleaksignore contains {len(lines)} strictly narrow commit:file:rule:line fingerprints")
 
 
+def check_compose_mariadb_and_container_hardening() -> None:
+    prod_compose = (ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8")
+    root_compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+    if prod_compose != root_compose:
+        fail("compose.yaml and docker-compose.prod.yml must remain identical")
+    for token in (
+        "--binlog-expire-logs-seconds=1209600",
+        "--max-binlog-size=104857600",
+        "no-new-privileges:true",
+    ):
+        if token not in prod_compose:
+            fail(f"docker-compose.prod.yml missing required hardening control: {token}")
+    print("PASS: Production compose parity, MariaDB binlog expiration/size cap, and no-new-privileges controls")
+
+
 def main() -> None:
     check_default_deny_routes_and_middleware()
     check_no_dangerous_php_primitives()
     check_nginx_proxy_and_internal_isolation()
     check_gitleaksignore_narrow_fingerprints()
+    check_compose_mariadb_and_container_hardening()
     print("SERVER_SECURITY_AND_ISOLATION_INTEGRITY_PASS")
 
 
