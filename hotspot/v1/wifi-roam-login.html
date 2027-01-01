@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; form-action 'self' http: https:; base-uri 'none'" />
     <meta name="theme-color" content="#f8fafc" />
     <meta http-equiv="pragma" content="no-cache" />
     <meta http-equiv="expires" content="-1" />
@@ -224,6 +225,13 @@
         document.getElementById('wr-login-form').addEventListener('submit', function () {
           var u = document.getElementById('username');
           var p = document.getElementById('password');
+          var dstEl = document.querySelector('#wr-login-form input[name="dst"]');
+          if (dstEl && dstEl.value) {
+            var dstVal = dstEl.value.trim();
+            if (dstVal !== '' && !/^https?:/i.test(dstVal)) {
+              dstEl.value = '';
+            }
+          }
           if (u) u.value = u.value.trim();
           if (p && p.value === '' && u && u.value !== '') p.value = u.value;
         });

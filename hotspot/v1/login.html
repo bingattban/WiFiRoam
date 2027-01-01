@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; form-action 'self' http: https:; base-uri 'none'" />
     <meta name="theme-color" content="#f8fafc" />
     <meta http-equiv="pragma" content="no-cache" />
     <meta http-equiv="expires" content="-1" />
@@ -220,7 +221,7 @@
       </div>
 
       $(if error)
-      <div id="server-error" class="error" role="alert" aria-live="polite" data-raw-error="$(error)">$(error)</div>
+      <div id="server-error" class="error" role="alert" aria-live="polite">$(error)</div>
       $(endif)
 
       <!-- POST-only submission ensures voucher secrets are never placed in URLs or browser history -->
@@ -262,6 +263,10 @@
     <script>
       (function () {
         var locale = 'ar';
+        var initialRawError = (function () {
+          var el = document.getElementById('server-error');
+          return el ? el.textContent || '' : '';
+        })();
         var copy = {
           ar: {
             dir: 'rtl',
@@ -331,8 +336,7 @@
 
           var errEl = document.getElementById('server-error');
           if (errEl) {
-            var raw = errEl.getAttribute('data-raw-error') || '';
-            errEl.textContent = mapError(raw, d);
+            errEl.textContent = mapError(initialRawError, d);
           }
         }
 
@@ -344,6 +348,13 @@
         document.getElementById('login-form').addEventListener('submit', function () {
           var userEl = document.getElementById('username');
           var passEl = document.getElementById('password');
+          var dstEl = document.querySelector('#login-form input[name="dst"]');
+          if (dstEl && dstEl.value) {
+            var dstVal = dstEl.value.trim();
+            if (dstVal !== '' && !/^https?:/i.test(dstVal)) {
+              dstEl.value = '';
+            }
+          }
           if (userEl) {
             userEl.value = userEl.value.trim();
           }
