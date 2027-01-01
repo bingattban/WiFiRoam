@@ -629,9 +629,10 @@ final class CustomerCardPurchaseService
      *
      * @return list<array<string, mixed>>
      */
-    public function listCustomerPurchases(int $customerUserId, int $limit = 100, bool $includeCredentials = false): array
+    public function listCustomerPurchases(int $customerUserId, int $limit = 100, bool $includeCredentials = false, bool $customerFacing = true): array
     {
         $query = DB::table('customer_card_purchases AS p')
+            ->leftJoin('customer_wallet_transactions AS payer_tx', 'payer_tx.id', '=', 'p.wallet_transaction_id')
             ->join('vouchers AS v', 'v.id', '=', 'p.voucher_id')
             ->join('packages AS pkg', 'pkg.id', '=', 'p.package_id')
             ->join('package_versions AS pv', 'pv.id', '=', 'p.package_version_id')
@@ -641,6 +642,7 @@ final class CustomerCardPurchaseService
             ->limit(max(1, min($limit, 200)))
             ->select([
                 'p.*',
+                'payer_tx.user_id AS financial_owner_user_id',
                 'v.credential_mode',
                 'v.status AS voucher_status',
                 'v.activated_at_utc',
@@ -663,7 +665,7 @@ final class CustomerCardPurchaseService
         }
         $rows = $query->get();
 
-        return $rows->map(fn (object $row): array => $this->formatPurchaseRow($row, $includeCredentials))->all();
+        return $rows->map(fn (object $row): array => $this->formatPurchaseRow($row, $includeCredentials, $customerFacing))->all();
     }
 
     /**
@@ -722,6 +724,12 @@ final class CustomerCardPurchaseService
             $sender = User::query()->where('id', $senderUserId)->first();
             if (! $sender || ! $sender->isActiveAccount() || ! $sender->hasAnyRole(User::CUSTOMER_ROLES)) {
                 throw new DomainException('CUSTOMER_NOT_ELIGIBLE: Active customer account required.');
+            }
+
+            // Reject non-owned cards before resolving a recipient account. The
+            // ownership check is repeated under the existing transaction locks.
+            if (! DB::table('customer_card_purchases')->where('id', $purchaseId)->where('user_id', $senderUserId)->exists()) {
+                throw new DomainException('PURCHASE_NOT_FOUND: Purchased card not found for your account.');
             }
 
             $recipientByUsername = ! str_contains($normalizedRecipient, '@');
@@ -898,6 +906,7 @@ final class CustomerCardPurchaseService
     public function getCustomerPurchaseDetail(int $customerUserId, int $purchaseId): ?array
     {
         $row = DB::table('customer_card_purchases AS p')
+            ->leftJoin('customer_wallet_transactions AS payer_tx', 'payer_tx.id', '=', 'p.wallet_transaction_id')
             ->join('vouchers AS v', 'v.id', '=', 'p.voucher_id')
             ->join('packages AS pkg', 'pkg.id', '=', 'p.package_id')
             ->join('package_versions AS pv', 'pv.id', '=', 'p.package_version_id')
@@ -906,6 +915,7 @@ final class CustomerCardPurchaseService
             ->where('p.user_id', $customerUserId)
             ->select([
                 'p.*',
+                'payer_tx.user_id AS financial_owner_user_id',
                 'v.username_display',
                 'v.secret_verifier',
                 'v.credential_mode',
@@ -935,6 +945,7 @@ final class CustomerCardPurchaseService
     private function getOrderPurchaseItems(int $customerUserId, int $orderId): array
     {
         $rows = DB::table('customer_card_purchases AS p')
+            ->leftJoin('customer_wallet_transactions AS payer_tx', 'payer_tx.id', '=', 'p.wallet_transaction_id')
             ->join('vouchers AS v', 'v.id', '=', 'p.voucher_id')
             ->join('packages AS pkg', 'pkg.id', '=', 'p.package_id')
             ->join('package_versions AS pv', 'pv.id', '=', 'p.package_version_id')
@@ -945,6 +956,7 @@ final class CustomerCardPurchaseService
             ->orderBy('p.id', 'asc')
             ->select([
                 'p.*',
+                'payer_tx.user_id AS financial_owner_user_id',
                 'v.username_display',
                 'v.secret_verifier',
                 'v.credential_mode',
@@ -1262,7 +1274,7 @@ final class CustomerCardPurchaseService
     /**
      * @return array<string, mixed>
      */
-    private function formatPurchaseRow(object $row, bool $includeCredentials = true): array
+    private function formatPurchaseRow(object $row, bool $includeCredentials = true, bool $customerFacing = true): array
     {
         $secretPlain = null;
         if ($includeCredentials && is_string($row->secret_verifier) && $row->secret_verifier !== '') {
@@ -1281,23 +1293,28 @@ final class CustomerCardPurchaseService
         $uncertainBytes = (int) ($row->uncertain_bytes_locked ?? 0);
         $remainingBytes = max(0, $totalBytes - $consumedBytes - $reservedBytes - $uncertainBytes);
 
+        // Ownership can change through gifting; the original payment never changes owner.
+        $receivedAsGift = (int) ($row->financial_owner_user_id ?? 0) !== (int) $row->user_id;
+        $redactPayment = $customerFacing && $receivedAsGift;
+
         return [
+            'received_as_gift' => $receivedAsGift,
             'id' => (int) $row->id,
-            'purchase_order_id' => $row->purchase_order_id !== null ? (int) $row->purchase_order_id : null,
-            'line_number' => (int) ($row->line_number ?? 1),
+            'purchase_order_id' => ! $redactPayment && $row->purchase_order_id !== null ? (int) $row->purchase_order_id : null,
+            'line_number' => $redactPayment ? null : (int) ($row->line_number ?? 1),
             'user_id' => (int) $row->user_id,
             'package_id' => (int) $row->package_id,
             'package_version_id' => (int) $row->package_version_id,
             'package_code' => (string) $row->package_code,
             'package_name_ar' => (string) $row->package_name_ar,
             'package_name_en' => (string) $row->package_name_en,
-            'price_amount' => bcadd((string) $row->price_amount, '0', 4),
+            'price_amount' => $redactPayment ? null : bcadd((string) $row->price_amount, '0', 4),
             'currency_code' => (string) $row->currency_code,
             'status' => (string) $row->status,
-            'idempotency_key' => (string) $row->idempotency_key,
-            'wallet_transaction_id' => (int) $row->wallet_transaction_id,
-            'journal_entry_id' => (int) $row->journal_entry_id,
-            'purchased_at_utc' => (string) $row->purchased_at_utc,
+            'idempotency_key' => $redactPayment ? null : (string) $row->idempotency_key,
+            'wallet_transaction_id' => $redactPayment ? null : (int) $row->wallet_transaction_id,
+            'journal_entry_id' => $redactPayment ? null : (int) $row->journal_entry_id,
+            'purchased_at_utc' => $redactPayment ? null : (string) $row->purchased_at_utc,
             'card' => [
                 'voucher_id' => (int) $row->voucher_id,
                 'username' => $includeCredentials ? (string) $row->username_display : null,

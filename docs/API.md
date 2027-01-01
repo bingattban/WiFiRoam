@@ -242,3 +242,28 @@ The workflow is unavailable until the already-established privileged MFA or user
 The application row is locked during the transaction. The account, role, exact partner membership, unique application-to-owner record, and audit record commit together; duplicate retries return the prior IDs (`already_provisioned=true`) without changing the password or tenant. A retry that requests a different identity or partner is rejected. The admin applications list returns nullable `owner_user_id`, `owner_partner_id`, `owner_provisioned_at` and a server-provided `can_provision_owner` capability; neither passwords nor handoff references are returned.
 
 Migration `2026_12_30_020000_create_partner_application_owner_provisionings.php` is additive. Its rollback refuses to discard provisioning history; before rollout, perform backup/restore validation and MariaDB regression/concurrency tests. Production MFA, SMTP and identity readiness activation remains owner-controlled and requires external qualification.
+
+### Customer portal response isolation
+
+Customer wallet transaction, recharge request (list, detail, submission and
+cancellation), evidence upload, and account modification responses expose only
+customer-facing attributes. Scope checks remain mandatory independently of this
+projection. Raw registry rows, duplicate flags/counters, other customers'
+identifiers, administrative actor identifiers, approval hashes/keys, internal
+financial references, scanner engine names and internal audit notes are not
+returned. Recharge state history exposes transition statuses and timestamps only.
+The customer's own evidence digest, submitted payment information, normalized
+reference, cash receipt ID, and explicit review/rejection message remain available.
+Review/rejection messages are customer-visible and must not contain third-party
+or internal investigation details. Administrative endpoints retain their original
+fields within existing permissions.
+
+Customer purchase list, details and dashboard distinguish received gifts with
+`received_as_gift`. When the current owner is not the original payer,
+`purchase_order_id`, `line_number`, `price_amount`, `idempotency_key`,
+`wallet_transaction_id`, `journal_entry_id` and `purchased_at_utc` are null.
+Card credentials, status and remaining quota still belong to the current owner.
+The original accounting rows are immutable; no financial movement is made by the
+projection. Finance-authorized administration retains the original accounting
+fields without card credentials. Non-owned gift requests return not-found before
+recipient lookup, with the existing locked ownership check retained.

@@ -1218,10 +1218,12 @@ final class CustomerWalletService
         $row = (array) $req;
         $row['evidences'] = $this->evidences->listEvidencesForRequest($rechargeRequestId);
         $row['state_history'] = $history;
-        $row['duplicate_flags'] = $this->fundingRegistry->listFlagsForRequest($rechargeRequestId);
-        $row['funding_registry'] = $req->funding_registry_id !== null
-            ? (array) DB::table('wallet_funding_evidence_registry')->where('id', (int) $req->funding_registry_id)->first()
-            : null;
+        if ($scopedCustomerUserId === null) {
+            $row['duplicate_flags'] = $this->fundingRegistry->listFlagsForRequest($rechargeRequestId);
+            $row['funding_registry'] = $req->funding_registry_id !== null
+                ? (array) DB::table('wallet_funding_evidence_registry')->where('id', (int) $req->funding_registry_id)->first()
+                : null;
+        }
 
         return $row;
     }
