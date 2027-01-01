@@ -103,7 +103,7 @@ def check_mfa_lockout_and_wcag_guards() -> None:
 
     onboarding_text = (ROOT / "frontend/src/features/onboarding/components/OnboardingPublicPanel.vue").read_text(encoding="utf-8")
     for m in re.finditer(r'<button(?:\s+(?:[^>"\']|"[^"]*"|\'[^\']*\')*)?>', onboarding_text):
-        if not re.search(r'\btype\s*=', m.group(0)):
+        if not re.search(r'(?:^|\s):?type\s*=', m.group(0)):
             fail("OnboardingPublicPanel.vue contains <button> without explicit type attribute")
     print("PASS: MFA 429 Retry-After handling, WCAG contrast & explicit button types verified")
 

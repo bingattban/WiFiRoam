@@ -564,5 +564,94 @@ describe('StitchPublicIntegration', () => {
       expect(useSessionStore(pinia).isAuthenticated).toBe(false);
       expect(wrapper.text()).toContain('45 seconds');
     });
+
+    it('parses HTTP-date Retry-After on HTTP 429 during MFA confirmation', async () => {
+      const pinia = createPinia();
+      const futureDate = new Date(Date.now() + 60_000).toUTCString();
+      vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          reply({
+            token: 'limited-token',
+            mfa_enrollment_required: true,
+            user: { portal_layer: 'ADMINISTRATION', roles: ['super_admin'] },
+          }),
+        )
+        .mockResolvedValueOnce(reply({ provisioning_secret: 'TESTSECRET' }))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ error: { code: 'MFA_LOCKED' } }), {
+            status: 429,
+            headers: { 'Retry-After': futureDate },
+          }),
+        );
+      const wrapper = mount(PortalSignIn, {
+        props: { layer: 'ADMINISTRATION', locale: 'en', title: 'Administration' },
+        global: { plugins: [pinia] },
+      });
+      await wrapper.get('#portal-email').setValue('owner@example.test');
+      await wrapper.get('#portal-password').setValue('Strong-Test-Passphrase');
+      await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+      await flushPromises();
+      await wrapper.get('input[autocomplete="one-time-code"]').setValue('000000');
+      await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+      await flushPromises();
+      expect(useSessionStore(pinia).isAuthenticated).toBe(false);
+      expect(wrapper.text()).toMatch(/Please wait \d+ seconds/);
+    });
+
+    it('falls back to generic 429 feedback when Retry-After is missing or invalid', async () => {
+      const cases: Record<string, string>[] = [{}, { 'Retry-After': 'not-a-valid-delay' }];
+      for (const headers of cases) {
+        const pinia = createPinia();
+        vi.spyOn(globalThis, 'fetch')
+          .mockResolvedValueOnce(
+            reply({
+              token: 'limited-token',
+              mfa_enrollment_required: true,
+              user: { portal_layer: 'ADMINISTRATION', roles: ['super_admin'] },
+            }),
+          )
+          .mockResolvedValueOnce(reply({ provisioning_secret: 'TESTSECRET' }))
+          .mockResolvedValueOnce(
+            new Response(JSON.stringify({ error: { code: 'MFA_LOCKED' } }), {
+              status: 429,
+              headers,
+            }),
+          );
+        const wrapper = mount(PortalSignIn, {
+          props: { layer: 'ADMINISTRATION', locale: 'en', title: 'Administration' },
+          global: { plugins: [pinia] },
+        });
+        await wrapper.get('#portal-email').setValue('owner@example.test');
+        await wrapper.get('#portal-password').setValue('Strong-Test-Passphrase');
+        await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+        await flushPromises();
+        await wrapper.get('input[autocomplete="one-time-code"]').setValue('000000');
+        await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+        await flushPromises();
+        expect(useSessionStore(pinia).isAuthenticated).toBe(false);
+        expect(wrapper.text()).toContain('Too many attempts. Please wait briefly and try again.');
+        vi.restoreAllMocks();
+      }
+    });
+
+    it('preserves Retry-After wait duration on login HTTP 429 lockout', async () => {
+      const pinia = createPinia();
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: { code: 'RATE_LIMITED' } }), {
+          status: 429,
+          headers: { 'Retry-After': '30' },
+        }),
+      );
+      const wrapper = mount(PortalSignIn, {
+        props: { layer: 'ADMINISTRATION', locale: 'en', title: 'Administration' },
+        global: { plugins: [pinia] },
+      });
+      await wrapper.get('#portal-email').setValue('owner@example.test');
+      await wrapper.get('#portal-password').setValue('Strong-Test-Passphrase');
+      await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+      await flushPromises();
+      expect(useSessionStore(pinia).isAuthenticated).toBe(false);
+      expect(wrapper.text()).toContain('30 seconds');
+    });
   });
 });
