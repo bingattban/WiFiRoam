@@ -11,9 +11,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class CorrelationIdMiddleware
 {
+    private const SAFE_PATTERN = '/^[A-Za-z0-9._-]{1,64}$/';
+
     public function handle(Request $request, Closure $next): Response
     {
-        $correlationId = (string) ($request->header('X-Correlation-Id') ?: Str::uuid()->toString());
+        $rawHeader = trim((string) ($request->header('X-Correlation-Id') ?? ''));
+        $correlationId = preg_match(self::SAFE_PATTERN, $rawHeader) === 1
+            ? $rawHeader
+            : Str::uuid()->toString();
+
         $request->attributes->set('correlation_id', $correlationId);
 
         /** @var Response $response */

@@ -173,6 +173,8 @@ final class MonitoringHealthController extends Controller
     {
         return response($this->metricsService->toPrometheusText(), 200, [
             'Content-Type' => 'text/plain; version=0.0.4; charset=utf-8',
+            'Cache-Control' => 'no-store, private',
+            'Pragma' => 'no-cache',
         ]);
     }
 
