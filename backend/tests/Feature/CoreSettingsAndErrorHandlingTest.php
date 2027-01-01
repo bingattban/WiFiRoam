@@ -98,4 +98,21 @@ final class CoreSettingsAndErrorHandlingTest extends TestCase
             ->expectsOutputToContain('Outbox relay processed 0 pending usage event(s).')
             ->assertSuccessful();
     }
+
+    public function test_correlation_id_middleware_preserves_valid_ids_and_replaces_malformed_headers(): void
+    {
+        $valid = $this->withHeader('X-Correlation-Id', 'req_2027-01-01.abc-123')
+            ->getJson('/api/v1/health/live');
+        $valid->assertOk()
+            ->assertHeader('X-Correlation-Id', 'req_2027-01-01.abc-123');
+
+        foreach (["bad\r\nInjected: 1", 'has spaces', '<script>alert(1)</script>', str_repeat('a', 65)] as $invalid) {
+            $res = $this->withHeader('X-Correlation-Id', $invalid)
+                ->getJson('/api/v1/health/live');
+            $res->assertOk();
+            $resolved = (string) $res->headers->get('X-Correlation-Id');
+            $this->assertNotSame($invalid, $resolved);
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $resolved);
+        }
+    }
 }
