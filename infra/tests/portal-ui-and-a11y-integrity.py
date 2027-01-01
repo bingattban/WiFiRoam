@@ -102,12 +102,39 @@ def check_mfa_lockout_and_wcag_guards() -> None:
         fail("CustomerPortal.vue contains low-contrast placeholder:text-slate-400")
 
     button_tag_re = re.compile(r'<button(?:\s+(?:[^>"\']|"[^"]*"|\'[^\']*\')*)?>', re.S)
+    static_type_re = re.compile(r'(?:^|\s)type\s*=\s*(["\'])(button|submit|reset)\1')
+    bound_type_re = re.compile(r'(?:^|\s)(?::|v-bind:)type\s*=\s*(["\'])(.*?)\1')
+    safe_ternary_re = re.compile(
+        r"^.+\?\s*'(?:button|submit|reset)'\s*:\s*'(?:button|submit|reset)'$"
+    )
+    safe_fallback_re = re.compile(r"^.+\s*(?:\|\||\?\?)\s*'(?:button|submit|reset)'$")
+    undersized_btn_re = re.compile(
+        r'\b(?:min-h-|min-w-|h-|w-)(?:[0-9]|10|0\.5|1\.5|2\.5|3\.5)\b'
+    )
     vue_files = sorted((ROOT / "frontend/src").rglob("*.vue"))
     for vue_file in vue_files:
         vue_text = vue_file.read_text(encoding="utf-8")
+        has_safe_type_prop = bool(
+            re.search(r"type\?:\s*'button'\s*\|\s*'submit'\s*\|\s*'reset'", vue_text)
+            and re.search(r"type:\s*'(?:button|submit|reset)'", vue_text)
+        )
         for m in button_tag_re.finditer(vue_text):
-            if not re.search(r'(?:^|\s):?type\s*=', m.group(0)):
-                fail(f"{vue_file.relative_to(ROOT)} contains <button> without explicit type attribute")
+            tag = m.group(0)
+            if static_type_re.search(tag):
+                continue
+            bm = bound_type_re.search(tag)
+            if bm:
+                expr = bm.group(2).strip()
+                if (
+                    (expr in ("type", "props.type") and has_safe_type_prop)
+                    or safe_ternary_re.match(expr)
+                    or safe_fallback_re.match(expr)
+                ):
+                    continue
+                fail(
+                    f"{vue_file.relative_to(ROOT)} has unvalidated bound :type={expr!r} on <button>"
+                )
+            fail(f"{vue_file.relative_to(ROOT)} contains <button> without valid explicit type attribute")
 
     for target_rel in (
         "frontend/src/portals/customer/CustomerPortal.vue",
@@ -115,8 +142,9 @@ def check_mfa_lockout_and_wcag_guards() -> None:
     ):
         target_text = (ROOT / target_rel).read_text(encoding="utf-8")
         for m in button_tag_re.finditer(target_text):
-            if re.search(r'\b(?:h-[6789]|w-[6789])\b', m.group(0)):
-                fail(f"{target_rel} contains sub-44px <button> touch target class")
+            bad = undersized_btn_re.search(m.group(0))
+            if bad:
+                fail(f"{target_rel} contains sub-44px <button> touch target class: {bad.group(0)}")
     print(f"PASS: MFA 429 Retry-After, WCAG contrast, touch targets & explicit button types across {len(vue_files)} Vue files")
 
 
