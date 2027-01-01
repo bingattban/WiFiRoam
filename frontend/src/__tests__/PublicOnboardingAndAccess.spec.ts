@@ -532,5 +532,37 @@ describe('StitchPublicIntegration', () => {
       expect(useSessionStore(pinia).authToken).toBe('full-token');
       expect(wrapper.text()).not.toContain('TESTSECRET');
     });
+
+    it('surfaces localized Retry-After wait feedback on HTTP 429 during MFA confirmation', async () => {
+      const pinia = createPinia();
+      vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          reply({
+            token: 'limited-token',
+            mfa_enrollment_required: true,
+            user: { portal_layer: 'ADMINISTRATION', roles: ['super_admin'] },
+          }),
+        )
+        .mockResolvedValueOnce(reply({ provisioning_secret: 'TESTSECRET' }))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ error: { code: 'MFA_LOCKED' } }), {
+            status: 429,
+            headers: { 'Retry-After': '45' },
+          }),
+        );
+      const wrapper = mount(PortalSignIn, {
+        props: { layer: 'ADMINISTRATION', locale: 'en', title: 'Administration' },
+        global: { plugins: [pinia] },
+      });
+      await wrapper.get('#portal-email').setValue('owner@example.test');
+      await wrapper.get('#portal-password').setValue('Strong-Test-Passphrase');
+      await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+      await flushPromises();
+      await wrapper.get('input[autocomplete="one-time-code"]').setValue('000000');
+      await wrapper.get('[data-testid="portal-sign-in"]').trigger('submit');
+      await flushPromises();
+      expect(useSessionStore(pinia).isAuthenticated).toBe(false);
+      expect(wrapper.text()).toContain('45 seconds');
+    });
   });
 });

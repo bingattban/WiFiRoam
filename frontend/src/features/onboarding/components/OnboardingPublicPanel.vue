@@ -130,7 +130,11 @@ const loadLocations = (target = 1) =>
         >{{ t('رمز الشبكة (اختياري)', 'Network code (optional)') }}
         <input v-model="code" maxlength="64" class="rounded border p-2" />
       </label>
-      <button :disabled="busy" class="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50">
+      <button
+        type="submit"
+        :disabled="busy"
+        class="min-h-11 rounded bg-teal-700 px-4 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
+      >
         {{ t('بحث', 'Search') }}
       </button>
     </form>
@@ -148,7 +152,7 @@ const loadLocations = (target = 1) =>
       <button
         :disabled="busy || page <= 1"
         type="button"
-        class="rounded border px-3 py-2 disabled:opacity-50"
+        class="min-h-11 rounded border px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
         @click="loadLocations(page - 1)"
       >
         {{ t('السابق', 'Previous') }}
@@ -157,7 +161,7 @@ const loadLocations = (target = 1) =>
       <button
         :disabled="busy || page >= lastPage"
         type="button"
-        class="rounded border px-3 py-2 disabled:opacity-50"
+        class="min-h-11 rounded border px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
         @click="loadLocations(page + 1)"
       >
         {{ t('التالي', 'Next') }}
@@ -182,7 +186,7 @@ const loadLocations = (target = 1) =>
     <button
       type="button"
       :disabled="busy"
-      class="rounded border border-teal-700 px-4 py-2 text-teal-800 disabled:opacity-50"
+      class="min-h-11 rounded border border-teal-700 px-4 py-2 text-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
       @click="loadLegal"
     >
       {{ t('عرض الشروط وسياسة الخصوصية', 'Read terms and privacy policy') }}
@@ -269,8 +273,9 @@ const loadLocations = (target = 1) =>
           }}</label
         >
         <button
+          type="submit"
           :disabled="busy || !consent"
-          class="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
+          class="min-h-11 rounded bg-teal-700 px-4 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
         >
           {{ t('إرسال الطلب', 'Submit application') }}
         </button>
@@ -318,12 +323,16 @@ const loadLocations = (target = 1) =>
         <button
           type="button"
           :disabled="busy || reference.length !== 36 || receiptToken.length !== 64"
-          class="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
+          class="min-h-11 rounded bg-teal-700 px-4 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
           @click="checkReceipt('verify')"
         >
           {{ t('تأكيد الإيصال', 'Confirm receipt') }}
         </button>
-        <button :disabled="busy" class="rounded border px-4 py-2 disabled:opacity-50">
+        <button
+          type="submit"
+          :disabled="busy"
+          class="min-h-11 rounded border px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
+        >
           {{ t('استعلام الحالة', 'Check status') }}
         </button>
       </div>
