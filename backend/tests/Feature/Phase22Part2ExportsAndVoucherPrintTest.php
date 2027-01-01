@@ -660,6 +660,20 @@ final class Phase22Part2ExportsAndVoucherPrintTest extends TestCase
         }
     }
 
+    public function test_pdf_render_attempt_timeout_preserves_retry_budget_even_near_deadline(): void
+    {
+        $renderer = app(ArabicRtlPdfRenderer::class);
+
+        $firstFull = $renderer->attemptTimeoutSeconds(45.0, 1, 2);
+        $this->assertGreaterThanOrEqual(25.0, $firstFull);
+        $this->assertLessThan(45.0, $firstFull);
+        $this->assertSame(18.0, $renderer->attemptTimeoutSeconds(18.0, 2, 2));
+
+        $firstTight = $renderer->attemptTimeoutSeconds(4.0, 1, 2);
+        $this->assertGreaterThan(0.0, $firstTight);
+        $this->assertLessThan(4.0, $firstTight);
+    }
+
     public function test_file012_spreadsheet_formula_injection_safeguards_in_xlsx_and_csv(): void
     {
         $writer = new OoxmlSpreadsheetWriter;
