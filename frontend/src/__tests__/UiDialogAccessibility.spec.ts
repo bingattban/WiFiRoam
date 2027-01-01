@@ -58,6 +58,10 @@ describe('UiDialog Accessibility & Unique ARIA IDs', () => {
     expect(dialog.attributes('aria-modal')).toBe('true');
     expect(dialog.attributes('aria-describedby')).toBeUndefined();
 
+    const closeBtn = wrapper.get('button[aria-label="Close"]');
+    expect(closeBtn.classes()).toContain('min-h-11');
+    expect(closeBtn.classes()).toContain('min-w-11');
+
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(wrapper.emitted('close')).toHaveLength(1);
   });

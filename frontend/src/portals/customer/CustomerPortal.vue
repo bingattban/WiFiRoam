@@ -1105,7 +1105,7 @@ onMounted(() => {
           </label>
           <div class="relative">
             <Search
-              class="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 start-3"
+              class="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 start-3"
               aria-hidden="true"
             />
             <input
@@ -1114,7 +1114,7 @@ onMounted(() => {
               type="search"
               data-testid="catalog-search-input"
               :placeholder="t('ابحث بالاسم أو الرمز…', 'Search by package name or code…')"
-              class="h-10 w-full rounded-lg border border-slate-300 bg-white pe-3 ps-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-wr-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary/20"
+              class="min-h-11 w-full rounded-lg border border-slate-300 bg-white pe-3 ps-9 text-sm text-slate-900 placeholder:text-slate-500 focus:border-wr-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary/20"
             />
           </div>
         </div>
@@ -1224,7 +1224,7 @@ onMounted(() => {
               </div>
               <div class="rounded-lg bg-slate-50 p-2">
                 <div class="flex items-center gap-1">
-                  <Gauge class="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <Gauge class="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                   <span>{{ t('السرعة', 'Speed') }}</span>
                 </div>
                 <strong class="wr-num text-slate-900" dir="ltr">
@@ -1233,7 +1233,7 @@ onMounted(() => {
               </div>
               <div class="rounded-lg bg-slate-50 p-2">
                 <div class="flex items-center gap-1">
-                  <Smartphone class="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <Smartphone class="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                   <span>{{ t('الأجهزة', 'Devices') }}</span>
                 </div>
                 <strong class="text-slate-900">

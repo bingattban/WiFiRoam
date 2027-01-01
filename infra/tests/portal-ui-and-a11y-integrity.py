@@ -91,11 +91,29 @@ def check_partner_portal_isolation_and_fonts() -> None:
     print("PASS: Partner portal isolation, local Cairo/Tajawal fonts, theme-init.js & UiDialog test present")
 
 
+def check_mfa_lockout_and_wcag_guards() -> None:
+    client_text = (ROOT / "frontend/src/api/client.ts").read_text(encoding="utf-8")
+    signin_text = (ROOT / "frontend/src/portals/auth/PortalSignIn.vue").read_text(encoding="utf-8")
+    if "MFA_LOCKED:" not in client_text or "MFA_LOCKED:" not in signin_text:
+        fail("Frontend must handle HTTP 429 Retry-After MFA_LOCKED lockout responses")
+
+    customer_text = (ROOT / "frontend/src/portals/customer/CustomerPortal.vue").read_text(encoding="utf-8")
+    if "placeholder:text-slate-400" in customer_text:
+        fail("CustomerPortal.vue contains low-contrast placeholder:text-slate-400")
+
+    onboarding_text = (ROOT / "frontend/src/features/onboarding/components/OnboardingPublicPanel.vue").read_text(encoding="utf-8")
+    for m in re.finditer(r'<button(?:\s+(?:[^>"\']|"[^"]*"|\'[^\']*\')*)?>', onboarding_text):
+        if not re.search(r'(?:^|\s):?type\s*=', m.group(0)):
+            fail("OnboardingPublicPanel.vue contains <button> without explicit type attribute")
+    print("PASS: MFA 429 Retry-After handling, WCAG contrast & explicit button types verified")
+
+
 def main() -> None:
     check_ui_dialog_unique_ids()
     check_portal_lazy_splitting_and_routing()
     check_api_endpoints_match_openapi()
     check_partner_portal_isolation_and_fonts()
+    check_mfa_lockout_and_wcag_guards()
     print("PORTAL_UI_AND_A11Y_INTEGRITY_PASS")
 
 

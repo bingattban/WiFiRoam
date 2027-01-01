@@ -944,6 +944,19 @@ export interface AuthUserProfile {
   identity_readiness?: IdentityReadiness;
 }
 
+function parseRetryAfterSeconds(raw: string | null | undefined): number | null {
+  const trimmed = raw?.trim() ?? '';
+  if (!trimmed) return null;
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number.parseInt(trimmed, 10);
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+  }
+  const parsedMs = Date.parse(trimmed);
+  if (!Number.isFinite(parsedMs)) return null;
+  const deltaSeconds = Math.ceil((parsedMs - Date.now()) / 1000);
+  return deltaSeconds > 0 ? deltaSeconds : null;
+}
+
 export async function loginWithCredentials(
   identifier: string,
   password: string,
@@ -963,6 +976,12 @@ export async function loginWithCredentials(
     body: JSON.stringify(body),
   });
   if (!res.ok) {
+    if (res.status === 429) {
+      const retrySeconds = parseRetryAfterSeconds(res.headers?.get?.('Retry-After'));
+      if (retrySeconds !== null) {
+        throw new Error(`MFA_LOCKED:${retrySeconds}`);
+      }
+    }
     const failure = await res.json().catch(() => null);
     const code = failure?.error?.code;
     if (code === 'USERNAME_SETUP_REQUIRED' || code === 'USERNAME_ALREADY_IN_USE') {
@@ -1014,7 +1033,15 @@ export async function confirmPortalMfa(token: string, code: string): Promise<voi
     headers: authHeaders(token),
     body: JSON.stringify({ totp_code: code }),
   });
-  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  if (!res.ok) {
+    if (res.status === 429) {
+      const retrySeconds = parseRetryAfterSeconds(res.headers?.get?.('Retry-After'));
+      if (retrySeconds !== null) {
+        throw new Error(`MFA_LOCKED:${retrySeconds}`);
+      }
+    }
+    throw new Error(`HTTP_${res.status}`);
+  }
 }
 
 export async function requestPasswordRecovery(

@@ -11,12 +11,14 @@ const props = withDefaults(
     nextLabel?: string;
     pageLabel?: string;
     ofLabel?: string;
+    navLabel?: string;
   }>(),
   {
     previousLabel: 'Previous',
     nextLabel: 'Next',
     pageLabel: 'Page',
     ofLabel: 'of',
+    navLabel: 'Pagination',
   },
 );
 
@@ -40,7 +42,7 @@ function goTo(target: number) {
 
 <template>
   <nav
-    aria-label="Pagination"
+    :aria-label="navLabel"
     class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600"
   >
     <span class="wr-num font-medium">

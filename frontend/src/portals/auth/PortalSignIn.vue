@@ -227,6 +227,19 @@ async function submit() {
               : 'Choose a unique username to complete sign-in.';
         return;
       }
+      if (err instanceof Error && err.message.startsWith('MFA_LOCKED:')) {
+        const seconds = err.message.slice('MFA_LOCKED:'.length);
+        error.value = ar.value
+          ? `تم تجاوز عدد محاولات التحقق المسموح بها. يرجى الانتظار ${seconds} ثانية ثم المحاولة مجددًا.`
+          : `Too many verification attempts. Please wait ${seconds} seconds and try again.`;
+        return;
+      }
+      if (err instanceof Error && err.message === 'HTTP_429') {
+        error.value = ar.value
+          ? 'محاولات كثيرة جدًا. يرجى الانتظار قليلًا ثم المحاولة مجددًا.'
+          : 'Too many attempts. Please wait briefly and try again.';
+        return;
+      }
       error.value = ar.value
         ? 'تعذر تسجيل الدخول. تحقق من البيانات ورمز التحقق إن كان مطلوبًا.'
         : 'Sign-in failed. Check credentials and the verification code if required.';

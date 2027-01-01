@@ -57,10 +57,10 @@ const toneClass = computed(() => {
       v-if="dismissible"
       type="button"
       :aria-label="dismissLabel"
-      class="shrink-0 rounded p-0.5 opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
+      class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md p-2 opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
       @click="emit('dismiss')"
     >
-      ✕
+      <span aria-hidden="true">✕</span>
     </button>
   </div>
 </template>

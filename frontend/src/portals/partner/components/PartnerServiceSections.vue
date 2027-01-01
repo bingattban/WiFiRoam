@@ -74,6 +74,7 @@ const mfaSecret = ref('');
 const mfaCode = ref('');
 const mfaBusy = ref(false);
 const mfaState = ref<'idle' | 'success' | 'error'>('idle');
+const mfaErrorMessage = ref('');
 let generation = 0;
 
 function reset() {
@@ -93,6 +94,7 @@ function reset() {
     mfaCode.value =
       '';
   passwordState.value = mfaState.value = 'idle';
+  mfaErrorMessage.value = '';
   passwordBusy.value = mfaBusy.value = false;
   tariffPage.value = commissionPage.value = notePage.value = ticketPage.value = 1;
 }
@@ -355,6 +357,7 @@ async function setupMfa() {
   const gen = generation;
   mfaBusy.value = true;
   mfaState.value = 'idle';
+  mfaErrorMessage.value = '';
   try {
     const secret = await enrollPortalMfa(props.token);
     if (gen === generation) mfaSecret.value = secret;
@@ -368,6 +371,7 @@ async function verifyMfa() {
   if (!props.token || mfaBusy.value || !/^\d{6}$/.test(mfaCode.value)) return;
   const gen = generation;
   mfaBusy.value = true;
+  mfaErrorMessage.value = '';
   try {
     await confirmPortalMfa(props.token, mfaCode.value);
     if (gen === generation) {
@@ -375,8 +379,22 @@ async function verifyMfa() {
       mfaState.value = 'success';
       void loadProfile();
     }
-  } catch {
-    if (gen === generation) mfaState.value = 'error';
+  } catch (err) {
+    if (gen === generation) {
+      mfaState.value = 'error';
+      if (err instanceof Error && err.message.startsWith('MFA_LOCKED:')) {
+        const seconds = err.message.slice('MFA_LOCKED:'.length);
+        mfaErrorMessage.value = t(
+          `تم تجاوز عدد محاولات التحقق المسموح بها. يرجى الانتظار ${seconds} ثانية ثم المحاولة مجددًا.`,
+          `Too many verification attempts. Please wait ${seconds} seconds and try again.`,
+        );
+      } else if (err instanceof Error && err.message === 'HTTP_429') {
+        mfaErrorMessage.value = t(
+          'محاولات كثيرة جدًا. يرجى الانتظار قليلًا ثم المحاولة مجددًا.',
+          'Too many attempts. Please wait briefly and try again.',
+        );
+      }
+    }
   } finally {
     if (gen === generation) {
       mfaBusy.value = false;
@@ -957,7 +975,9 @@ const commissionColumns = computed<TableColumn[]>(() => [
           <UiAlert
             v-if="mfaState === 'error'"
             tone="danger"
-            :message="t('تعذر تأكيد المصادقة الثنائية.', 'Could not confirm MFA.')"
+            :message="
+              mfaErrorMessage || t('تعذر تأكيد المصادقة الثنائية.', 'Could not confirm MFA.')
+            "
           />
         </div>
         <UiAlert

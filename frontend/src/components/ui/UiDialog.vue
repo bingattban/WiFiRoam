@@ -146,7 +146,7 @@ onUnmounted(() => {
           v-if="!disableClose"
           type="button"
           :aria-label="closeLabel"
-          class="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1"
           @click="emit('close')"
         >
           <X class="h-4 w-4" aria-hidden="true" />
