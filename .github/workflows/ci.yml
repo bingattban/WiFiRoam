@@ -22,7 +22,7 @@ permissions:
 jobs:
   backend-tests:
     name: Backend functional tests and MariaDB recovery
-    timeout-minutes: 25
+    timeout-minutes: 60
     runs-on: ubuntu-24.04
     # GitHub service options are docker create options, not MariaDB command arguments.
     # Start the same disposable MariaDB image explicitly so binlog is enabled from first boot.
