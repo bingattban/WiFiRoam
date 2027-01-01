@@ -101,11 +101,23 @@ def check_mfa_lockout_and_wcag_guards() -> None:
     if "placeholder:text-slate-400" in customer_text:
         fail("CustomerPortal.vue contains low-contrast placeholder:text-slate-400")
 
-    onboarding_text = (ROOT / "frontend/src/features/onboarding/components/OnboardingPublicPanel.vue").read_text(encoding="utf-8")
-    for m in re.finditer(r'<button(?:\s+(?:[^>"\']|"[^"]*"|\'[^\']*\')*)?>', onboarding_text):
-        if not re.search(r'(?:^|\s):?type\s*=', m.group(0)):
-            fail("OnboardingPublicPanel.vue contains <button> without explicit type attribute")
-    print("PASS: MFA 429 Retry-After handling, WCAG contrast & explicit button types verified")
+    button_tag_re = re.compile(r'<button(?:\s+(?:[^>"\']|"[^"]*"|\'[^\']*\')*)?>', re.S)
+    vue_files = sorted((ROOT / "frontend/src").rglob("*.vue"))
+    for vue_file in vue_files:
+        vue_text = vue_file.read_text(encoding="utf-8")
+        for m in button_tag_re.finditer(vue_text):
+            if not re.search(r'(?:^|\s):?type\s*=', m.group(0)):
+                fail(f"{vue_file.relative_to(ROOT)} contains <button> without explicit type attribute")
+
+    for target_rel in (
+        "frontend/src/portals/customer/CustomerPortal.vue",
+        "frontend/src/portals/customer/components/CustomerCheckoutDialog.vue",
+    ):
+        target_text = (ROOT / target_rel).read_text(encoding="utf-8")
+        for m in button_tag_re.finditer(target_text):
+            if re.search(r'\b(?:h-[6789]|w-[6789])\b', m.group(0)):
+                fail(f"{target_rel} contains sub-44px <button> touch target class")
+    print(f"PASS: MFA 429 Retry-After, WCAG contrast, touch targets & explicit button types across {len(vue_files)} Vue files")
 
 
 def main() -> None:
