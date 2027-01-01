@@ -451,7 +451,7 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-1.5">
           <button
             type="button"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
             :disabled="revalidating || submitting"
             :aria-label="t('تحديث السعر والمخزون', 'Revalidate price and stock')"
             data-testid="checkout-revalidate-btn"
@@ -465,7 +465,7 @@ onBeforeUnmount(() => {
           </button>
           <button
             type="button"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
             :disabled="submitting"
             :aria-label="t('إغلاق نافذة التأكيد', 'Close confirmation dialog')"
             data-testid="checkout-close-btn"
@@ -671,7 +671,7 @@ onBeforeUnmount(() => {
             <div class="flex items-center gap-2" dir="ltr">
               <button
                 type="button"
-                class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-40"
                 :disabled="submitting || (validQuantity !== null && validQuantity <= minQty)"
                 :aria-label="t('تقليل الكمية', 'Decrease quantity')"
                 data-testid="checkout-qty-dec"
@@ -696,7 +696,7 @@ onBeforeUnmount(() => {
               />
               <button
                 type="button"
-                class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-40"
                 :disabled="
                   submitting ||
                   (validQuantity !== null &&

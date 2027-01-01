@@ -190,8 +190,9 @@ watch(
         />
       </label>
       <button
+        type="submit"
         :disabled="busy || form.partner_id === null"
-        class="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50"
+        class="min-h-11 rounded bg-teal-700 px-4 py-2 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wr-primary focus-visible:ring-offset-1 disabled:opacity-50"
       >
         {{ t('إرسال للمراجعة', 'Submit for review') }}
       </button>
