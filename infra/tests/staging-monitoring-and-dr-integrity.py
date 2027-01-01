@@ -51,6 +51,10 @@ def check_prometheus_and_tls_templates() -> None:
         "return 403;",
         "allow <ADMIN_ALLOW_CIDR>;",
         'proxy_set_header Forwarded "";',
+        "server_tokens off;",
+        "payment=()",
+        'Cross-Origin-Opener-Policy "same-origin"',
+        'Cross-Origin-Resource-Policy "same-origin"',
     ):
         if token not in tls:
             fail(f"wifi-roam-tls.conf.template missing required TLS/proxy guard: {token}")

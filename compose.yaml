@@ -8,9 +8,11 @@
 services:
   mariadb:
     image: mariadb:10.11.19
-    # Preserve all committed changes for coordinated point-in-time recovery.
-    command: ["--server-id=1", "--log-bin=wifi-roam-bin", "--binlog-format=ROW", "--binlog-row-image=FULL", "--sync-binlog=1", "--binlog-expire-logs-seconds=0", "--log-bin-trust-function-creators=0"]
+    # Preserve all committed changes for coordinated point-in-time recovery (no timer expiry; 100MiB segments).
+    command: ["--server-id=1", "--log-bin=wifi-roam-bin", "--binlog-format=ROW", "--binlog-row-image=FULL", "--sync-binlog=1", "--binlog-expire-logs-seconds=0", "--max-binlog-size=104857600", "--log-bin-trust-function-creators=0"]
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     env_file:
       - ${WIFI_ROAM_DB_ENV_FILE:-/etc/wifi-roam/mariadb.env}
     volumes:
@@ -27,6 +29,8 @@ services:
   valkey:
     image: valkey/valkey:8.0-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     profiles: ["optional-cache"]
     volumes:
       - valkey_prod_data:/data
@@ -158,6 +162,8 @@ services:
       dockerfile: infra/docker/nginx/Dockerfile
       target: production
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:8080:80"
     networks:
@@ -169,6 +175,8 @@ services:
   freeradius:
     image: freeradius/freeradius-server:3.2.6-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       RADIUS_REST_INTERNAL_TOKEN: "${RADIUS_REST_INTERNAL_TOKEN:?RADIUS_REST_INTERNAL_TOKEN must be set}"
       WIFI_ROAM_RADIUS_CLIENT_SECRET: "${WIFI_ROAM_RADIUS_CLIENT_SECRET:?WIFI_ROAM_RADIUS_CLIENT_SECRET must be set}"

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pathlib
 import re
+import yaml
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -57,6 +58,8 @@ def check_nginx_proxy_and_internal_isolation() -> None:
         "X-Frame-Options",
         "Content-Security-Policy",
         "limit_req zone=wifi_roam_auth",
+        "zone=wifi_roam_mfa:10m",
+        "location ^~ /api/v1/auth/mfa/",
     ):
         if token not in nginx_conf:
             fail(f"infra/docker/nginx/default.conf missing security control: {token}")
@@ -75,11 +78,35 @@ def check_gitleaksignore_narrow_fingerprints() -> None:
     print(f"PASS: .gitleaksignore contains {len(lines)} strictly narrow commit:file:rule:line fingerprints")
 
 
+def check_compose_mariadb_and_container_hardening() -> None:
+    prod_compose = (ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8")
+    root_compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+    if prod_compose != root_compose:
+        fail("compose.yaml and docker-compose.prod.yml must remain identical")
+    parsed = yaml.safe_load(prod_compose)
+    services = parsed.get("services") if isinstance(parsed, dict) else None
+    if not isinstance(services, dict):
+        fail("docker-compose.prod.yml missing services mapping")
+    mariadb_cmd = services.get("mariadb", {}).get("command", [])
+    for flag in ("--binlog-expire-logs-seconds=0", "--max-binlog-size=104857600"):
+        if flag not in mariadb_cmd:
+            fail(f"docker-compose.prod.yml mariadb command missing required PITR/segment flag: {flag}")
+    for svc_name in ("mariadb", "valkey", "app", "nginx", "freeradius"):
+        svc = services.get(svc_name)
+        if not isinstance(svc, dict):
+            fail(f"docker-compose.prod.yml missing service: {svc_name}")
+        sec_opts = svc.get("security_opt") or []
+        if "no-new-privileges:true" not in sec_opts:
+            fail(f"docker-compose.prod.yml service '{svc_name}' missing security_opt no-new-privileges:true")
+    print("PASS: Production compose parity, MariaDB PITR/segment cap, and per-service no-new-privileges controls")
+
+
 def main() -> None:
     check_default_deny_routes_and_middleware()
     check_no_dangerous_php_primitives()
     check_nginx_proxy_and_internal_isolation()
     check_gitleaksignore_narrow_fingerprints()
+    check_compose_mariadb_and_container_hardening()
     print("SERVER_SECURITY_AND_ISOLATION_INTEGRITY_PASS")
 
 

@@ -68,7 +68,7 @@ ACTIVE_BINLOG="$(MYSQL_PWD="${DB_PASS}" "${MARIADB_BIN}" --host="${DB_HOST}" --p
   -N -B -e "SHOW MASTER STATUS;" | awk 'NR == 1 {print $1}')"
 
 # Never archive a potentially active or unidentified log.
-if [[ ! "${ACTIVE_BINLOG}" =~ ^[^/]*bin\.[0-9]{1,18}$ ]]; then
+if [[ ! "${ACTIVE_BINLOG}" =~ ^[A-Za-z0-9_.-]+bin\.[0-9]{1,18}$ ]]; then
   echo "ERROR: Could not identify the active MariaDB binary log." >&2
   exit 1
 fi
@@ -241,6 +241,7 @@ if [[ -n "${GDRIVE_BINLOG_REMOTE}" ]] && (( SHIPPED_COUNT > 0 )); then
   done
   OFF_SERVER_SYNCED=true
 fi
+
 # A remotely verified segment range alone is not a snapshot-to-terminal
 # recovery chain. Only publish a fresh signed recovery checkpoint when the
 # anchored catalog was itself verified by destination readback.

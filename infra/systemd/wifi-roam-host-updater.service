@@ -10,3 +10,7 @@ User=root
 UMask=0077
 ExecStart=/usr/bin/python3 /opt/wifi-roam-host-updater/host-updater.py --config /etc/wifi-roam/updater.json
 TimeoutStartSec=3600
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelModules=true
+LockPersonality=true

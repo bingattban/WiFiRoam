@@ -101,8 +101,8 @@ if bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null 2>&1; then
 fi
 [[ "$(cat "$remote")" == 'conflicting preexisting remote archive' && -f "$dest" ]]
 cp "$dest" "$remote"
-# A repaired sequence is retryable.
-bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh" >/dev/null
+# A repaired sequence is retryable and ships all closed segments without purging DB binlogs.
+output="$(bash "$ROOT/infra/scripts/ship-mariadb-binlogs.sh")"
 [[ -f "$TMP/remote/wifi-bin.000002.gz.enc" && -f "$TMP/remote/wifi-bin.000003.gz.enc" ]]
 # Build a synthetic dump and chain using the actual archive cryptography.
 # This isolates catalog integrity and provider readback from real database replay.

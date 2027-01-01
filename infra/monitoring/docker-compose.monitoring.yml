@@ -7,6 +7,8 @@ services:
   uptime-kuma:
     image: louislam/uptime-kuma:1.23.16-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:3001:3001"
     volumes:
@@ -18,6 +20,10 @@ services:
   prometheus:
     image: prom/prometheus:v2.55.1
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "127.0.0.1:9090:9090"
     command:
@@ -32,6 +38,11 @@ services:
       - ${WIFI_ROAM_METRICS_TOKEN_FILE:-/etc/wifi-roam/metrics_token}:/etc/prometheus/metrics_token:ro
       - prometheus_data:/prometheus
     mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks:
       - wifi_roam_edge
 
