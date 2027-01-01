@@ -125,6 +125,10 @@ final class BrandingAssetValidator
             throw new DomainException('Embedded large raster payload inside SVG is rejected.');
         }
 
+        if (! class_exists(DOMDocument::class)) {
+            throw new DomainException('SVG XML validation is unavailable because the PHP DOM extension is not loaded.');
+        }
+
         $previousUseErrors = libxml_use_internal_errors(true);
         try {
             $doc = new DOMDocument('1.0', 'UTF-8');
@@ -190,6 +194,10 @@ final class BrandingAssetValidator
                     $attrValue = $attr->value;
                     $compactValue = preg_replace('/[\x00-\x20]+/', '', strtolower($attrValue)) ?? strtolower($attrValue);
 
+                    if ($attrName === 'base' || strtolower($attr->nodeName) === 'xml:base') {
+                        throw new DomainException('SVG xml:base attribute is forbidden.');
+                    }
+
                     if (str_starts_with($attrName, 'on')) {
                         throw new DomainException('SVG contains forbidden inline event handler.');
                     }
@@ -205,17 +213,13 @@ final class BrandingAssetValidator
                     }
 
                     if (in_array($attrName, $urlAttributes, true)) {
-                        $trimmedUrl = ltrim($attrValue);
-                        if (
-                            $trimmedUrl !== ''
-                            && ! str_starts_with($trimmedUrl, '#')
-                            && preg_match('/^(?:https?:|ftp:|file:|\/\/|data:)/i', $trimmedUrl) === 1
-                        ) {
+                        $trimmedUrl = trim($attrValue);
+                        if ($trimmedUrl !== '' && ! str_starts_with($trimmedUrl, '#')) {
                             throw new DomainException('SVG external or non-fragment resource references are forbidden.');
                         }
                     }
 
-                    if ($attrName === 'style') {
+                    if ($attrName === 'style' || str_contains($compactValue, 'url(') || str_contains($attrValue, '\\')) {
                         $this->assertSafeSvgCss($attrValue);
                     }
                 }
@@ -250,7 +254,23 @@ final class BrandingAssetValidator
 
     private function assertSafeSvgCss(string $css): void
     {
-        $compact = preg_replace('/[\x00-\x20]+/', '', strtolower($css)) ?? strtolower($css);
+        // Strip CSS comments and decode CSS backslash escapes before inspecting directives and url() targets.
+        $normalized = preg_replace('/\/\*.*?\*\//s', '', $css) ?? $css;
+        $normalized = preg_replace_callback(
+            '/\\\\([0-9a-fA-F]{1,6})\s?/',
+            static function (array $matches): string {
+                $codepoint = (int) hexdec($matches[1]);
+                if ($codepoint <= 0 || $codepoint > 0x10FFFF) {
+                    return '';
+                }
+
+                return mb_chr($codepoint, 'UTF-8') ?: '';
+            },
+            $normalized,
+        ) ?? $normalized;
+        $normalized = preg_replace('/\\\\([^\r\n\f0-9a-fA-F])/', '$1', $normalized) ?? $normalized;
+
+        $compact = preg_replace('/[\x00-\x20]+/', '', strtolower($normalized)) ?? strtolower($normalized);
         if (
             str_contains($compact, '@import')
             || str_contains($compact, 'expression(')
@@ -262,8 +282,13 @@ final class BrandingAssetValidator
             throw new DomainException('SVG CSS contains forbidden directive or script URI.');
         }
 
-        if (preg_match('/url\(\s*["\']?\s*(?:https?:|ftp:|file:|\/\/|data:)/i', $css) === 1) {
-            throw new DomainException('SVG external CSS url() references are forbidden.');
+        if (preg_match_all('/url\(\s*([^)]*)\)/i', $normalized, $matches) > 0) {
+            foreach ($matches[1] as $rawTarget) {
+                $target = trim($rawTarget, " \t\n\r\0\x0B\"'");
+                if ($target === '' || ! str_starts_with($target, '#')) {
+                    throw new DomainException('SVG external or non-fragment CSS url() references are forbidden.');
+                }
+            }
         }
     }
 

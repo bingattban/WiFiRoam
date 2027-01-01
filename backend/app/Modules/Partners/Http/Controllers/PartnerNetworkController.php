@@ -132,7 +132,7 @@ final class PartnerNetworkController
             'name' => ['required', 'string', 'max:160'],
             'location_label' => ['nullable', 'string', 'max:160'],
             'coexistence_mode' => ['sometimes', 'in:LOCAL_HOTSPOT_USERS,LOCAL_USER_MANAGER,LOCAL_FREERADIUS,HYBRID'],
-            'radius_realm_prefix' => ['nullable', 'string', 'max:32'],
+            'radius_realm_prefix' => ['nullable', 'string', 'max:32', 'not_regex:/[\x00-\x1F\x7F\s]/u'],
         ]);
 
         $id = DB::table('networks')->insertGetId([
@@ -169,7 +169,7 @@ final class PartnerNetworkController
             'name' => ['sometimes', 'string', 'max:160'],
             'location_label' => ['nullable', 'string', 'max:160'],
             'coexistence_mode' => ['sometimes', 'in:LOCAL_HOTSPOT_USERS,LOCAL_USER_MANAGER,LOCAL_FREERADIUS,HYBRID'],
-            'radius_realm_prefix' => ['nullable', 'string', 'max:32'],
+            'radius_realm_prefix' => ['nullable', 'string', 'max:32', 'not_regex:/[\x00-\x1F\x7F\s]/u'],
             'status' => ['sometimes', 'in:ACTIVE,SUSPENDED'],
         ]);
 
