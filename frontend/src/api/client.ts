@@ -1014,7 +1014,16 @@ export async function confirmPortalMfa(token: string, code: string): Promise<voi
     headers: authHeaders(token),
     body: JSON.stringify({ totp_code: code }),
   });
-  if (!res.ok) throw new Error(`HTTP_${res.status}`);
+  if (!res.ok) {
+    if (res.status === 429) {
+      const retryRaw = res.headers?.get?.('Retry-After') ?? '';
+      const retrySeconds = Number.parseInt(retryRaw, 10);
+      if (Number.isFinite(retrySeconds) && retrySeconds > 0) {
+        throw new Error(`MFA_LOCKED:${retrySeconds}`);
+      }
+    }
+    throw new Error(`HTTP_${res.status}`);
+  }
 }
 
 export async function requestPasswordRecovery(
