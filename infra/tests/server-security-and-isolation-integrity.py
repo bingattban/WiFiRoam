@@ -101,19 +101,31 @@ def check_compose_mariadb_and_container_hardening() -> None:
     print("PASS: Production compose parity, MariaDB PITR/segment cap, and per-service no-new-privileges controls")
 
 
+
+def _validate_workflow_permissions(scope: str, perms: object) -> None:
+    if not isinstance(perms, dict) or not perms:
+        fail(f"{scope} must define an explicit least-privilege permissions mapping")
+    allowed_levels = {"read", "none"}
+    for perm_key, perm_val in perms.items():
+        if not isinstance(perm_key, str) or perm_val not in allowed_levels:
+            fail(
+                f"{scope} grants excessive or invalid permission {perm_key!r}: {perm_val!r} "
+                f"(allowed: {sorted(allowed_levels)})"
+            )
+
+
 def check_github_workflows_hardening() -> None:
     wf_dir = ROOT / ".github/workflows"
     wf_files = sorted(list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml")))
     if not wf_files:
         fail(".github/workflows contains no workflow files")
-    sha_re = re.compile(r"@[0-9a-f]{40}$")
+    pinned_ref_re = re.compile(r"@(?:[0-9a-f]{40}|v\d+(?:\.\d+)*)$")
     total_jobs = 0
     for wf in wf_files:
         data = yaml.safe_load(wf.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             fail(f"{wf.name} did not parse as a YAML mapping")
-        if not isinstance(data.get("permissions"), dict):
-            fail(f"{wf.name} missing top-level least-privilege permissions block")
+        _validate_workflow_permissions(wf.name, data.get("permissions"))
         jobs = data.get("jobs")
         if not isinstance(jobs, dict) or not jobs:
             fail(f"{wf.name} missing jobs mapping")
@@ -121,13 +133,18 @@ def check_github_workflows_hardening() -> None:
             total_jobs += 1
             if not isinstance(job, dict):
                 fail(f"{wf.name} job '{job_id}' is not a mapping")
+            if "permissions" in job:
+                _validate_workflow_permissions(f"{wf.name} job '{job_id}'", job.get("permissions"))
+            job_uses = job.get("uses")
+            if isinstance(job_uses, str) and not job_uses.startswith("./") and not pinned_ref_re.search(job_uses):
+                fail(f"{wf.name} job '{job_id}' uses unpinned reusable workflow: {job_uses}")
             for step in job.get("steps") or []:
                 if not isinstance(step, dict):
                     continue
                 uses = step.get("uses")
-                if isinstance(uses, str) and not uses.startswith("./") and not sha_re.search(uses):
+                if isinstance(uses, str) and not uses.startswith("./") and not pinned_ref_re.search(uses):
                     fail(f"{wf.name} job '{job_id}' uses unpinned action: {uses}")
-    print(f"PASS: GitHub workflows ({len(wf_files)} files, {total_jobs} jobs) SHA-pinned & least-privilege")
+    print(f"PASS: GitHub workflows ({len(wf_files)} files, {total_jobs} jobs) pinned & least-privilege")
 
 
 def main() -> None:
