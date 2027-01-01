@@ -455,12 +455,34 @@ final class AuthController
             'challenge_id' => ['nullable', 'uuid'],
         ]);
 
+        $mfaThrottleId = 'mfa-confirm:user:'.$actor->id;
+        $clientIp = (string) ($request->ip() ?? '0.0.0.0');
+        $retryAfter = $this->loginThrottle->retryAfterSeconds($mfaThrottleId, $clientIp);
+        if ($retryAfter > 0) {
+            $this->audit->record(
+                action: 'auth.mfa_confirm_throttled',
+                actorUserId: $actor->id,
+                actorRole: $actor->roleSlugs()[0] ?? null,
+                reasonCode: 'TOO_MANY_ATTEMPTS',
+                metadata: ['retry_after_seconds' => $retryAfter],
+                request: $request,
+            );
+
+            return ApiResponse::error(
+                'TOO_MANY_ATTEMPTS',
+                'Too many failed MFA confirmation attempts. Please try again later.',
+                429,
+                ['retry_after_seconds' => $retryAfter],
+                $request,
+            )->header('Retry-After', (string) $retryAfter);
+        }
+
         $currentToken = $actor->currentAccessToken();
         $currentTokenId = $this->currentTokenId($actor);
         $abilities = is_array($currentToken->abilities ?? null) ? $currentToken->abilities : [];
         $wasEnrollmentOnlyToken = $abilities === ['mfa:enroll'];
 
-        return DB::transaction(function () use ($actor, $validated, $currentTokenId, $wasEnrollmentOnlyToken, $request): JsonResponse {
+        return DB::transaction(function () use ($actor, $validated, $currentTokenId, $wasEnrollmentOnlyToken, $mfaThrottleId, $clientIp, $request): JsonResponse {
             /** @var User|null $user */
             $user = User::query()->whereKey($actor->id)->lockForUpdate()->first();
             if (! $user || ! $user->isActiveAccount() || $user->portalLayer() === null) {
@@ -511,6 +533,16 @@ final class AuthController
             }
 
             if (! $this->totp->verify($pending['secret'], (string) $validated['totp_code'])) {
+                $this->loginThrottle->recordFailure($mfaThrottleId, $clientIp);
+                $this->audit->record(
+                    action: 'auth.mfa_confirm_failed',
+                    actorUserId: $user->id,
+                    actorRole: $user->roleSlugs()[0] ?? null,
+                    reasonCode: 'INVALID_MFA_CODE',
+                    metadata: ['challenge_id' => $pending['challenge_id']],
+                    request: $request,
+                );
+
                 return ApiResponse::error('INVALID_MFA_CODE', 'Invalid TOTP verification code.', 422, [], $request);
             }
 
@@ -529,6 +561,8 @@ final class AuthController
             } else {
                 $user->tokens()->delete();
             }
+
+            $this->loginThrottle->clearOnSuccess($mfaThrottleId, $clientIp);
 
             $this->audit->record(
                 action: 'auth.mfa_enabled',

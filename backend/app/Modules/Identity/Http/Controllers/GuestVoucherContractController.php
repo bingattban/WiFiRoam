@@ -122,6 +122,6 @@ final class GuestVoucherContractController
             return hash_equals(strtoupper($code), strtoupper($providedPassword));
         }
 
-        return true;
+        return $mode === 'CODE_ONLY';
     }
 }

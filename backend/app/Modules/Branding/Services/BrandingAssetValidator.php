@@ -5,6 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Branding\Services;
 
 use DomainException;
+use DOMAttr;
+use DOMComment;
+use DOMDocument;
+use DOMElement;
+use DOMNode;
+use DOMProcessingInstruction;
 use finfo;
 use Illuminate\Http\UploadedFile;
 
@@ -102,22 +108,13 @@ final class BrandingAssetValidator
             throw new DomainException('Invalid SVG signature: missing <svg> root element.');
         }
 
-        $forbiddenPatterns = [
-            '/<script\b/i' => 'SVG contains forbidden <script> element.',
-            '/on[a-z]+\s*=/i' => 'SVG contains forbidden inline event handler.',
-            '/javascript\s*:/i' => 'SVG contains forbidden javascript: URI.',
-            '/vbscript\s*:/i' => 'SVG contains forbidden vbscript: URI.',
-            '/data\s*:\s*text\/html/i' => 'SVG contains forbidden data:text/html payload.',
-            '/<foreignobject\b/i' => 'SVG contains forbidden <foreignObject> element.',
-            '/<(iframe|object|embed|applet|meta|link)\b/i' => 'SVG contains forbidden active/embedded element.',
+        $preParseForbidden = [
             '/<!doctype\b/i' => 'SVG DOCTYPE / entity declarations are rejected for XXE protection.',
             '/<!entity\b/i' => 'SVG ENTITY declarations are rejected for XXE protection.',
-            '/\b(?:xlink:)?href\s*=\s*["\']\s*https?:\/\//i' => 'SVG external HTTP/HTTPS resource references are forbidden.',
-            '/url\(\s*["\']?\s*https?:\/\//i' => 'SVG external CSS url() references are forbidden.',
             '/<\?php/i' => 'PHP tags inside SVG are forbidden.',
+            '/<\?xml-stylesheet\b/i' => 'SVG xml-stylesheet processing instructions are forbidden.',
         ];
-
-        foreach ($forbiddenPatterns as $pattern => $message) {
+        foreach ($preParseForbidden as $pattern => $message) {
             if (preg_match($pattern, $rawBytes) === 1) {
                 throw new DomainException($message);
             }
@@ -128,11 +125,33 @@ final class BrandingAssetValidator
             throw new DomainException('Embedded large raster payload inside SVG is rejected.');
         }
 
-        // Strip XML comments & metadata blocks cleanly.
-        $sanitized = preg_replace('/<!--.*?-->/s', '', $rawBytes) ?? $rawBytes;
-        $sanitized = preg_replace('/<metadata\b[^>]*>.*?<\/metadata>/is', '', $sanitized) ?? $sanitized;
-        $sanitized = trim($sanitized)."\n";
+        $previousUseErrors = libxml_use_internal_errors(true);
+        try {
+            $doc = new DOMDocument('1.0', 'UTF-8');
+            $doc->resolveExternals = false;
+            $doc->substituteEntities = false;
+            $loaded = $doc->loadXML($rawBytes, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+            libxml_clear_errors();
+        } finally {
+            libxml_use_internal_errors($previousUseErrors);
+        }
 
+        if (! $loaded || $doc->doctype !== null || ! $doc->documentElement instanceof DOMElement) {
+            throw new DomainException('Malformed or unsafe SVG XML structure rejected.');
+        }
+
+        if (strtolower($doc->documentElement->localName) !== 'svg') {
+            throw new DomainException('Invalid SVG root element: root tag must be <svg>.');
+        }
+
+        $this->inspectAndPruneSvgNode($doc->documentElement);
+
+        $serialized = $doc->saveXML($doc->documentElement);
+        if (! is_string($serialized) || $serialized === '') {
+            throw new DomainException('Failed to serialize sanitized SVG.');
+        }
+
+        $sanitized = trim($serialized)."\n";
         if (strlen($sanitized) > (int) $slot['max_bytes']) {
             throw new DomainException('Sanitized SVG exceeds size budget.');
         }
@@ -146,6 +165,106 @@ final class BrandingAssetValidator
             'height_px' => null,
             'sha256' => hash('sha256', $sanitized),
         ];
+    }
+
+    private function inspectAndPruneSvgNode(DOMNode $node): void
+    {
+        $forbiddenTags = [
+            'script', 'foreignobject', 'iframe', 'object', 'embed', 'applet',
+            'meta', 'link', 'audio', 'video', 'canvas', 'animate', 'animatemotion',
+            'animatetransform', 'set', 'handler', 'listener', 'base', 'form',
+            'input', 'button', 'textarea', 'select',
+        ];
+        $urlAttributes = ['href', 'src', 'action', 'formaction', 'poster', 'data', 'from', 'to', 'values'];
+
+        if ($node instanceof DOMElement) {
+            $tag = strtolower($node->localName);
+            if (in_array($tag, $forbiddenTags, true)) {
+                throw new DomainException("SVG contains forbidden <{$tag}> element.");
+            }
+
+            if ($node->hasAttributes()) {
+                /** @var DOMAttr $attr */
+                foreach ($node->attributes as $attr) {
+                    $attrName = strtolower($attr->localName);
+                    $attrValue = $attr->value;
+                    $compactValue = preg_replace('/[\x00-\x20]+/', '', strtolower($attrValue)) ?? strtolower($attrValue);
+
+                    if (str_starts_with($attrName, 'on')) {
+                        throw new DomainException('SVG contains forbidden inline event handler.');
+                    }
+
+                    if (
+                        str_contains($compactValue, 'javascript:')
+                        || str_contains($compactValue, 'vbscript:')
+                        || str_contains($compactValue, 'data:text/html')
+                        || str_contains($compactValue, 'data:image/svg+xml')
+                        || str_contains($compactValue, 'expression(')
+                    ) {
+                        throw new DomainException('SVG attribute contains forbidden executable URI or expression.');
+                    }
+
+                    if (in_array($attrName, $urlAttributes, true)) {
+                        $trimmedUrl = ltrim($attrValue);
+                        if (
+                            $trimmedUrl !== ''
+                            && ! str_starts_with($trimmedUrl, '#')
+                            && preg_match('/^(?:https?:|ftp:|file:|\/\/|data:)/i', $trimmedUrl) === 1
+                        ) {
+                            throw new DomainException('SVG external or non-fragment resource references are forbidden.');
+                        }
+                    }
+
+                    if ($attrName === 'style') {
+                        $this->assertSafeSvgCss($attrValue);
+                    }
+                }
+            }
+
+            if ($tag === 'style') {
+                $this->assertSafeSvgCss($node->textContent);
+            }
+        }
+
+        $children = [];
+        for ($child = $node->firstChild; $child !== null; $child = $child->nextSibling) {
+            $children[] = $child;
+        }
+
+        foreach ($children as $child) {
+            if ($child instanceof DOMComment || $child instanceof DOMProcessingInstruction) {
+                $node->removeChild($child);
+
+                continue;
+            }
+
+            if ($child instanceof DOMElement && strtolower($child->localName) === 'metadata') {
+                $node->removeChild($child);
+
+                continue;
+            }
+
+            $this->inspectAndPruneSvgNode($child);
+        }
+    }
+
+    private function assertSafeSvgCss(string $css): void
+    {
+        $compact = preg_replace('/[\x00-\x20]+/', '', strtolower($css)) ?? strtolower($css);
+        if (
+            str_contains($compact, '@import')
+            || str_contains($compact, 'expression(')
+            || str_contains($compact, 'javascript:')
+            || str_contains($compact, 'vbscript:')
+            || str_contains($compact, 'data:text/html')
+            || str_contains($compact, 'data:image/svg+xml')
+        ) {
+            throw new DomainException('SVG CSS contains forbidden directive or script URI.');
+        }
+
+        if (preg_match('/url\(\s*["\']?\s*(?:https?:|ftp:|file:|\/\/|data:)/i', $css) === 1) {
+            throw new DomainException('SVG external CSS url() references are forbidden.');
+        }
     }
 
     /**

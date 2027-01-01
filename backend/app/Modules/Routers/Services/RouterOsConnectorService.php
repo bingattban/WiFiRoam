@@ -106,7 +106,7 @@ final class RouterOsConnectorService
         $missingInputs = [];
 
         $hotspotProfile = isset($router['hotspot_profile_name']) && trim((string) $router['hotspot_profile_name']) !== ''
-            ? $this->assertSafeRouterOsToken((string) $router['hotspot_profile_name'], 'hotspot_profile_name')
+            ? $this->assertSafeRouterOsToken((string) $router['hotspot_profile_name'], 'hotspot_profile_name', allowSpaces: true)
             : null;
         if ($hotspotProfile === null) {
             $missingInputs[] = 'hotspot_profile_name';
@@ -471,15 +471,19 @@ final class RouterOsConnectorService
         return $clean;
     }
 
-    private function assertSafeRouterOsToken(string $value, string $field): string
+    private function assertSafeRouterOsToken(string $value, string $field, bool $allowSpaces = false): string
     {
         $clean = trim($value);
         if ($clean === '') {
             throw new InvalidArgumentException("Missing required RouterOS connector field: {$field}");
         }
 
-        if (preg_match('/["\\\\$`\[\];\r\n]/', $clean) === 1) {
+        if (preg_match('/[\x00-\x1F\x7F"\\\\$`\[\];]/', $clean) === 1) {
             throw new InvalidArgumentException("Field {$field} contains unsafe RouterOS CLI characters.");
+        }
+
+        if (! $allowSpaces && preg_match('/\s/u', $clean) === 1) {
+            throw new InvalidArgumentException("Field {$field} must not contain whitespace.");
         }
 
         return $clean;
