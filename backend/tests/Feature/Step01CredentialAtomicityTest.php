@@ -9,6 +9,7 @@ use App\Modules\Identity\Services\AccountCredentialMutationService;
 use App\Modules\Identity\Services\TotpMfaService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -403,16 +404,19 @@ final class Step01CredentialAtomicityTest extends TestCase
 
     public function test_mfa_confirm_enforces_progressive_lockout_after_repeated_invalid_codes(): void
     {
+        Cache::flush();
         $user = $this->createUserWithRole('super_admin', 'mfa-lockout@wifi-roam.test');
         $enroll = $this->actingAs($user, 'sanctum')
             ->postJson('/api/v1/auth/mfa/enroll')
             ->assertOk();
         $challengeId = (string) $enroll->json('data.challenge_id');
+        $validCode = app(TotpMfaService::class)->computeCode((string) $enroll->json('data.provisioning_secret'));
+        $invalidCode = $validCode === '000000' ? '999999' : '000000';
 
         for ($i = 0; $i < 5; $i++) {
             $this->actingAs($user, 'sanctum')
                 ->postJson('/api/v1/auth/mfa/confirm', [
-                    'totp_code' => '000000',
+                    'totp_code' => $invalidCode,
                     'challenge_id' => $challengeId,
                 ])
                 ->assertStatus(422)
@@ -421,7 +425,7 @@ final class Step01CredentialAtomicityTest extends TestCase
 
         $throttled = $this->actingAs($user, 'sanctum')
             ->postJson('/api/v1/auth/mfa/confirm', [
-                'totp_code' => '000000',
+                'totp_code' => $invalidCode,
                 'challenge_id' => $challengeId,
             ]);
 
