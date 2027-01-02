@@ -10,6 +10,13 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
+REMOTE_WORKFLOW_USES_SHA_RE = re.compile(
+    r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[^\s@]+)?@[0-9a-f]{40}$"
+)
+DOCKER_WORKFLOW_USES_DIGEST_RE = re.compile(
+    r"^docker://[^\s@]+@sha256:[0-9a-f]{64}$"
+)
+
 
 def fail(msg: str) -> None:
     print(f"FAIL: {msg}", file=sys.stderr)
@@ -101,7 +108,6 @@ def check_compose_mariadb_and_container_hardening() -> None:
     print("PASS: Production compose parity, MariaDB PITR/segment cap, and per-service no-new-privileges controls")
 
 
-
 def _validate_workflow_permissions(scope: str, perms: object) -> None:
     if not isinstance(perms, dict) or not perms:
         fail(f"{scope} must define an explicit least-privilege permissions mapping")
@@ -114,13 +120,104 @@ def _validate_workflow_permissions(scope: str, perms: object) -> None:
             )
 
 
+def _is_pinned_workflow_uses(uses_ref: str) -> bool:
+    ref = uses_ref.strip()
+    if not ref:
+        return False
+    if ref.startswith("./"):
+        if "\\" in ref or len(ref) <= 2:
+            return False
+        parts = pathlib.PurePosixPath(ref).parts
+        return ".." not in parts
+    if ref.startswith("docker://"):
+        return bool(DOCKER_WORKFLOW_USES_DIGEST_RE.match(ref))
+    return bool(REMOTE_WORKFLOW_USES_SHA_RE.match(ref))
+
+
+def _validate_local_action_uses(scope: str, uses_ref: str, visited: set[pathlib.Path]) -> int:
+    """Inspect referenced local composite action manifests and require SHA-pinned nested uses."""
+    root_resolved = ROOT.resolve()
+    target = (root_resolved / uses_ref.strip()[2:]).resolve()
+    try:
+        target.relative_to(root_resolved)
+    except ValueError:
+        fail(f"{scope} local action escapes repository root: {uses_ref}")
+
+    manifest: pathlib.Path | None = None
+    if target.is_dir():
+        for name in ("action.yml", "action.yaml"):
+            candidate = target / name
+            if candidate.is_file():
+                manifest = candidate
+                break
+    elif target.is_file() and target.name in ("action.yml", "action.yaml"):
+        manifest = target
+
+    if manifest is None or manifest in visited:
+        return 0
+    visited.add(manifest)
+
+    data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        fail(f"{scope} local action manifest did not parse as a YAML mapping: {manifest.relative_to(root_resolved)}")
+    runs = data.get("runs")
+    if not isinstance(runs, dict):
+        return 0
+
+    nested_uses = 0
+    for step in runs.get("steps") or []:
+        if not isinstance(step, dict):
+            continue
+        nested = step.get("uses")
+        if isinstance(nested, str):
+            nested_uses += 1
+            if not _is_pinned_workflow_uses(nested):
+                fail(
+                    f"{scope} local action '{manifest.relative_to(root_resolved)}' "
+                    f"uses unpinned action: {nested}"
+                )
+            if nested.strip().startswith("./"):
+                nested_uses += _validate_local_action_uses(
+                    f"{scope} -> {manifest.relative_to(root_resolved)}", nested, visited
+                )
+    return nested_uses
+
+
+def _self_test_workflow_uses_pinning() -> None:
+    valid_refs = (
+        "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "org/repo/.github/workflows/ci.yml@11d5960a326750d5838078e36cf38b85af677262",
+        "./.github/actions/local-helper",
+        "./.github/workflows/local-reusable.yml",
+        "docker://ghcr.io/owner/image@sha256:" + ("a" * 64),
+    )
+    invalid_refs = (
+        "actions/checkout@v4",
+        "shivammathur/setup-php@v2.41.0",
+        "actions/checkout@main",
+        "actions/checkout@11d5960",
+        "org/repo/.github/workflows/ci.yml@v1",
+        "docker://alpine:3.20",
+        "./../outside",
+        r"./..\outside",
+    )
+    for ref in valid_refs:
+        if not _is_pinned_workflow_uses(ref):
+            fail(f"Workflow pinning self-test rejected valid ref: {ref}")
+    for ref in invalid_refs:
+        if _is_pinned_workflow_uses(ref):
+            fail(f"Workflow pinning self-test accepted mutable/invalid ref: {ref}")
+
+
 def check_github_workflows_hardening() -> None:
+    _self_test_workflow_uses_pinning()
     wf_dir = ROOT / ".github/workflows"
     wf_files = sorted(list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml")))
     if not wf_files:
         fail(".github/workflows contains no workflow files")
-    pinned_ref_re = re.compile(r"@(?:[0-9a-f]{40}|v\d+(?:\.\d+)*)$")
     total_jobs = 0
+    total_uses = 0
+    visited_local_actions: set[pathlib.Path] = set()
     for wf in wf_files:
         data = yaml.safe_load(wf.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
@@ -136,15 +233,23 @@ def check_github_workflows_hardening() -> None:
             if "permissions" in job:
                 _validate_workflow_permissions(f"{wf.name} job '{job_id}'", job.get("permissions"))
             job_uses = job.get("uses")
-            if isinstance(job_uses, str) and not job_uses.startswith("./") and not pinned_ref_re.search(job_uses):
-                fail(f"{wf.name} job '{job_id}' uses unpinned reusable workflow: {job_uses}")
+            if isinstance(job_uses, str):
+                total_uses += 1
+                if not _is_pinned_workflow_uses(job_uses):
+                    fail(f"{wf.name} job '{job_id}' uses unpinned reusable workflow: {job_uses}")
             for step in job.get("steps") or []:
                 if not isinstance(step, dict):
                     continue
                 uses = step.get("uses")
-                if isinstance(uses, str) and not uses.startswith("./") and not pinned_ref_re.search(uses):
-                    fail(f"{wf.name} job '{job_id}' uses unpinned action: {uses}")
-    print(f"PASS: GitHub workflows ({len(wf_files)} files, {total_jobs} jobs) pinned & least-privilege")
+                if isinstance(uses, str):
+                    total_uses += 1
+                    if not _is_pinned_workflow_uses(uses):
+                        fail(f"{wf.name} job '{job_id}' uses unpinned action: {uses}")
+                    if uses.strip().startswith("./"):
+                        total_uses += _validate_local_action_uses(
+                            f"{wf.name} job '{job_id}'", uses, visited_local_actions
+                        )
+    print(f"PASS: GitHub workflows ({len(wf_files)} files, {total_jobs} jobs, {total_uses} uses) SHA-pinned & least-privilege")
 
 
 def main() -> None:
