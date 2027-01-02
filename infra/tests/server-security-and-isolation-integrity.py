@@ -125,11 +125,62 @@ def _is_pinned_workflow_uses(uses_ref: str) -> bool:
     if not ref:
         return False
     if ref.startswith("./"):
+        if "\\" in ref or len(ref) <= 2:
+            return False
         parts = pathlib.PurePosixPath(ref).parts
-        return len(ref) > 2 and ".." not in parts
+        return ".." not in parts
     if ref.startswith("docker://"):
         return bool(DOCKER_WORKFLOW_USES_DIGEST_RE.match(ref))
     return bool(REMOTE_WORKFLOW_USES_SHA_RE.match(ref))
+
+
+def _validate_local_action_uses(scope: str, uses_ref: str, visited: set[pathlib.Path]) -> int:
+    """Inspect referenced local composite action manifests and require SHA-pinned nested uses."""
+    root_resolved = ROOT.resolve()
+    target = (root_resolved / uses_ref.strip()[2:]).resolve()
+    try:
+        target.relative_to(root_resolved)
+    except ValueError:
+        fail(f"{scope} local action escapes repository root: {uses_ref}")
+
+    manifest: pathlib.Path | None = None
+    if target.is_dir():
+        for name in ("action.yml", "action.yaml"):
+            candidate = target / name
+            if candidate.is_file():
+                manifest = candidate
+                break
+    elif target.is_file() and target.name in ("action.yml", "action.yaml"):
+        manifest = target
+
+    if manifest is None or manifest in visited:
+        return 0
+    visited.add(manifest)
+
+    data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        fail(f"{scope} local action manifest did not parse as a YAML mapping: {manifest.relative_to(root_resolved)}")
+    runs = data.get("runs")
+    if not isinstance(runs, dict):
+        return 0
+
+    nested_uses = 0
+    for step in runs.get("steps") or []:
+        if not isinstance(step, dict):
+            continue
+        nested = step.get("uses")
+        if isinstance(nested, str):
+            nested_uses += 1
+            if not _is_pinned_workflow_uses(nested):
+                fail(
+                    f"{scope} local action '{manifest.relative_to(root_resolved)}' "
+                    f"uses unpinned action: {nested}"
+                )
+            if nested.strip().startswith("./"):
+                nested_uses += _validate_local_action_uses(
+                    f"{scope} -> {manifest.relative_to(root_resolved)}", nested, visited
+                )
+    return nested_uses
 
 
 def _self_test_workflow_uses_pinning() -> None:
@@ -148,6 +199,7 @@ def _self_test_workflow_uses_pinning() -> None:
         "org/repo/.github/workflows/ci.yml@v1",
         "docker://alpine:3.20",
         "./../outside",
+        r"./..\outside",
     )
     for ref in valid_refs:
         if not _is_pinned_workflow_uses(ref):
@@ -165,6 +217,7 @@ def check_github_workflows_hardening() -> None:
         fail(".github/workflows contains no workflow files")
     total_jobs = 0
     total_uses = 0
+    visited_local_actions: set[pathlib.Path] = set()
     for wf in wf_files:
         data = yaml.safe_load(wf.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
@@ -192,6 +245,10 @@ def check_github_workflows_hardening() -> None:
                     total_uses += 1
                     if not _is_pinned_workflow_uses(uses):
                         fail(f"{wf.name} job '{job_id}' uses unpinned action: {uses}")
+                    if uses.strip().startswith("./"):
+                        total_uses += _validate_local_action_uses(
+                            f"{wf.name} job '{job_id}'", uses, visited_local_actions
+                        )
     print(f"PASS: GitHub workflows ({len(wf_files)} files, {total_jobs} jobs, {total_uses} uses) SHA-pinned & least-privilege")
 
 
